@@ -81,8 +81,15 @@ class _MainShellState extends ConsumerState<MainShell>
 
     final savedDue = prefs.getInt(_nextPromptKey);
     final now = DateTime.now();
+    final firstOpenMs = prefs.getInt(_firstOpenKey);
+    final firstOpen = firstOpenMs == null
+        ? now
+        : DateTime.fromMillisecondsSinceEpoch(firstOpenMs);
+    if (firstOpenMs == null) {
+      unawaited(prefs.setInt(_firstOpenKey, now.millisecondsSinceEpoch));
+    }
     final due = savedDue == null
-        ? now.add(_initialDelay)
+        ? firstOpen.add(_initialDelay)
         : DateTime.fromMillisecondsSinceEpoch(savedDue);
     final delay = due.difference(now);
 
