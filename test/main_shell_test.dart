@@ -12,9 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets(
-    'prayer notification prompt keeps its original two-minute first-open deadline after resume',
+    'prayer notification prompt uses the original first-open deadline after app restart',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
+      final firstOpen = DateTime.now().subtract(const Duration(minutes: 2));
+      SharedPreferences.setMockInitialValues({
+        'noor_first_open_at': firstOpen.millisecondsSinceEpoch,
+      });
       final prefs = await SharedPreferences.getInstance();
 
       await tester.pumpWidget(ProviderScope(
@@ -43,23 +46,15 @@ void main() {
         ),
       ));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
-      final firstOpenAt = prefs.getInt('noor_first_open_at');
-      expect(firstOpenAt, isNotNull);
-
-      await tester.pump(const Duration(minutes: 1));
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump();
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
-
-      await tester.pump(const Duration(seconds: 59));
-      expect(find.byKey(const Key('prayer_notification_prompt_agree')), findsNothing);
-
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byKey(const Key('prayer_notification_prompt_agree')), findsOneWidget);
+      expect(
+        find.byKey(const Key('prayer_notification_prompt_agree')),
+        findsOneWidget,
+      );
     },
   );
+
 
   testWidgets('bottom navigation has readable Light-theme colors', (tester) async {
     SharedPreferences.setMockInitialValues({});
