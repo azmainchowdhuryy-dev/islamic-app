@@ -11,6 +11,56 @@ import 'package:islamic_app/shared/widgets/main_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets(
+    'prayer notification prompt keeps its original two-minute first-open deadline after resume',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(prefs),
+          homeCitiesProvider.overrideWith(
+            (ref) => const [
+              HomeCity(
+                id: 'dhaka',
+                nameBn: 'ঢাকা',
+                nameEn: 'Dhaka',
+                lat: 23.8103,
+                lng: 90.4125,
+              ),
+            ],
+          ),
+          hadithListProvider.overrideWith((ref) => <Hadith>[]),
+          verifiedDuasProvider.overrideWith(
+            (ref) => <Map<String, dynamic>>[],
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          home: const MainShell(),
+        ),
+      ));
+      await tester.pump();
+
+      final firstOpenAt = prefs.getInt('noor_first_open_at');
+      expect(firstOpenAt, isNotNull);
+
+      await tester.pump(const Duration(minutes: 1));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      await tester.pump(const Duration(seconds: 59));
+      expect(find.byKey(const Key('prayer_notification_prompt_agree')), findsNothing);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('prayer_notification_prompt_agree')), findsOneWidget);
+    },
+  );
+
   testWidgets('bottom navigation has readable Light-theme colors', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
