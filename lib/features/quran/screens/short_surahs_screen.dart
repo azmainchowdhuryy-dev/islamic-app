@@ -129,7 +129,7 @@ String buildAyahShareText({
   required String translation,
 }) {
   final cleanTranslation =
-      translation.replaceAll(RegExp(r'\s*\[\d+\]'), '');
+      translation.replaceAll(RegExp(r'\s*\[[0-9০-৯]+\]'), '');
   return '$surahName | আয়াত ${toBengaliDigits(ayahNumber.toString())}\n'
       '$arabic\n\n'
       'বাংলা অর্থ: $cleanTranslation\n\n'
@@ -627,7 +627,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            toBengaliDigits(verse.translation.replaceAll(RegExp(r'\s*\[\d+\]'), '')),
+                            toBengaliDigits(verse.translation.replaceAll(RegExp(r'\s*\[[0-9০-৯]+\]'), '')),
                             style: TextStyle(color: primaryText, fontSize: 23, height: 1.8),
                           ),
                         ],
