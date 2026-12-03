@@ -1025,7 +1025,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          onPressed: () => ref.read(mainNavigationIndexProvider.notifier).state = 1,
+                          onPressed: () => ref.read(mainNavigationIndexProvider.notifier).state = 4,
                           child: Text(
                             lang == 'bn' ? 'আরও দেখুন' : 'See all',
                             style: const TextStyle(
