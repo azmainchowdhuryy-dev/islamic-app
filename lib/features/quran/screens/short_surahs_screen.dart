@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/database/app_database.dart';
 
 class ShortSurahVerse {
   const ShortSurahVerse({
@@ -276,8 +280,98 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   late final PageController _pageController;
   int _currentIndex = 0;
   bool _completed = false;
+  bool _isBookmarked = false;
+  bool _bookmarkLoading = false;
+  bool _audioLoading = false;
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  PlayerState _playerState = PlayerState.stopped;
 
   ShortSurahVerse get _verse => widget.surah.verses[_currentIndex];
+
+  String get _bookmarkId => '${widget.surah.number}:${_verse.number}';
+
+  String get _audioUrl {
+    final surah = widget.surah.number.toString().padLeft(3, '0');
+    final ayah = _verse.number.toString().padLeft(3, '0');
+    return 'https://verses.quran.com/Alafasy/mp3/$surah$ayah.mp3';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _loadBookmark();
+    _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (mounted) setState(() => _playerState = state);
+    });
+  }
+
+  Future<void> _loadBookmark() async {
+    final saved = await AppDatabase.instance.isBookmarked('quran_ayah', _bookmarkId);
+    if (mounted) setState(() => _isBookmarked = saved);
+  }
+
+  Future<void> _toggleBookmark() async {
+    if (_bookmarkLoading) return;
+    setState(() => _bookmarkLoading = true);
+    try {
+      final next = !_isBookmarked;
+      await AppDatabase.instance.setBookmarked(
+        itemType: 'quran_ayah',
+        itemId: _bookmarkId,
+        bookmarked: next,
+      );
+      if (!mounted) return;
+      setState(() => _isBookmarked = next);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(next ? 'আয়াতটি বুকমার্কে সংরক্ষিত হয়েছে।' : 'বুকমার্ক থেকে সরানো হয়েছে।')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('বুকমার্ক সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।')),
+      );
+    } finally {
+      if (mounted) setState(() => _bookmarkLoading = false);
+    }
+  }
+
+  Future<void> _toggleAudio() async {
+    if (_audioLoading) return;
+    setState(() => _audioLoading = true);
+    try {
+      if (_playerState == PlayerState.playing) {
+        await _audioPlayer.pause();
+      } else if (_playerState == PlayerState.paused) {
+        await _audioPlayer.resume();
+      } else {
+        await _audioPlayer.stop();
+        await _audioPlayer.play(UrlSource(_audioUrl));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('অডিও চালানো যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করুন।')),
+      );
+    } finally {
+      if (mounted) setState(() => _audioLoading = false);
+    }
+  }
+
+  Future<void> _shareAyah() async {
+    final text = '${widget.surah.nameBn} | আয়াত ${toBengaliDigits(_verse.number.toString())}\n'
+        '${_verse.arabic}\n\n'
+        'বাংলা অর্থ: ${_verse.translation.replaceAll(RegExp(r'\\s*\\[\\d+\\]'), '')}\n\n'
+        'সূত্র: Noor: Prayer Times & Dua';
+    try {
+      await SharePlus.instance.share(ShareParams(text: text));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('শেয়ার করা যায়নি। আবার চেষ্টা করুন।')),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -288,15 +382,19 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   @override
   void dispose() {
     _pageController.dispose();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
   void _goToVerse(int index) {
     if (index < 0 || index >= widget.surah.verses.length) return;
+    _audioPlayer.stop();
     setState(() {
       _currentIndex = index;
       _completed = false;
+      _isBookmarked = false;
     });
+    _loadBookmark();
     _pageController.animateToPage(
       index,
       duration: const Duration(milliseconds: 240),
@@ -327,17 +425,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'বুকমার্ক',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('বুকমার্ক সুবিধা পরবর্তী আপডেটে যুক্ত হবে।')),
-            ),
-            icon: const Icon(Icons.bookmark_border),
+            tooltip: _isBookmarked ? 'বুকমার্ক সরান' : 'বুকমার্ক',
+            onPressed: _bookmarkLoading ? null : _toggleBookmark,
+            icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
           ),
           IconButton(
             tooltip: 'শেয়ার',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('শেয়ার সুবিধা পরবর্তী আপডেটে যুক্ত হবে।')),
-            ),
+            onPressed: _shareAyah,
             icon: const Icon(Icons.share_outlined),
           ),
         ],
@@ -440,20 +534,36 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           const Divider(color: Color(0xFF286252)),
                           const SizedBox(height: 14),
                           Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.volume_up_rounded, color: Color(0xFF20C879)),
+                              IconButton.filledTonal(
+                                tooltip: _playerState == PlayerState.playing ? 'অডিও থামান' : 'অডিও চালান',
+                                onPressed: _audioLoading ? null : _toggleAudio,
+                                icon: _audioLoading
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      )
+                                    : Icon(_playerState == PlayerState.playing
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded),
+                              ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'ইংরেজি উচ্চারণের নির্ভরযোগ্য ও পুনঃপ্রকাশ-অনুমোদিত উৎস এখনো যাচাই হয়নি।',
+                                  'মিশারি রাশিদ আল-আফাসি',
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     color: const Color(0xFFB8D8CE),
-                                    height: 1.5,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
                             ],
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'তিলাওয়াত: Quran Foundation, Alafasy',
+                            style: TextStyle(color: Color(0xFF8FAFA5), fontSize: 11),
                           ),
                           const SizedBox(height: 20),
                           Text(
