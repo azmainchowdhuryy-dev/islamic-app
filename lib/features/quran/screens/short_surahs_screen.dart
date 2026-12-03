@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/database/app_database.dart';
+import '../../settings/services/quran_activity_tracker.dart';
 
 class ShortSurahVerse {
   const ShortSurahVerse({
@@ -479,7 +480,7 @@ class ShortSurahDetailScreen extends StatefulWidget {
   State<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
 }
 
-class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
+class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with WidgetsBindingObserver {
   late final PageController _pageController;
   int _currentIndex = 0;
   bool _completed = false;
@@ -499,11 +500,23 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController();
     _loadBookmark();
+    QuranActivityTracker.instance.recordAyah(widget.surah.number, 1);
+    QuranActivityTracker.instance.startReading();
     _playerStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
       if (mounted) setState(() => _playerState = state);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      QuranActivityTracker.instance.startReading();
+    } else {
+      QuranActivityTracker.instance.stopReading();
+    }
   }
 
   Future<void> _loadBookmark() async {
@@ -608,6 +621,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    QuranActivityTracker.instance.stopReading();
     _playerStateSubscription.cancel();
     _pageController.dispose();
     _audioPlayer.dispose();
