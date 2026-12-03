@@ -116,7 +116,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
   String _duration(int seconds, bool bn) {
     final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60;
-    return bn ? toBengaliDigits(h.toString()) + ' ঘণ্টা ' + toBengaliDigits(m.toString()) + ' মিনিট' : '$h hr $m min';
+    return bn ? localizeDigits(h.toString(), 'bn') + ' ঘণ্টা ' + localizeDigits(m.toString(), 'bn') + ' মিনিট' : '$h hr $m min';
   }
   Widget _metric(String label, String value, IconData icon) => ListTile(dense: true, leading: Icon(icon), title: Text(label), trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.bold)));
 
