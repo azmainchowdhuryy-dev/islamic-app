@@ -24,6 +24,43 @@ class AppDatabase {
     }
   }
 
+  Future<bool> isBookmarked(String itemType, String itemId) async {
+    final database = await db;
+    final rows = await database.query(
+      'bookmarks',
+      columns: ['item_id'],
+      where: 'item_type = ? AND item_id = ?',
+      whereArgs: [itemType, itemId],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<void> setBookmarked({
+    required String itemType,
+    required String itemId,
+    required bool bookmarked,
+  }) async {
+    final database = await db;
+    if (bookmarked) {
+      await database.insert(
+        'bookmarks',
+        {
+          'item_type': itemType,
+          'item_id': itemId,
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } else {
+      await database.delete(
+        'bookmarks',
+        where: 'item_type = ? AND item_id = ?',
+        whereArgs: [itemType, itemId],
+      );
+    }
+  }
+
   Future<Database> _open() async {
     final path = p.join(await getDatabasesPath(), 'islamic_app.db');
     return openDatabase(path, version: 1, onCreate: (d, v) async {
