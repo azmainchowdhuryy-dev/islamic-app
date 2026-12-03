@@ -71,6 +71,20 @@ void main() {
     );
   });
 
+  test('shared ayah text uses real line breaks and removes translation footnotes', () {
+    final text = buildAyahShareText(
+      surahName: 'আল-ফাতিহা',
+      ayahNumber: 1,
+      arabic: 'بِسْمِ اللَّهِ',
+      translation: 'আল্লাহর নামে [১]',
+    );
+
+    expect(text, contains('আল-ফাতিহা | আয়াত ১\n'));
+    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে\n'));
+    expect(text, isNot(contains(r'\n')));
+    expect(text, isNot(contains('[১]')));
+  });
+
   test('Bengali display digits and concise tafsir preview are formatted', () {
     expect(toBengaliDigits('Ayah 1: 2, 3, 4'), 'Ayah ১: ২, ৩, ৪');
     const note = '<b>ব্যাখ্যা:</b> এই আয়াতে আল্লাহর কাছে আশ্রয় চাইতে বলা হয়েছে। '
