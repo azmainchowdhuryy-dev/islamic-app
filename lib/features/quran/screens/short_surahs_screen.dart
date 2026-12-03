@@ -326,7 +326,12 @@ Future<List<ShortSurahVerse>> _loadEnglishTranslationForSurah(int surahNumber) {
   final existing = _englishTranslationRequests[surahNumber];
   if (existing != null) return existing;
   final request = () async {
-    final cachedJson = await AppDatabase.instance.getCachedQuranTranslationJson(surahNumber, 'en');
+    String? cachedJson;
+    try {
+      cachedJson = await AppDatabase.instance.getCachedQuranTranslationJson(surahNumber, 'en');
+    } catch (_) {
+      // If local storage is temporarily unavailable, still try the online translation.
+    }
     if (cachedJson != null) {
       try {
         return parseEnglishQuranEncTranslation(
