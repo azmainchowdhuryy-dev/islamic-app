@@ -172,6 +172,38 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('written Bengali pronunciation remains clear in dark mode', (tester) async {
+    const surah = ShortSurah(
+      number: 1,
+      nameBn: 'আল-ফাতিহা',
+      nameAr: 'الْفَاتِحَة',
+      ayahCount: 1,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'بِسْمِ اللَّهِ',
+          translation: 'আল্লাহর নামে',
+          translationNotes: '',
+          pronunciationBn: 'বিসমিল্লাহির রাহমানির রাহিম',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.dark(),
+      darkTheme: ThemeData.dark(),
+      themeMode: ThemeMode.dark,
+      home: const ShortSurahDetailScreen(surah: surah),
+    ));
+
+    final pronunciation = tester.widget<SelectableText>(find.byType(SelectableText).first);
+    expect(pronunciation.data, 'বিসমিল্লাহির রাহমানির রাহিম');
+    expect(pronunciation.style?.color, Colors.white);
+    expect(pronunciation.style?.fontSize, 22);
+    expect(find.byType(Image), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('reader opens the five-area makhraj guide', (tester) async {
     const surah = ShortSurah(
       number: 1,
