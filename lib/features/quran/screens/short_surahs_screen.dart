@@ -451,7 +451,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
             Text(widget.surah.nameBn, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
               '${toBengaliDigits(total.toString())} আয়াত',
-              style: const TextStyle(fontSize: 12, color: secondaryText),
+              style: TextStyle(fontSize: 12, color: secondaryText),
             ),
           ],
         ),
@@ -483,7 +483,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                 children: [
                   Text(
                     '${toBengaliDigits((_currentIndex + 1).toString())} / ${toBengaliDigits(total.toString())}',
-                    style: const TextStyle(color: primaryText, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: primaryText, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -493,14 +493,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                         value: progress,
                         minHeight: 9,
                         backgroundColor: progressTrack,
-                        valueColor: const AlwaysStoppedAnimation(accent),
+                        valueColor: AlwaysStoppedAnimation(accent),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Text(
                     '${(progress * 100).round()}%',
-                    style: const TextStyle(color: primaryText, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: primaryText, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -548,7 +548,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                 child: Text(
                                   'আয়াত ${toBengaliDigits(verse.number.toString())}',
-                                  style: const TextStyle(color: onAccent, fontWeight: FontWeight.w600),
+                                  style: TextStyle(color: onAccent, fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ),
@@ -559,7 +559,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                             child: Text(
                               verse.arabic,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 32,
                                 height: 2.0,
                                 color: primaryText,
@@ -598,9 +598,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'তিলাওয়াত: Quran Foundation, Alafasy',
-                            style: TextStyle(color: Color(0xFF8FAFA5), fontSize: 11),
+                            style: TextStyle(color: secondaryText, fontSize: 11),
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -613,7 +613,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           const SizedBox(height: 8),
                           Text(
                             toBengaliDigits(verse.translation.replaceAll(RegExp(r'\s*\[\d+\]'), '')),
-                            style: const TextStyle(color: primaryText, fontSize: 23, height: 1.8),
+                            style: TextStyle(color: primaryText, fontSize: 23, height: 1.8),
                           ),
                         ],
                       ),
@@ -630,7 +630,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.lightbulb_outline, color: accent),
                                 SizedBox(width: 10),
@@ -647,13 +647,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                             const SizedBox(height: 10),
                             Text(
                               toBengaliDigits(shortTafsir),
-                              style: const TextStyle(color: primaryText, fontSize: 18, height: 1.7),
+                              style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
                             ExpansionTile(
                               tilePadding: EdgeInsets.zero,
                               iconColor: secondaryText,
                               collapsedIconColor: secondaryText,
-                              title: const Text(
+                              title: Text(
                                 'বিস্তারিত তাফসির ও টীকা',
                                 style: TextStyle(color: secondaryText, fontSize: 14),
                               ),
@@ -662,7 +662,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                                   TextSpan(
                                     children: buildTranslationNoteSpans(
                                       verse.translationNotes,
-                                      const TextStyle(color: secondaryText, height: 1.6),
+                                      TextStyle(color: secondaryText, height: 1.6),
                                     ),
                                   ),
                                 ),
