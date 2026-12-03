@@ -424,21 +424,34 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final pageBackground = isDark ? const Color(0xFF061D19) : scheme.surface;
+    final appBarBackground = isDark ? const Color(0xFF06382F) : scheme.primary;
+    final onAppBar = isDark ? Colors.white : scheme.onPrimary;
+    final panelBackground = isDark ? const Color(0xFF0B3028) : scheme.surfaceContainerLow;
+    final secondaryPanelBackground = isDark ? const Color(0xFF0C3B30) : scheme.surfaceContainer;
+    final panelBorder = isDark ? const Color(0xFF125B46) : scheme.outlineVariant;
+    final primaryText = isDark ? Colors.white : scheme.onSurface;
+    final secondaryText = isDark ? const Color(0xFFB8D8CE) : scheme.onSurfaceVariant;
+    final accent = isDark ? const Color(0xFF20C879) : scheme.primary;
+    final onAccent = isDark ? Colors.white : scheme.onPrimary;
+    final progressTrack = isDark ? const Color(0xFF16483B) : scheme.surfaceContainerHighest;
     final total = widget.surah.verses.length;
     final progress = (_currentIndex + 1) / total;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF061D19),
+      backgroundColor: pageBackground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF06382F),
-        foregroundColor: Colors.white,
+        backgroundColor: appBarBackground,
+        foregroundColor: onAppBar,
         centerTitle: true,
         title: Column(
           children: [
             Text(widget.surah.nameBn, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
               '${toBengaliDigits(total.toString())} আয়াত',
-              style: const TextStyle(fontSize: 12, color: Color(0xFFB8D8CE)),
+              style: const TextStyle(fontSize: 12, color: secondaryText),
             ),
           ],
         ),
@@ -462,15 +475,15 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFF087A5A)),
+                border: Border.all(color: panelBorder),
                 borderRadius: BorderRadius.circular(22),
-                color: const Color(0xFF082B24),
+                color: scheme.surfaceContainer,
               ),
               child: Row(
                 children: [
                   Text(
                     '${toBengaliDigits((_currentIndex + 1).toString())} / ${toBengaliDigits(total.toString())}',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: primaryText, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -479,15 +492,15 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 9,
-                        backgroundColor: const Color(0xFF16483B),
-                        valueColor: const AlwaysStoppedAnimation(Color(0xFF20C879)),
+                        backgroundColor: progressTrack,
+                        valueColor: const AlwaysStoppedAnimation(accent),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Text(
                     '${(progress * 100).round()}%',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: primaryText, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -517,8 +530,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                     Container(
                       padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0B3028),
-                        border: Border.all(color: const Color(0xFF125B46)),
+                        color: panelBackground,
+                        border: Border.all(color: panelBorder),
                         borderRadius: BorderRadius.circular(26),
                       ),
                       child: Column(
@@ -528,14 +541,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                             alignment: Alignment.centerLeft,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: const Color(0xFF087A5A),
+                                color: accent,
                                 borderRadius: BorderRadius.circular(24),
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                 child: Text(
                                   'আয়াত ${toBengaliDigits(verse.number.toString())}',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                                  style: const TextStyle(color: onAccent, fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ),
@@ -549,13 +562,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                               style: const TextStyle(
                                 fontSize: 32,
                                 height: 2.0,
-                                color: Colors.white,
+                                color: primaryText,
                                 fontFamily: 'Amiri',
                               ),
                             ),
                           ),
                           const SizedBox(height: 24),
-                          const Divider(color: Color(0xFF286252)),
+                          Divider(color: panelBorder),
                           const SizedBox(height: 14),
                           Row(
                             children: [
@@ -593,14 +606,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           Text(
                             'বাংলা অর্থ',
                             style: theme.textTheme.labelLarge?.copyWith(
-                              color: const Color(0xFF20C879),
+                              color: accent,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             toBengaliDigits(verse.translation.replaceAll(RegExp(r'\s*\[\d+\]'), '')),
-                            style: const TextStyle(color: Colors.white, fontSize: 23, height: 1.8),
+                            style: const TextStyle(color: primaryText, fontSize: 23, height: 1.8),
                           ),
                         ],
                       ),
@@ -610,8 +623,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0C3B30),
-                          border: Border.all(color: const Color(0xFF176B50)),
+                          color: secondaryPanelBackground,
+                          border: Border.all(color: panelBorder),
                           borderRadius: BorderRadius.circular(24),
                         ),
                         child: Column(
@@ -619,12 +632,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           children: [
                             const Row(
                               children: [
-                                Icon(Icons.lightbulb_outline, color: Color(0xFFFFC928)),
+                                Icon(Icons.lightbulb_outline, color: accent),
                                 SizedBox(width: 10),
                                 Text(
                                   'সংক্ষিপ্ত তাফসির',
                                   style: TextStyle(
-                                    color: Color(0xFFFFC928),
+                                    color: accent,
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -634,22 +647,22 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                             const SizedBox(height: 10),
                             Text(
                               toBengaliDigits(shortTafsir),
-                              style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.7),
+                              style: const TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
                             ExpansionTile(
                               tilePadding: EdgeInsets.zero,
-                              iconColor: Colors.white70,
-                              collapsedIconColor: Colors.white70,
+                              iconColor: secondaryText,
+                              collapsedIconColor: secondaryText,
                               title: const Text(
                                 'বিস্তারিত তাফসির ও টীকা',
-                                style: TextStyle(color: Colors.white70, fontSize: 14),
+                                style: TextStyle(color: secondaryText, fontSize: 14),
                               ),
                               children: [
                                 SelectableText.rich(
                                   TextSpan(
                                     children: buildTranslationNoteSpans(
                                       verse.translationNotes,
-                                      const TextStyle(color: Color(0xFFD4E5DF), height: 1.6),
+                                      const TextStyle(color: secondaryText, height: 1.6),
                                     ),
                                   ),
                                 ),
@@ -676,8 +689,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                       icon: const Icon(Icons.chevron_left),
                       label: const Text('পূর্ববর্তী'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFF176B50)),
+                        foregroundColor: onAppBar,
+                        side: BorderSide(color: panelBorder),
                         padding: const EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
@@ -689,8 +702,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                       icon: Icon(_completed ? Icons.check_circle : Icons.circle_outlined),
                       label: Text(_completed ? 'সম্পন্ন' : 'পড়া হয়েছে'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _completed ? const Color(0xFF20C879) : Colors.white,
-                        side: BorderSide(color: _completed ? const Color(0xFF20C879) : const Color(0xFF176B50)),
+                        foregroundColor: _completed ? accent : primaryText,
+                        side: BorderSide(color: _completed ? accent : panelBorder),
                         padding: const EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
@@ -702,8 +715,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                       icon: const Icon(Icons.chevron_right),
                       label: const Text('পরবর্তী'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF087A5A),
-                        foregroundColor: Colors.white,
+                        backgroundColor: accent,
+                        foregroundColor: onAppBar,
                         padding: const EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
