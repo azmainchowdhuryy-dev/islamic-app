@@ -1060,7 +1060,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         _HomeCircleFeature(
-                          title: lang == 'bn' ? 'ছোট সূরা' : 'Short Surahs',
+                          title: lang == 'bn' ? 'আল-কুরআন' : 'Al Quran',
                           icon: Icons.menu_book_rounded,
                           titleMaxLines: 2,
                           onTap: () => _openTool(context, const ShortSurahsScreen()),
