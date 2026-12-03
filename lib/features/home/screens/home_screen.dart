@@ -424,6 +424,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার',
               'শুক্রবার', 'শনিবার', 'রবিবার'
             ];
+            const weekdaysEn = [
+              'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+              'Friday', 'Saturday', 'Sunday'
+            ];
+            final weekdayLabel = lang == 'bn'
+                ? weekdaysBn[_now.weekday - 1]
+                : weekdaysEn[_now.weekday - 1];
             const hijriMonthsAr = [
               'مُحَرَّم', 'صَفَر', 'رَبِيعُ الأَوَّل', 'رَبِيعُ الآخِر',
               'جُمَادَى الأُولَى', 'جُمَادَى الآخِرَة', 'رَجَب', 'شَعْبَان',
@@ -441,7 +448,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ? '${localizeDigits(hijriDate.day, 'bn')} ${hijriMonthsBn[hijriDate.month - 1]} ${localizeDigits(hijriDate.year, 'bn')} হিজরি'
                 : '${hijriDate.day} ${hijriMonthsAr[hijriDate.month - 1]} ${hijriDate.year} هـ';
             final gregorianDateLabel = lang == 'bn'
-                ? '${weekdaysBn[_now.weekday - 1]}, ${localizeDigits(_now.day, 'bn')} ${gregorianMonthsBn[_now.month - 1]} ${localizeDigits(_now.year, 'bn')}'
+                ? '${localizeDigits(_now.day, 'bn')} ${gregorianMonthsBn[_now.month - 1]} ${localizeDigits(_now.year, 'bn')}'
                 : '${_now.day} ${gregorianMonthsEn[_now.month - 1]} ${_now.year}';
             final banglaDateLabel = lang == 'bn'
                 ? '${s.digits(banglaDate.dayInt)} ${banglaDate.monthName} ${s.digits(banglaDate.yearInt)}'
@@ -537,6 +544,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Text(
+                                    weekdayLabel,
+                                    key: const Key('home_weekday'),
+                                    style: const TextStyle(
+                                      color: AppColors.primaryText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
                                   Text(
                                     gregorianDateLabel,
                                     key: const Key('home_gregorian_date'),
