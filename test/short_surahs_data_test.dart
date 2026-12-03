@@ -28,6 +28,15 @@ void main() {
     expect(surahs.last.number, 114);
   });
 
+  test('all 114 surahs have offline Bengali names and correct serials', () {
+    expect(bengaliSurahNames, hasLength(114));
+    expect(bengaliSurahNameForNumber(1), 'ফাতেহা');
+    expect(bengaliSurahNameForNumber(90), 'বালাদ');
+    expect(bengaliSurahNameForNumber(114), 'নাস');
+    expect(() => bengaliSurahNameForNumber(0), throwsRangeError);
+    expect(() => bengaliSurahNameForNumber(115), throwsRangeError);
+  });
+
   test('every selected surah has sequential Arabic and Bengali verses', () async {
     final surahs = await loadShortSurahs();
 
@@ -158,7 +167,10 @@ void main() {
     final nextRect = tester.getRect(find.byIcon(Icons.skip_next_rounded));
     expect(previousRect.center.dx, lessThan(playRect.center.dx));
     expect(nextRect.center.dx, greaterThan(playRect.center.dx));
-    expect(find.text('الْفَاتِحَة'), findsNothing);\n    expect(find.byType(Image), findsNothing);\n\n    await tester.tap(find.byIcon(Icons.skip_next_rounded));
+    expect(find.text('الْفَاتِحَة'), findsNothing);
+    expect(find.byType(Image), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.skip_next_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
