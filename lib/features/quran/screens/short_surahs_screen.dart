@@ -269,11 +269,10 @@ String buildAyahShareText({
   required String arabic,
   required String translation,
 }) {
-  final cleanTranslation =
-      translation.replaceAll(RegExp(r'\s*\[[0-9০-৯]+\]'), '');
   return '$surahName | আয়াত ${toBengaliDigits(ayahNumber.toString())}\n'
       '$arabic\n\n'
-      'বাংলা অর্থ: $cleanTranslation\n\n'
+      'বাংলা অর্থ: $translation\n\n'
+      'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)\n'
       'সূত্র: Noor: Prayer Times & Dua';
 }
 
@@ -1130,7 +1129,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            toBengaliDigits(verse.translation.replaceAll(RegExp(r'\s*\[[0-9০-৯]+\]'), '')),
+                            verse.translation,
                             textAlign: TextAlign.center,
                             style: TextStyle(color: primaryText, fontSize: 23, height: 1.8, fontWeight: FontWeight.w500),
                           ),
