@@ -524,7 +524,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
           Expanded(
             child: PageView.builder(
               controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(),
+              physics: const PageScrollPhysics(),
               itemCount: total,
               onPageChanged: (index) {
                 _audioPlayer.stop();
@@ -542,6 +542,37 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                   key: ValueKey('${widget.surah.number}-$index'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
                   children: [
+                    Container(
+                      height: 112,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isDark
+                              ? const [Color(0xFF0B5144), Color(0xFF092B26)]
+                              : [scheme.primary.withOpacity(0.95), scheme.primary.withOpacity(0.72)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: CustomPaint(
+                          painter: _MosqueHeaderPainter(color: Colors.white.withOpacity(0.20)),
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Align(
+                              alignment: Alignment.bottomLeft,
+                              child: Text(
+                                widget.surah.nameAr,
+                                textDirection: TextDirection.rtl,
+                                style: const TextStyle(color: Colors.white, fontSize: 25, fontFamily: 'Amiri'),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     Container(
                       padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
                       decoration: BoxDecoration(
@@ -585,37 +616,34 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           const SizedBox(height: 24),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              IconButton.filledTonal(
-                                tooltip: _playerState == PlayerState.playing ? 'অডিও থামান' : 'অডিও চালান',
-                                onPressed: _audioLoading ? null : _toggleAudio,
-                                icon: _audioLoading
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
-                                      )
-                                    : Icon(_playerState == PlayerState.playing
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'মিশারি রাশিদ আল-আফাসি',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: secondaryText,
-                                    fontWeight: FontWeight.w600,
+                          Center(
+                            child: Material(
+                              color: accent.withOpacity(isDark ? 0.22 : 0.10),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _audioLoading ? null : _toggleAudio,
+                                child: SizedBox(
+                                  width: 68,
+                                  height: 68,
+                                  child: Center(
+                                    child: _audioLoading
+                                        ? SizedBox(
+                                            width: 26,
+                                            height: 26,
+                                            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
+                                          )
+                                        : Icon(
+                                            _playerState == PlayerState.playing
+                                                ? Icons.pause_rounded
+                                                : Icons.play_arrow_rounded,
+                                            size: 38,
+                                            color: accent,
+                                          ),
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'তিলাওয়াত: Quran Foundation, Alafasy',
-                            style: TextStyle(color: secondaryText, fontSize: 11),
+                            ),
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -628,7 +656,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           const SizedBox(height: 8),
                           Text(
                             toBengaliDigits(verse.translation.replaceAll(RegExp(r'\s*\[[0-9০-৯]+\]'), '')),
-                            style: TextStyle(color: primaryText, fontSize: 23, height: 1.8),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: primaryText, fontSize: 23, height: 1.8, fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
@@ -747,6 +776,33 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
       ),
     );
   }
+}
+
+
+class _MosqueHeaderPainter extends CustomPainter {
+  const _MosqueHeaderPainter({required this.color});
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final baseY = size.height + 2;
+    final centerX = size.width * 0.70;
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(centerX - 43, baseY - 47, 86, 49), const Radius.circular(5)), paint);
+    final dome = Path()..moveTo(centerX - 28, baseY - 47)..cubicTo(centerX - 26, baseY - 86, centerX + 26, baseY - 86, centerX + 28, baseY - 47)..close();
+    canvas.drawPath(dome, paint);
+    canvas.drawRect(Rect.fromLTWH(centerX - 2, baseY - 99, 4, 14), paint);
+    canvas.drawCircle(Offset(centerX, baseY - 102), 3, paint);
+    for (final x in [centerX - 57, centerX + 57]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 7, baseY - 75, 14, 77), const Radius.circular(3)), paint);
+      final cap = Path()..moveTo(x - 9, baseY - 75)..lineTo(x, baseY - 94)..lineTo(x + 9, baseY - 75)..close();
+      canvas.drawPath(cap, paint);
+      canvas.drawRect(Rect.fromLTWH(x - 2, baseY - 106, 4, 12), paint);
+      canvas.drawCircle(Offset(x, baseY - 109), 2.5, paint);
+    }
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(centerX - 9, baseY - 28, 18, 30), const Radius.circular(9)), Paint()..color = color.withOpacity(0.55));
+  }
+  @override
+  bool shouldRepaint(covariant _MosqueHeaderPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _SourceAttribution extends StatelessWidget {
