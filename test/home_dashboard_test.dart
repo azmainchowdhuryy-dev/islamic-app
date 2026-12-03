@@ -246,7 +246,11 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const Key('home_gregorian_date'))).data,
-      'রবিবার, ২২ নভেম্বর ২০২৬',
+      '২২ নভেম্বর ২০২৬',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('home_weekday'))).data,
+      'রবিবার',
     );
 
     final date = DateTime(2026, 11, 22);
