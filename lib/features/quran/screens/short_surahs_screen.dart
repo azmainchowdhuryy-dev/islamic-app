@@ -287,6 +287,33 @@ List<TextSpan> buildTranslationNoteSpans(String note, TextStyle? baseStyle) {
   return spans;
 }
 
+Uri buildQuranDivisionUri({required bool isJuz, required int number}) {
+  final maximum = isJuz ? 30 : 604;
+  if (number < 1 || number > maximum) {
+    throw RangeError.range(number, 1, maximum, 'number');
+  }
+  final segment = isJuz ? 'juz' : 'page';
+  return Uri.https(
+    'api.quran.com',
+    '/api/v4/verses/by_${segment}/$number',
+    {'fields': 'chapter_id,verse_key', 'per_page': '1'},
+  );
+}
+
+List<int> parseQuranVerseKey(String verseKey) {
+  final parts = verseKey.split(':');
+  if (parts.length != 2) {
+    throw const FormatException('Invalid Quran verse key.');
+  }
+  final surah = int.tryParse(parts[0]);
+  final ayah = int.tryParse(parts[1]);
+  if (surah == null || ayah == null ||
+      surah < 1 || surah > 114 || ayah < 1) {
+    throw const FormatException('Invalid Quran verse key.');
+  }
+  return [surah, ayah];
+}
+
 class ShortSurahsScreen extends StatefulWidget {
   const ShortSurahsScreen({super.key});
   @override
@@ -364,6 +391,41 @@ const List<_SurahInfo> _allSurahs = [
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
+  Future<void> _openDivision(int number, {required bool isJuz}) async {
+    try {
+      final response = await http.get(
+        buildQuranDivisionUri(isJuz: isJuz, number: number),
+        headers: const {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) {
+        throw HttpException('Quran division lookup failed: ${response.statusCode}');
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final verses = body['verses'] as List<dynamic>?;
+      if (verses == null || verses.isEmpty) {
+        throw const FormatException('No verses returned for this division.');
+      }
+      final first = verses.first as Map<String, dynamic>;
+      final location = parseQuranVerseKey(first['verse_key'] as String);
+      final info = _allSurahs[location[0] - 1];
+      final surah = await loadSurahByNumber(info.number);
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ShortSurahDetailScreen(
+          surah: surah,
+          initialAyah: location[1],
+        ),
+      ));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(
+          'কুরআনের অংশটি লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
+        )),
+      );
+    }
+  }
+
   Future<void> _openSurah(_SurahInfo info) async {
     try {
       final available = await loadSurahByNumber(info.number);
@@ -471,8 +533,9 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               if (_selectedTab == _QuranBrowseTab.surah) {
                 _openSurah(_allSurahs[index]);
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('\$title নির্বাচন করা হয়েছে।')),
+                _openDivision(
+                  index + 1,
+                  isJuz: _selectedTab == _QuranBrowseTab.juz,
                 );
               }
             },
@@ -502,9 +565,14 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 }
 
 class ShortSurahDetailScreen extends StatefulWidget {
-  const ShortSurahDetailScreen({super.key, required this.surah});
+  const ShortSurahDetailScreen({
+    super.key,
+    required this.surah,
+    this.initialAyah = 1,
+  });
 
   final ShortSurah surah;
+  final int initialAyah;
 
   @override
   State<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
@@ -532,9 +600,15 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _pageController = PageController();
+    _currentIndex = (widget.initialAyah - 1)
+        .clamp(0, widget.surah.verses.length - 1)
+        .toInt();
+    _pageController = PageController(initialPage: _currentIndex);
     _loadBookmark();
-    QuranActivityTracker.instance.recordAyah(widget.surah.number, 1);
+    QuranActivityTracker.instance.recordAyah(
+      widget.surah.number,
+      _currentVerse.number,
+    );
     QuranActivityTracker.instance.startReading();
     _playerStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
       if (mounted) setState(() => _playerState = state);
