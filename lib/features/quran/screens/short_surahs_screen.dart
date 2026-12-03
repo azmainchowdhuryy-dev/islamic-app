@@ -427,6 +427,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
       _currentIndex = index;
       _completed = false;
       _isBookmarked = false;
+      _playerState = PlayerState.stopped;
     });
     _loadBookmark();
     _pageController.animateToPage(
@@ -532,6 +533,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                   _currentIndex = index;
                   _completed = false;
                   _isBookmarked = false;
+                  _playerState = PlayerState.stopped;
                 });
                 _loadBookmark();
               },
