@@ -1035,6 +1035,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   ),
                   ],
                 ),
+                  ],
               ),
             ),
           ),
