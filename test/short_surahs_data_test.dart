@@ -231,6 +231,9 @@ void main() {
     expect(previousRect.center.dx, lessThan(playRect.center.dx));
     expect(nextRect.center.dx, greaterThan(playRect.center.dx));
     expect(find.text('الْفَاتِحَة'), findsNothing);
+    expect(find.byKey(const Key('surah_night_illustration')), findsOneWidget);
+    final illustrationRect = tester.getRect(find.byKey(const Key('surah_night_illustration')));
+    expect(illustrationRect.height, 176);
     expect(find.byType(Image), findsNothing);
 
     final nextControl = find.byIcon(Icons.skip_next_rounded);
