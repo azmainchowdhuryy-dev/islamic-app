@@ -203,7 +203,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               const SelectableText('https://tanzil.net'),
               const SelectableText('https://quranenc.com/bn/browse/bengali_zakaria'),
               const SelectableText('https://www.quran.gov.bd/'),
-              const SelectableText('https://www.quran.gov.bd/quran/pdf/ab/files/fab.pdf'),
+              const SelectableText('https://www.quran.gov.bd/quran/pdf/ab/fab.pdf'),
               const SelectableText('https://www.quran.gov.bd/common/doc/Nitimala-Final.pdf'),
               const SelectableText('https://quran.foundation/'),
             ],
