@@ -186,6 +186,13 @@ void main() {
     expect(find.text('দৈনিক আমল'), findsOneWidget);
     expect(find.text('২ / ৬ সম্পন্ন'), findsOneWidget);
     expect(
+      find.descendant(
+        of: find.byKey(const Key('home_daily_amal_tracker_card')),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(
       tester.getSize(find.byKey(const Key('home_daily_amal_tracker_card'))).width,
       greaterThan(0),
     );
