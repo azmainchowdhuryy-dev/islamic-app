@@ -60,6 +60,17 @@ void main() {
     );
   });
 
+  test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
+    expect(
+      buildAyahAudioUrl(1, 1),
+      'https://verses.quran.com/Alafasy/mp3/001001.mp3',
+    );
+    expect(
+      buildAyahAudioUrl(114, 6),
+      'https://verses.quran.com/Alafasy/mp3/114006.mp3',
+    );
+  });
+
   test('Bengali display digits and concise tafsir preview are formatted', () {
     expect(toBengaliDigits('Ayah 1: 2, 3, 4'), 'Ayah ১: ২, ৩, ৪');
     const note = '<b>ব্যাখ্যা:</b> এই আয়াতে আল্লাহর কাছে আশ্রয় চাইতে বলা হয়েছে। '
