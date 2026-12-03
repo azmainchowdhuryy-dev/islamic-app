@@ -161,3 +161,40 @@ void main() {
   });
 
 }
+
+
+void quranDivisionNavigationTests() {
+  test('Juz and page navigation URLs use the correct Quran.com endpoints', () {
+    expect(
+      buildQuranDivisionUri(isJuz: true, number: 30).path,
+      '/api/v4/verses/by_juz/30',
+    );
+    expect(
+      buildQuranDivisionUri(isJuz: false, number: 604).path,
+      '/api/v4/verses/by_page/604',
+    );
+    expect(
+      buildQuranDivisionUri(isJuz: true, number: 1).queryParameters['per_page'],
+      '1',
+    );
+  });
+
+  test('Quran division navigation rejects out-of-range values', () {
+    expect(
+      () => buildQuranDivisionUri(isJuz: true, number: 31),
+      throwsRangeError,
+    );
+    expect(
+      () => buildQuranDivisionUri(isJuz: false, number: 605),
+      throwsRangeError,
+    );
+  });
+
+  test('Quran verse keys resolve to a surah and ayah', () {
+    expect(parseQuranVerseKey('2:255'), [2, 255]);
+    expect(parseQuranVerseKey('114:6'), [114, 6]);
+    expect(() => parseQuranVerseKey('0:1'), throwsFormatException);
+    expect(() => parseQuranVerseKey('2:x'), throwsFormatException);
+  });
+}
+
