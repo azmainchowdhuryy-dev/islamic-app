@@ -551,7 +551,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
               onPageChanged: (index) {
                 final shouldAutoPlay = _autoPlayNextAyah;
                 _stopAudioForNavigation().then((_) {
-                  if (shouldAutoPlay && mounted) _toggleAudio();
+                  if (shouldAutoPlay && mounted && _currentIndex == index) _toggleAudio();
                 });
                 setState(() {
                   _currentIndex = index;
