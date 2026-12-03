@@ -939,7 +939,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               toBengaliDigits(shortTafsir),
                               style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
-                            ExpansionTile(
+                            Material(
+                              color: secondaryPanelBackground,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: ExpansionTile(
                                 tilePadding: EdgeInsets.zero,
                                 iconColor: secondaryText,
                                 collapsedIconColor: secondaryText,
@@ -948,15 +954,19 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                   style: TextStyle(color: secondaryText, fontSize: 14),
                                 ),
                                 children: [
-                                  SelectableText.rich(
-                                    TextSpan(
-                                      children: buildTranslationNoteSpans(
-                                        verse.translationNotes,
-                                        TextStyle(color: secondaryText, height: 1.6),
+                                  Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: SelectableText.rich(
+                                      TextSpan(
+                                        children: buildTranslationNoteSpans(
+                                          verse.translationNotes,
+                                          TextStyle(color: secondaryText, height: 1.6),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ],
+                              ),
                             ),
                           ],
                         ),
