@@ -307,7 +307,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final total = widget.surah.verses.length;
     final progress = (_currentIndex + 1) / total;
 
@@ -321,7 +320,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
           children: [
             Text(widget.surah.nameBn, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
-              'পারা ১  |  ${toBengaliDigits(total.toString())} আয়াত',
+              '${toBengaliDigits(total.toString())} আয়াত',
               style: const TextStyle(fontSize: 12, color: Color(0xFFB8D8CE)),
             ),
           ],
