@@ -265,6 +265,14 @@ String buildBengaliPronunciationImageUrl(int surahNumber, int ayahNumber) {
       '$surahNumber/$surahNumber-$ayahNumber.png';
 }
 
+String buildBengaliPronunciationImageUrlForVerse(
+  ShortSurah surah,
+  ShortSurahVerse verse,
+) {
+  final sourceSurahNumber = verse.sourceSurahNumber ?? surah.number;
+  return buildBengaliPronunciationImageUrl(sourceSurahNumber, verse.number);
+}
+
 String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
   final surah = surahNumber.toString().padLeft(3, '0');
   final ayah = ayahNumber.toString().padLeft(3, '0');
@@ -446,6 +454,31 @@ const List<_SurahInfo> _allSurahs = [
   _SurahInfo(113, 'Al-Falaq', 5), _SurahInfo(114, 'An-Nas', 6),
 ];
 
+bool isValidQuranDivisionVerseSequence(List<String> verseKeys) {
+  if (verseKeys.isEmpty) return false;
+  late List<int> previous;
+  try {
+    previous = parseQuranVerseKey(verseKeys.first);
+    if (previous[1] > _allSurahs[previous[0] - 1].ayahCount) return false;
+    for (final key in verseKeys.skip(1)) {
+      final current = parseQuranVerseKey(key);
+      if (current[1] > _allSurahs[current[0] - 1].ayahCount) return false;
+      final followsInSameSurah = current[0] == previous[0] &&
+          current[1] == previous[1] + 1;
+      final followsAtSurahBoundary = current[0] == previous[0] + 1 &&
+          current[1] == 1 &&
+          previous[1] == _allSurahs[previous[0] - 1].ayahCount;
+      if (!followsInSameSurah && !followsAtSurahBoundary) return false;
+      previous = current;
+    }
+    return verseKeys.toSet().length == verseKeys.length;
+  } on FormatException {
+    return false;
+  } on RangeError {
+    return false;
+  }
+}
+
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
   bool _downloadingAll = false;
@@ -520,23 +553,13 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         return (surah: location[0], ayah: location[1]);
       }).toList(growable: false);
 
-      final uniqueKeys = locations
-          .map((location) => '${location.surah}:${location.ayah}')
-          .toSet();
-      if (uniqueKeys.length != locations.length) {
-        throw const FormatException('Duplicate verses returned for Quran division.');
-      }
-      for (var index = 1; index < locations.length; index++) {
-        final previous = locations[index - 1];
-        final current = locations[index];
-        final isNextInSameSurah = current.surah == previous.surah &&
-            current.ayah == previous.ayah + 1;
-        final isFirstAyahOfNextSurah = current.surah == previous.surah + 1 &&
-            current.ayah == 1 &&
-            previous.ayah == _allSurahs[previous.surah - 1].ayahCount;
-        if (!isNextInSameSurah && !isFirstAyahOfNextSurah) {
-          throw const FormatException('Quran division verses are missing or out of order.');
-        }
+      final verseKeys = divisionVerses
+          .map((item) => item['verse_key'] as String)
+          .toList(growable: false);
+      if (!isValidQuranDivisionVerseSequence(verseKeys)) {
+        throw const FormatException(
+          'Quran division verses are duplicated, missing, or out of order.',
+        );
       }
       final surahNumbers = locations.map((item) => item.surah).toSet();
       final surahCache = <int, ShortSurah>{};
@@ -1223,10 +1246,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               border: Border.all(color: panelBorder),
                             ),
                             child: Image.network(
-                              buildBengaliPronunciationImageUrl(
-                                verse.sourceSurahNumber ?? widget.surah.number,
-                                verse.number,
-                              ),
+                              buildBengaliPronunciationImageUrlForVerse(widget.surah, verse),
                               height: 58,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) =>
