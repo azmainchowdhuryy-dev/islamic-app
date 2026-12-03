@@ -1319,7 +1319,7 @@ class _HomeTrackerCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Ink(
-          constraints: const BoxConstraints(minHeight: 126),
+          height: 126,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
