@@ -138,20 +138,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     }
   }
 
-  Future<void> _login() async {
-    final bn = ref.read(settingsProvider).lang == 'bn';
-    await showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (ctx) => SafeArea(child: Padding(
-      padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(bn ? 'Guest Account' : 'Guest Account', style: Theme.of(context).textTheme.titleLarge),
-        Text(bn ? 'Firebase সেটআপের পর Phone, Google ও Apple login এবং account linking চালু হবে। আপাতত স্থানীয় Guest data সংরক্ষিত থাকবে।' : 'Phone, Google, Apple sign-in and account linking will be enabled after Firebase setup. Guest data stays on this device for now.'),
-        ListTile(leading: const Icon(Icons.phone), title: const Text('Phone'), enabled: false),
-        ListTile(leading: const Icon(Icons.g_mobiledata), title: const Text('Google'), enabled: false),
-        ListTile(leading: const Icon(Icons.phone_iphone), title: const Text('Apple'), enabled: false),
-        FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(bn ? 'বন্ধ করুন' : 'Close')),
-      ]),
-    )));
-  }
-
   Future<void> _donate() async {
     final bn = ref.read(settingsProvider).lang == 'bn';
     const accounts = {'bKash': '01750888880', 'Nagad': '01750888880', 'Rocket': '017508888803'};
@@ -311,9 +297,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ),
         ),
 
-        const SizedBox(height: 16),
-        Text(s.lang == 'bn' ? 'অ্যাকাউন্ট' : 'Account', style: theme.textTheme.titleMedium),
-        Card(child: ListTile(key: const Key('more_login'), leading: const Icon(Icons.account_circle), title: Text(s.lang == 'bn' ? 'লগইন / অ্যাকাউন্ট' : 'Login / Account'), subtitle: Text(s.lang == 'bn' ? 'Guest হিসেবে ব্যবহার করছেন' : 'Using as guest'), onTap: _login)),
         const SizedBox(height: 16),
         Text(s.lang == 'bn' ? 'অ্যাক্টিভিটি' : 'Activity', style: theme.textTheme.titleMedium),
         FutureBuilder<Map<String, int>>(future: QuranActivityTracker.instance.summary(), builder: (context, snap) {
