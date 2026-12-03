@@ -165,7 +165,6 @@ void main() {
   });
 
   testWidgets('reader opens the five-area makhraj guide', (tester) async {
-    SharedPreferences.setMockInitialValues({});
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -196,9 +195,6 @@ void main() {
     expect(find.textContaining('যোগ্য শিক্ষকের কাছে'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await tester.runAsync(() async {
-      await QuranActivityTracker.instance.stopReading();
-    });
   });
 
   test('translation notes render bold markup without exposing HTML tags', () {
