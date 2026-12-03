@@ -121,7 +121,7 @@ String buildShortTafsir(String note, {int maxLength = 220}) {
     return '${excerpt.substring(0, sentenceEnd + 1).trim()}';
   }
   final wordEnd = excerpt.lastIndexOf(' ');
-  return '${excerpt.substring(0, wordEnd > 0 ? wordEnd : maxLength).trim()}…';
+  return '${excerpt.substring(0, wordEnd > 0 ? wordEnd : maxLength).trim()}';
 }
 
 List<TextSpan> buildTranslationNoteSpans(String note, TextStyle? baseStyle) {
