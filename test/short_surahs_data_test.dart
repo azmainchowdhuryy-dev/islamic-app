@@ -7,6 +7,7 @@ import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  quranDivisionNavigationTests();
 
   test('loads the 26 selected surahs in the requested order', () async {
     final surahs = await loadShortSurahs();
