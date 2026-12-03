@@ -80,6 +80,46 @@ class ShortSurah {
       };
 }
 
+class _LocalizedSurahNames {
+  const _LocalizedSurahNames(this.arabic, this.bengali);
+  final Map<String, dynamic> arabic;
+  final Map<String, dynamic> bengali;
+}
+
+Future<_LocalizedSurahNames>? _localizedSurahNamesFuture;
+
+Future<_LocalizedSurahNames> _loadLocalizedSurahNames() {
+  return _localizedSurahNamesFuture ??= () async {
+    final responses = await Future.wait([
+      http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+        'iso_code': 'ar',
+      })).timeout(const Duration(seconds: 20)),
+      http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+        'iso_code': 'bn',
+      })).timeout(const Duration(seconds: 20)),
+    ]);
+    if (responses.any((response) => response.statusCode != 200)) {
+      throw HttpException('Could not load localized surah names.');
+    }
+    return _LocalizedSurahNames(
+      jsonDecode(responses[0].body) as Map<String, dynamic>,
+      jsonDecode(responses[1].body) as Map<String, dynamic>,
+    );
+  }().catchError((Object error) {
+    _localizedSurahNamesFuture = null;
+    throw error;
+  });
+}
+
+Future<void> downloadAllSurahsForOffline({
+  void Function(int completed, int total)? onProgress,
+}) async {
+  for (var index = 0; index < _allSurahs.length; index++) {
+    await loadSurahByNumber(_allSurahs[index].number);
+    onProgress?.call(index + 1, _allSurahs.length);
+  }
+}
+
 Future<ShortSurah> loadSurahByNumber(int number) async {
   if (number < 1 || number > 114) {
     throw RangeError.range(number, 1, 114, 'number');
@@ -131,21 +171,9 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
     throw FormatException('Incomplete or invalid QuranEnc data for surah $number.');
   }
 
-  final nameResponses = await Future.wait([
-    http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
-      'iso_code': 'ar',
-    })).timeout(const Duration(seconds: 20)),
-    http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
-      'iso_code': 'bn',
-    })).timeout(const Duration(seconds: 20)),
-  ]);
-  if (nameResponses.any((item) => item.statusCode != 200)) {
-    throw HttpException('Could not load localized surah names.');
-  }
-  final arabicNames = jsonDecode(nameResponses[0].body) as Map<String, dynamic>;
-  final bengaliNames = jsonDecode(nameResponses[1].body) as Map<String, dynamic>;
-  final arabicName = arabicNames[number.toString()] as String?;
-  final bengaliName = bengaliNames[number.toString()] as String?;
+  final localizedNames = await _loadLocalizedSurahNames();
+  final arabicName = localizedNames.arabic[number.toString()] as String?;
+  final bengaliName = localizedNames.bengali[number.toString()] as String?;
   if (arabicName == null || arabicName.trim().isEmpty ||
       bengaliName == null || bengaliName.trim().isEmpty) {
     throw FormatException('Localized name is missing for surah $number.');
@@ -391,6 +419,34 @@ const List<_SurahInfo> _allSurahs = [
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
+  bool _downloadingAll = false;
+  int _downloadedSurahs = 0;
+
+  Future<void> _downloadAllSurahs() async {
+    if (_downloadingAll) return;
+    setState(() {
+      _downloadingAll = true;
+      _downloadedSurahs = 0;
+    });
+    try {
+      await downloadAllSurahsForOffline(onProgress: (completed, total) {
+        if (mounted) setState(() => _downloadedSurahs = completed);
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('All 114 surahs are ready for offline reading.'),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          'Download stopped at surah ${_downloadedSurahs + 1}. Check your internet connection and retry.',
+        ),
+      ));
+    } finally {
+      if (mounted) setState(() => _downloadingAll = false);
+    }
+  }
   Future<void> _openDivision(int number, {required bool isJuz}) async {
     try {
       final response = await http.get(
@@ -469,6 +525,31 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                 const SizedBox(width: 9),
                 _buildTab('Page', _QuranBrowseTab.page, activeYellow, mutedGreen),
               ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _downloadingAll ? null : _downloadAllSurahs,
+                      icon: _downloadingAll
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.download_for_offline_outlined),
+                      label: Text(_downloadingAll
+                          ? 'Downloaded $_downloadedSurahs / 114 surahs'
+                          : 'Download all 114 surahs for offline reading'),
+                    ),
+                  ),
+                  if (_downloadingAll)
+                    LinearProgressIndicator(value: _downloadedSurahs / 114),
+                ],
+              ),
             ),
             Expanded(child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
