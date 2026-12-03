@@ -61,39 +61,23 @@ void main() {
     );
   });
 
-  test('Bengali pronunciation image URLs use the source surah and ayah', () {
-    expect(
-      buildBengaliPronunciationImageUrl(2, 255),
-      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
-    );
-    expect(
-      () => buildBengaliPronunciationImageUrl(115, 1),
-      throwsRangeError,
-    );
-  });
-
-  test('division reader pronunciation uses each verse original surah number', () {
-    const division = ShortSurah(
+  test('verified Bengali pronunciation is returned as text, never as an image URL', () {
+    const verified = ShortSurahVerse(
       number: 1,
-      nameBn: 'জুজ ১',
-      nameAr: '',
-      ayahCount: 1,
-      verses: [
-        ShortSurahVerse(
-          number: 255,
-          arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ',
-          translation: 'আল্লাহ, তিনি ছাড়া কোনো উপাস্য নেই',
-          translationNotes: '',
-          sourceSurahNumber: 2,
-          sourceSurahNameBn: 'আল-বাকারা',
-          sourceSurahNameAr: 'البقرة',
-        ),
-      ],
+      arabic: 'بِسْمِ اللَّهِ',
+      translation: 'আল্লাহর নামে',
+      translationNotes: '',
+      pronunciationBn: 'বিসমিল্লাহির রাহমানির রাহিম',
     );
-    expect(
-      buildBengaliPronunciationImageUrlForVerse(division, division.verses.single),
-      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
+    const unverified = ShortSurahVerse(
+      number: 2,
+      arabic: 'الْحَمْدُ لِلَّهِ',
+      translation: 'সকল প্রশংসা আল্লাহর',
+      translationNotes: '',
     );
+
+    expect(getVerifiedBengaliPronunciation(verified), 'বিসমিল্লাহির রাহমানির রাহিম');
+    expect(getVerifiedBengaliPronunciation(unverified), isNull);
   });
 
   test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
@@ -131,7 +115,7 @@ void main() {
     expect(short, startsWith('ব্যাখ্যা:'));
   });
 
-  testWidgets('reader shows one ayah and advances with the next button', (tester) async {
+  testWidgets('reader shows one ayah and places previous and next around play', (tester) async {
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -167,7 +151,7 @@ void main() {
       Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
     );
 
-    await tester.tap(find.text('পরবর্তী'));
+    expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);\n    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);\n    expect(find.text('الْفَاتِحَة'), findsNothing);\n    expect(find.byType(Image), findsNothing);\n\n    await tester.tap(find.byIcon(Icons.skip_next_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
