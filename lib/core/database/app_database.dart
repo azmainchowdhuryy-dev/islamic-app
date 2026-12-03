@@ -36,6 +36,12 @@ class AppDatabase {
     return rows.isNotEmpty;
   }
 
+  Future<int> bookmarkCount() async {
+    final database = await db;
+    final result = await database.rawQuery('SELECT COUNT(*) AS total FROM bookmarks');
+    return (result.first['total'] as int?) ?? 0;
+  }
+
   Future<void> setBookmarked({
     required String itemType,
     required String itemId,
