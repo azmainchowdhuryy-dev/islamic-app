@@ -590,7 +590,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                                 child: Text(
                                   'মিশারি রাশিদ আল-আফাসি',
                                   style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: const Color(0xFFB8D8CE),
+                                    color: secondaryText,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
