@@ -1399,7 +1399,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                     ),
                                   )
                                 : Text(
-                                    'এই আয়াতের যাচাইকৃত বাংলা প্রতিবর্ণায়ন এখনো যোগ করা হয়নি। ভুল উচ্চারণ দেখানোর চেয়ে সঠিক উৎসের লেখা না পাওয়া পর্যন্ত এটি ফাঁকা রাখা হয়েছে।',
+                                    'সরকারি Arabic-Bangla কুরআন ই-বুকে বাংলা প্রতিবর্ণায়ন রয়েছে। এই আয়াতের আরবি পাঠ ও নম্বরের সঙ্গে মিলিয়ে যাচাই শেষ না হওয়া পর্যন্ত ভুল লেখা দেখানো হবে না।',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: secondaryText,
