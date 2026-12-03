@@ -146,7 +146,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         Text(bn ? 'Firebase সেটআপের পর Phone, Google ও Apple login এবং account linking চালু হবে। আপাতত স্থানীয় Guest data সংরক্ষিত থাকবে।' : 'Phone, Google, Apple sign-in and account linking will be enabled after Firebase setup. Guest data stays on this device for now.'),
         ListTile(leading: const Icon(Icons.phone), title: const Text('Phone'), enabled: false),
         ListTile(leading: const Icon(Icons.g_mobiledata), title: const Text('Google'), enabled: false),
-        ListTile(leading: const Icon(Icons.apple), title: const Text('Apple'), enabled: false),
+        ListTile(leading: const Icon(Icons.phone_iphone), title: const Text('Apple'), enabled: false),
         FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(bn ? 'বন্ধ করুন' : 'Close')),
       ]),
     )));
