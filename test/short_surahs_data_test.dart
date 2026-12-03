@@ -125,6 +125,11 @@ void main() {
 
     expect(find.text('আল্লাহর নামে'), findsOneWidget);
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+    final ayahCountText = tester.widget<Text>(find.text('২ আয়াত'));
+    expect(
+      ayahCountText.style?.color,
+      Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
+    );
 
     await tester.tap(find.text('পরবর্তী'));
     await tester.pumpAndSettle();
