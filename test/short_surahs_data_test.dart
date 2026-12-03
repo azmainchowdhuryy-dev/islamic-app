@@ -63,11 +63,11 @@ void main() {
   test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
     expect(
       buildAyahAudioUrl(1, 1),
-      'https://verses.quran.com/Alafasy/mp3/001001.mp3',
+      'https://verses.quran.foundation/Alafasy/mp3/001001.mp3',
     );
     expect(
       buildAyahAudioUrl(114, 6),
-      'https://verses.quran.com/Alafasy/mp3/114006.mp3',
+      'https://verses.quran.foundation/Alafasy/mp3/114006.mp3',
     );
   });
 
