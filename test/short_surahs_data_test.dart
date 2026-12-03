@@ -180,6 +180,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
     );
+    await tester.ensureVisible(find.text('মাখরাজ সহায়িকা'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('মাখরাজ সহায়িকা'));
     await tester.pumpAndSettle();
 
