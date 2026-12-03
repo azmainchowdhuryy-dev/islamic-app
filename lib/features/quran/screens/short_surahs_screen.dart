@@ -105,6 +105,12 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   return surahs;
 }
 
+String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
+  final surah = surahNumber.toString().padLeft(3, '0');
+  final ayah = ayahNumber.toString().padLeft(3, '0');
+  return 'https://verses.quran.com/Alafasy/mp3/$surah$ayah.mp3';
+}
+
 String toBengaliDigits(String value) {
   const digits = <String>['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return value.replaceAllMapped(RegExp(r'[0-9]'), (match) {
@@ -288,11 +294,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
 
   String get _bookmarkId => '${widget.surah.number}:${_verse.number}';
 
-  String get _audioUrl {
-    final surah = widget.surah.number.toString().padLeft(3, '0');
-    final ayah = _verse.number.toString().padLeft(3, '0');
-    return 'https://verses.quran.com/Alafasy/mp3/$surah$ayah.mp3';
-  }
+  String get _audioUrl => buildAyahAudioUrl(widget.surah.number, widget.surah.verses[_currentIndex].number);
 
   @override
   void initState() {
