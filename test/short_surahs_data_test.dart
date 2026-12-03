@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:islamic_app/features/settings/services/quran_activity_tracker.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
 
 void main() {
@@ -110,7 +108,6 @@ void main() {
   });
 
   testWidgets('reader shows one ayah and advances with the next button', (tester) async {
-    SharedPreferences.setMockInitialValues({});
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -165,9 +162,6 @@ void main() {
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await tester.runAsync(() async {
-      await QuranActivityTracker.instance.stopReading();
-    });
   });
 
   testWidgets('reader opens the five-area makhraj guide', (tester) async {
