@@ -231,6 +231,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(homeCityRevisionProvider, (previous, next) {
+      final selected = ref.read(sharedPrefsProvider).getString('home_city') ?? 'dhaka';
+      if (mounted && selected != _cityId) setState(() => _cityId = selected);
+    });
     final s = ref.watch(stringsProvider);
     final lang = s.lang;
     final citiesAsync = ref.watch(homeCitiesProvider);
