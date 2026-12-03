@@ -228,7 +228,7 @@ void main() {
     // Top feature items keep their three-column arrangement without tracker tiles.
     final namesCenter = tester.getCenter(find.text('আল্লাহর ৯৯ নাম'));
     final firstRowY = namesCenter.dy;
-    expect(tester.getCenter(find.text('ছোট সূরা')).dy, closeTo(firstRowY, 1));
+    expect(tester.getCenter(find.text('আল-কুরআন')).dy, closeTo(firstRowY, 1));
     expect(tester.getCenter(find.text('হাদিস').first).dy, closeTo(firstRowY, 1));
     final secondRowY = tester.getCenter(find.text('রুকইয়াহ')).dy;
     expect(secondRowY, greaterThan(firstRowY + 40));
@@ -423,7 +423,7 @@ void main() {
   testWidgets('Five bottom tabs open their matching sections', (tester) async {
     await _pumpMainShell(tester);
 
-    await tester.tap(find.text('ফিচার'));
+    await tester.tap(find.text('আরও'));
     await tester.pump();
     expect(find.text('সব ফিচার'), findsOneWidget);
 
