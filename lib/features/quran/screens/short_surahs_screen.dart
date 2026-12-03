@@ -122,6 +122,20 @@ String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
   return 'https://verses.quran.foundation/Alafasy/mp3/$surah$ayah.mp3';
 }
 
+String buildAyahShareText({
+  required String surahName,
+  required int ayahNumber,
+  required String arabic,
+  required String translation,
+}) {
+  final cleanTranslation =
+      translation.replaceAll(RegExp(r'\s*\[\d+\]'), '');
+  return '$surahName | আয়াত \${toBengaliDigits(ayahNumber.toString())}\n'
+      '$arabic\n\n'
+      'বাংলা অর্থ: $cleanTranslation\n\n'
+      'সূত্র: Noor: Prayer Times & Dua';
+}
+
 String toBengaliDigits(String value) {
   const digits = <String>['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return value.replaceAllMapped(RegExp(r'[0-9]'), (match) {
@@ -382,11 +396,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
 
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
-    final cleanTranslation = verse.translation.replaceAll(RegExp(r'\s*\[\d+\]'), '');
-    final text = '${widget.surah.nameBn} | আয়াত ${toBengaliDigits(verse.number.toString())}\n'
-        '${verse.arabic}\n\n'
-        'বাংলা অর্থ: $cleanTranslation\n\n'
-        'সূত্র: Noor: Prayer Times & Dua';
+    final text = buildAyahShareText(
+      surahName: widget.surah.nameBn,
+      ayahNumber: verse.number,
+      arabic: verse.arabic,
+      translation: verse.translation,
+    );
     try {
       await SharePlus.instance.share(ShareParams(text: text));
     } catch (_) {
