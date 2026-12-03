@@ -88,7 +88,11 @@ class QuranActivityTracker {
         current++;
       }
     } else if (days.contains(yesterday)) {
-      current = 0;
+      current = 1;
+      final cursor = DateTime.now().subtract(const Duration(days: 1));
+      while (days.contains(_dateKey(cursor.subtract(Duration(days: current))))) {
+        current++;
+      }
     }
     return {
       'todaySeconds': todaySeconds,
