@@ -1,9 +1,32 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamic_app/core/services/prefs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
+
+Future<void> pumpReaderWidget(
+  WidgetTester tester,
+  Widget home, {
+  ThemeData? theme,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      child: MaterialApp(
+        theme: theme,
+        darkTheme: theme,
+        themeMode: theme == null ? ThemeMode.system : ThemeMode.dark,
+        home: home,
+      ),
+    ),
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -114,9 +137,45 @@ void main() {
     );
 
     expect(text, contains('আল-ফাতিহা | আয়াত ১\n'));
-    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে [১]\n'));
+    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে\n'));
+    expect(text, isNot(contains('[১]')));
     expect(text, contains('QuranEnc.com (সংস্করণ 1.1.1)'));
     expect(text, isNot(contains(r'\n')));
+  });
+
+  test('Quran text cleanup removes numeric footnote references only', () {
+    expect(cleanQuranDisplayText('আল্লাহর নামে [১] এবং [2]'), 'আল্লাহর নামে এবং');
+    expect(
+      cleanQuranDisplayText('(1) In the name of Allah,[2]', removeVersePrefix: true),
+      'In the name of Allah,',
+    );
+    expect(
+      cleanQuranDisplayText('[All] praise is due to Allah [1]'),
+      '[All] praise is due to Allah',
+    );
+  });
+
+  test('English QuranEnc translation and tafsir are mapped by ayah number', () {
+    final payload = {
+      'result': List.generate(7, (index) => {
+        'aya': '${index + 1}',
+        'arabic_text': 'آية',
+        'translation': index == 0
+            ? '(1) In the name of Allah,[2]'
+            : 'Verse ${index + 1} [3]',
+        'footnotes': index == 0 ? '[2]- Allah is the proper name of God.' : '',
+      }),
+    };
+    final verses = parseEnglishQuranEncTranslation(payload, 1);
+    expect(verses, hasLength(7));
+    expect(verses.first.number, 1);
+    expect(verses.first.translation, 'In the name of Allah,');
+    expect(verses.first.translationNotes, 'Allah is the proper name of God.');
+    expect(verses.last.translation, 'Verse 7');
+    expect(
+      () => parseEnglishQuranEncTranslation({'result': payload['result']!.take(6).toList()}, 1),
+      throwsFormatException,
+    );
   });
 
   test('Bengali display digits and concise tafsir preview are formatted', () {
@@ -151,10 +210,9 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: ShortSurahDetailScreen(surah: surah),
-      ),
+    await pumpReaderWidget(
+      tester,
+      const ShortSurahDetailScreen(surah: surah),
     );
 
     expect(find.text('আল্লাহর নামে'), findsOneWidget);
@@ -216,12 +274,11 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(MaterialApp(
+    await pumpReaderWidget(
+      tester,
+      const ShortSurahDetailScreen(surah: surah),
       theme: ThemeData.dark(),
-      darkTheme: ThemeData.dark(),
-      themeMode: ThemeMode.dark,
-      home: const ShortSurahDetailScreen(surah: surah),
-    ));
+    );
 
     final pronunciation = tester.widget<SelectableText>(find.byType(SelectableText).first);
     expect(pronunciation.data, 'বিসমিল্লাহির রাহমানির রাহিম');
@@ -246,8 +303,9 @@ void main() {
         ),
       ],
     );
-    await tester.pumpWidget(
-      const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
+    await pumpReaderWidget(
+      tester,
+      const ShortSurahDetailScreen(surah: surah),
     );
     await tester.ensureVisible(find.text('মাখরাজ সহায়িকা'));
     await tester.pumpAndSettle();
