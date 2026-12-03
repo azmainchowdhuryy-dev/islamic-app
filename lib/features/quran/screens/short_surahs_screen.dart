@@ -17,6 +17,7 @@ class ShortSurahVerse {
     required this.arabic,
     required this.translation,
     required this.translationNotes,
+    this.pronunciationBn,
     this.sourceSurahNumber,
     this.sourceSurahNameBn,
     this.sourceSurahNameAr,
@@ -26,6 +27,7 @@ class ShortSurahVerse {
   final String arabic;
   final String translation;
   final String translationNotes;
+  final String? pronunciationBn;
   final int? sourceSurahNumber;
   final String? sourceSurahNameBn;
   final String? sourceSurahNameAr;
@@ -36,6 +38,7 @@ class ShortSurahVerse {
       arabic: json['arabic'] as String,
       translation: json['translation'] as String,
       translationNotes: json['translation_notes'] as String? ?? '',
+      pronunciationBn: json['pronunciation_bn'] as String?,
       sourceSurahNumber: json['source_surah_number'] as int?,
       sourceSurahNameBn: json['source_surah_name_bn'] as String?,
       sourceSurahNameAr: json['source_surah_name_ar'] as String?,
@@ -85,6 +88,8 @@ class ShortSurah {
               'arabic': verse.arabic,
               'translation': verse.translation,
               'translation_notes': verse.translationNotes,
+              if (verse.pronunciationBn != null)
+                'pronunciation_bn': verse.pronunciationBn,
               if (verse.sourceSurahNumber != null)
                 'source_surah_number': verse.sourceSurahNumber,
               if (verse.sourceSurahNameBn != null)
@@ -257,20 +262,9 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   return surahs;
 }
 
-String buildBengaliPronunciationImageUrl(int surahNumber, int ayahNumber) {
-  if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
-    throw RangeError('Invalid Quran surah or ayah number.');
-  }
-  return 'https://quranapibn.sayed.app/images/bengaliP/'
-      '$surahNumber/$surahNumber-$ayahNumber.png';
-}
-
-String buildBengaliPronunciationImageUrlForVerse(
-  ShortSurah surah,
-  ShortSurahVerse verse,
-) {
-  final sourceSurahNumber = verse.sourceSurahNumber ?? surah.number;
-  return buildBengaliPronunciationImageUrl(sourceSurahNumber, verse.number);
+String? getVerifiedBengaliPronunciation(ShortSurahVerse verse) {
+  final value = verse.pronunciationBn?.trim();
+  return value == null || value.isEmpty ? null : value;
 }
 
 String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
