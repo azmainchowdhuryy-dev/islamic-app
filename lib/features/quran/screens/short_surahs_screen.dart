@@ -130,7 +130,7 @@ String buildAyahShareText({
 }) {
   final cleanTranslation =
       translation.replaceAll(RegExp(r'\s*\[\d+\]'), '');
-  return '$surahName | আয়াত \${toBengaliDigits(ayahNumber.toString())}\n'
+  return '$surahName | আয়াত ${toBengaliDigits(ayahNumber.toString())}\n'
       '$arabic\n\n'
       'বাংলা অর্থ: $cleanTranslation\n\n'
       'সূত্র: Noor: Prayer Times & Dua';
