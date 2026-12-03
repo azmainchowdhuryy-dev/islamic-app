@@ -282,7 +282,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (matches.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(
-            '\${info.name} সূরার পূর্ণ আরবি পাঠ ও বাংলা অনুবাদ এখনো অ্যাপে যোগ করা হয়নি।',
+            '${info.name} সূরার পূর্ণ আরবি পাঠ ও বাংলা অনুবাদ এখনো অ্যাপে যোগ করা হয়নি।',
           )),
         );
         return;
@@ -375,8 +375,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       itemBuilder: (context, index) {
         final title = switch (_selectedTab) {
           _QuranBrowseTab.surah => _allSurahs[index].name,
-          _QuranBrowseTab.juz => 'Juz \${index + 1}',
-          _QuranBrowseTab.page => 'Page \${index + 1}',
+          _QuranBrowseTab.juz => 'Juz ${index + 1}',
+          _QuranBrowseTab.page => 'Page ${index + 1}',
         };
         return Material(
           color: Colors.transparent,
