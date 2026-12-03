@@ -162,6 +162,35 @@ void main() {
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
   });
 
+  testWidgets('reader opens the five-area makhraj guide', (tester) async {
+    const surah = ShortSurah(
+      number: 1,
+      nameBn: 'আল-ফাতিহা',
+      nameAr: 'الْفَاتِحَة',
+      ayahCount: 1,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'بِسْمِ اللَّهِ',
+          translation: 'আল্লাহর নামে',
+          translationNotes: '',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
+    );
+    await tester.tap(find.text('মাখরাজ সহায়িকা'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('১. আল-জাওফ (الجوف)'), findsOneWidget);
+    expect(find.text('২. আল-হালক (الحلق)'), findsOneWidget);
+    expect(find.text('৩. আল-লিসান (اللسان)'), findsOneWidget);
+    expect(find.text('৪. আশ-শাফাতান (الشفتان)'), findsOneWidget);
+    expect(find.text('৫. আল-খাইশুম (الخيشوم)'), findsOneWidget);
+    expect(find.textContaining('যোগ্য শিক্ষকের কাছে'), findsOneWidget);
+  });
+
   test('translation notes render bold markup without exposing HTML tags', () {
     const note = '<b>শিরোনাম:</b> ব্যাখ্যার মূল অংশ।';
     final spans = buildTranslationNoteSpans(note, const TextStyle(fontSize: 14));
