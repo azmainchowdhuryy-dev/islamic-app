@@ -383,9 +383,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
     final cleanTranslation = verse.translation.replaceAll(RegExp(r'\s*\[\d+\]'), '');
-    final text = '${widget.surah.nameBn} | আয়াত ${toBengaliDigits(verse.number.toString())}\\n'
-        '${verse.arabic}\\n\\n'
-        'বাংলা অর্থ: $cleanTranslation\\n\\n'
+    final text = '${widget.surah.nameBn} | আয়াত ${toBengaliDigits(verse.number.toString())}\n'
+        '${verse.arabic}\n\n'
+        'বাংলা অর্থ: $cleanTranslation\n\n'
         'সূত্র: Noor: Prayer Times & Dua';
     try {
       await SharePlus.instance.share(ShareParams(text: text));
