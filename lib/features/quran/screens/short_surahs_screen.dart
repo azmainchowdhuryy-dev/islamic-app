@@ -338,8 +338,8 @@ Uri buildQuranDivisionUri({
   if (number < 1 || number > maximum) {
     throw RangeError.range(number, 1, maximum, 'number');
   }
-  if (page < 1 || page > 10) {
-    throw RangeError.range(page, 1, 10, 'page');
+  if (page < 1 || page > 20) {
+    throw RangeError.range(page, 1, 20, 'page');
   }
   final segment = isJuz ? 'juz' : 'page';
   return Uri.https(
@@ -471,7 +471,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   Future<void> _openDivision(int number, {required bool isJuz}) async {
     try {
       final divisionVerses = <Map<String, dynamic>>[];
-      for (var page = 1; page <= 10; page++) {
+      for (var page = 1; page <= 20; page++) {
         final response = await http.get(
           buildQuranDivisionUri(
             isJuz: isJuz,
@@ -487,7 +487,14 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         final verses = body['verses'] as List<dynamic>?;
         if (verses == null || verses.isEmpty) break;
         divisionVerses.addAll(verses.cast<Map<String, dynamic>>());
-        if (verses.length < 50) break;
+        if (!isJuz) break;
+        final pagination = body['pagination'] as Map<String, dynamic>?;
+        final nextPage = pagination?['next_page'];
+        if (nextPage is int) {
+          page = nextPage - 1;
+        } else if (verses.length < 50) {
+          break;
+        }
       }
       if (divisionVerses.isEmpty) {
         throw const FormatException('No verses returned for this division.');
