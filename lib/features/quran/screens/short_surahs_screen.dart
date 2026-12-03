@@ -615,6 +615,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   }
 
   Future<void> _stopAudioForNavigation() async {
+    if (_playerState == PlayerState.stopped && !_audioLoading) return;
     final operationId = ++_audioOperationId;
     if (mounted) setState(() => _audioLoading = true);
     try {
@@ -907,14 +908,16 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                     ),
                     if (shortTafsir.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: secondaryPanelBackground,
-                          border: Border.all(color: panelBorder),
+                      Material(
+                        color: secondaryPanelBackground,
+                        shape: RoundedRectangleBorder(
+                          side: BorderSide(color: panelBorder),
                           borderRadius: BorderRadius.circular(24),
                         ),
-                        child: Column(
+                        clipBehavior: Clip.antiAlias,
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
@@ -936,9 +939,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               toBengaliDigits(shortTafsir),
                               style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
-                            Material(
-                              type: MaterialType.transparency,
-                              child: ExpansionTile(
+                            ExpansionTile(
                                 tilePadding: EdgeInsets.zero,
                                 iconColor: secondaryText,
                                 collapsedIconColor: secondaryText,
@@ -956,9 +957,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                     ),
                                   ),
                                 ],
-                              ),
                             ),
                           ],
+                        ),
                         ),
                       ),
                     ],
