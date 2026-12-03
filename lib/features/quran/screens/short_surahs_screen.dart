@@ -1071,7 +1071,7 @@ class ShortSurahDetailScreen extends ConsumerStatefulWidget {
   final int initialAyah;
 
   @override
-  State<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
+  ConsumerState<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
 }
 
 class _ShortSurahDetailScreenState extends ConsumerState<ShortSurahDetailScreen> with WidgetsBindingObserver {
