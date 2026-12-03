@@ -427,14 +427,14 @@ String toBengaliDigits(String value) {
 }
 
 String buildShortTafsir(String note, {int maxLength = 220}) {
-  final plainText = note
+  final plainText = cleanQuranDisplayText(note)
       .replaceAll(RegExp(r'<[^>]*>'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (plainText.isEmpty) return '';
   if (plainText.length <= maxLength) return plainText;
   final excerpt = plainText.substring(0, maxLength);
-  final sentenceEnd = excerpt.lastIndexOf('।');
+  final sentenceEnd = excerpt.lastIndexOf(RegExp(r'[.!?।]'));
   if (sentenceEnd >= maxLength ~/ 2) {
     return '${excerpt.substring(0, sentenceEnd + 1).trim()}';
   }
