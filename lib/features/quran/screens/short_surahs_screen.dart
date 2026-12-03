@@ -257,6 +257,14 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   return surahs;
 }
 
+String buildBengaliPronunciationImageUrl(int surahNumber, int ayahNumber) {
+  if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
+    throw RangeError('Invalid Quran surah or ayah number.');
+  }
+  return 'https://quranapibn.sayed.app/images/bengaliP/'
+      '$surahNumber/$surahNumber-$ayahNumber.png';
+}
+
 String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
   final surah = surahNumber.toString().padLeft(3, '0');
   final ayah = ayahNumber.toString().padLeft(3, '0');
@@ -1094,7 +1102,51 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               ),
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 18),
+                          Text(
+                            'বাংলা উচ্চারণ',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: secondaryPanelBackground,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: panelBorder),
+                            ),
+                            child: Image.network(
+                              buildBengaliPronunciationImageUrl(
+                                _currentSurahNumber,
+                                verse.number,
+                              ),
+                              height: 58,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Text(
+                                'বাংলা উচ্চারণ দেখতে ইন্টারনেট সংযোগ প্রয়োজন।',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: secondaryText),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'উচ্চারণের উৎস: Quran.gov.bd, Islamic Foundation Bangladesh (Quran.sayed.app)',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: secondaryText,
+                              fontSize: 10,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
                           Center(
