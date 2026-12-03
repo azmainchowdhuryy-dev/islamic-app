@@ -992,14 +992,16 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
                       color: panelBackground,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: panelBorder),
-                    ),
-                    child: SwitchListTile.adaptive(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: panelBorder),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: SwitchListTile.adaptive(
                       dense: true,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14),
                       value: _autoPlayNextAyah,
@@ -1012,7 +1014,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                         'সোয়াইপ করলে পরের আয়াতের তিলাওয়াত শুরু হবে',
                         style: TextStyle(color: secondaryText, fontSize: 11),
                       ),
-                      onChanged: (value) => setState(() => _autoPlayNextAyah = value),
+                        onChanged: (value) => setState(() => _autoPlayNextAyah = value),
+                      ),
                     ),
                   ),
                   Row(
