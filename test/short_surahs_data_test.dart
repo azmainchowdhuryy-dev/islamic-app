@@ -175,8 +175,12 @@ void quranDivisionNavigationTests() {
       '/api/v4/verses/by_page/604',
     );
     expect(
+      buildQuranDivisionUri(isJuz: true, number: 5, page: 3).queryParameters['page'],
+      '3',
+    );
+    expect(
       buildQuranDivisionUri(isJuz: true, number: 1).queryParameters['per_page'],
-      '1',
+      '50',
     );
   });
 
@@ -189,6 +193,21 @@ void quranDivisionNavigationTests() {
       () => buildQuranDivisionUri(isJuz: false, number: 605),
       throwsRangeError,
     );
+  });
+
+  test('division reader keeps the original surah identity on every verse', () {
+    const verse = ShortSurahVerse(
+      number: 255,
+      arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ',
+      translation: 'আল্লাহ, তিনি ছাড়া কোনো উপাস্য নেই',
+      translationNotes: '',
+      sourceSurahNumber: 2,
+      sourceSurahNameBn: 'আল-বাকারা',
+      sourceSurahNameAr: 'البقرة',
+    );
+    expect(verse.sourceSurahNumber, 2);
+    expect(verse.sourceSurahNameBn, 'আল-বাকারা');
+    expect(verse.sourceSurahNameAr, 'البقرة');
   });
 
   test('Quran verse keys resolve to a surah and ayah', () {
