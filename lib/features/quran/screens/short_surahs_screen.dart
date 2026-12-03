@@ -946,6 +946,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: ExpansionTile(
+                                backgroundColor: Colors.transparent,
+                                collapsedBackgroundColor: Colors.transparent,
                                 tilePadding: EdgeInsets.zero,
                                 iconColor: secondaryText,
                                 collapsedIconColor: secondaryText,
