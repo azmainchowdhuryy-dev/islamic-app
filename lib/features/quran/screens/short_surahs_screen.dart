@@ -314,6 +314,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   bool _isBookmarked = false;
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
+  bool _autoPlayNextAyah = false;
   int _audioOperationId = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
@@ -548,7 +549,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
               physics: const PageScrollPhysics(),
               itemCount: total,
               onPageChanged: (index) {
-                _stopAudioForNavigation();
+                final shouldAutoPlay = _autoPlayNextAyah;
+                _stopAudioForNavigation().then((_) {
+                  if (shouldAutoPlay && mounted) _toggleAudio();
+                });
                 setState(() {
                   _currentIndex = index;
                   _completed = false;
@@ -748,9 +752,35 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: panelBackground,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: panelBorder),
+                    ),
+                    child: SwitchListTile.adaptive(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                      value: _autoPlayNextAyah,
+                      activeColor: accent,
+                      title: Text(
+                        'পরের আয়াত স্বয়ংক্রিয়ভাবে চালান',
+                        style: TextStyle(color: primaryText, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        'সোয়াইপ করলে পরের আয়াতের তিলাওয়াত শুরু হবে',
+                        style: TextStyle(color: secondaryText, fontSize: 11),
+                      ),
+                      onChanged: (value) => setState(() => _autoPlayNextAyah = value),
+                    ),
+                  ),
+                  Row(
+                    children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
@@ -789,7 +819,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                       ),
                     ),
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
