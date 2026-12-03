@@ -745,6 +745,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   _completed = false;
                   _isBookmarked = false;
                 });
+                QuranActivityTracker.instance.recordAyah(widget.surah.number, widget.surah.verses[index].number);
                 _loadBookmark();
               },
               itemBuilder: (context, index) {
