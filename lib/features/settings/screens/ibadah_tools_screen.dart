@@ -293,13 +293,13 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                     : '${_donePrayers.length} / 5 prayers completed'),
                 const SizedBox(height: 8),
                 LinearProgressIndicator(value: _donePrayers.length / 5),
+                const SizedBox(height: 12),
                 for (final p in _prayers)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    value: _donePrayers.contains(p.$1),
-                    title: Text(lang == 'bn' ? p.$2 : p.$3),
-                    onChanged: (_) => _toggle(p.$1, 'prayer_tracker_$_dateKey'),
+                  _IbadahChecklistTile(
+                    title: lang == 'bn' ? p.$2 : p.$3,
+                    icon: _ibadahIcon(p.$1),
+                    checked: _donePrayers.contains(p.$1),
+                    onTap: () => _toggle(p.$1, 'prayer_tracker_$_dateKey'),
                   ),
                 Text(lang == 'bn'
                     ? 'এটি ব্যক্তিগত হিসাব রাখার সুবিধা, নামাজের সময়সূচি নয়।'
@@ -321,13 +321,13 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                     : '${_doneAmal.length} / ${_dailyAmal.length} completed'),
                 const SizedBox(height: 8),
                 LinearProgressIndicator(value: _doneAmal.length / _dailyAmal.length),
+                const SizedBox(height: 12),
                 for (final a in _dailyAmal)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    value: _doneAmal.contains(a.$1),
-                    title: Text(lang == 'bn' ? a.$2 : a.$3),
-                    onChanged: (_) => _toggle(a.$1, 'daily_amal_$_dateKey'),
+                  _IbadahChecklistTile(
+                    title: lang == 'bn' ? a.$2 : a.$3,
+                    icon: _ibadahIcon(a.$1),
+                    checked: _doneAmal.contains(a.$1),
+                    onTap: () => _toggle(a.$1, 'daily_amal_$_dateKey'),
                   ),
                 Text(lang == 'bn'
                     ? 'প্রতিদিন নতুন তালিকা শুরু হবে।'
@@ -394,3 +394,111 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
     );
   }
 }
+
+IconData _ibadahIcon(String key) => switch (key) {
+  'fajr' => Icons.wb_twilight_rounded,
+  'dhuhr' => Icons.wb_sunny_rounded,
+  'asr' => Icons.sunny_snowing,
+  'maghrib' => Icons.wb_twilight_outlined,
+  'isha' => Icons.nightlight_round,
+  'quran' => Icons.menu_book_rounded,
+  'morning' => Icons.light_mode_rounded,
+  'evening' => Icons.nights_stay_rounded,
+  'charity' => Icons.volunteer_activism_rounded,
+  'parents' => Icons.diversity_3_rounded,
+  'istighfar' => Icons.favorite_rounded,
+  _ => Icons.check_circle_outline_rounded,
+};
+
+class _IbadahChecklistTile extends StatelessWidget {
+  const _IbadahChecklistTile({
+    required this.title,
+    required this.icon,
+    required this.checked,
+    required this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final bool checked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tileColor = checked
+        ? scheme.primaryContainer.withOpacity(0.62)
+        : scheme.surfaceContainerLow;
+    final iconColor = checked ? scheme.onPrimaryContainer : scheme.primary;
+    final textColor = scheme.onSurface;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Material(
+        color: tileColor,
+        borderRadius: BorderRadius.circular(17),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(17),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 66),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(
+                color: checked ? scheme.primary.withOpacity(0.52) : scheme.outlineVariant,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.primary.withOpacity(checked ? 0.20 : 0.10),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: iconColor, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: checked ? scheme.primary : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: checked ? scheme.primary : scheme.outline,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Icon(
+                    checked ? Icons.check_rounded : Icons.circle_outlined,
+                    color: checked ? scheme.onPrimary : scheme.onSurfaceVariant,
+                    size: checked ? 19 : 15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
