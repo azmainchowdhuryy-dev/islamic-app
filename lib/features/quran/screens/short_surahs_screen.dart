@@ -276,7 +276,10 @@ String cleanQuranDisplayText(String value, {bool removeVersePrefix = false}) {
     cleaned = cleaned.replaceFirst(RegExp(r'^\s*\(\s*[0-9٠-٩০-৯]+\s*\)\s*'), '');
   }
   cleaned = cleaned
-      .replaceAll(RegExp(r'(^|\n)\s*[-–—:]\s*'), r'$1')
+      .replaceAllMapped(
+        RegExp(r'(^|\n)\s*[-–—:]\s*'),
+        (match) => match.group(1) ?? '',
+      )
       .replaceAll(RegExp(r'[ \t]+'), ' ')
       .replaceAll(RegExp(r' *\n *'), '\n')
       .replaceAll(RegExp(r'\s+([,.;:!?।])'), r'$1');
@@ -1518,7 +1521,6 @@ class _ShortSurahDetailScreenState extends ConsumerState<ShortSurahDetailScreen>
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
                   children: [
                     Container(
-                      key: const Key('surah_night_illustration'),
                       height: 176,
                       margin: const EdgeInsets.only(bottom: 14),
                       decoration: BoxDecoration(
@@ -1534,6 +1536,7 @@ class _ShortSurahDetailScreenState extends ConsumerState<ShortSurahDetailScreen>
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
                         child: CustomPaint(
+                          key: const Key('surah_night_illustration'),
                           painter: const _MosqueHeaderPainter(),
                           child: const SizedBox.expand(),
                         ),
