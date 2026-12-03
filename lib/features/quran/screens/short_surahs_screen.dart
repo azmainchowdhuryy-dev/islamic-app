@@ -263,124 +263,322 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   }
 }
 
-class ShortSurahDetailScreen extends StatelessWidget {
+class ShortSurahDetailScreen extends StatefulWidget {
   const ShortSurahDetailScreen({super.key, required this.surah});
 
   final ShortSurah surah;
 
   @override
+  State<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
+}
+
+class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
+  late final PageController _pageController;
+  int _currentIndex = 0;
+  bool _completed = false;
+
+  ShortSurahVerse get _verse => widget.surah.verses[_currentIndex];
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _goToVerse(int index) {
+    if (index < 0 || index >= widget.surah.verses.length) return;
+    setState(() {
+      _currentIndex = index;
+      _completed = false;
+    });
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final total = widget.surah.verses.length;
+    final progress = (_currentIndex + 1) / total;
+
     return Scaffold(
-      appBar: AppBar(title: Text(surah.nameBn)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      backgroundColor: const Color(0xFF061D19),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF06382F),
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        title: Column(
+          children: [
+            Text(widget.surah.nameBn, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'পারা ১  |  ${toBengaliDigits(total.toString())} আয়াত',
+              style: const TextStyle(fontSize: 12, color: Color(0xFFB8D8CE)),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'বুকমার্ক',
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('বুকমার্ক সুবিধা পরবর্তী আপডেটে যুক্ত হবে।')),
+            ),
+            icon: const Icon(Icons.bookmark_border),
+          ),
+          IconButton(
+            tooltip: 'শেয়ার',
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('শেয়ার সুবিধা পরবর্তী আপডেটে যুক্ত হবে।')),
+            ),
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
+      body: Column(
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFF087A5A)),
+                borderRadius: BorderRadius.circular(22),
+                color: const Color(0xFF082B24),
+              ),
+              child: Row(
                 children: [
                   Text(
-                    surah.nameAr,
-                    textDirection: TextDirection.rtl,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                    '${toBengaliDigits((_currentIndex + 1).toString())} / ${toBengaliDigits(total.toString())}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 9,
+                        backgroundColor: const Color(0xFF16483B),
+                        valueColor: const AlwaysStoppedAnimation(Color(0xFF20C879)),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text('${surah.ayahCount} আয়াত'),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${(progress * 100).round()}%',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
                 ],
               ),
             ),
           ),
-          for (final verse in surah.verses)
-            Card(
-              margin: const EdgeInsets.only(top: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          Expanded(
+            child: PageView.builder(
+              controller: _pageController,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: total,
+              onPageChanged: (index) => setState(() {
+                _currentIndex = index;
+                _completed = false;
+              }),
+              itemBuilder: (context, index) {
+                final verse = widget.surah.verses[index];
+                final shortTafsir = buildShortTafsir(verse.translationNotes);
+                return ListView(
+                  key: ValueKey('${widget.surah.number}-$index'),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
                   children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 15,
-                          child: Text(
-                            verse.number.toString(),
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'আয়াত ${toBengaliDigits(verse.number.toString())}',
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Text(
-                        verse.arabic,
-                        textAlign: TextAlign.right,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          height: 2.0,
-                          fontSize: 27,
-                        ),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0B3028),
+                        border: Border.all(color: const Color(0xFF125B46)),
+                        borderRadius: BorderRadius.circular(26),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'বাংলা অর্থ',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      toBengaliDigits(verse.translation),
-                      style: theme.textTheme.bodyLarge?.copyWith(height: 1.7),
-                    ),
-                    if (verse.translationNotes.trim().isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'সংক্ষিপ্ত তাফসির',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        toBengaliDigits(buildShortTafsir(verse.translationNotes)),
-                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.65),
-                      ),
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        childrenPadding: const EdgeInsets.only(bottom: 8),
-                        title: const Text('বিস্তারিত তাফসির ও টীকা'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SelectableText.rich(
-                            TextSpan(
-                              children: buildTranslationNoteSpans(
-                                verse.translationNotes,
-                                theme.textTheme.bodySmall?.copyWith(height: 1.6),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF087A5A),
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                child: Text(
+                                  'আয়াত ${toBengaliDigits(verse.number.toString())}',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                                ),
                               ),
                             ),
                           ),
+                          const SizedBox(height: 28),
+                          Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: Text(
+                              verse.arabic,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 32,
+                                height: 2.0,
+                                color: Colors.white,
+                                fontFamily: 'Amiri',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          const Divider(color: Color(0xFF286252)),
+                          const SizedBox(height: 14),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.volume_up_rounded, color: Color(0xFF20C879)),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'ইংরেজি উচ্চারণের নির্ভরযোগ্য ও পুনঃপ্রকাশ-অনুমোদিত উৎস এখনো যাচাই হয়নি।',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: const Color(0xFFB8D8CE),
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            'বাংলা অর্থ',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: const Color(0xFF20C879),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            toBengaliDigits(verse.translation.replaceAll(RegExp(r'\\s*\\[\\d+\\]'), '')),
+                            style: const TextStyle(color: Colors.white, fontSize: 23, height: 1.8),
+                          ),
                         ],
+                      ),
+                    ),
+                    if (shortTafsir.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0C3B30),
+                          border: Border.all(color: const Color(0xFF176B50)),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.lightbulb_outline, color: Color(0xFFFFC928)),
+                                SizedBox(width: 10),
+                                Text(
+                                  'সংক্ষিপ্ত তাফসির',
+                                  style: TextStyle(
+                                    color: Color(0xFFFFC928),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              toBengaliDigits(shortTafsir),
+                              style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.7),
+                            ),
+                            ExpansionTile(
+                              tilePadding: EdgeInsets.zero,
+                              iconColor: Colors.white70,
+                              collapsedIconColor: Colors.white70,
+                              title: const Text(
+                                'বিস্তারিত তাফসির ও টীকা',
+                                style: TextStyle(color: Colors.white70, fontSize: 14),
+                              ),
+                              children: [
+                                SelectableText.rich(
+                                  TextSpan(
+                                    children: buildTranslationNoteSpans(
+                                      verse.translationNotes,
+                                      const TextStyle(color: Color(0xFFD4E5DF), height: 1.6),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ],
-                ),
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
+                      icon: const Icon(Icons.chevron_left),
+                      label: const Text('পূর্ববর্তী'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFF176B50)),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => setState(() => _completed = !_completed),
+                      icon: Icon(_completed ? Icons.check_circle : Icons.circle_outlined),
+                      label: Text(_completed ? 'সম্পন্ন' : 'পড়া হয়েছে'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _completed ? const Color(0xFF20C879) : Colors.white,
+                        side: BorderSide(color: _completed ? const Color(0xFF20C879) : const Color(0xFF176B50)),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
+                      icon: const Icon(Icons.chevron_right),
+                      label: const Text('পরবর্তী'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF087A5A),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          const SizedBox(height: 14),
-          const _PronunciationGuidance(),
-          const SizedBox(height: 14),
-          const _SourceAttribution(),
+          ),
         ],
       ),
     );
