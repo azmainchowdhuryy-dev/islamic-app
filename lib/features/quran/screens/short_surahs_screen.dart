@@ -106,23 +106,29 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
     throw FormatException('Incomplete or invalid QuranEnc data for surah $number.');
   }
 
-  final namesResponse = await http.get(
-    Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+  final nameResponses = await Future.wait([
+    http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
       'iso_code': 'ar',
-    }),
-  ).timeout(const Duration(seconds: 20));
-  if (namesResponse.statusCode != 200) {
-    throw HttpException('Could not load Arabic surah names.');
+    })).timeout(const Duration(seconds: 20)),
+    http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+      'iso_code': 'bn',
+    })).timeout(const Duration(seconds: 20)),
+  ]);
+  if (nameResponses.any((item) => item.statusCode != 200)) {
+    throw HttpException('Could not load localized surah names.');
   }
-  final names = jsonDecode(namesResponse.body) as Map<String, dynamic>;
-  final arabicName = names[number.toString()] as String?;
-  if (arabicName == null || arabicName.trim().isEmpty) {
-    throw FormatException('Arabic name is missing for surah $number.');
+  final arabicNames = jsonDecode(nameResponses[0].body) as Map<String, dynamic>;
+  final bengaliNames = jsonDecode(nameResponses[1].body) as Map<String, dynamic>;
+  final arabicName = arabicNames[number.toString()] as String?;
+  final bengaliName = bengaliNames[number.toString()] as String?;
+  if (arabicName == null || arabicName.trim().isEmpty ||
+      bengaliName == null || bengaliName.trim().isEmpty) {
+    throw FormatException('Localized name is missing for surah $number.');
   }
 
   return ShortSurah(
     number: number,
-    nameBn: _allSurahs[number - 1].name,
+    nameBn: bengaliName,
     nameAr: arabicName,
     ayahCount: verses.length,
     verses: verses,
