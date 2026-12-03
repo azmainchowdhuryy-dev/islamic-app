@@ -179,6 +179,14 @@ void quranDivisionNavigationTests() {
       '3',
     );
     expect(
+      buildQuranDivisionUri(isJuz: true, number: 30, page: 20).queryParameters['page'],
+      '20',
+    );
+    expect(
+      () => buildQuranDivisionUri(isJuz: true, number: 30, page: 21),
+      throwsRangeError,
+    );
+    expect(
       buildQuranDivisionUri(isJuz: true, number: 1).queryParameters['per_page'],
       '50',
     );
