@@ -181,10 +181,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               const SizedBox(height: 4),
               const Text('ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com, সংস্করণ 1.1.1.'),
               const SizedBox(height: 10),
-              Text(bn ? 'বাংলা উচ্চারণ' : 'Bengali pronunciation',
+              Text(bn ? 'বাংলা প্রতিবর্ণায়ন' : 'Bengali pronunciation aid',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              const Text('Quran.sayed.app Bengali pronunciation image API (bengaliP). উচ্চারণ শেখার সহায়ক। শুদ্ধ তিলাওয়াতের জন্য যোগ্য শিক্ষকের কাছে শুনে অনুশীলন করুন।'),
+              Text(bn
+                  ? 'বাংলাদেশের ধর্ম বিষয়ক মন্ত্রণালয়ের Al-Quran: Digital প্রকল্পে আরবি-বাংলা ই-বুকে বাংলা প্রতিবর্ণায়ন প্রকাশিত হয়েছে। অ্যাপে কেবল যাচাইকৃত লিখিত পাঠই দেখানো হবে। কোনো আয়াতের যাচাইকৃত পাঠ না থাকলে ভুল লেখা দেখানোর বদলে তা জানানো হবে। বাংলা প্রতিবর্ণায়ন উচ্চারণ শেখার সহায়ক, তাজবিদ শেখার বিকল্প নয়।'
+                  : 'The Ministry of Religious Affairs, Bangladesh publishes Bengali transliteration in its Arabic-Bengali Quran e-book. The app will show only verified written text. Unverified verses remain clearly marked rather than being generated. This aid does not replace learning tajwid from a qualified teacher.'),
+              const SizedBox(height: 10),
+              Text(bn ? 'সরকারি প্রতিবর্ণায়ন নীতিমালা' : 'Official transliteration policy',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(bn
+                  ? 'বাংলা হরফে আরবি ধ্বনির সব পার্থক্য শতভাগ প্রকাশ করা যায় না।'
+                  : 'Bengali script cannot represent every Arabic pronunciation distinction with complete accuracy.'),
               const SizedBox(height: 10),
               Text(bn ? 'তিলাওয়াত' : 'Recitation',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -193,7 +202,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               const SizedBox(height: 12),
               const SelectableText('https://tanzil.net'),
               const SelectableText('https://quranenc.com/bn/browse/bengali_zakaria'),
-              const SelectableText('https://quran.sayed.app/docs/'),
+              const SelectableText('https://www.quran.gov.bd/'),
+              const SelectableText('https://www.quran.gov.bd/quran/pdf/ab/files/fab.pdf'),
+              const SelectableText('https://www.quran.gov.bd/common/doc/Nitimala-Final.pdf'),
               const SelectableText('https://quran.foundation/'),
             ],
           ),
