@@ -160,6 +160,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('আল্লাহর নামে'), findsOneWidget);
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('reader opens the five-area makhraj guide', (tester) async {
@@ -191,6 +193,8 @@ void main() {
     expect(find.text('৪. আশ-শাফাতান (الشفتان)'), findsOneWidget);
     expect(find.text('৫. আল-খাইশুম (الخيشوم)'), findsOneWidget);
     expect(find.textContaining('যোগ্য শিক্ষকের কাছে'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   test('translation notes render bold markup without exposing HTML tags', () {
