@@ -24,11 +24,12 @@ class QuranActivityTracker {
 
   Future<void> stopReading() async {
     if (!_reading) return;
+    // Cancel synchronously so widget disposal never leaves a periodic timer alive.
+    _flushTimer?.cancel();
+    _flushTimer = null;
     await _flush();
     _reading = false;
     _lastTick = null;
-    _flushTimer?.cancel();
-    _flushTimer = null;
   }
 
   Future<void> recordAyah(int surah, int ayah) async {
