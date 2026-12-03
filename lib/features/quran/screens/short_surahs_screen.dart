@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:http/http.dart' as http;
 
 import '../../../core/database/app_database.dart';
 
@@ -62,6 +64,69 @@ class ShortSurah {
       verses: verses,
     );
   }
+}
+
+Future<ShortSurah> loadSurahByNumber(int number) async {
+  if (number < 1 || number > 114) {
+    throw RangeError.range(number, 1, 114, 'number');
+  }
+  final local = await loadShortSurahs();
+  for (final surah in local) {
+    if (surah.number == number) return surah;
+  }
+
+  final uri = Uri.https(
+    'quranenc.com',
+    '/api/v1/translation/sura/bengali_zakaria/$number',
+  );
+  final response = await http.get(uri).timeout(const Duration(seconds: 25));
+  if (response.statusCode != 200) {
+    throw HttpException('QuranEnc returned HTTP ${response.statusCode}');
+  }
+  final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+  final rows = decoded['result'] as List<dynamic>;
+  if (rows.isEmpty) throw const FormatException('QuranEnc returned no ayahs.');
+
+  final first = rows.first as Map<String, dynamic>;
+  final verses = rows.map((item) {
+    final row = item as Map<String, dynamic>;
+    return ShortSurahVerse(
+      number: int.parse(row['aya'].toString()),
+      arabic: row['arabic_text'] as String? ?? '',
+      translation: row['translation'] as String? ?? '',
+      translationNotes: row['footnotes'] as String? ?? '',
+    );
+  }).toList(growable: false);
+
+  if (verses.length != _allSurahs[number - 1].ayahCount ||
+      verses.asMap().entries.any((entry) =>
+          entry.value.number != entry.key + 1 ||
+          entry.value.arabic.trim().isEmpty ||
+          entry.value.translation.trim().isEmpty)) {
+    throw FormatException('Incomplete or invalid QuranEnc data for surah $number.');
+  }
+
+  final namesResponse = await http.get(
+    Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+      'iso_code': 'ar',
+    }),
+  ).timeout(const Duration(seconds: 20));
+  if (namesResponse.statusCode != 200) {
+    throw HttpException('Could not load Arabic surah names.');
+  }
+  final names = jsonDecode(namesResponse.body) as Map<String, dynamic>;
+  final arabicName = names[number.toString()] as String?;
+  if (arabicName == null || arabicName.trim().isEmpty) {
+    throw FormatException('Arabic name is missing for surah $number.');
+  }
+
+  return ShortSurah(
+    number: number,
+    nameBn: _allSurahs[number - 1].name,
+    nameAr: arabicName,
+    ayahCount: verses.length,
+    verses: verses,
+  );
 }
 
 Future<List<ShortSurah>> loadShortSurahs() async {
@@ -276,19 +341,10 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   Future<void> _openSurah(_SurahInfo info) async {
     try {
-      final available = await _availableReaderSurahs;
-      final matches = available.where((surah) => surah.number == info.number);
+      final available = await loadSurahByNumber(info.number);
       if (!mounted) return;
-      if (matches.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(
-            '${info.name} সূরার পূর্ণ আরবি পাঠ ও বাংলা অনুবাদ এখনো অ্যাপে যোগ করা হয়নি।',
-          )),
-        );
-        return;
-      }
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ShortSurahDetailScreen(surah: matches.first),
+        builder: (_) => ShortSurahDetailScreen(surah: available),
       ));
     } catch (_) {
       if (!mounted) return;
