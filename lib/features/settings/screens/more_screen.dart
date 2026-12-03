@@ -323,8 +323,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             _metric(bn ? 'মোট সময়' : 'Lifetime activity', _duration(d['lifetimeSeconds'] ?? 0, bn), Icons.timer),
             _metric(bn ? 'বর্তমান স্ট্রিক' : 'Current streak', (d['currentStreak'] ?? 0).toString(), Icons.local_fire_department),
             _metric(bn ? 'সর্বোচ্চ স্ট্রিক' : 'Top streak', (d['longestStreak'] ?? 0).toString(), Icons.emoji_events),
-            _metric(bn ? 'স্বতন্ত্র আয়াত' : 'Distinct ayahs read', s.digits(d['ayahCount'] ?? 0), Icons.menu_book),
-            FutureBuilder<int>(future: AppDatabase.instance.bookmarkCount(), builder: (context, count) => _metric(bn ? 'বুকমার্ক' : 'Bookmarks', s.digits(count.data ?? 0), Icons.bookmark)),
+            _metric(bn ? 'স্বতন্ত্র আয়াত' : 'Distinct ayahs read', localizeDigits(d['ayahCount'] ?? 0, s.lang), Icons.menu_book),
+            FutureBuilder<int>(future: AppDatabase.instance.bookmarkCount(), builder: (context, count) => _metric(bn ? 'বুকমার্ক' : 'Bookmarks', localizeDigits(count.data ?? 0, s.lang), Icons.bookmark)),
           ]));
         }),
         const SizedBox(height: 16),
