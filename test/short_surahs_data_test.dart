@@ -70,6 +70,45 @@ void main() {
     expect(short, startsWith('ব্যাখ্যা:'));
   });
 
+  testWidgets('reader shows one ayah and advances with the next button', (tester) async {
+    const surah = ShortSurah(
+      number: 1,
+      nameBn: 'আল-ফাতিহা',
+      nameAr: 'الْفَاتِحَة',
+      ayahCount: 2,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'بِسْمِ اللَّهِ',
+          translation: 'আল্লাহর নামে',
+          translationNotes: 'প্রথম আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+        ),
+        ShortSurahVerse(
+          number: 2,
+          arabic: 'الْحَمْدُ لِلَّهِ',
+          translation: 'সকল প্রশংসা আল্লাহর',
+          translationNotes: 'দ্বিতীয় আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ShortSurahDetailScreen(surah: surah),
+      ),
+    );
+
+    expect(find.text('আল্লাহর নামে'), findsOneWidget);
+    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+
+    await tester.tap(find.text('পরবর্তী'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
+    expect(find.text('আল্লাহর নামে'), findsNothing);
+    expect(find.text('২ / ২'), findsOneWidget);
+  });
+
   test('translation notes render bold markup without exposing HTML tags', () {
     const note = '<b>শিরোনাম:</b> ব্যাখ্যার মূল অংশ।';
     final spans = buildTranslationNoteSpans(note, const TextStyle(fontSize: 14));
