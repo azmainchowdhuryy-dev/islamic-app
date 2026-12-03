@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +25,7 @@ class MoreScreen extends ConsumerStatefulWidget {
 }
 
 class _MoreScreenState extends ConsumerState<MoreScreen> {
+  Timer? _activityRefreshTimer;
   late int _morningHour;
   late int _morningMinute;
   late int _eveningHour;
@@ -31,11 +34,20 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   @override
   void initState() {
     super.initState();
+    _activityRefreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) setState(() {});
+    });
     final prefs = ref.read(sharedPrefsProvider);
     _morningHour = prefs.getInt('adhkar_morning_hour') ?? 6;
     _morningMinute = prefs.getInt('adhkar_morning_minute') ?? 0;
     _eveningHour = prefs.getInt('adhkar_evening_hour') ?? 18;
     _eveningMinute = prefs.getInt('adhkar_evening_minute') ?? 0;
+  }
+
+  @override
+  void dispose() {
+    _activityRefreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _setNotification(String key, bool value) async {
@@ -120,6 +132,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     ));
     if (picked != null) {
       await prefs.setString('home_city', picked.id);
+      ref.read(homeCityRevisionProvider.notifier).state++;
       await NoorNotificationService.instance.syncFromPreferences(prefs);
       if (mounted) setState(() {});
     }
