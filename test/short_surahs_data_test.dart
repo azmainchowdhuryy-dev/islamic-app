@@ -72,6 +72,30 @@ void main() {
     );
   });
 
+  test('division reader pronunciation uses each verse original surah number', () {
+    const division = ShortSurah(
+      number: 1,
+      nameBn: 'জুজ ১',
+      nameAr: '',
+      ayahCount: 1,
+      verses: [
+        ShortSurahVerse(
+          number: 255,
+          arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ',
+          translation: 'আল্লাহ, তিনি ছাড়া কোনো উপাস্য নেই',
+          translationNotes: '',
+          sourceSurahNumber: 2,
+          sourceSurahNameBn: 'আল-বাকারা',
+          sourceSurahNameAr: 'البقرة',
+        ),
+      ],
+    );
+    expect(
+      buildBengaliPronunciationImageUrlForVerse(division, division.verses.single),
+      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
+    );
+  });
+
   test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
     expect(
       buildAyahAudioUrl(1, 1),
@@ -262,6 +286,15 @@ void quranDivisionNavigationTests() {
     expect(verse.sourceSurahNumber, 2);
     expect(verse.sourceSurahNameBn, 'আল-বাকারা');
     expect(verse.sourceSurahNameAr, 'البقرة');
+  });
+
+  test('Quran division sequence rejects missing, duplicate and reordered ayahs', () {
+    expect(isValidQuranDivisionVerseSequence(['1:1', '1:2', '1:3']), isTrue);
+    expect(isValidQuranDivisionVerseSequence(['1:7', '2:1', '2:2']), isTrue);
+    expect(isValidQuranDivisionVerseSequence(['1:1', '1:3']), isFalse);
+    expect(isValidQuranDivisionVerseSequence(['1:1', '1:1']), isFalse);
+    expect(isValidQuranDivisionVerseSequence(['2:1', '1:7']), isFalse);
+    expect(isValidQuranDivisionVerseSequence(['114:6', '115:1']), isFalse);
   });
 
   test('Quran verse keys resolve to a surah and ayah', () {
