@@ -140,6 +140,30 @@ void main() {
       expect(plan.items[1].target, today.fajr);
     });
 
+    test('shows four night countdown milestones before Islamic midnight', () {
+      final plan = planAt(20);
+
+      expect(plan.items, hasLength(4));
+      expect(plan.items[0].nameKey, 'isha');
+      expect(plan.items[0].statusKey, 'ends_in');
+      expect(plan.items[1].nameKey, 'tahajjud');
+      expect(plan.items[1].statusKey, 'starts_in');
+      expect(plan.items[2].nameKey, 'tahajjud');
+      expect(plan.items[2].statusKey, 'ends_in');
+      expect(plan.items[3].nameKey, 'fajr');
+      expect(plan.items[3].statusKey, 'starts_in');
+      expect(plan.items[2].target, tomorrow.fajr);
+      expect(plan.items[3].target, tomorrow.fajr);
+    });
+
+    test('removes the Isha deadline after Islamic midnight', () {
+      final plan = planAt(23, 30);
+
+      expect(plan.items, hasLength(3));
+      expect(plan.items.first.nameKey, 'tahajjud');
+      expect(plan.items.first.statusKey, 'starts_in');
+    });
+
     test('shows Tahajjud ending countdown during the last third', () {
       final plan = planAt(2);
 
