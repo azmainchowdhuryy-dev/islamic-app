@@ -8,6 +8,7 @@ import '../../../core/navigation/navigation_provider.dart';
 import '../../../shared/widgets/islamic_logo_widget.dart';
 import '../providers/settings_provider.dart';
 import 'logo_preview_screen.dart';
+import '../../tools/screens/features_screen.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
@@ -153,7 +154,23 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.apps_rounded),
+            title: Text(s.lang == 'bn' ? 'সব ফিচার' : 'All Features'),
+            subtitle: Text(s.lang == 'bn'
+                ? 'Noor-এর সব ইবাদত ও ইসলামিক টুল দেখুন'
+                : 'Browse all worship and Islamic tools'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const FeaturesScreen(),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Text(
           s.lang == 'bn' ? 'নোটিফিকেশন' : 'Notifications',
           style: theme.textTheme.titleMedium,
