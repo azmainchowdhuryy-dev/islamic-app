@@ -869,6 +869,83 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     }
   }
 
+  Future<void> _showMakhrajGuide() async {
+    final theme = Theme.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'মাখরাজ সহায়িকা',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'আরবি হরফের উচ্চারণের প্রধান ৫টি স্থান এবং ১৭টি নির্দিষ্ট মাখরাজ রয়েছে।',
+                ),
+                const SizedBox(height: 14),
+                _makhrajGuideItem(
+                  '১. আল-জাওফ (الجوف)',
+                  'মুখ ও গলার ভেতরের ফাঁকা স্থান। মাদ্দের অক্ষর: ا و ي',
+                ),
+                _makhrajGuideItem(
+                  '২. আল-হালক (الحلق)',
+                  'গলা। গভীর, মধ্য ও ওপরের অংশ থেকে উচ্চারিত হরফ: ء ه ع ح غ خ',
+                ),
+                _makhrajGuideItem(
+                  '৩. আল-লিসান (اللسان)',
+                  'জিহ্বা। ক্বাফ, কাফ, জীম, শীন, দাদসহ অধিকাংশ আরবি হরফ জিহ্বার বিভিন্ন অংশ থেকে উচ্চারিত হয়।',
+                ),
+                _makhrajGuideItem(
+                  '৪. আশ-শাফাতান (الشفتان)',
+                  'দুই ঠোঁট। ফা (ف), বা (ب), মীম (م) এবং সাধারণ ওয়াও (و)।',
+                ),
+                _makhrajGuideItem(
+                  '৫. আল-খাইশুম (الخيشوم)',
+                  'নাসারন্ধ্রের পথ। গুন্নাহর নাসিক্য ধ্বনি এখান থেকে আসে, বিশেষ করে নূন ও মীমের নির্দিষ্ট তাজবিদি অবস্থায়।',
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'এই লেখা অনুশীলনের সহায়ক মাত্র। সঠিক উচ্চারণ শেখার জন্য যোগ্য শিক্ষকের কাছে শুনে ও পড়ে অনুশীলন করুন।',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'তথ্যসূত্র: Makharij al-Huruf, Tajweed course materials.',
+                  style: TextStyle(fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _makhrajGuideItem(String title, String description) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 3),
+          Text(description),
+        ],
+      ),
+    );
+  }
+
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
     final text = buildAyahShareText(
@@ -1146,7 +1223,15 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               fontSize: 10,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          Align(
+                            alignment: Alignment.center,
+                            child: TextButton.icon(
+                              onPressed: _showMakhrajGuide,
+                              icon: const Icon(Icons.record_voice_over_outlined),
+                              label: const Text('মাখরাজ সহায়িকা'),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
                           Center(
