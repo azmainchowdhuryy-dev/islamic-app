@@ -39,6 +39,9 @@ class QuranActivityTracker {
       await prefs.setStringList('quran_activity_ayahs', all.toList()..sort());
     }
     final today = _dateKey(DateTime.now());
+    final days = (prefs.getStringList('quran_activity_days') ?? <String>[]).toSet();
+    days.add(today);
+    await prefs.setStringList('quran_activity_days', days.toList()..sort());
   }
 
   Future<void> _flush() async {
@@ -56,9 +59,6 @@ class QuranActivityTracker {
     await prefs.setInt(dailyKey, (prefs.getInt(dailyKey) ?? 0) + seconds);
     await prefs.setInt('quran_activity_lifetime_seconds',
         (prefs.getInt('quran_activity_lifetime_seconds') ?? 0) + seconds);
-    final days = (prefs.getStringList('quran_activity_days') ?? <String>[]).toSet();
-    days.add(today);
-    await prefs.setStringList('quran_activity_days', days.toList()..sort());
   }
 
   Future<Map<String, int>> summary() async {
