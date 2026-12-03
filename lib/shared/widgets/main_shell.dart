@@ -13,7 +13,6 @@ import '../../features/hadith/screens/hadith_dua_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/settings/screens/more_screen.dart';
 import '../../features/quran/screens/short_surahs_screen.dart';
-import '../../features/tools/screens/features_screen.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
