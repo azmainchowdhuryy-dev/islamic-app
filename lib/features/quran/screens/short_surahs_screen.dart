@@ -72,6 +72,16 @@ Future<List<ShortSurah>> loadShortSurahs() async {
       .toList(growable: false);
   const expectedAyahCounts = <int, int>{
     1: 7,
+    90: 20,
+    91: 15,
+    92: 21,
+    93: 11,
+    94: 8,
+    95: 8,
+    96: 19,
+    97: 5,
+    98: 8,
+    99: 8,
     100: 11,
     101: 11,
     102: 8,
