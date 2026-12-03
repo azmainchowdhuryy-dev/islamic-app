@@ -191,236 +191,227 @@ List<TextSpan> buildTranslationNoteSpans(String note, TextStyle? baseStyle) {
 
 class ShortSurahsScreen extends StatefulWidget {
   const ShortSurahsScreen({super.key});
-
   @override
   State<ShortSurahsScreen> createState() => _ShortSurahsScreenState();
 }
 
+enum _QuranBrowseTab { surah, juz, page }
+
+class _SurahInfo {
+  const _SurahInfo(this.number, this.name, this.ayahCount);
+  final int number;
+  final String name;
+  final int ayahCount;
+}
+
+const List<_SurahInfo> _allSurahs = [
+  _SurahInfo(1, 'Al-Fatihah', 7), _SurahInfo(2, 'Al-Baqarah', 286),
+  _SurahInfo(3, 'Ali Imran', 200), _SurahInfo(4, 'An-Nisa', 176),
+  _SurahInfo(5, 'Al-Maidah', 120), _SurahInfo(6, 'Al-Anam', 165),
+  _SurahInfo(7, 'Al-Araf', 206), _SurahInfo(8, 'Al-Anfal', 75),
+  _SurahInfo(9, 'At-Tawbah', 129), _SurahInfo(10, 'Yunus', 109),
+  _SurahInfo(11, 'Hud', 123), _SurahInfo(12, 'Yusuf', 111),
+  _SurahInfo(13, 'Ar-Rad', 43), _SurahInfo(14, 'Ibrahim', 52),
+  _SurahInfo(15, 'Al-Hijr', 99), _SurahInfo(16, 'An-Nahl', 128),
+  _SurahInfo(17, 'Al-Isra', 111), _SurahInfo(18, 'Al-Kahf', 110),
+  _SurahInfo(19, 'Maryam', 98), _SurahInfo(20, 'Ta-Ha', 135),
+  _SurahInfo(21, 'Al-Anbiya', 112), _SurahInfo(22, 'Al-Hajj', 78),
+  _SurahInfo(23, 'Al-Muminun', 118), _SurahInfo(24, 'An-Nur', 64),
+  _SurahInfo(25, 'Al-Furqan', 77), _SurahInfo(26, 'Ash-Shuara', 227),
+  _SurahInfo(27, 'An-Naml', 93), _SurahInfo(28, 'Al-Qasas', 88),
+  _SurahInfo(29, 'Al-Ankabut', 69), _SurahInfo(30, 'Ar-Rum', 60),
+  _SurahInfo(31, 'Luqman', 34), _SurahInfo(32, 'As-Sajdah', 30),
+  _SurahInfo(33, 'Al-Ahzab', 73), _SurahInfo(34, 'Saba', 54),
+  _SurahInfo(35, 'Fatir', 45), _SurahInfo(36, 'Ya-Sin', 83),
+  _SurahInfo(37, 'As-Saffat', 182), _SurahInfo(38, 'Sad', 88),
+  _SurahInfo(39, 'Az-Zumar', 75), _SurahInfo(40, 'Ghafir', 85),
+  _SurahInfo(41, 'Fussilat', 54), _SurahInfo(42, 'Ash-Shura', 53),
+  _SurahInfo(43, 'Az-Zukhruf', 89), _SurahInfo(44, 'Ad-Dukhan', 59),
+  _SurahInfo(45, 'Al-Jathiyah', 37), _SurahInfo(46, 'Al-Ahqaf', 35),
+  _SurahInfo(47, 'Muhammad', 38), _SurahInfo(48, 'Al-Fath', 29),
+  _SurahInfo(49, 'Al-Hujurat', 18), _SurahInfo(50, 'Qaf', 45),
+  _SurahInfo(51, 'Adh-Dhariyat', 60), _SurahInfo(52, 'At-Tur', 49),
+  _SurahInfo(53, 'An-Najm', 62), _SurahInfo(54, 'Al-Qamar', 55),
+  _SurahInfo(55, 'Ar-Rahman', 78), _SurahInfo(56, 'Al-Waqiah', 96),
+  _SurahInfo(57, 'Al-Hadid', 29), _SurahInfo(58, 'Al-Mujadilah', 22),
+  _SurahInfo(59, 'Al-Hashr', 24), _SurahInfo(60, 'Al-Mumtahanah', 13),
+  _SurahInfo(61, 'As-Saff', 14), _SurahInfo(62, 'Al-Jumuah', 11),
+  _SurahInfo(63, 'Al-Munafiqun', 11), _SurahInfo(64, 'At-Taghabun', 18),
+  _SurahInfo(65, 'At-Talaq', 12), _SurahInfo(66, 'At-Tahrim', 12),
+  _SurahInfo(67, 'Al-Mulk', 30), _SurahInfo(68, 'Al-Qalam', 52),
+  _SurahInfo(69, 'Al-Haqqah', 52), _SurahInfo(70, 'Al-Maarij', 44),
+  _SurahInfo(71, 'Nuh', 28), _SurahInfo(72, 'Al-Jinn', 28),
+  _SurahInfo(73, 'Al-Muzzammil', 20), _SurahInfo(74, 'Al-Muddaththir', 56),
+  _SurahInfo(75, 'Al-Qiyamah', 40), _SurahInfo(76, 'Al-Insan', 31),
+  _SurahInfo(77, 'Al-Mursalat', 50), _SurahInfo(78, 'An-Naba', 40),
+  _SurahInfo(79, 'An-Naziat', 46), _SurahInfo(80, 'Abasa', 42),
+  _SurahInfo(81, 'At-Takwir', 29), _SurahInfo(82, 'Al-Infitar', 19),
+  _SurahInfo(83, 'Al-Mutaffifin', 36), _SurahInfo(84, 'Al-Inshiqaq', 25),
+  _SurahInfo(85, 'Al-Buruj', 22), _SurahInfo(86, 'At-Tariq', 17),
+  _SurahInfo(87, 'Al-Ala', 19), _SurahInfo(88, 'Al-Ghashiyah', 26),
+  _SurahInfo(89, 'Al-Fajr', 30), _SurahInfo(90, 'Al-Balad', 20),
+  _SurahInfo(91, 'Ash-Shams', 15), _SurahInfo(92, 'Al-Layl', 21),
+  _SurahInfo(93, 'Ad-Duha', 11), _SurahInfo(94, 'Ash-Sharh', 8),
+  _SurahInfo(95, 'At-Tin', 8), _SurahInfo(96, 'Al-Alaq', 19),
+  _SurahInfo(97, 'Al-Qadr', 5), _SurahInfo(98, 'Al-Bayyinah', 8),
+  _SurahInfo(99, 'Az-Zalzalah', 8), _SurahInfo(100, 'Al-Adiyat', 11),
+  _SurahInfo(101, 'Al-Qariah', 11), _SurahInfo(102, 'At-Takathur', 8),
+  _SurahInfo(103, 'Al-Asr', 3), _SurahInfo(104, 'Al-Humazah', 9),
+  _SurahInfo(105, 'Al-Fil', 5), _SurahInfo(106, 'Quraysh', 4),
+  _SurahInfo(107, 'Al-Maun', 7), _SurahInfo(108, 'Al-Kawthar', 3),
+  _SurahInfo(109, 'Al-Kafirun', 6), _SurahInfo(110, 'An-Nasr', 3),
+  _SurahInfo(111, 'Al-Masad', 5), _SurahInfo(112, 'Al-Ikhlas', 4),
+  _SurahInfo(113, 'Al-Falaq', 5), _SurahInfo(114, 'An-Nas', 6),
+];
+
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
-  late final Future<List<ShortSurah>> _surahs;
+  _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
+  late final Future<List<ShortSurah>> _availableReaderSurahs;
 
   @override
   void initState() {
     super.initState();
-    _surahs = loadShortSurahs();
+    _availableReaderSurahs = loadShortSurahs();
+  }
+
+  Future<void> _openSurah(_SurahInfo info) async {
+    try {
+      final available = await _availableReaderSurahs;
+      final matches = available.where((surah) => surah.number == info.number);
+      if (!mounted) return;
+      if (matches.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(
+            '\${info.name} সূরার পূর্ণ আরবি পাঠ ও বাংলা অনুবাদ এখনো অ্যাপে যোগ করা হয়নি।',
+          )),
+        );
+        return;
+      }
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ShortSurahDetailScreen(surah: matches.first),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('সূরার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    const background = Color(0xFF0F3D2E);
+    const mutedGreen = Color(0xFF6F9B83);
+    const activeYellow = Color(0xFFF5B800);
     return Scaffold(
-      appBar: AppBar(title: const Text('ছোট সূরা')),
-      body: FutureBuilder<List<ShortSurah>>(
-        future: _surahs,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError || !snapshot.hasData) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('সূরার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।'),
-              ),
-            );
-          }
-          final surahs = snapshot.data!;
-          final colorScheme = Theme.of(context).colorScheme;
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          final deepGreen = isDark ? const Color(0xFF0B3B36) : const Color(0xFF0F5132);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      deepGreen,
-                      isDark ? const Color(0xFF14594D) : const Color(0xFF198754),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -8,
-                      top: -12,
-                      child: Icon(
-                        Icons.auto_awesome,
-                        size: 92,
-                        color: Colors.white.withOpacity(0.10),
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'আল-কুরআন',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          'পবিত্র কুরআনের নির্বাচিত ২৬টি সূরা',
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.88),
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Row(
-                          children: [
-                            const Icon(Icons.menu_book_rounded, color: Colors.white, size: 19),
-                            const SizedBox(width: 7),
-                            Text(
-                              'আরবি পাঠ  •  বাংলা অর্থ  •  তিলাওয়াত',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.94),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Row(
-                  children: [
-                    Text(
-                      'সূরার তালিকা',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.onSurface,
-                          ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${toBengaliDigits(surahs.length.toString())}টি সূরা',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              for (final surah in surahs)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Material(
-                    color: colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ShortSurahDetailScreen(surah: surah),
-                        ),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: colorScheme.outlineVariant.withOpacity(0.65)),
-                        ),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Transform.rotate(
-                                    angle: 0.785398,
-                                    child: Container(
-                                      width: 31,
-                                      height: 31,
-                                      decoration: BoxDecoration(
-                                        color: colorScheme.primaryContainer,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    toBengaliDigits(surah.number.toString()),
-                                    style: TextStyle(
-                                      color: colorScheme.onPrimaryContainer,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    surah.nameBn,
-                                    style: TextStyle(
-                                      color: colorScheme.onSurface,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${toBengaliDigits(surah.ayahCount.toString())} আয়াত',
-                                    style: TextStyle(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  surah.nameAr,
-                                  textDirection: TextDirection.rtl,
-                                  style: TextStyle(
-                                    color: colorScheme.primary,
-                                    fontSize: 21,
-                                    fontFamily: 'Amiri',
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Icon(Icons.arrow_forward_ios_rounded,
-                                    size: 12, color: colorScheme.onSurfaceVariant),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              const _SourceAttribution(),
-            ],
-          );
-        },
+      backgroundColor: background,
+      appBar: AppBar(
+        backgroundColor: background,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text('Al Quran', style: TextStyle(
+          color: Colors.white, fontWeight: FontWeight.w700,
+        )),
       ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+              child: Row(children: [
+                _buildTab('Surah', _QuranBrowseTab.surah, activeYellow, mutedGreen),
+                const SizedBox(width: 9),
+                _buildTab('Juz', _QuranBrowseTab.juz, activeYellow, mutedGreen),
+                const SizedBox(width: 9),
+                _buildTab('Page', _QuranBrowseTab.page, activeYellow, mutedGreen),
+              ]),
+            ),
+            Expanded(child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: _buildGrid(key: ValueKey(_selectedTab)),
+            )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTab(String label, _QuranBrowseTab tab, Color active, Color muted) {
+    final selected = _selectedTab == tab;
+    return Expanded(child: Material(
+      color: selected ? active : muted,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: () => setState(() => _selectedTab = tab),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Center(child: Text(label, style: TextStyle(
+            color: selected ? const Color(0xFF18382B) : Colors.white,
+            fontSize: 14, fontWeight: FontWeight.w800,
+          ))),
+        ),
+      ),
+    ));
+  }
+
+  Widget _buildGrid({required Key key}) {
+    final count = switch (_selectedTab) {
+      _QuranBrowseTab.surah => 114,
+      _QuranBrowseTab.juz => 30,
+      _QuranBrowseTab.page => 604,
+    };
+    return GridView.builder(
+      key: key,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      itemCount: count,
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 190,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        mainAxisExtent: 112,
+      ),
+      itemBuilder: (context, index) {
+        final title = switch (_selectedTab) {
+          _QuranBrowseTab.surah => _allSurahs[index].name,
+          _QuranBrowseTab.juz => 'Juz \${index + 1}',
+          _QuranBrowseTab.page => 'Page \${index + 1}',
+        };
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              if (_selectedTab == _QuranBrowseTab.surah) {
+                _openSurah(_allSurahs[index]);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('\$title নির্বাচন করা হয়েছে।')),
+                );
+              }
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFF6F9B83), width: 1.2),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 15,
+                      fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 9),
+                  const Icon(Icons.menu_book_rounded, color: Colors.white, size: 27),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
