@@ -286,8 +286,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
 
-  ShortSurahVerse get _verse => widget.surah.verses[_currentIndex];
-
   String get _bookmarkId => '${widget.surah.number}:${_verse.number}';
 
   String get _audioUrl {
@@ -695,104 +693,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PronunciationGuidance extends StatelessWidget {
-  const _PronunciationGuidance();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'উচ্চারণ ও মাখরাজের সহায়ক নির্দেশনা',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'বাংলা হরফে আরবি ধ্বনির সব পার্থক্য প্রকাশ করা যায় না। তাই যাচাইকৃত শিক্ষক-প্রস্তুত বাংলা উচ্চারণ যুক্ত না হওয়া পর্যন্ত অনুমানভিত্তিক উচ্চারণ দেখানো হচ্ছে না।',
-            ),
-            const SizedBox(height: 8),
-            const Text('মাখরাজের সাধারণ স্মরণিকা:'),
-            const SizedBox(height: 6),
-            const _MakhrajReminderRow(
-              arabicLetters: 'ء هـ ع ح غ خ',
-              description: 'গলার বিভিন্ন স্থান থেকে উচ্চারিত হয়।',
-            ),
-            const _MakhrajReminderRow(
-              arabicLetters: 'ق',
-              description: 'জিহ্বার পেছন ও তালুর সংযোগস্থল থেকে উচ্চারিত হয়।',
-            ),
-            const _MakhrajReminderRow(
-              arabicLetters: 'ف',
-              description: 'নিচের ঠোঁট ও ওপরের দাঁতের সংযোগে উচ্চারিত হয়।',
-            ),
-            const _MakhrajReminderRow(
-              arabicLetters: 'ب م',
-              description: 'দুই ঠোঁটের সাহায্যে উচ্চারিত হয়।',
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'শুদ্ধ তিলাওয়াত শেখার জন্য যোগ্য শিক্ষকের কাছে শুনে ও পড়ে সংশোধন করুন।',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MakhrajReminderRow extends StatelessWidget {
-  const _MakhrajReminderRow({
-    required this.arabicLetters,
-    required this.description,
-  });
-
-  final String arabicLetters;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 104,
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Text(
-                arabicLetters,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              description,
-              textDirection: TextDirection.ltr,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),
             ),
           ),
         ],
