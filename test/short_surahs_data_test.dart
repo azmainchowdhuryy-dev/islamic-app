@@ -1,9 +1,32 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamic_app/core/services/prefs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
+
+Future<void> pumpReaderWidget(
+  WidgetTester tester,
+  Widget home, {
+  ThemeData? theme,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      child: MaterialApp(
+        theme: theme,
+        darkTheme: theme,
+        themeMode: theme == null ? ThemeMode.system : ThemeMode.dark,
+        home: home,
+      ),
+    ),
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +49,15 @@ void main() {
       [7, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6],
     );
     expect(surahs.last.number, 114);
+  });
+
+  test('all 114 surahs have offline Bengali names and correct serials', () {
+    expect(bengaliSurahNames, hasLength(114));
+    expect(bengaliSurahNameForNumber(1), 'ফাতেহা');
+    expect(bengaliSurahNameForNumber(90), 'বালাদ');
+    expect(bengaliSurahNameForNumber(114), 'নাস');
+    expect(() => bengaliSurahNameForNumber(0), throwsRangeError);
+    expect(() => bengaliSurahNameForNumber(115), throwsRangeError);
   });
 
   test('every selected surah has sequential Arabic and Bengali verses', () async {
@@ -59,17 +91,30 @@ void main() {
       translation['source_url'],
       'https://quranenc.com/bn/browse/bengali_zakaria',
     );
+    final pronunciation = data['pronunciation_source'] as Map<String, dynamic>;
+    expect(pronunciation['publisher'], contains('Ministry of Religious Affairs'));
+    expect(pronunciation['method'], 'Official Bengali transliteration (বাংলা প্রতিবর্ণায়ন)');
+    expect(pronunciation['source_url'], 'https://www.quran.gov.bd/quran/pdf/ab/fab.pdf');
+    expect(pronunciation['status'], contains('alignment must be checked'));
   });
 
-  test('Bengali pronunciation image URLs use the source surah and ayah', () {
-    expect(
-      buildBengaliPronunciationImageUrl(2, 255),
-      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
+  test('verified Bengali pronunciation is returned as text, never as an image URL', () {
+    const verified = ShortSurahVerse(
+      number: 1,
+      arabic: 'بِسْمِ اللَّهِ',
+      translation: 'আল্লাহর নামে',
+      translationNotes: '',
+      pronunciationBn: 'বিসমিল্লাহির রাহমানির রাহিম',
     );
-    expect(
-      () => buildBengaliPronunciationImageUrl(115, 1),
-      throwsRangeError,
+    const unverified = ShortSurahVerse(
+      number: 2,
+      arabic: 'الْحَمْدُ لِلَّهِ',
+      translation: 'সকল প্রশংসা আল্লাহর',
+      translationNotes: '',
     );
+
+    expect(getVerifiedBengaliPronunciation(verified), 'বিসমিল্লাহির রাহমানির রাহিম');
+    expect(getVerifiedBengaliPronunciation(unverified), isNull);
   });
 
   test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
@@ -92,9 +137,44 @@ void main() {
     );
 
     expect(text, contains('আল-ফাতিহা | আয়াত ১\n'));
-    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে [১]\n'));
+    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে\n'));
+    expect(text, isNot(contains('[১]')));
     expect(text, contains('QuranEnc.com (সংস্করণ 1.1.1)'));
     expect(text, isNot(contains(r'\n')));
+  });
+
+  test('Quran text cleanup removes numeric footnote references only', () {
+    expect(cleanQuranDisplayText('আল্লাহর নামে [১] এবং [2]'), 'আল্লাহর নামে এবং');
+    expect(
+      cleanQuranDisplayText('(1) In the name of Allah,[2]', removeVersePrefix: true),
+      'In the name of Allah,',
+    );
+    expect(
+      cleanQuranDisplayText('[All] praise is due to Allah [1]'),
+      '[All] praise is due to Allah',
+    );
+  });
+
+  test('English QuranEnc translation and tafsir are mapped by ayah number', () {
+    final rows = List.generate(7, (index) => {
+      'aya': '${index + 1}',
+      'arabic_text': 'آية',
+      'translation': index == 0
+          ? '(1) In the name of Allah,[2]'
+          : 'Verse ${index + 1} [3]',
+      'footnotes': index == 0 ? '[2]- Allah is the proper name of God.' : '',
+    });
+    final payload = {'result': rows};
+    final verses = parseEnglishQuranEncTranslation(payload, 1);
+    expect(verses, hasLength(7));
+    expect(verses.first.number, 1);
+    expect(verses.first.translation, 'In the name of Allah,');
+    expect(verses.first.translationNotes, 'Allah is the proper name of God.');
+    expect(verses.last.translation, 'Verse 7');
+    expect(
+      () => parseEnglishQuranEncTranslation({'result': rows.take(6).toList()}, 1),
+      throwsFormatException,
+    );
   });
 
   test('Bengali display digits and concise tafsir preview are formatted', () {
@@ -107,7 +187,7 @@ void main() {
     expect(short, startsWith('ব্যাখ্যা:'));
   });
 
-  testWidgets('reader shows one ayah and advances with the next button', (tester) async {
+  testWidgets('reader shows one ayah and places previous and next around play', (tester) async {
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -129,10 +209,9 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: ShortSurahDetailScreen(surah: surah),
-      ),
+    await pumpReaderWidget(
+      tester,
+      const ShortSurahDetailScreen(surah: surah),
     );
 
     expect(find.text('আল্লাহর নামে'), findsOneWidget);
@@ -143,7 +222,23 @@ void main() {
       Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
     );
 
-    await tester.tap(find.text('পরবর্তী'));
+    expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+    final previousRect = tester.getRect(find.byIcon(Icons.skip_previous_rounded));
+    final playRect = tester.getRect(find.byIcon(Icons.play_arrow_rounded));
+    final nextRect = tester.getRect(find.byIcon(Icons.skip_next_rounded));
+    expect(previousRect.center.dx, lessThan(playRect.center.dx));
+    expect(nextRect.center.dx, greaterThan(playRect.center.dx));
+    expect(find.text('الْفَاتِحَة'), findsNothing);
+    expect(find.byKey(const Key('surah_night_illustration')), findsOneWidget);
+    final illustrationRect = tester.getRect(find.byKey(const Key('surah_night_illustration')));
+    expect(illustrationRect.height, 176);
+    expect(find.byType(Image), findsNothing);
+
+    final nextControl = find.byIcon(Icons.skip_next_rounded);
+    await tester.ensureVisible(nextControl);
+    await tester.pumpAndSettle();
+    await tester.tap(nextControl);
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
@@ -164,6 +259,37 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('written Bengali pronunciation remains clear in dark mode', (tester) async {
+    const surah = ShortSurah(
+      number: 1,
+      nameBn: 'আল-ফাতিহা',
+      nameAr: 'الْفَاتِحَة',
+      ayahCount: 1,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'بِسْمِ اللَّهِ',
+          translation: 'আল্লাহর নামে',
+          translationNotes: '',
+          pronunciationBn: 'বিসমিল্লাহির রাহমানির রাহিম',
+        ),
+      ],
+    );
+
+    await pumpReaderWidget(
+      tester,
+      const ShortSurahDetailScreen(surah: surah),
+      theme: ThemeData.dark(),
+    );
+
+    final pronunciation = tester.widget<SelectableText>(find.byType(SelectableText).first);
+    expect(pronunciation.data, 'বিসমিল্লাহির রাহমানির রাহিম');
+    expect(pronunciation.style?.color, Colors.white);
+    expect(pronunciation.style?.fontSize, 22);
+    expect(find.byType(Image), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('reader opens the five-area makhraj guide', (tester) async {
     const surah = ShortSurah(
       number: 1,
@@ -179,8 +305,9 @@ void main() {
         ),
       ],
     );
-    await tester.pumpWidget(
-      const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
+    await pumpReaderWidget(
+      tester,
+      const ShortSurahDetailScreen(surah: surah),
     );
     await tester.ensureVisible(find.text('মাখরাজ সহায়িকা'));
     await tester.pumpAndSettle();
@@ -262,6 +389,15 @@ void quranDivisionNavigationTests() {
     expect(verse.sourceSurahNumber, 2);
     expect(verse.sourceSurahNameBn, 'আল-বাকারা');
     expect(verse.sourceSurahNameAr, 'البقرة');
+  });
+
+  test('Quran division sequence rejects missing, duplicate and reordered ayahs', () {
+    expect(isValidQuranDivisionVerseSequence(['1:1', '1:2', '1:3']), isTrue);
+    expect(isValidQuranDivisionVerseSequence(['1:7', '2:1', '2:2']), isTrue);
+    expect(isValidQuranDivisionVerseSequence(['1:1', '1:3']), isFalse);
+    expect(isValidQuranDivisionVerseSequence(['1:1', '1:1']), isFalse);
+    expect(isValidQuranDivisionVerseSequence(['2:1', '1:7']), isFalse);
+    expect(isValidQuranDivisionVerseSequence(['114:6', '115:1']), isFalse);
   });
 
   test('Quran verse keys resolve to a surah and ayah', () {

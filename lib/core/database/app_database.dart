@@ -63,6 +63,36 @@ class AppDatabase {
     );
   }
 
+  Future<String?> getCachedQuranTranslationJson(int number, String language) async {
+    final database = await db;
+    final rows = await database.query(
+      'quran_translation_cache',
+      columns: ['data'],
+      where: 'number = ? AND language = ?',
+      whereArgs: [number, language],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['data'] as String?;
+  }
+
+  Future<void> cacheQuranTranslationJson(
+    int number,
+    String language,
+    Map<String, dynamic> data,
+  ) async {
+    final database = await db;
+    await database.insert(
+      'quran_translation_cache',
+      {
+        'number': number,
+        'language': language,
+        'data': jsonEncode(data),
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<int> bookmarkCount() async {
     final database = await db;
     final result = await database.rawQuery('SELECT COUNT(*) AS total FROM bookmarks');
@@ -96,7 +126,7 @@ class AppDatabase {
 
   Future<Database> _open() async {
     final path = p.join(await getDatabasesPath(), 'islamic_app.db');
-    return openDatabase(path, version: 2, onCreate: (d, v) async {
+    return openDatabase(path, version: 3, onCreate: (d, v) async {
       await d.execute('''CREATE TABLE bookmarks(
         item_type TEXT NOT NULL, item_id TEXT NOT NULL, created_at TEXT NOT NULL,
         PRIMARY KEY(item_type, item_id))''');
@@ -108,10 +138,18 @@ class AppDatabase {
         PRIMARY KEY(date, prayer))''');
       await d.execute('''CREATE TABLE quran_surah_cache(
         number INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL)''');
+      await d.execute('''CREATE TABLE quran_translation_cache(
+        number INTEGER NOT NULL, language TEXT NOT NULL, data TEXT NOT NULL,
+        updated_at TEXT NOT NULL, PRIMARY KEY(number, language))''');
     }, onUpgrade: (d, oldVersion, newVersion) async {
       if (oldVersion < 2) {
         await d.execute('''CREATE TABLE quran_surah_cache(
           number INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL)''');
+      }
+      if (oldVersion < 3) {
+        await d.execute('''CREATE TABLE quran_translation_cache(
+          number INTEGER NOT NULL, language TEXT NOT NULL, data TEXT NOT NULL,
+          updated_at TEXT NOT NULL, PRIMARY KEY(number, language))''');
       }
     });
   }

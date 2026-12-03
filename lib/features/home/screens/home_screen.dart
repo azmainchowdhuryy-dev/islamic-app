@@ -1310,56 +1310,98 @@ class _HomeTrackerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final value = progress.clamp(0.0, 1.0).toDouble();
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 82),
-          padding: const EdgeInsets.all(9),
-          decoration: AppSurfaceStyles.middleCard(radius: 16),
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          height: 126,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: scheme.outlineVariant),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(dark ? 0.12 : 0.04),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 18, color: AppColors.primaryAccent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.primaryText,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, size: 20, color: scheme.onPrimaryContainer),
+                  ),
+                  const Spacer(),
+                  SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        CircularProgressIndicator(
+                          value: value,
+                          strokeWidth: 3.5,
+                          backgroundColor: scheme.outlineVariant.withOpacity(0.7),
+                          valueColor: AlwaysStoppedAnimation(scheme.primary),
+                        ),
+                        Icon(
+                          value >= 1 ? Icons.check_rounded : Icons.trending_up_rounded,
+                          size: 15,
+                          color: scheme.primary,
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 9),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
               Text(
                 detail,
-                style: const TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 13,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
-                  value: progress.clamp(0.0, 1.0).toDouble(),
-                  minHeight: 4,
-                  backgroundColor: AppColors.subtleBorder,
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.primaryAccent,
-                  ),
+                  value: value,
+                  minHeight: 5,
+                  backgroundColor: scheme.outlineVariant.withOpacity(0.65),
+                  valueColor: AlwaysStoppedAnimation(scheme.primary),
                 ),
               ),
             ],
@@ -1369,7 +1411,6 @@ class _HomeTrackerCard extends StatelessWidget {
     );
   }
 }
-
 class _LanguageChoice extends StatelessWidget {
   final String label;
   final bool selected;

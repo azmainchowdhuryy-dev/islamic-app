@@ -186,6 +186,13 @@ void main() {
     expect(find.text('দৈনিক আমল'), findsOneWidget);
     expect(find.text('২ / ৬ সম্পন্ন'), findsOneWidget);
     expect(
+      find.descendant(
+        of: find.byKey(const Key('home_daily_amal_tracker_card')),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(
       tester.getSize(find.byKey(const Key('home_daily_amal_tracker_card'))).width,
       greaterThan(0),
     );
@@ -415,13 +422,21 @@ void main() {
 
     final countdownName = find.byKey(const Key('next_prayer_name'));
     final firstName = tester.widget<Text>(countdownName).data;
+    final countdownLabel = find.byKey(const Key('next_prayer_remaining_label'));
+    final firstLabel = tester.widget<Text>(countdownLabel).data;
 
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(countdownName, findsOneWidget);
     final secondName = tester.widget<Text>(countdownName).data;
-    expect(secondName, isNot(firstName));
+    final secondLabel = tester.widget<Text>(countdownLabel).data;
+    // Two distinct milestones can belong to Tahajjud, so compare the
+    // status label as well as the prayer name.
+    expect(
+      secondName != firstName || secondLabel != firstLabel,
+      isTrue,
+    );
   });
 
   testWidgets('Five bottom tabs open their matching sections', (tester) async {

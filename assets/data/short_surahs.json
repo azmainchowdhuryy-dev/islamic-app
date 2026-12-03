@@ -15,6 +15,14 @@
     "source_url": "https://tanzil.net",
     "terms": "Verbatim copy only. Text must not be changed."
   },
+  "pronunciation_source": {
+    "title": "Al-Quran: Digital, Arabic-Bangla E-Book",
+    "publisher": "Ministry of Religious Affairs, Government of Bangladesh",
+    "source_url": "https://www.quran.gov.bd/quran/pdf/ab/fab.pdf",
+    "policy_url": "https://www.quran.gov.bd/common/doc/Nitimala-Final.pdf",
+    "method": "Official Bengali transliteration (বাংলা প্রতিবর্ণায়ন)",
+    "status": "Source identified. Per-ayah Arabic and numbering alignment must be checked before the text is added."
+  },
   "surahs": [
     {
       "number": 1,
