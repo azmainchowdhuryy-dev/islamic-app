@@ -137,6 +137,17 @@ void main() {
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
     expect(find.text('আল্লাহর নামে'), findsNothing);
     expect(find.text('২ / ২'), findsOneWidget);
+
+    final translation = tester.widget<Text>(find.text('সকল প্রশংসা আল্লাহর'));
+    expect(translation.textAlign, TextAlign.center);
+    expect(find.text('মিশারি রাশিদ আল-আফাসি'), findsNothing);
+    expect(find.text('তিলাওয়াত: Quran Foundation, Alafasy'), findsNothing);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('আল্লাহর নামে'), findsOneWidget);
+    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
   });
 
   test('translation notes render bold markup without exposing HTML tags', () {
