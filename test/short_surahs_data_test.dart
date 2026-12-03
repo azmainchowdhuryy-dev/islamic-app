@@ -151,12 +151,14 @@ void main() {
       Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
     );
 
-    expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);\n    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
     final previousRect = tester.getRect(find.byIcon(Icons.skip_previous_rounded));
     final playRect = tester.getRect(find.byIcon(Icons.play_arrow_rounded));
     final nextRect = tester.getRect(find.byIcon(Icons.skip_next_rounded));
     expect(previousRect.center.dx, lessThan(playRect.center.dx));
-    expect(nextRect.center.dx, greaterThan(playRect.center.dx));\n    expect(find.text('الْفَاتِحَة'), findsNothing);\n    expect(find.byType(Image), findsNothing);\n\n    await tester.tap(find.byIcon(Icons.skip_next_rounded));
+    expect(nextRect.center.dx, greaterThan(playRect.center.dx));
+    expect(find.text('الْفَاتِحَة'), findsNothing);\n    expect(find.byType(Image), findsNothing);\n\n    await tester.tap(find.byIcon(Icons.skip_next_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
