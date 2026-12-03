@@ -448,6 +448,131 @@ const List<_SurahInfo> _allSurahs = [
   _SurahInfo(113, 'Al-Falaq', 5), _SurahInfo(114, 'An-Nas', 6),
 ];
 
+const List<String> bengaliSurahNames = [
+  'ফাতেহা',
+  'বাকারাহ্',
+  'আলে-ইমরান',
+  'নিসা',
+  'মায়িদা',
+  'আনআম',
+  'আ\'রাফ',
+  'আনফাল',
+  'তাওবা',
+  'ইউনুস',
+  'হুদ',
+  'ইউসুফ',
+  'রা\'দ',
+  'ইবরাহীম',
+  'হিজর',
+  'নাহল',
+  'বনী ইসরাঈল',
+  'কাহ্ফ',
+  'মারইয়াম',
+  'ত্বা-হা',
+  'আম্বিয়া',
+  'হাজ্জ',
+  'মু\'মিনুন',
+  'নূর',
+  'ফুরকান',
+  'শুআরা',
+  'নামল',
+  'ক্বাসাস',
+  'আনকাবূত',
+  'রূম',
+  'লুকমান',
+  'সাজ্দা',
+  'আহ্যাব',
+  'সাবা',
+  'ফাতির',
+  'ইয়াসীন',
+  'সাফ্ফাত',
+  'সাদ',
+  'যুমার',
+  'মু\'মিন',
+  'হা-মীম আস-সাজ্দা',
+  'শূরা',
+  'যুখরুফ',
+  'দুখান',
+  'জাসিয়া',
+  'আহ্কাফ',
+  'মুহাম্মদ',
+  'ফাত্হ',
+  'হুজরাত',
+  'ক্বাফ',
+  'যারিয়াত',
+  'তূর',
+  'নাজ্ম',
+  'ক্বামার',
+  'রহ্মান',
+  'ওয়াকি\'আ',
+  'হাদীদ',
+  'মুজাদালা',
+  'হাশ্র',
+  'মুমতাহিনাহ',
+  'সাফ্ফ',
+  'জুমু\'আ',
+  'মুনাফিকুন',
+  'তাগাবুন',
+  'তালাক্ব',
+  'তাহরীম',
+  'মুল্ক',
+  'ক্বালাম',
+  'হাক্কা',
+  'মা\'আরিজ',
+  'নূহ',
+  'জিন',
+  'মুয্যাম্মিল',
+  'মুদ্দাছ্ছির',
+  'কিয়ামাহ',
+  'দাহ্র/ইনসান',
+  'মুরসালাত',
+  'নাবা',
+  'নাযি\'আত',
+  'আবাসা',
+  'তাকবীর',
+  'ইন্ফিতার',
+  'মুতাফ্ফিফীন',
+  'ইনশিক্বাক',
+  'বুরুজ',
+  'তারিক',
+  'আ\'লা',
+  'গাশিয়া',
+  'ফাজ্র',
+  'বালাদ',
+  'শাম্স',
+  'লাইল',
+  'দুহা',
+  'ইনশিরাহ্',
+  'ত্বীন',
+  'আলাক্ব',
+  'কাদ্র',
+  'বায়্যিনাহ',
+  'যিল্যাল',
+  'আদিয়াত',
+  'ক্বারি\'আ',
+  'তাকাছুর',
+  'আস্র',
+  'হুমাযাহ',
+  'ফীল',
+  'কুরাইশ',
+  'মাউন',
+  'কাওছার',
+  'কাফিরূন',
+  'নাস্র',
+  'লাহাব',
+  'ইখ্লাস',
+  'ফালাক',
+  'নাস',
+];
+
+String bengaliSurahNameForNumber(int number) {
+  if (number < 1 || number > bengaliSurahNames.length) {
+    throw RangeError.range(number, 1, bengaliSurahNames.length, 'number');
+  }
+  return bengaliSurahNames[number - 1];
+}
+
+
 bool isValidQuranDivisionVerseSequence(List<String> verseKeys) {
   if (verseKeys.isEmpty) return false;
   late List<int> previous;
@@ -718,10 +843,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     final titleColor = isDark ? const Color(0xFFF3FBF6) : const Color(0xFF163C2D);
     final mutedColor = isDark ? const Color(0xFFB9D3C6) : const Color(0xFF64796B);
 
-    return FutureBuilder<_LocalizedSurahNames>(
-      future: _selectedTab == _QuranBrowseTab.surah ? _loadLocalizedSurahNames() : null,
-      builder: (context, namesSnapshot) {
-        return GridView.builder(
+    return GridView.builder(
           key: key,
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           itemCount: count,
@@ -734,7 +856,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           itemBuilder: (context, index) {
             final surah = _selectedTab == _QuranBrowseTab.surah ? _allSurahs[index] : null;
             final bengaliName = surah == null ? null :
-                namesSnapshot.data?.bengali[surah.number.toString()] as String?;
+                bengaliSurahNameForNumber(surah.number);
             final title = switch (_selectedTab) {
               _QuranBrowseTab.surah => bengaliName ?? surah!.name,
               _QuranBrowseTab.juz => 'জুজ ${toBengaliDigits((index + 1).toString())}',
@@ -796,8 +918,6 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               ),
             );
           },
-        );
-      },
     );
   }
 }
