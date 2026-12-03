@@ -46,6 +46,37 @@ class ShortSurahVerse {
   }
 }
 
+class _LocalizedSurahNames {
+  const _LocalizedSurahNames(this.arabic, this.bengali);
+  final Map<String, dynamic> arabic;
+  final Map<String, dynamic> bengali;
+}
+
+Future<_LocalizedSurahNames>? _localizedSurahNamesFuture;
+
+Future<_LocalizedSurahNames> _loadLocalizedSurahNames() {
+  return _localizedSurahNamesFuture ??= () async {
+    final responses = await Future.wait([
+      http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+        'iso_code': 'ar',
+      })).timeout(const Duration(seconds: 20)),
+      http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+        'iso_code': 'bn',
+      })).timeout(const Duration(seconds: 20)),
+    ]);
+    if (responses.any((response) => response.statusCode != 200)) {
+      throw HttpException('Could not load localized surah names.');
+    }
+    return _LocalizedSurahNames(
+      jsonDecode(responses[0].body) as Map<String, dynamic>,
+      jsonDecode(responses[1].body) as Map<String, dynamic>,
+    );
+  }().catchError((Object error) {
+    _localizedSurahNamesFuture = null;
+    throw error;
+  });
+}
+
 class ShortSurah {
   const ShortSurah({
     required this.number,
