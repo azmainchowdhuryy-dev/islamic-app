@@ -111,7 +111,7 @@ String toBengaliDigits(String value) {
 String buildShortTafsir(String note, {int maxLength = 220}) {
   final plainText = note
       .replaceAll(RegExp(r'<[^>]*>'), ' ')
-      .replaceAll(RegExp(r'\\s+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (plainText.isEmpty) return '';
   if (plainText.length <= maxLength) return plainText;
