@@ -398,7 +398,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
 IconData _ibadahIcon(String key) => switch (key) {
   'fajr' => Icons.wb_twilight_rounded,
   'dhuhr' => Icons.wb_sunny_rounded,
-  'asr' => Icons.sunny_snowing,
+  'asr' => Icons.wb_sunny_rounded,
   'maghrib' => Icons.wb_twilight_outlined,
   'isha' => Icons.nightlight_round,
   'quran' => Icons.menu_book_rounded,
