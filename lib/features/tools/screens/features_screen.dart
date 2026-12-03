@@ -206,8 +206,8 @@ class FeaturesScreen extends ConsumerWidget {
           _featureCard(
             context: context,
             icon: Icons.auto_stories_outlined,
-            title: bn ? 'ছোট সূরা' : 'Short Surahs',
-            description: bn ? 'আরবি পাঠ ও আয়াতভিত্তিক বাংলা অর্থ' : 'Arabic text and verse-by-verse Bengali meanings',
+            title: bn ? 'আল-কুরআন' : 'Al Quran',
+            description: bn ? '১১৪টি সূরা, আরবি পাঠ ও আয়াতভিত্তিক বাংলা অর্থ' : '114 surahs with Arabic text and verse-by-verse Bengali meanings',
             onTap: () => _open(context, const ShortSurahsScreen()),
           ),
           const SizedBox(height: 10),
