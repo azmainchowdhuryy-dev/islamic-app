@@ -412,6 +412,10 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               duration: const Duration(milliseconds: 180),
               child: _buildGrid(key: ValueKey(_selectedTab)),
             )),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: _SourceAttribution(),
+            ),
           ],
         ),
       ),
