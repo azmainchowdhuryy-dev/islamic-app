@@ -303,8 +303,8 @@ class _MainShellState extends ConsumerState<MainShell>
     return Scaffold(
       body: IndexedStack(index: index, children: const [
         HomeScreen(),
-        ShortSurahsScreen(),
         HadithDuaScreen(section: HadithDuaSection.hadith),
+        ShortSurahsScreen(),
         HadithDuaScreen(section: HadithDuaSection.dua),
         MoreScreen(),
       ]),
@@ -346,14 +346,14 @@ class _MainShellState extends ConsumerState<MainShell>
               label: t('home'),
             ),
             NavigationDestination(
-              icon: const Icon(Icons.menu_book_outlined),
-              selectedIcon: const Icon(Icons.menu_book_rounded),
-              label: t('al_quran'),
-            ),
-            NavigationDestination(
               icon: const Icon(Icons.auto_stories_outlined),
               selectedIcon: const Icon(Icons.auto_stories),
               label: t('hadith'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.menu_book_outlined),
+              selectedIcon: const Icon(Icons.menu_book_rounded),
+              label: t('al_quran'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.volunteer_activism_outlined),
