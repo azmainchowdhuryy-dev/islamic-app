@@ -65,6 +65,19 @@ class ShortSurah {
       verses: verses,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'number': number,
+        'name_bn': nameBn,
+        'name_ar': nameAr,
+        'ayah_count': ayahCount,
+        'verses': verses.map((verse) => {
+              'number': verse.number,
+              'arabic': verse.arabic,
+              'translation': verse.translation,
+              'translation_notes': verse.translationNotes,
+            }).toList(growable: false),
+      };
 }
 
 Future<ShortSurah> loadSurahByNumber(int number) async {
@@ -74,6 +87,18 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
   final local = await loadShortSurahs();
   for (final surah in local) {
     if (surah.number == number) return surah;
+  }
+
+  final cachedJson = await AppDatabase.instance.getCachedSurahJson(number);
+  if (cachedJson != null) {
+    try {
+      final cached = jsonDecode(cachedJson) as Map<String, dynamic>;
+      return ShortSurah.fromJson(cached);
+    } on FormatException {
+      // A damaged cache is replaced with a fresh, validated QuranEnc response.
+    } on TypeError {
+      // A damaged cache is replaced with a fresh, validated QuranEnc response.
+    }
   }
 
   final uri = Uri.https(
@@ -88,7 +113,6 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
   final rows = decoded['result'] as List<dynamic>;
   if (rows.isEmpty) throw const FormatException('QuranEnc returned no ayahs.');
 
-  final first = rows.first as Map<String, dynamic>;
   final verses = rows.map((item) {
     final row = item as Map<String, dynamic>;
     return ShortSurahVerse(
@@ -127,13 +151,15 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
     throw FormatException('Localized name is missing for surah $number.');
   }
 
-  return ShortSurah(
+  final surah = ShortSurah(
     number: number,
     nameBn: bengaliName,
     nameAr: arabicName,
     ayahCount: verses.length,
     verses: verses,
   );
+  await AppDatabase.instance.cacheSurahJson(number, surah.toJson());
+  return surah;
 }
 
 Future<List<ShortSurah>> loadShortSurahs() async {
