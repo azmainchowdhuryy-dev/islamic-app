@@ -51,6 +51,20 @@ void main() {
     expect(_nameSubtitleFinder(), findsNWidgets(99));
   });
 
+  testWidgets('prayer and daily amal entries are separate visual tiles', (tester) async {
+    final prefs = await _prefs();
+    await _pumpSection(tester, prefs, IbadahToolsSection.prayers);
+
+    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.text('0 / 5 ওয়াক্ত আদায় হয়েছে'), findsOneWidget);
+
+    await tester.tap(find.text('ফজর'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 / 5 ওয়াক্ত আদায় হয়েছে'), findsOneWidget);
+    expect(find.byType(InkWell), findsWidgets);
+  });
+
   testWidgets('malformed saved tracker and favorite values are ignored', (tester) async {
     final now = bangladeshCalendarDate(DateTime.now());
     final dateKey =
