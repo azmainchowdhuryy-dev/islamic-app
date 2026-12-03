@@ -307,8 +307,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   }
 
   Future<void> _loadBookmark() async {
-    final saved = await AppDatabase.instance.isBookmarked('quran_ayah', _bookmarkId);
-    if (mounted) setState(() => _isBookmarked = saved);
+    try {
+      final saved = await AppDatabase.instance.isBookmarked('quran_ayah', _bookmarkId);
+      if (mounted) setState(() => _isBookmarked = saved);
+    } catch (_) {
+      if (mounted) setState(() => _isBookmarked = false);
+    }
   }
 
   Future<void> _toggleBookmark() async {
@@ -479,10 +483,15 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
               controller: _pageController,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: total,
-              onPageChanged: (index) => setState(() {
-                _currentIndex = index;
-                _completed = false;
-              }),
+              onPageChanged: (index) {
+                _audioPlayer.stop();
+                setState(() {
+                  _currentIndex = index;
+                  _completed = false;
+                  _isBookmarked = false;
+                });
+                _loadBookmark();
+              },
               itemBuilder: (context, index) {
                 final verse = widget.surah.verses[index];
                 final shortTafsir = buildShortTafsir(verse.translationNotes);
