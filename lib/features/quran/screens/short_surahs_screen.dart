@@ -224,71 +224,198 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
             );
           }
           final surahs = snapshot.data!;
+          final colorScheme = Theme.of(context).colorScheme;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final deepGreen = isDark ? const Color(0xFF0B3B36) : const Color(0xFF0F5132);
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'আরবি, আয়াতভিত্তিক বাংলা অর্থ',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'সূরা আল-ফাতিহাসহ ২৬টি নির্বাচিত সূরা। অফলাইনে পড়া যাবে।',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            ),
-                      ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      deepGreen,
+                      isDark ? const Color(0xFF14594D) : const Color(0xFF198754),
                     ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
+                  borderRadius: BorderRadius.circular(24),
                 ),
-              ),
-              const SizedBox(height: 8),
-              for (final surah in surahs)
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 7,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -8,
+                      top: -12,
+                      child: Icon(
+                        Icons.auto_awesome,
+                        size: 92,
+                        color: Colors.white.withOpacity(0.10),
+                      ),
                     ),
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-                      child: Text(toBengaliDigits(surah.number.toString())),
-                    ),
-                    title: Text(
-                      surah.nameBn,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text('${surah.ayahCount} আয়াত'),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          surah.nameAr,
-                          textDirection: TextDirection.rtl,
-                          style: const TextStyle(fontSize: 18),
+                        const Text(
+                          'আল-কুরআন',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 25,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        const Icon(Icons.chevron_right, size: 18),
+                        const SizedBox(height: 5),
+                        Text(
+                          'পবিত্র কুরআনের নির্বাচিত ২৬টি সূরা',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.88),
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            const Icon(Icons.menu_book_rounded, color: Colors.white, size: 19),
+                            const SizedBox(width: 7),
+                            Text(
+                              'আরবি পাঠ  •  বাংলা অর্থ  •  তিলাওয়াত',
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.94),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ShortSurahDetailScreen(surah: surah),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Row(
+                  children: [
+                    Text(
+                      'সূরার তালিকা',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.onSurface,
+                          ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${toBengaliDigits(surahs.length.toString())}টি সূরা',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              for (final surah in surahs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: Material(
+                    color: colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ShortSurahDetailScreen(surah: surah),
+                        ),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: colorScheme.outlineVariant.withOpacity(0.65)),
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Transform.rotate(
+                                    angle: 0.785398,
+                                    child: Container(
+                                      width: 31,
+                                      height: 31,
+                                      decoration: BoxDecoration(
+                                        color: colorScheme.primaryContainer,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    toBengaliDigits(surah.number.toString()),
+                                    style: TextStyle(
+                                      color: colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    surah.nameBn,
+                                    style: TextStyle(
+                                      color: colorScheme.onSurface,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${toBengaliDigits(surah.ayahCount.toString())} আয়াত',
+                                    style: TextStyle(
+                                      color: colorScheme.onSurfaceVariant,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  surah.nameAr,
+                                  textDirection: TextDirection.rtl,
+                                  style: TextStyle(
+                                    color: colorScheme.primary,
+                                    fontSize: 21,
+                                    fontFamily: 'Amiri',
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Icon(Icons.arrow_forward_ios_rounded,
+                                    size: 12, color: colorScheme.onSurfaceVariant),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               const _SourceAttribution(),
             ],
           );
@@ -787,7 +914,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                       icon: const Icon(Icons.chevron_left),
                       label: const Text('পূর্ববর্তী'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: onAppBar,
+                        foregroundColor: primaryText,
                         side: BorderSide(color: panelBorder),
                         padding: const EdgeInsets.symmetric(vertical: 15),
                       ),
