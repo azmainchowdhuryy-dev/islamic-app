@@ -60,6 +60,16 @@ void main() {
     );
   });
 
+  test('Bengali display digits and concise tafsir preview are formatted', () {
+    expect(toBengaliDigits('Ayah 1: 2, 3, 4'), 'Ayah ১: ২, ৩, ৪');
+    const note = '<b>ব্যাখ্যা:</b> এই আয়াতে আল্লাহর কাছে আশ্রয় চাইতে বলা হয়েছে। '
+        'এটি একটি দীর্ঘ ব্যাখ্যার নমুনা।';
+    final short = buildShortTafsir(note, maxLength: 42);
+    expect(short, isNot(contains('<b>')));
+    expect(short.length, lessThanOrEqualTo(42));
+    expect(short, startsWith('ব্যাখ্যা:'));
+  });
+
   test('translation notes render bold markup without exposing HTML tags', () {
     const note = '<b>শিরোনাম:</b> ব্যাখ্যার মূল অংশ।';
     final spans = buildTranslationNoteSpans(note, const TextStyle(fontSize: 14));
