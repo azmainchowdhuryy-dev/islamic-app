@@ -314,6 +314,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   bool _isBookmarked = false;
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
+  int _audioOperationId = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
   late final StreamSubscription<PlayerState> _playerStateSubscription;
@@ -374,6 +375,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
 
   Future<void> _toggleAudio() async {
     if (_audioLoading) return;
+    final operationId = ++_audioOperationId;
     setState(() => _audioLoading = true);
     try {
       if (_playerState == PlayerState.playing) {
@@ -385,12 +387,31 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
         await _audioPlayer.play(UrlSource(_audioUrl));
       }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || operationId != _audioOperationId) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('অডিও চালানো যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করুন।')),
       );
     } finally {
-      if (mounted) setState(() => _audioLoading = false);
+      if (mounted && operationId == _audioOperationId) {
+        setState(() => _audioLoading = false);
+      }
+    }
+  }
+
+  Future<void> _stopAudioForNavigation() async {
+    final operationId = ++_audioOperationId;
+    if (mounted) setState(() => _audioLoading = true);
+    try {
+      await _audioPlayer.stop();
+    } catch (_) {
+      // Navigation should continue even if the audio service cannot stop.
+    } finally {
+      if (mounted && operationId == _audioOperationId) {
+        setState(() {
+          _playerState = PlayerState.stopped;
+          _audioLoading = false;
+        });
+      }
     }
   }
 
@@ -422,12 +443,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
 
   void _goToVerse(int index) {
     if (index < 0 || index >= widget.surah.verses.length) return;
-    _audioPlayer.stop();
+    _stopAudioForNavigation();
     setState(() {
       _currentIndex = index;
       _completed = false;
       _isBookmarked = false;
-      _playerState = PlayerState.stopped;
     });
     _loadBookmark();
     _pageController.animateToPage(
@@ -528,12 +548,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
               physics: const PageScrollPhysics(),
               itemCount: total,
               onPageChanged: (index) {
-                _audioPlayer.stop();
+                _stopAudioForNavigation();
                 setState(() {
                   _currentIndex = index;
                   _completed = false;
                   _isBookmarked = false;
-                  _playerState = PlayerState.stopped;
                 });
                 _loadBookmark();
               },
