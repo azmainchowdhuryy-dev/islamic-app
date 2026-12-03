@@ -175,7 +175,10 @@ void main() {
     expect(find.text('الْفَاتِحَة'), findsNothing);
     expect(find.byType(Image), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.skip_next_rounded));
+    final nextControl = find.byIcon(Icons.skip_next_rounded);
+    await tester.ensureVisible(nextControl);
+    await tester.pumpAndSettle();
+    await tester.tap(nextControl);
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
