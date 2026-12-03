@@ -833,7 +833,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
   String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
-  String get _currentSurahNameAr => _currentVerse.sourceSurahNameAr ?? widget.surah.nameAr;
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
   String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
@@ -1188,7 +1187,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
                   children: [
                     Container(
-                      height: 112,
+                      height: 108,
                       margin: const EdgeInsets.only(bottom: 14),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -1203,18 +1202,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
                         child: CustomPaint(
-                          painter: _MosqueHeaderPainter(color: Colors.white.withOpacity(0.20)),
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Align(
-                              alignment: Alignment.bottomLeft,
-                              child: Text(
-                                _currentSurahNameAr,
-                                textDirection: TextDirection.rtl,
-                                style: const TextStyle(color: Colors.white, fontSize: 25, fontFamily: 'Amiri'),
-                              ),
-                            ),
+                          painter: _MosqueHeaderPainter(
+                            color: Colors.white.withOpacity(isDark ? 0.30 : 0.24),
                           ),
+                          size: Size.infinite,
                         ),
                       ),
                     ),
@@ -1260,35 +1251,42 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'বাংলা উচ্চারণ',
+                            'বাংলা প্রতিবর্ণায়ন',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 7),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(15, 15, 15, 15),
                             decoration: BoxDecoration(
                               color: secondaryPanelBackground,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(16),
                               border: Border.all(color: panelBorder),
                             ),
-                            child: Image.network(
-                              buildBengaliPronunciationImageUrlForVerse(widget.surah, verse),
-                              height: 58,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Text(
-                                'বাংলা উচ্চারণ দেখতে ইন্টারনেট সংযোগ প্রয়োজন।',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: secondaryText),
-                              ),
-                            ),
+                            child: getVerifiedBengaliPronunciation(verse) != null
+                                ? SelectableText(
+                                    getVerifiedBengaliPronunciation(verse)!,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: primaryText,
+                                      fontSize: 22,
+                                      height: 1.9,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.1,
+                                    ),
+                                  )
+                                : Text(
+                                    'এই আয়াতের যাচাইকৃত বাংলা প্রতিবর্ণায়ন এখনো যোগ করা হয়নি। ভুল উচ্চারণ দেখানোর চেয়ে সঠিক উৎসের লেখা না পাওয়া পর্যন্ত এটি ফাঁকা রাখা হয়েছে।',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: secondaryText,
+                                      fontSize: 14,
+                                      height: 1.7,
+                                    ),
+                                  ),
                           ),
                           Align(
                             alignment: Alignment.center,
