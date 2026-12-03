@@ -227,7 +227,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'সূরা আল-ফাতিহাসহ ১৬টি সূরা। অফলাইনে পড়া যাবে।',
+                        'সূরা আল-ফাতিহাসহ ২৬টি নির্বাচিত সূরা। অফলাইনে পড়া যাবে।',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
