@@ -440,7 +440,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-          'Download stopped at surah ${_downloadedSurahs + 1}. Check your internet connection and retry.',
+          'Download incomplete. Check your internet connection and retry to continue caching the remaining surahs.',
         ),
       ));
     } finally {
