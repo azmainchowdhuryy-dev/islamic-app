@@ -110,7 +110,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   String _timeLabel(int hour, int minute) {
     final period = hour >= 12 ? 'PM' : 'AM';
     final shownHour = hour % 12 == 0 ? 12 : hour % 12;
-    return '${shownHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} $period';
+    final time = '${shownHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+    return '${localizeDigits(time, ref.read(settingsProvider).lang)} $period';
   }
 
 
@@ -304,8 +305,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           return Card(child: Column(children: [
             _metric(bn ? 'আজকের সময়' : 'Today activity', _duration(d['todaySeconds'] ?? 0, bn), Icons.today),
             _metric(bn ? 'মোট সময়' : 'Lifetime activity', _duration(d['lifetimeSeconds'] ?? 0, bn), Icons.timer),
-            _metric(bn ? 'বর্তমান স্ট্রিক' : 'Current streak', (d['currentStreak'] ?? 0).toString(), Icons.local_fire_department),
-            _metric(bn ? 'সর্বোচ্চ স্ট্রিক' : 'Top streak', (d['longestStreak'] ?? 0).toString(), Icons.emoji_events),
+            _metric(bn ? 'বর্তমান স্ট্রিক' : 'Current streak', localizeDigits(d['currentStreak'] ?? 0, s.lang), Icons.local_fire_department),
+            _metric(bn ? 'সর্বোচ্চ স্ট্রিক' : 'Top streak', localizeDigits(d['longestStreak'] ?? 0, s.lang), Icons.emoji_events),
             _metric(bn ? 'স্বতন্ত্র আয়াত' : 'Distinct ayahs read', localizeDigits(d['ayahCount'] ?? 0, s.lang), Icons.menu_book),
             FutureBuilder<int>(future: AppDatabase.instance.bookmarkCount().catchError((_) => 0), builder: (context, count) => _metric(bn ? 'বুকমার্ক' : 'Bookmarks', localizeDigits(count.data ?? 0, s.lang), Icons.bookmark)),
           ]));
