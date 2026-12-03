@@ -466,7 +466,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
             Text(widget.surah.nameBn, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
               '${toBengaliDigits(total.toString())} আয়াত',
-              style: TextStyle(fontSize: 12, color: secondaryText),
+              style: TextStyle(fontSize: 12, color: onAppBar),
             ),
           ],
         ),
@@ -514,7 +514,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '${(progress * 100).round()}%',
+                    '${toBengaliDigits((progress * 100).round().toString())}%',
                     style: TextStyle(color: primaryText, fontWeight: FontWeight.bold),
                   ),
                 ],
