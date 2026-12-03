@@ -68,6 +68,11 @@ void main() {
       translation['source_url'],
       'https://quranenc.com/bn/browse/bengali_zakaria',
     );
+    final pronunciation = data['pronunciation_source'] as Map<String, dynamic>;
+    expect(pronunciation['publisher'], contains('Ministry of Religious Affairs'));
+    expect(pronunciation['method'], 'Official Bengali transliteration (বাংলা প্রতিবর্ণায়ন)');
+    expect(pronunciation['source_url'], 'https://www.quran.gov.bd/quran/pdf/ab/fab.pdf');
+    expect(pronunciation['status'], contains('alignment must be checked'));
   });
 
   test('verified Bengali pronunciation is returned as text, never as an image URL', () {
