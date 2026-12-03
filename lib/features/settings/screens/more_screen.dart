@@ -6,6 +6,7 @@ import '../../home/screens/home_screen.dart';
 import '../services/quran_activity_tracker.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/localization/bn_digits.dart';
 import '../../../core/services/noor_notification_service.dart';
 import '../../../core/services/prefs.dart';
 import '../../../core/navigation/navigation_provider.dart';
@@ -330,29 +331,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ListTile(leading: const Icon(Icons.support_agent), title: Text(s.lang == 'bn' ? 'যোগাযোগ করুন' : 'Contact Us'), onTap: _contact),
           ListTile(key: const Key('more_donate'), leading: const Icon(Icons.volunteer_activism), title: Text(s.lang == 'bn' ? 'অনুদান / Donate' : 'Donate'), onTap: _donate),
         ])),
-        const SizedBox(height: 24),
-        Text(t('language'), style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'bn', label: Text('বাংলা')),
-            ButtonSegment(value: 'en', label: Text('English')),
-          ],
-          selected: {s.lang},
-          onSelectionChanged: (v) => n.setLang(v.first),
-        ),
-        const SizedBox(height: 24),
-        Text(t('theme'), style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        SegmentedButton<ThemeMode>(
-          segments: [
-            ButtonSegment(value: ThemeMode.system, label: Text(t('theme_system'))),
-            ButtonSegment(value: ThemeMode.light, label: Text(t('theme_light'))),
-            ButtonSegment(value: ThemeMode.dark, label: Text(t('theme_dark'))),
-          ],
-          selected: {s.themeMode},
-          onSelectionChanged: (v) => n.setThemeMode(v.first),
-        ),
         const SizedBox(height: 24),
         Text(t('font_size'), style: theme.textTheme.titleMedium),
         Slider(
