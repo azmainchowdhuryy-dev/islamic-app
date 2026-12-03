@@ -269,7 +269,8 @@ void main() {
       expect(plan.items.first.nameKey, 'tahajjud');
       expect(plan.items.first.statusKey, 'starts_in');
       expect(plan.items.first.target, DailyPrayerTimes.tahajjudStart(today.maghrib, tomorrow.fajr));
-      expect(plan.items[1].nameKey, 'fajr');
+      expect(plan.items[1].nameKey, 'tahajjud');
+      expect(plan.items[2].nameKey, 'fajr');
     });
 
     test('shows Isha end and next Tahajjud start during Isha', () {
