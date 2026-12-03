@@ -1299,34 +1299,63 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           const SizedBox(height: 8),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
-                          Center(
-                            child: Material(
-                              color: accent.withOpacity(isDark ? 0.22 : 0.10),
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _audioLoading ? null : _toggleAudio,
-                                child: SizedBox(
-                                  width: 68,
-                                  height: 68,
-                                  child: Center(
-                                    child: _audioLoading
-                                        ? SizedBox(
-                                            width: 26,
-                                            height: 26,
-                                            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
-                                          )
-                                        : Icon(
-                                            _playerState == PlayerState.playing
-                                                ? Icons.pause_rounded
-                                                : Icons.play_arrow_rounded,
-                                            size: 38,
-                                            color: accent,
-                                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: 'পূর্ববর্তী আয়াত',
+                                onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
+                                icon: const Icon(Icons.skip_previous_rounded, size: 27),
+                                style: IconButton.styleFrom(
+                                  fixedSize: const Size.square(52),
+                                  backgroundColor: secondaryPanelBackground,
+                                  foregroundColor: primaryText,
+                                  disabledForegroundColor: secondaryText.withOpacity(0.38),
+                                  side: BorderSide(color: panelBorder),
+                                ),
+                              ),
+                              const SizedBox(width: 22),
+                              Material(
+                                color: accent.withOpacity(isDark ? 0.24 : 0.12),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: _audioLoading ? null : _toggleAudio,
+                                  child: SizedBox(
+                                    width: 76,
+                                    height: 76,
+                                    child: Center(
+                                      child: _audioLoading
+                                          ? SizedBox(
+                                              width: 27,
+                                              height: 27,
+                                              child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
+                                            )
+                                          : Icon(
+                                              _playerState == PlayerState.playing
+                                                  ? Icons.pause_rounded
+                                                  : Icons.play_arrow_rounded,
+                                              size: 43,
+                                              color: accent,
+                                            ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 22),
+                              IconButton(
+                                tooltip: 'পরবর্তী আয়াত',
+                                onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
+                                icon: const Icon(Icons.skip_next_rounded, size: 27),
+                                style: IconButton.styleFrom(
+                                  fixedSize: const Size.square(52),
+                                  backgroundColor: secondaryPanelBackground,
+                                  foregroundColor: primaryText,
+                                  disabledForegroundColor: secondaryText.withOpacity(0.38),
+                                  side: BorderSide(color: panelBorder),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -1455,48 +1484,25 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       ),
                     ),
                   ),
-                  Row(
-                    children: [
-                  Expanded(
+                  SizedBox(
+                    width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
-                      icon: const Icon(Icons.chevron_left),
-                      label: const Text('পূর্ববর্তী'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: primaryText,
-                        side: BorderSide(color: panelBorder),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
+                      key: const Key('quran_mark_ayah_read'),
                       onPressed: () => setState(() => _completed = !_completed),
-                      icon: Icon(_completed ? Icons.check_circle : Icons.circle_outlined),
-                      label: Text(_completed ? 'সম্পন্ন' : 'পড়া হয়েছে'),
+                      icon: Icon(
+                        _completed ? Icons.check_circle_rounded : Icons.circle_outlined,
+                      ),
+                      label: Text(_completed ? 'আয়াতটি পড়া হয়েছে' : 'পড়া হয়েছে চিহ্নিত করুন'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _completed ? accent : primaryText,
                         side: BorderSide(color: _completed ? accent : panelBorder),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
-                      icon: const Icon(Icons.chevron_right),
-                      label: const Text('পরবর্তী'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: onAppBar,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                    ),
-                  ),
-                  ],
-                ),
                   ],
               ),
             ),
@@ -1511,25 +1517,97 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 class _MosqueHeaderPainter extends CustomPainter {
   const _MosqueHeaderPainter({required this.color});
   final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    final baseY = size.height + 2;
-    final centerX = size.width * 0.70;
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(centerX - 43, baseY - 47, 86, 49), const Radius.circular(5)), paint);
-    final dome = Path()..moveTo(centerX - 28, baseY - 47)..cubicTo(centerX - 26, baseY - 86, centerX + 26, baseY - 86, centerX + 28, baseY - 47)..close();
-    canvas.drawPath(dome, paint);
-    canvas.drawRect(Rect.fromLTWH(centerX - 2, baseY - 99, 4, 14), paint);
-    canvas.drawCircle(Offset(centerX, baseY - 102), 3, paint);
-    for (final x in [centerX - 57, centerX + 57]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 7, baseY - 75, 14, 77), const Radius.circular(3)), paint);
-      final cap = Path()..moveTo(x - 9, baseY - 75)..lineTo(x, baseY - 94)..lineTo(x + 9, baseY - 75)..close();
-      canvas.drawPath(cap, paint);
-      canvas.drawRect(Rect.fromLTWH(x - 2, baseY - 106, 4, 12), paint);
-      canvas.drawCircle(Offset(x, baseY - 109), 2.5, paint);
+    if (size.isEmpty) return;
+    final sx = size.width / 360;
+    final sy = size.height / 108;
+    double x(double value) => value * sx;
+    double y(double value) => value * sy;
+    final fill = Paint()..color = color;
+    final soft = Paint()..color = color.withOpacity(0.52);
+    final center = x(180);
+    final ground = y(101);
+
+    // Balanced outer minarets.
+    for (final mx in [x(83), x(277)]) {
+      final shaft = Rect.fromLTRB(mx - x(7), y(35), mx + x(7), ground);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(shaft, Radius.circular(x(5))),
+        fill,
+      );
+      final cap = Path()
+        ..moveTo(mx - x(11), y(37))
+        ..lineTo(mx, y(16))
+        ..lineTo(mx + x(11), y(37))
+        ..close();
+      canvas.drawPath(cap, fill);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(mx - x(11), y(69), mx + x(11), y(74)),
+          Radius.circular(x(2)),
+        ),
+        soft,
+      );
+      canvas.drawRect(Rect.fromLTRB(mx - x(2), y(7), mx + x(2), y(17)), fill);
+      canvas.drawCircle(Offset(mx, y(5)), x(3), fill);
+      canvas.drawCircle(Offset(mx, y(49)), x(2.3), soft);
     }
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(centerX - 9, baseY - 28, 18, 30), const Radius.circular(9)), Paint()..color = color.withOpacity(0.55));
+
+    // Mosque body and three aligned domes.
+    final body = Rect.fromLTRB(x(112), y(60), x(248), ground);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, Radius.circular(x(8))),
+      fill,
+    );
+    final mainDome = Path()
+      ..moveTo(x(141), y(62))
+      ..cubicTo(x(143), y(20), x(217), y(20), x(219), y(62))
+      ..close();
+    canvas.drawPath(mainDome, fill);
+    final leftDome = Path()
+      ..moveTo(x(113), y(68))
+      ..cubicTo(x(116), y(45), x(146), y(45), x(149), y(68))
+      ..close();
+    final rightDome = Path()
+      ..moveTo(x(211), y(68))
+      ..cubicTo(x(214), y(45), x(244), y(45), x(247), y(68))
+      ..close();
+    canvas.drawPath(leftDome, soft);
+    canvas.drawPath(rightDome, soft);
+    canvas.drawRect(Rect.fromLTRB(center - x(2), y(8), center + x(2), y(24)), fill);
+    canvas.drawCircle(Offset(center, y(6)), x(3.4), fill);
+
+    // Arched entrance and evenly spaced windows.
+    final door = Rect.fromLTRB(x(166), y(74), x(194), ground);
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        door,
+        topLeft: Radius.circular(x(14)),
+        topRight: Radius.circular(x(14)),
+      ),
+      soft,
+    );
+    for (final wx in [x(131), x(229)]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(wx - x(5), y(75), wx + x(5), y(88)),
+          Radius.circular(x(5)),
+        ),
+        soft,
+      );
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(x(101), y(96), x(259), y(103)),
+        Radius.circular(x(3)),
+      ),
+      soft,
+    );
   }
+
   @override
-  bool shouldRepaint(covariant _MosqueHeaderPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant _MosqueHeaderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
