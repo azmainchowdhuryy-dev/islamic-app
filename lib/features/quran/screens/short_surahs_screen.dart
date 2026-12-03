@@ -649,24 +649,27 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                               toBengaliDigits(shortTafsir),
                               style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
-                            ExpansionTile(
-                              tilePadding: EdgeInsets.zero,
-                              iconColor: secondaryText,
-                              collapsedIconColor: secondaryText,
-                              title: Text(
-                                'বিস্তারিত তাফসির ও টীকা',
-                                style: TextStyle(color: secondaryText, fontSize: 14),
-                              ),
-                              children: [
-                                SelectableText.rich(
-                                  TextSpan(
-                                    children: buildTranslationNoteSpans(
-                                      verse.translationNotes,
-                                      TextStyle(color: secondaryText, height: 1.6),
+                            Material(
+                              type: MaterialType.transparency,
+                              child: ExpansionTile(
+                                tilePadding: EdgeInsets.zero,
+                                iconColor: secondaryText,
+                                collapsedIconColor: secondaryText,
+                                title: Text(
+                                  'বিস্তারিত তাফসির ও টীকা',
+                                  style: TextStyle(color: secondaryText, fontSize: 14),
+                                ),
+                                children: [
+                                  SelectableText.rich(
+                                    TextSpan(
+                                      children: buildTranslationNoteSpans(
+                                        verse.translationNotes,
+                                        TextStyle(color: secondaryText, height: 1.6),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
