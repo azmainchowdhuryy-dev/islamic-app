@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -291,27 +292,33 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   bool _audioLoading = false;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
+  late final StreamSubscription<PlayerState> _playerStateSubscription;
 
-  String get _bookmarkId => '${widget.surah.number}:${_verse.number}';
-
-  String get _audioUrl => buildAyahAudioUrl(widget.surah.number, widget.surah.verses[_currentIndex].number);
+  ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
+  String get _bookmarkId => '${widget.surah.number}:${_currentVerse.number}';
+  String get _audioUrl => buildAyahAudioUrl(widget.surah.number, _currentVerse.number);
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
     _loadBookmark();
-    _audioPlayer.onPlayerStateChanged.listen((state) {
+    _playerStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
       if (mounted) setState(() => _playerState = state);
     });
   }
 
   Future<void> _loadBookmark() async {
+    final itemId = _bookmarkId;
     try {
-      final saved = await AppDatabase.instance.isBookmarked('quran_ayah', _bookmarkId);
-      if (mounted) setState(() => _isBookmarked = saved);
+      final saved = await AppDatabase.instance.isBookmarked('quran_ayah', itemId);
+      if (mounted && itemId == _bookmarkId) {
+        setState(() => _isBookmarked = saved);
+      }
     } catch (_) {
-      if (mounted) setState(() => _isBookmarked = false);
+      if (mounted && itemId == _bookmarkId) {
+        setState(() => _isBookmarked = false);
+      }
     }
   }
 
@@ -319,13 +326,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
     if (_bookmarkLoading) return;
     setState(() => _bookmarkLoading = true);
     try {
+      final itemId = _bookmarkId;
       final next = !_isBookmarked;
       await AppDatabase.instance.setBookmarked(
         itemType: 'quran_ayah',
-        itemId: _bookmarkId,
+        itemId: itemId,
         bookmarked: next,
       );
-      if (!mounted) return;
+      if (!mounted || itemId != _bookmarkId) return;
       setState(() => _isBookmarked = next);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(next ? 'আয়াতটি বুকমার্কে সংরক্ষিত হয়েছে।' : 'বুকমার্ক থেকে সরানো হয়েছে।')),
@@ -363,9 +371,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   }
 
   Future<void> _shareAyah() async {
-    final text = '${widget.surah.nameBn} | আয়াত ${toBengaliDigits(_verse.number.toString())}\n'
-        '${_verse.arabic}\n\n'
-        'বাংলা অর্থ: ${_verse.translation.replaceAll(RegExp(r'\\s*\\[\\d+\\]'), '')}\n\n'
+    final verse = _currentVerse;
+    final cleanTranslation = verse.translation.replaceAll(RegExp(r'\s*\[\d+\]'), '');
+    final text = '${widget.surah.nameBn} | আয়াত ${toBengaliDigits(verse.number.toString())}\\n'
+        '${verse.arabic}\\n\\n'
+        'বাংলা অর্থ: $cleanTranslation\\n\\n'
         'সূত্র: Noor: Prayer Times & Dua';
     try {
       await SharePlus.instance.share(ShareParams(text: text));
@@ -378,13 +388,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    _pageController = PageController();
-  }
-
-  @override
   void dispose() {
+    _playerStateSubscription.cancel();
     _pageController.dispose();
     _audioPlayer.dispose();
     super.dispose();
@@ -584,7 +589,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            toBengaliDigits(verse.translation.replaceAll(RegExp(r'\\s*\\[\\d+\\]'), '')),
+                            toBengaliDigits(verse.translation.replaceAll(RegExp(r'\s*\[\d+\]'), '')),
                             style: const TextStyle(color: Colors.white, fontSize: 23, height: 1.8),
                           ),
                         ],
