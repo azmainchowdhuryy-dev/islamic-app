@@ -1205,7 +1205,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           painter: _MosqueHeaderPainter(
                             color: Colors.white.withOpacity(isDark ? 0.30 : 0.24),
                           ),
-                          size: Size.infinite,
+                          child: const SizedBox.expand(),
                         ),
                       ),
                     ),
