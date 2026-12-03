@@ -518,6 +518,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
   bool _autoPlayNextAyah = false;
+  bool _showFullTafsir = false;
   int _audioOperationId = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
@@ -667,6 +668,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       _currentIndex = index;
       _completed = false;
       _isBookmarked = false;
+      _showFullTafsir = false;
     });
     _loadBookmark();
     _pageController.animateToPage(
@@ -939,37 +941,40 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               toBengaliDigits(shortTafsir),
                               style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
-                            Material(
-                              color: secondaryPanelBackground,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: ExpansionTile(
-                                backgroundColor: Colors.transparent,
-                                collapsedBackgroundColor: Colors.transparent,
-                                tilePadding: EdgeInsets.zero,
-                                iconColor: secondaryText,
-                                collapsedIconColor: secondaryText,
-                                title: Text(
-                                  'বিস্তারিত তাফসির ও টীকা',
-                                  style: TextStyle(color: secondaryText, fontSize: 14),
-                                ),
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: SelectableText.rich(
-                                      TextSpan(
-                                        children: buildTranslationNoteSpans(
-                                          verse.translationNotes,
-                                          TextStyle(color: secondaryText, height: 1.6),
-                                        ),
+                            const SizedBox(height: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => setState(() => _showFullTafsir = !_showFullTafsir),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'বিস্তারিত তাফসির ও টীকা',
+                                        style: TextStyle(color: secondaryText, fontSize: 14),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    Icon(
+                                      _showFullTafsir ? Icons.expand_less : Icons.expand_more,
+                                      color: secondaryText,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
+                            if (_showFullTafsir)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                                child: SelectableText.rich(
+                                  TextSpan(
+                                    children: buildTranslationNoteSpans(
+                                      verse.translationNotes,
+                                      TextStyle(color: secondaryText, height: 1.6),
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                         ),
