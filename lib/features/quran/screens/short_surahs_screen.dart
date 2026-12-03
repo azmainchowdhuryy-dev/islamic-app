@@ -119,7 +119,7 @@ Future<List<ShortSurah>> loadShortSurahs() async {
 String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
   final surah = surahNumber.toString().padLeft(3, '0');
   final ayah = ayahNumber.toString().padLeft(3, '0');
-  return 'https://verses.quran.com/Alafasy/mp3/$surah$ayah.mp3';
+  return 'https://verses.quran.foundation/Alafasy/mp3/$surah$ayah.mp3';
 }
 
 String toBengaliDigits(String value) {
