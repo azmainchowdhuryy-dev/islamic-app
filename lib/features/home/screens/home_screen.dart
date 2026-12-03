@@ -84,6 +84,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _homePrayerOverrideDateKey;
   Set<String>? _homePrayerDoneOverride;
   Future<void> _prayerWriteQueue = Future<void>.value();
+  Timer? _notificationPromptTimer;
+  bool _notificationPromptShowing = false;
 
   @override
   void initState() {
@@ -97,6 +99,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .clamp(0, PrayerCalculation.values.length - 1).toInt();
     _method = PrayerCalculation.values[methodIndex];
     _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
+    unawaited(_initializeNotificationPrompts(prefs));
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = bangladeshWallClock(clock()));
     });
@@ -111,7 +114,109 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _clock?.cancel();
     _prayerSlideTimer?.cancel();
+    _notificationPromptTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _initializeNotificationPrompts(
+    SharedPreferences prefs,
+  ) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var firstLaunch = prefs.getInt('noor_first_launch_at_ms');
+    if (firstLaunch == null) {
+      firstLaunch = now;
+      await prefs.setInt('noor_first_launch_at_ms', firstLaunch);
+    }
+    if (prefs.getInt('noor_prayer_prompt_next_at_ms') == null) {
+      await prefs.setInt(
+        'noor_prayer_prompt_next_at_ms',
+        firstLaunch + const Duration(minutes: 2).inMilliseconds,
+      );
+    }
+    if (prefs.getInt('noor_adhkar_prompt_next_at_ms') == null) {
+      await prefs.setInt(
+        'noor_adhkar_prompt_next_at_ms',
+        firstLaunch + const Duration(days: 3).inMilliseconds,
+      );
+    }
+    _notificationPromptTimer?.cancel();
+    _notificationPromptTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _checkNotificationPrompts(),
+    );
+    await _checkNotificationPrompts();
+  }
+
+  Future<void> _checkNotificationPrompts() async {
+    if (!mounted || _notificationPromptShowing) return;
+    final prefs = ref.read(sharedPrefsProvider);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!(prefs.getBool('notifications_prayer_enabled') ?? false) &&
+        now >= (prefs.getInt('noor_prayer_prompt_next_at_ms') ?? now + 1)) {
+      await _showNotificationPrompt(prayer: true);
+      return;
+    }
+    if (!(prefs.getBool('notifications_adhkar_enabled') ?? false) &&
+        now >= (prefs.getInt('noor_adhkar_prompt_next_at_ms') ?? now + 1)) {
+      await _showNotificationPrompt(prayer: false);
+    }
+  }
+
+  Future<void> _showNotificationPrompt({required bool prayer}) async {
+    if (!mounted || _notificationPromptShowing) return;
+    _notificationPromptShowing = true;
+    final bn = ref.read(settingsProvider).lang == 'bn';
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(prayer
+            ? (bn ? 'নামাজের সময় মনে করিয়ে দেব?' : 'Prayer time reminders')
+            : (bn ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার চালু করবেন?' : 'Morning and evening reminders')),
+        content: Text(prayer
+            ? (bn
+                ? 'পাঁচ ওয়াক্ত নামাজের সময় হলে Noor আপনাকে নোটিফিকেশন দিয়ে জানাবে।'
+                : 'Noor can notify you when each of the five daily prayers begins.')
+            : (bn
+                ? 'প্রতিদিন সকাল ও সন্ধ্যায় মাসনুন আমলের কথা মনে করিয়ে দেওয়া হবে।'
+                : 'Noor can remind you to read your morning and evening adhkar every day.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(bn ? 'এখন নয়' : 'Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(bn ? 'চালু করুন' : 'Enable'),
+          ),
+        ],
+      ),
+    );
+    _notificationPromptShowing = false;
+    if (!mounted) return;
+    final prefs = ref.read(sharedPrefsProvider);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (accepted == true) {
+      final granted =
+          await NoorNotificationService.instance.requestPermission();
+      if (granted) {
+        if (prayer) {
+          await prefs.setBool('notifications_prayer_enabled', true);
+        } else {
+          await prefs.setBool('notifications_adhkar_enabled', true);
+        }
+        ref.read(notificationSettingsRevisionProvider.notifier).state++;
+        await NoorNotificationService.instance.syncFromPreferences(prefs);
+        return;
+      }
+    }
+    final retryAt = now + const Duration(days: 7).inMilliseconds;
+    await prefs.setInt(
+      prayer
+          ? 'noor_prayer_prompt_next_at_ms'
+          : 'noor_adhkar_prompt_next_at_ms',
+      retryAt,
+    );
   }
 
   Future<void> _saveCity(String value) async {
