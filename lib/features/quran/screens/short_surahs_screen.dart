@@ -101,6 +101,29 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   return surahs;
 }
 
+String toBengaliDigits(String value) {
+  const digits = <String>['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return value.replaceAllMapped(RegExp(r'[0-9]'), (match) {
+    return digits[int.parse(match.group(0)!)];
+  });
+}
+
+String buildShortTafsir(String note, {int maxLength = 220}) {
+  final plainText = note
+      .replaceAll(RegExp(r'<[^>]*>'), ' ')
+      .replaceAll(RegExp(r'\\s+'), ' ')
+      .trim();
+  if (plainText.isEmpty) return '';
+  if (plainText.length <= maxLength) return plainText;
+  final excerpt = plainText.substring(0, maxLength);
+  final sentenceEnd = excerpt.lastIndexOf('।');
+  if (sentenceEnd >= maxLength ~/ 2) {
+    return '${excerpt.substring(0, sentenceEnd + 1).trim()}';
+  }
+  final wordEnd = excerpt.lastIndexOf(' ');
+  return '${excerpt.substring(0, wordEnd > 0 ? wordEnd : maxLength).trim()}…';
+}
+
 List<TextSpan> buildTranslationNoteSpans(String note, TextStyle? baseStyle) {
   final spans = <TextSpan>[];
   final tagPattern = RegExp(r'<(/?)b>');
@@ -204,7 +227,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                     leading: CircleAvatar(
                       backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                       foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-                      child: Text(surah.number.toString()),
+                      child: Text(toBengaliDigits(surah.number.toString())),
                     ),
                     title: Text(
                       surah.nameBn,
@@ -290,7 +313,7 @@ class ShortSurahDetailScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'আয়াত ${verse.number}',
+                          'আয়াত ${toBengaliDigits(verse.number.toString())}',
                           style: theme.textTheme.labelLarge,
                         ),
                       ],
@@ -317,15 +340,27 @@ class ShortSurahDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      verse.translation,
+                      toBengaliDigits(verse.translation),
                       style: theme.textTheme.bodyLarge?.copyWith(height: 1.7),
                     ),
-                    if (verse.translationNotes.isNotEmpty) ...[
-                      const SizedBox(height: 10),
+                    if (verse.translationNotes.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'সংক্ষিপ্ত তাফসির',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        toBengaliDigits(buildShortTafsir(verse.translationNotes)),
+                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.65),
+                      ),
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: const EdgeInsets.only(bottom: 8),
-                        title: const Text('অনুবাদকের ব্যাখ্যা ও টীকা'),
+                        title: const Text('বিস্তারিত তাফসির ও টীকা'),
                         children: [
                           SelectableText.rich(
                             TextSpan(
