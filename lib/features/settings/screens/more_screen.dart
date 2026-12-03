@@ -160,6 +160,54 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     )));
   }
 
+  Future<void> _showQuranSources() async {
+    final bn = ref.read(settingsProvider).lang == 'bn';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(bn ? 'কুরআনের তথ্যসূত্র ও স্বীকৃতি' : 'Quran sources and credits'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(bn ? 'আরবি পাঠ' : 'Arabic text',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              const Text('Tanzil Quran Text (Uthmani, Version 1.1). Copyright © 2007-2021 Tanzil Project. CC BY 3.0.'),
+              const SizedBox(height: 10),
+              Text(bn ? 'বাংলা অনুবাদ ও টীকা' : 'Bengali translation and notes',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              const Text('ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com, সংস্করণ 1.1.1.'),
+              const SizedBox(height: 10),
+              Text(bn ? 'বাংলা উচ্চারণ' : 'Bengali pronunciation',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              const Text('Quran.sayed.app Bengali pronunciation image API (bengaliP). উচ্চারণ শেখার সহায়ক। শুদ্ধ তিলাওয়াতের জন্য যোগ্য শিক্ষকের কাছে শুনে অনুশীলন করুন।'),
+              const SizedBox(height: 10),
+              Text(bn ? 'তিলাওয়াত' : 'Recitation',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              const Text('Alafasy recitation audio, Quran Foundation verse audio service.'),
+              const SizedBox(height: 12),
+              const SelectableText('https://tanzil.net'),
+              const SelectableText('https://quranenc.com/bn/browse/bengali_zakaria'),
+              const SelectableText('https://quran.sayed.app/docs/'),
+              const SelectableText('https://quran.foundation/'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(bn ? 'বন্ধ করুন' : 'Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _contact() async {
     final bn = ref.read(settingsProvider).lang == 'bn';
     await showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -322,6 +370,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ListTile(leading: const Icon(Icons.language), title: Text(t('language')), trailing: SegmentedButton<String>(showSelectedIcon: false, segments: const [ButtonSegment(value: 'bn', label: Text('বাংলা')), ButtonSegment(value: 'en', label: Text('EN'))], selected: {s.lang}, onSelectionChanged: (v) => n.setLang(v.first))),
           ListTile(leading: const Icon(Icons.dark_mode), title: Text(t('theme')), trailing: DropdownButton<ThemeMode>(value: s.themeMode, underline: const SizedBox.shrink(), items: [DropdownMenuItem(value: ThemeMode.system, child: Text(t('theme_system'))), DropdownMenuItem(value: ThemeMode.light, child: Text(t('theme_light'))), DropdownMenuItem(value: ThemeMode.dark, child: Text(t('theme_dark')))], onChanged: (v) { if (v != null) n.setThemeMode(v); })),
         ])),
+        const SizedBox(height: 16),
+        Text(s.lang == 'bn' ? 'সম্পর্কিত ও তথ্যসূত্র' : 'About and sources', style: theme.textTheme.titleMedium),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(s.lang == 'bn' ? 'কুরআনের তথ্যসূত্র' : 'Quran sources and credits'),
+            subtitle: Text(s.lang == 'bn'
+                ? 'আরবি পাঠ, অনুবাদ, বাংলা উচ্চারণ ও তিলাওয়াতের উৎস'
+                : 'Sources for Arabic text, translation, pronunciation and recitation'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: _showQuranSources,
+          ),
+        ),
         const SizedBox(height: 16),
         Text(s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support', style: theme.textTheme.titleMedium),
         Card(child: Column(children: [
