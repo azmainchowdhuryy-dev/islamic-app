@@ -106,7 +106,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
     _prayerSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
-        setState(() => _prayerSlideIndex = (_prayerSlideIndex + 1) % 2);
+        setState(() => _prayerSlideIndex = (_prayerSlideIndex + 1) % 4);
       }
     });
   }
