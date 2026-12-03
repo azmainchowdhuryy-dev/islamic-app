@@ -509,9 +509,35 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       }
 
       final locations = divisionVerses.map((item) {
-        final location = parseQuranVerseKey(item['verse_key'] as String);
+        final verseKey = item['verse_key'] as String;
+        final location = parseQuranVerseKey(verseKey);
+        final chapterId = int.tryParse(item['chapter_id'].toString());
+        final expectedAyahCount = _allSurahs[location[0] - 1].ayahCount;
+        if (chapterId != location[0] ||
+            location[1] > expectedAyahCount) {
+          throw FormatException('Invalid chapter/ayah mapping for $verseKey.');
+        }
         return (surah: location[0], ayah: location[1]);
       }).toList(growable: false);
+
+      final uniqueKeys = locations
+          .map((location) => '${location.surah}:${location.ayah}')
+          .toSet();
+      if (uniqueKeys.length != locations.length) {
+        throw const FormatException('Duplicate verses returned for Quran division.');
+      }
+      for (var index = 1; index < locations.length; index++) {
+        final previous = locations[index - 1];
+        final current = locations[index];
+        final isNextInSameSurah = current.surah == previous.surah &&
+            current.ayah == previous.ayah + 1;
+        final isFirstAyahOfNextSurah = current.surah == previous.surah + 1 &&
+            current.ayah == 1 &&
+            previous.ayah == _allSurahs[previous.surah - 1].ayahCount;
+        if (!isNextInSameSurah && !isFirstAyahOfNextSurah) {
+          throw const FormatException('Quran division verses are missing or out of order.');
+        }
+      }
       final surahNumbers = locations.map((item) => item.surah).toSet();
       final surahCache = <int, ShortSurah>{};
       for (final surahNumber in surahNumbers) {
@@ -537,8 +563,9 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         ));
       }
 
-      final title = isJuz ? 'জুজ ${toBengaliDigits(number.toString())}' :
-          'পারা/পৃষ্ঠা ${toBengaliDigits(number.toString())}';
+      final title = isJuz
+          ? 'জুজ ${toBengaliDigits(number.toString())}'
+          : 'পৃষ্ঠা ${toBengaliDigits(number.toString())}';
       final reader = ShortSurah(
         number: 1,
         nameBn: title,
@@ -633,10 +660,6 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               duration: const Duration(milliseconds: 180),
               child: _buildGrid(key: ValueKey(_selectedTab)),
             )),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: _SourceAttribution(),
-            ),
           ],
         ),
       ),
@@ -1201,7 +1224,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             ),
                             child: Image.network(
                               buildBengaliPronunciationImageUrl(
-                                _currentSurahNumber,
+                                verse.sourceSurahNumber ?? widget.surah.number,
                                 verse.number,
                               ),
                               height: 58,
@@ -1212,15 +1235,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: secondaryText),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'উচ্চারণের উৎস: Quran.gov.bd, Islamic Foundation Bangladesh (Quran.sayed.app)',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 10,
                             ),
                           ),
                           Align(
@@ -1467,73 +1481,4 @@ class _MosqueHeaderPainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant _MosqueHeaderPainter oldDelegate) => oldDelegate.color != color;
-}
-
-class _SourceAttribution extends StatelessWidget {
-  const _SourceAttribution();
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          height: 1.5,
-        );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('তথ্যসূত্র ও স্বীকৃতি', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 6),
-            Text(
-              'আরবি পাঠ: Tanzil Quran Text (Uthmani, Version 1.1). Copyright © 2007-2021 Tanzil Project. CC BY 3.0. পাঠ অপরিবর্তিত রাখা হয়েছে।',
-              style: style,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'বাংলা অনুবাদ ও টীকা: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, সংস্করণ 1.1.1, QuranEnc.com. অনুবাদ ও টীকা অপরিবর্তিত রাখা হয়েছে।',
-              style: style,
-            ),
-            const SizedBox(height: 8),
-            const SizedBox(height: 8),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              title: const Text('Tanzil-এর সম্পূর্ণ কপিরাইট ও ব্যবহারের শর্ত'),
-              children: const [
-                SelectableText(
-                  'Tanzil Quran Text (Uthmani, Version 1.1)\\n'
-                  'Copyright (C) 2007-2021 Tanzil Project\\n'
-                  'License: Creative Commons Attribution 3.0\\n\\n'
-                  'This copy of the Quran text is carefully produced, highly '
-                  'verified and continuously monitored by a group of specialists '
-                  'in Tanzil Project.\\n\\n'
-                  'TERMS OF USE:\\n'
-                  '- Permission is granted to copy and distribute verbatim copies '
-                  'of this text, but CHANGING IT IS NOT ALLOWED.\\n'
-                  '- This Quran text can be used in any website or application, '
-                  'provided that its source (Tanzil Project) is clearly indicated, '
-                  'and a link is made to tanzil.net to enable users to keep track '
-                  'of changes.\\n'
-                  '- This copyright notice shall be included in all verbatim '
-                  'copies of the text, and shall be reproduced appropriately in '
-                  'all files derived from or containing substantial portion of '
-                  'this text.\\n'
-                  'Please check updates at: http://tanzil.net/updates/',
-                  style: TextStyle(height: 1.5),
-                ),
-              ],
-            ),
-            const Text(
-              'QuranEnc-এর শর্ত: অনুবাদ ও টীকা অপরিবর্তিত রাখা, প্রকাশক ও সংস্করণ উল্লেখ, উৎসের সর্বশেষ সংস্করণ অনুসরণ এবং অনুপযুক্ত বিজ্ঞাপন পরিহার।',
-            ),
-            const SizedBox(height: 8),
-            const SelectableText('https://tanzil.net'),
-            const SelectableText('https://quranenc.com/bn/browse/bengali_zakaria'),
-          ],
-        ),
-      ),
-    );
-  }
 }
