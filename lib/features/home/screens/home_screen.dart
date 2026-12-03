@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bangla_utilities/bangla_utilities.dart';
 import 'package:hijri_date_time/hijri_date_time.dart';
 
@@ -84,6 +85,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _homePrayerOverrideDateKey;
   Set<String>? _homePrayerDoneOverride;
   Future<void> _prayerWriteQueue = Future<void>.value();
+  Timer? _notificationPromptTimer;
+  bool _notificationPromptShowing = false;
 
   @override
   void initState() {
@@ -97,12 +100,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .clamp(0, PrayerCalculation.values.length - 1).toInt();
     _method = PrayerCalculation.values[methodIndex];
     _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
+    unawaited(_initializeNotificationPrompts(prefs));
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = bangladeshWallClock(clock()));
     });
     _prayerSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
-        setState(() => _prayerSlideIndex = (_prayerSlideIndex + 1) % 2);
+        setState(() => _prayerSlideIndex = (_prayerSlideIndex + 1) % 4);
       }
     });
   }
@@ -111,7 +115,109 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _clock?.cancel();
     _prayerSlideTimer?.cancel();
+    _notificationPromptTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _initializeNotificationPrompts(
+    SharedPreferences prefs,
+  ) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var firstLaunch = prefs.getInt('noor_first_launch_at_ms');
+    if (firstLaunch == null) {
+      firstLaunch = now;
+      await prefs.setInt('noor_first_launch_at_ms', firstLaunch);
+    }
+    if (prefs.getInt('noor_prayer_prompt_next_at_ms') == null) {
+      await prefs.setInt(
+        'noor_prayer_prompt_next_at_ms',
+        firstLaunch + const Duration(minutes: 2).inMilliseconds,
+      );
+    }
+    if (prefs.getInt('noor_adhkar_prompt_next_at_ms') == null) {
+      await prefs.setInt(
+        'noor_adhkar_prompt_next_at_ms',
+        firstLaunch + const Duration(days: 3).inMilliseconds,
+      );
+    }
+    _notificationPromptTimer?.cancel();
+    _notificationPromptTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _checkNotificationPrompts(),
+    );
+    await _checkNotificationPrompts();
+  }
+
+  Future<void> _checkNotificationPrompts() async {
+    if (!mounted || _notificationPromptShowing) return;
+    final prefs = ref.read(sharedPrefsProvider);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!(prefs.getBool('notifications_prayer_enabled') ?? false) &&
+        now >= (prefs.getInt('noor_prayer_prompt_next_at_ms') ?? now + 1)) {
+      await _showNotificationPrompt(prayer: true);
+      return;
+    }
+    if (!(prefs.getBool('notifications_adhkar_enabled') ?? false) &&
+        now >= (prefs.getInt('noor_adhkar_prompt_next_at_ms') ?? now + 1)) {
+      await _showNotificationPrompt(prayer: false);
+    }
+  }
+
+  Future<void> _showNotificationPrompt({required bool prayer}) async {
+    if (!mounted || _notificationPromptShowing) return;
+    _notificationPromptShowing = true;
+    final bn = ref.read(settingsProvider).lang == 'bn';
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(prayer
+            ? (bn ? 'নামাজের সময় মনে করিয়ে দেব?' : 'Prayer time reminders')
+            : (bn ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার চালু করবেন?' : 'Morning and evening reminders')),
+        content: Text(prayer
+            ? (bn
+                ? 'পাঁচ ওয়াক্ত নামাজের সময় হলে Noor আপনাকে নোটিফিকেশন দিয়ে জানাবে।'
+                : 'Noor can notify you when each of the five daily prayers begins.')
+            : (bn
+                ? 'প্রতিদিন সকাল ও সন্ধ্যায় মাসনুন আমলের কথা মনে করিয়ে দেওয়া হবে।'
+                : 'Noor can remind you to read your morning and evening adhkar every day.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(bn ? 'এখন নয়' : 'Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(bn ? 'চালু করুন' : 'Enable'),
+          ),
+        ],
+      ),
+    );
+    _notificationPromptShowing = false;
+    if (!mounted) return;
+    final prefs = ref.read(sharedPrefsProvider);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (accepted == true) {
+      final granted =
+          await NoorNotificationService.instance.requestPermission();
+      if (granted) {
+        if (prayer) {
+          await prefs.setBool('notifications_prayer_enabled', true);
+        } else {
+          await prefs.setBool('notifications_adhkar_enabled', true);
+        }
+        ref.read(notificationSettingsRevisionProvider.notifier).state++;
+        await NoorNotificationService.instance.syncFromPreferences(prefs);
+        return;
+      }
+    }
+    final retryAt = now + const Duration(days: 7).inMilliseconds;
+    await prefs.setInt(
+      prayer
+          ? 'noor_prayer_prompt_next_at_ms'
+          : 'noor_adhkar_prompt_next_at_ms',
+      retryAt,
+    );
   }
 
   Future<void> _saveCity(String value) async {
@@ -231,6 +337,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(homeCityRevisionProvider, (previous, next) {
+      final selected = ref.read(sharedPrefsProvider).getString('home_city') ?? 'dhaka';
+      if (mounted && selected != _cityId) setState(() => _cityId = selected);
+    });
     final s = ref.watch(stringsProvider);
     final lang = s.lang;
     final citiesAsync = ref.watch(homeCitiesProvider);
@@ -314,6 +424,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার',
               'শুক্রবার', 'শনিবার', 'রবিবার'
             ];
+            const weekdaysEn = [
+              'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+              'Friday', 'Saturday', 'Sunday'
+            ];
+            final weekdayLabel = lang == 'bn'
+                ? weekdaysBn[_now.weekday - 1]
+                : weekdaysEn[_now.weekday - 1];
             const hijriMonthsAr = [
               'مُحَرَّم', 'صَفَر', 'رَبِيعُ الأَوَّل', 'رَبِيعُ الآخِر',
               'جُمَادَى الأُولَى', 'جُمَادَى الآخِرَة', 'رَجَب', 'شَعْبَان',
@@ -331,7 +448,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ? '${localizeDigits(hijriDate.day, 'bn')} ${hijriMonthsBn[hijriDate.month - 1]} ${localizeDigits(hijriDate.year, 'bn')} হিজরি'
                 : '${hijriDate.day} ${hijriMonthsAr[hijriDate.month - 1]} ${hijriDate.year} هـ';
             final gregorianDateLabel = lang == 'bn'
-                ? '${weekdaysBn[_now.weekday - 1]}, ${localizeDigits(_now.day, 'bn')} ${gregorianMonthsBn[_now.month - 1]} ${localizeDigits(_now.year, 'bn')}'
+                ? '${localizeDigits(_now.day, 'bn')} ${gregorianMonthsBn[_now.month - 1]} ${localizeDigits(_now.year, 'bn')}'
                 : '${_now.day} ${gregorianMonthsEn[_now.month - 1]} ${_now.year}';
             final banglaDateLabel = lang == 'bn'
                 ? '${s.digits(banglaDate.dayInt)} ${banglaDate.monthName} ${s.digits(banglaDate.yearInt)}'
@@ -397,7 +514,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     key: const Key('home_header_panel'),
                     decoration: AppSurfaceStyles.hero(),
                     padding: EdgeInsets.fromLTRB(
-                      8,
+                      0,
                       MediaQuery.of(context).padding.top + 2,
                       16,
                       4,
@@ -427,6 +544,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Text(
+                                    weekdayLabel,
+                                    key: const Key('home_weekday'),
+                                    style: const TextStyle(
+                                      color: AppColors.primaryText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
                                   Text(
                                     gregorianDateLabel,
                                     key: const Key('home_gregorian_date'),
@@ -1025,7 +1152,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          onPressed: () => ref.read(mainNavigationIndexProvider.notifier).state = 1,
+                          onPressed: () => ref.read(mainNavigationIndexProvider.notifier).state = 4,
                           child: Text(
                             lang == 'bn' ? 'আরও দেখুন' : 'See all',
                             style: const TextStyle(
@@ -1060,7 +1187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         _HomeCircleFeature(
-                          title: lang == 'bn' ? 'ছোট সূরা' : 'Short Surahs',
+                          title: lang == 'bn' ? 'আল-কুরআন' : 'Al Quran',
                           icon: Icons.menu_book_rounded,
                           titleMaxLines: 2,
                           onTap: () => _openTool(context, const ShortSurahsScreen()),

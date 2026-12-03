@@ -11,6 +11,8 @@ on:
       - feature/home-dashboard
       - fix/launcher-icon-and-ci
       - feature/noor-home-dates-top-features
+      - feature/more-settings-donate-activity
+      - feature/complete-quran-navigation
   pull_request:
     branches:
       - main

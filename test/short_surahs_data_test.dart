@@ -1,28 +1,29 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  quranDivisionNavigationTests();
 
-  test('loads the 16 selected surahs in the requested order', () async {
+  test('loads the 26 selected surahs in the requested order', () async {
     final surahs = await loadShortSurahs();
 
-    expect(surahs, hasLength(16));
+    expect(surahs, hasLength(26));
     expect(surahs.first.number, 1);
     expect(surahs.first.nameBn, 'আল-ফাতিহা');
     expect(surahs.first.ayahCount, 7);
     expect(surahs.first.verses, hasLength(7));
     expect(
       surahs.map((surah) => surah.number).toList(),
-      [1, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114],
+      [1, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114],
     );
     expect(
       surahs.map((surah) => surah.ayahCount).toList(),
-      [7, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6],
+      [7, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6],
     );
     expect(surahs.last.number, 114);
   });
@@ -60,6 +61,142 @@ void main() {
     );
   });
 
+  test('Bengali pronunciation image URLs use the source surah and ayah', () {
+    expect(
+      buildBengaliPronunciationImageUrl(2, 255),
+      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
+    );
+    expect(
+      () => buildBengaliPronunciationImageUrl(115, 1),
+      throwsRangeError,
+    );
+  });
+
+  test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
+    expect(
+      buildAyahAudioUrl(1, 1),
+      'https://verses.quran.foundation/Alafasy/mp3/001001.mp3',
+    );
+    expect(
+      buildAyahAudioUrl(114, 6),
+      'https://verses.quran.foundation/Alafasy/mp3/114006.mp3',
+    );
+  });
+
+  test('shared ayah text preserves the published translation and attribution', () {
+    final text = buildAyahShareText(
+      surahName: 'আল-ফাতিহা',
+      ayahNumber: 1,
+      arabic: 'بِسْمِ اللَّهِ',
+      translation: 'আল্লাহর নামে [১]',
+    );
+
+    expect(text, contains('আল-ফাতিহা | আয়াত ১\n'));
+    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে [১]\n'));
+    expect(text, contains('QuranEnc.com (সংস্করণ 1.1.1)'));
+    expect(text, isNot(contains(r'\n')));
+  });
+
+  test('Bengali display digits and concise tafsir preview are formatted', () {
+    expect(toBengaliDigits('Ayah 1: 2, 3, 4'), 'Ayah ১: ২, ৩, ৪');
+    const note = '<b>ব্যাখ্যা:</b> এই আয়াতে আল্লাহর কাছে আশ্রয় চাইতে বলা হয়েছে। '
+        'এটি একটি দীর্ঘ ব্যাখ্যার নমুনা।';
+    final short = buildShortTafsir(note, maxLength: 42);
+    expect(short, isNot(contains('<b>')));
+    expect(short.length, lessThanOrEqualTo(42));
+    expect(short, startsWith('ব্যাখ্যা:'));
+  });
+
+  testWidgets('reader shows one ayah and advances with the next button', (tester) async {
+    const surah = ShortSurah(
+      number: 1,
+      nameBn: 'আল-ফাতিহা',
+      nameAr: 'الْفَاتِحَة',
+      ayahCount: 2,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'بِسْمِ اللَّهِ',
+          translation: 'আল্লাহর নামে',
+          translationNotes: 'প্রথম আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+        ),
+        ShortSurahVerse(
+          number: 2,
+          arabic: 'الْحَمْدُ لِلَّهِ',
+          translation: 'সকল প্রশংসা আল্লাহর',
+          translationNotes: 'দ্বিতীয় আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ShortSurahDetailScreen(surah: surah),
+      ),
+    );
+
+    expect(find.text('আল্লাহর নামে'), findsOneWidget);
+    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+    final ayahCountText = tester.widget<Text>(find.text('২ আয়াত'));
+    expect(
+      ayahCountText.style?.color,
+      Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
+    );
+
+    await tester.tap(find.text('পরবর্তী'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
+    expect(find.text('আল্লাহর নামে'), findsNothing);
+    expect(find.text('২ / ২'), findsOneWidget);
+
+    final translation = tester.widget<Text>(find.text('সকল প্রশংসা আল্লাহর'));
+    expect(translation.textAlign, TextAlign.center);
+    expect(find.text('মিশারি রাশিদ আল-আফাসি'), findsNothing);
+    expect(find.text('তিলাওয়াত: Quran Foundation, Alafasy'), findsNothing);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('আল্লাহর নামে'), findsOneWidget);
+    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('reader opens the five-area makhraj guide', (tester) async {
+    const surah = ShortSurah(
+      number: 1,
+      nameBn: 'আল-ফাতিহা',
+      nameAr: 'الْفَاتِحَة',
+      ayahCount: 1,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'بِسْمِ اللَّهِ',
+          translation: 'আল্লাহর নামে',
+          translationNotes: '',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
+    );
+    await tester.ensureVisible(find.text('মাখরাজ সহায়িকা'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('মাখরাজ সহায়িকা'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('১. আল-জাওফ (الجوف)'), findsOneWidget);
+    expect(find.text('২. আল-হালক (الحلق)'), findsOneWidget);
+    expect(find.text('৩. আল-লিসান (اللسان)'), findsOneWidget);
+    expect(find.text('৪. আশ-শাফাতান (الشفتان)'), findsOneWidget);
+    expect(find.text('৫. আল-খাইশুম (الخيشوم)'), findsOneWidget);
+    expect(find.textContaining('যোগ্য শিক্ষকের কাছে'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   test('translation notes render bold markup without exposing HTML tags', () {
     const note = '<b>শিরোনাম:</b> ব্যাখ্যার মূল অংশ।';
     final spans = buildTranslationNoteSpans(note, const TextStyle(fontSize: 14));
@@ -71,3 +208,67 @@ void main() {
   });
 
 }
+
+
+void quranDivisionNavigationTests() {
+  test('Juz and page navigation URLs use the correct Quran.com endpoints', () {
+    expect(
+      buildQuranDivisionUri(isJuz: true, number: 30).path,
+      '/api/v4/verses/by_juz/30',
+    );
+    expect(
+      buildQuranDivisionUri(isJuz: false, number: 604).path,
+      '/api/v4/verses/by_page/604',
+    );
+    expect(
+      buildQuranDivisionUri(isJuz: true, number: 5, page: 3).queryParameters['page'],
+      '3',
+    );
+    expect(
+      buildQuranDivisionUri(isJuz: true, number: 30, page: 20).queryParameters['page'],
+      '20',
+    );
+    expect(
+      () => buildQuranDivisionUri(isJuz: true, number: 30, page: 21),
+      throwsRangeError,
+    );
+    expect(
+      buildQuranDivisionUri(isJuz: true, number: 1).queryParameters['per_page'],
+      '50',
+    );
+  });
+
+  test('Quran division navigation rejects out-of-range values', () {
+    expect(
+      () => buildQuranDivisionUri(isJuz: true, number: 31),
+      throwsRangeError,
+    );
+    expect(
+      () => buildQuranDivisionUri(isJuz: false, number: 605),
+      throwsRangeError,
+    );
+  });
+
+  test('division reader keeps the original surah identity on every verse', () {
+    const verse = ShortSurahVerse(
+      number: 255,
+      arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ',
+      translation: 'আল্লাহ, তিনি ছাড়া কোনো উপাস্য নেই',
+      translationNotes: '',
+      sourceSurahNumber: 2,
+      sourceSurahNameBn: 'আল-বাকারা',
+      sourceSurahNameAr: 'البقرة',
+    );
+    expect(verse.sourceSurahNumber, 2);
+    expect(verse.sourceSurahNameBn, 'আল-বাকারা');
+    expect(verse.sourceSurahNameAr, 'البقرة');
+  });
+
+  test('Quran verse keys resolve to a surah and ayah', () {
+    expect(parseQuranVerseKey('2:255'), [2, 255]);
+    expect(parseQuranVerseKey('114:6'), [114, 6]);
+    expect(() => parseQuranVerseKey('0:1'), throwsFormatException);
+    expect(() => parseQuranVerseKey('2:x'), throwsFormatException);
+  });
+}
+

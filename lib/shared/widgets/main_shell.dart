@@ -12,7 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../features/hadith/screens/hadith_dua_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/settings/screens/more_screen.dart';
-import '../../features/tools/screens/features_screen.dart';
+import '../../features/quran/screens/short_surahs_screen.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
@@ -81,8 +81,15 @@ class _MainShellState extends ConsumerState<MainShell>
 
     final savedDue = prefs.getInt(_nextPromptKey);
     final now = DateTime.now();
+    final firstOpenMs = prefs.getInt(_firstOpenKey);
+    final firstOpen = firstOpenMs == null
+        ? now
+        : DateTime.fromMillisecondsSinceEpoch(firstOpenMs);
+    if (firstOpenMs == null) {
+      unawaited(prefs.setInt(_firstOpenKey, now.millisecondsSinceEpoch));
+    }
     final due = savedDue == null
-        ? now.add(_initialDelay)
+        ? firstOpen.add(_initialDelay)
         : DateTime.fromMillisecondsSinceEpoch(savedDue);
     final delay = due.difference(now);
 
@@ -295,8 +302,8 @@ class _MainShellState extends ConsumerState<MainShell>
     return Scaffold(
       body: IndexedStack(index: index, children: const [
         HomeScreen(),
-        FeaturesScreen(),
         HadithDuaScreen(section: HadithDuaSection.hadith),
+        ShortSurahsScreen(),
         HadithDuaScreen(section: HadithDuaSection.dua),
         MoreScreen(),
       ]),
@@ -306,16 +313,16 @@ class _MainShellState extends ConsumerState<MainShell>
           indicatorColor: navigationIndicator,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          height: 76,
+          height: 82,
           labelTextStyle: WidgetStateProperty.resolveWith(
             (states) => TextStyle(
               color: states.contains(WidgetState.selected)
                   ? selectedNavigationColor
                   : unselectedNavigationColor,
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: states.contains(WidgetState.selected)
-                  ? FontWeight.w700
-                  : FontWeight.w500,
+                  ? FontWeight.w800
+                  : FontWeight.w700,
             ),
           ),
           iconTheme: WidgetStateProperty.resolveWith(
@@ -323,7 +330,7 @@ class _MainShellState extends ConsumerState<MainShell>
               color: states.contains(WidgetState.selected)
                   ? selectedNavigationColor
                   : unselectedNavigationColor,
-              size: 24,
+              size: 27,
             ),
           ),
         ),
@@ -338,14 +345,14 @@ class _MainShellState extends ConsumerState<MainShell>
               label: t('home'),
             ),
             NavigationDestination(
-              icon: const Icon(Icons.apps_outlined),
-              selectedIcon: const Icon(Icons.apps),
-              label: t('features'),
+              icon: const Icon(Icons.auto_stories_outlined),
+              selectedIcon: const Icon(Icons.auto_stories),
+              label: t('hadith'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.menu_book_outlined),
-              selectedIcon: const Icon(Icons.menu_book),
-              label: t('hadith'),
+              selectedIcon: const Icon(Icons.menu_book_rounded),
+              label: t('al_quran'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.volunteer_activism_outlined),
