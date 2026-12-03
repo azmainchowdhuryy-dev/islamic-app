@@ -308,17 +308,20 @@ class PrayerCountdownPlan {
     }
 
     if (now.isBefore(ishaEndTime)) {
-      return pair(
+      return PrayerCountdownPlan([
         item('isha', 'ends_in', ishaEndTime),
         item('tahajjud', 'starts_in', tahajjudStart),
-      );
+        item('tahajjud', 'ends_in', nextFajr),
+        item('fajr', 'starts_in', nextFajr),
+      ]);
     }
 
     if (now.isBefore(tahajjudStart)) {
-      return pair(
+      return PrayerCountdownPlan([
         item('tahajjud', 'starts_in', tahajjudStart),
-        item('fajr', 'starts_in', tomorrow.fajr),
-      );
+        item('tahajjud', 'ends_in', nextFajr),
+        item('fajr', 'starts_in', nextFajr),
+      ]);
     }
 
     return pair(
