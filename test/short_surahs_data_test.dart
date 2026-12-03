@@ -72,7 +72,7 @@ void main() {
     );
   });
 
-  test('shared ayah text uses real line breaks and removes translation footnotes', () {
+  test('shared ayah text preserves the published translation and attribution', () {
     final text = buildAyahShareText(
       surahName: 'আল-ফাতিহা',
       ayahNumber: 1,
@@ -81,9 +81,9 @@ void main() {
     );
 
     expect(text, contains('আল-ফাতিহা | আয়াত ১\n'));
-    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে\n'));
+    expect(text, contains('বাংলা অর্থ: আল্লাহর নামে [১]\n'));
+    expect(text, contains('QuranEnc.com (সংস্করণ 1.1.1)'));
     expect(text, isNot(contains(r'\n')));
-    expect(text, isNot(contains('[১]')));
   });
 
   test('Bengali display digits and concise tafsir preview are formatted', () {
