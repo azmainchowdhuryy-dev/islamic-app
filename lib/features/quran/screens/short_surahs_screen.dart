@@ -621,17 +621,20 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const background = Color(0xFF0F3D2E);
-    const mutedGreen = Color(0xFF6F9B83);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final background = isDark ? const Color(0xFF0B2C24) : const Color(0xFFF2F7F3);
+    final appBarBackground = isDark ? const Color(0xFF0F3D2E) : const Color(0xFFE5F0E8);
+    final foreground = isDark ? Colors.white : const Color(0xFF173D2D);
+    const mutedGreen = Color(0xFF5F8A70);
     const activeYellow = Color(0xFFF5B800);
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: background,
-        foregroundColor: Colors.white,
+        backgroundColor: appBarBackground,
+        foregroundColor: foreground,
         elevation: 0,
-        title: const Text('Al Quran', style: TextStyle(
-          color: Colors.white, fontWeight: FontWeight.w700,
+        title: Text('আল-কুরআন', style: TextStyle(
+          color: foreground, fontWeight: FontWeight.w800,
         )),
       ),
       body: SafeArea(
@@ -708,55 +711,91 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       _QuranBrowseTab.juz => 30,
       _QuranBrowseTab.page => 604,
     };
-    return GridView.builder(
-      key: key,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      itemCount: count,
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 190,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        mainAxisExtent: 112,
-      ),
-      itemBuilder: (context, index) {
-        final title = switch (_selectedTab) {
-          _QuranBrowseTab.surah => _allSurahs[index].name,
-          _QuranBrowseTab.juz => 'Juz ${index + 1}',
-          _QuranBrowseTab.page => 'Page ${index + 1}',
-        };
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () {
-              if (_selectedTab == _QuranBrowseTab.surah) {
-                _openSurah(_allSurahs[index]);
-              } else {
-                _openDivision(
-                  index + 1,
-                  isJuz: _selectedTab == _QuranBrowseTab.juz,
-                );
-              }
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFF6F9B83), width: 1.2),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 15,
-                      fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 9),
-                  const Icon(Icons.menu_book_rounded, color: Colors.white, size: 27),
-                ],
-              ),
-            ),
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? const Color(0xFF123A30) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF285E4D) : const Color(0xFFD5E4D9);
+    final titleColor = isDark ? const Color(0xFFF3FBF6) : const Color(0xFF163C2D);
+    final mutedColor = isDark ? const Color(0xFFB9D3C6) : const Color(0xFF64796B);
+
+    return FutureBuilder<_LocalizedSurahNames>(
+      future: _selectedTab == _QuranBrowseTab.surah ? _loadLocalizedSurahNames() : null,
+      builder: (context, namesSnapshot) {
+        return GridView.builder(
+          key: key,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          itemCount: count,
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 190,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: 132,
           ),
+          itemBuilder: (context, index) {
+            final surah = _selectedTab == _QuranBrowseTab.surah ? _allSurahs[index] : null;
+            final bengaliName = surah == null ? null :
+                namesSnapshot.data?.bengali[surah.number.toString()] as String?;
+            final title = switch (_selectedTab) {
+              _QuranBrowseTab.surah => bengaliName ?? surah!.name,
+              _QuranBrowseTab.juz => 'জুজ ${toBengaliDigits((index + 1).toString())}',
+              _QuranBrowseTab.page => 'পৃষ্ঠা ${toBengaliDigits((index + 1).toString())}',
+            };
+            final subtitle = switch (_selectedTab) {
+              _QuranBrowseTab.surah => 'সূরা নং ${toBengaliDigits(surah!.number.toString())}',
+              _QuranBrowseTab.juz => '৩০ জুজের মধ্যে',
+              _QuranBrowseTab.page => '৬০৪ পৃষ্ঠার মধ্যে',
+            };
+            final detail = surah == null
+                ? (_selectedTab == _QuranBrowseTab.juz
+                    ? 'কুরআনের ${toBengaliDigits((index + 1).toString())}তম জুজ'
+                    : 'মুশাফের ${toBengaliDigits((index + 1).toString())}তম পৃষ্ঠা')
+                : '${surah.name}  •  ${toBengaliDigits(surah.ayahCount.toString())} আয়াত';
+
+            return Material(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  if (_selectedTab == _QuranBrowseTab.surah) {
+                    _openSurah(surah!);
+                  } else {
+                    _openDivision(index + 1, isJuz: _selectedTab == _QuranBrowseTab.juz);
+                  }
+                },
+                child: Ink(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: borderColor),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(isDark ? 0.10 : 0.035), blurRadius: 12, offset: const Offset(0, 4)),
+                    ],
+                  ),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 34, height: 34,
+                        decoration: BoxDecoration(color: scheme.primary.withOpacity(isDark ? 0.28 : 0.10), shape: BoxShape.circle),
+                        alignment: Alignment.center,
+                        child: Icon(Icons.menu_book_rounded, color: scheme.primary, size: 19),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(color: titleColor, fontSize: 15, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      Text(subtitle, textAlign: TextAlign.center,
+                        style: TextStyle(color: mutedColor, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(color: mutedColor, fontSize: 10)),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );
