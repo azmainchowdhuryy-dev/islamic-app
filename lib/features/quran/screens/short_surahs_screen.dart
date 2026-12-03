@@ -17,12 +17,18 @@ class ShortSurahVerse {
     required this.arabic,
     required this.translation,
     required this.translationNotes,
+    this.sourceSurahNumber,
+    this.sourceSurahNameBn,
+    this.sourceSurahNameAr,
   });
 
   final int number;
   final String arabic;
   final String translation;
   final String translationNotes;
+  final int? sourceSurahNumber;
+  final String? sourceSurahNameBn;
+  final String? sourceSurahNameAr;
 
   factory ShortSurahVerse.fromJson(Map<String, dynamic> json) {
     return ShortSurahVerse(
@@ -30,6 +36,9 @@ class ShortSurahVerse {
       arabic: json['arabic'] as String,
       translation: json['translation'] as String,
       translationNotes: json['translation_notes'] as String? ?? '',
+      sourceSurahNumber: json['source_surah_number'] as int?,
+      sourceSurahNameBn: json['source_surah_name_bn'] as String?,
+      sourceSurahNameAr: json['source_surah_name_ar'] as String?,
     );
   }
 }
@@ -76,6 +85,12 @@ class ShortSurah {
               'arabic': verse.arabic,
               'translation': verse.translation,
               'translation_notes': verse.translationNotes,
+              if (verse.sourceSurahNumber != null)
+                'source_surah_number': verse.sourceSurahNumber,
+              if (verse.sourceSurahNameBn != null)
+                'source_surah_name_bn': verse.sourceSurahNameBn,
+              if (verse.sourceSurahNameAr != null)
+                'source_surah_name_ar': verse.sourceSurahNameAr,
             }).toList(growable: false),
       };
 }
@@ -315,16 +330,23 @@ List<TextSpan> buildTranslationNoteSpans(String note, TextStyle? baseStyle) {
   return spans;
 }
 
-Uri buildQuranDivisionUri({required bool isJuz, required int number}) {
+Uri buildQuranDivisionUri({
+  required bool isJuz,
+  required int number,
+  int page = 1,
+}) {
   final maximum = isJuz ? 30 : 604;
   if (number < 1 || number > maximum) {
     throw RangeError.range(number, 1, maximum, 'number');
+  }
+  if (page < 1 || page > 10) {
+    throw RangeError.range(page, 1, 10, 'page');
   }
   final segment = isJuz ? 'juz' : 'page';
   return Uri.https(
     'api.quran.com',
     '/api/v4/verses/by_${segment}/$number',
-    {'fields': 'chapter_id,verse_key', 'per_page': '1'},
+    {'fields': 'chapter_id,verse_key', 'per_page': '50', 'page': '$page'},
   );
 }
 
@@ -449,35 +471,77 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   }
   Future<void> _openDivision(int number, {required bool isJuz}) async {
     try {
-      final response = await http.get(
-        buildQuranDivisionUri(isJuz: isJuz, number: number),
-        headers: const {'Accept': 'application/json'},
-      ).timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) {
-        throw HttpException('Quran division lookup failed: ${response.statusCode}');
+      final divisionVerses = <Map<String, dynamic>>[];
+      for (var page = 1; page <= 10; page++) {
+        final response = await http.get(
+          buildQuranDivisionUri(
+            isJuz: isJuz,
+            number: number,
+            page: page,
+          ),
+          headers: const {'Accept': 'application/json'},
+        ).timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) {
+          throw HttpException('Quran division lookup failed: ${response.statusCode}');
+        }
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        final verses = body['verses'] as List<dynamic>?;
+        if (verses == null || verses.isEmpty) break;
+        divisionVerses.addAll(verses.cast<Map<String, dynamic>>());
+        if (verses.length < 50) break;
       }
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
-      final verses = body['verses'] as List<dynamic>?;
-      if (verses == null || verses.isEmpty) {
+      if (divisionVerses.isEmpty) {
         throw const FormatException('No verses returned for this division.');
       }
-      final first = verses.first as Map<String, dynamic>;
-      final location = parseQuranVerseKey(first['verse_key'] as String);
-      final info = _allSurahs[location[0] - 1];
-      final surah = await loadSurahByNumber(info.number);
+
+      final locations = divisionVerses.map((item) {
+        final location = parseQuranVerseKey(item['verse_key'] as String);
+        return (surah: location[0], ayah: location[1]);
+      }).toList(growable: false);
+      final surahNumbers = locations.map((item) => item.surah).toSet();
+      final surahCache = <int, ShortSurah>{};
+      for (final surahNumber in surahNumbers) {
+        surahCache[surahNumber] = await loadSurahByNumber(surahNumber);
+      }
+
+      final combinedVerses = <ShortSurahVerse>[];
+      for (final location in locations) {
+        final source = surahCache[location.surah]!;
+        final matching = source.verses.where((verse) => verse.number == location.ayah);
+        if (matching.isEmpty) {
+          throw FormatException('Missing translation for ${location.surah}:${location.ayah}');
+        }
+        final verse = matching.first;
+        combinedVerses.add(ShortSurahVerse(
+          number: verse.number,
+          arabic: verse.arabic,
+          translation: verse.translation,
+          translationNotes: verse.translationNotes,
+          sourceSurahNumber: source.number,
+          sourceSurahNameBn: source.nameBn,
+          sourceSurahNameAr: source.nameAr,
+        ));
+      }
+
+      final title = isJuz ? 'জুজ ${toBengaliDigits(number.toString())}' :
+          'পারা/পৃষ্ঠা ${toBengaliDigits(number.toString())}';
+      final reader = ShortSurah(
+        number: 1,
+        nameBn: title,
+        nameAr: '',
+        ayahCount: combinedVerses.length,
+        verses: combinedVerses,
+      );
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ShortSurahDetailScreen(
-          surah: surah,
-          initialAyah: location[1],
-        ),
+        builder: (_) => ShortSurahDetailScreen(surah: reader),
       ));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(
-          'কুরআনের অংশটি লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
-        )),
+        const SnackBar(
+          content: Text('কুরআনের অংশটি সম্পূর্ণ লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
+        ),
       );
     }
   }
@@ -674,8 +738,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   late final StreamSubscription<PlayerState> _playerStateSubscription;
 
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
-  String get _bookmarkId => '${widget.surah.number}:${_currentVerse.number}';
-  String get _audioUrl => buildAyahAudioUrl(widget.surah.number, _currentVerse.number);
+  int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
+  String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
+  String get _currentSurahNameAr => _currentVerse.sourceSurahNameAr ?? widget.surah.nameAr;
+  String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
+  String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
   @override
   void initState() {
@@ -687,7 +754,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     _pageController = PageController(initialPage: _currentIndex);
     _loadBookmark();
     QuranActivityTracker.instance.recordAyah(
-      widget.surah.number,
+      _currentSurahNumber,
       _currentVerse.number,
     );
     QuranActivityTracker.instance.startReading();
@@ -791,7 +858,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
     final text = buildAyahShareText(
-      surahName: widget.surah.nameBn,
+      surahName: _currentSurahNameBn,
       ayahNumber: verse.number,
       arabic: verse.arabic,
       translation: verse.translation,
@@ -860,7 +927,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         centerTitle: true,
         title: Column(
           children: [
-            Text(widget.surah.nameBn, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              _currentSurahNameBn,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             Text(
               '${toBengaliDigits(total.toString())} আয়াত',
               style: TextStyle(fontSize: 12, color: onAppBar),
@@ -933,14 +1003,18 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   _completed = false;
                   _isBookmarked = false;
                 });
-                QuranActivityTracker.instance.recordAyah(widget.surah.number, widget.surah.verses[index].number);
+                final verse = widget.surah.verses[index];
+                QuranActivityTracker.instance.recordAyah(
+                  verse.sourceSurahNumber ?? widget.surah.number,
+                  verse.number,
+                );
                 _loadBookmark();
               },
               itemBuilder: (context, index) {
                 final verse = widget.surah.verses[index];
                 final shortTafsir = buildShortTafsir(verse.translationNotes);
                 return ListView(
-                  key: ValueKey('${widget.surah.number}-$index'),
+                  key: ValueKey('${widget.surah.number}-${verse.sourceSurahNumber ?? widget.surah.number}-$index'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
                   children: [
                     Container(
@@ -965,7 +1039,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: Align(
                               alignment: Alignment.bottomLeft,
                               child: Text(
-                                widget.surah.nameAr,
+                                _currentSurahNameAr,
                                 textDirection: TextDirection.rtl,
                                 style: const TextStyle(color: Colors.white, fontSize: 25, fontFamily: 'Amiri'),
                               ),
