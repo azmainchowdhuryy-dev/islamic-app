@@ -337,14 +337,6 @@ const List<_SurahInfo> _allSurahs = [
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
-  late final Future<List<ShortSurah>> _availableReaderSurahs;
-
-  @override
-  void initState() {
-    super.initState();
-    _availableReaderSurahs = loadShortSurahs();
-  }
-
   Future<void> _openSurah(_SurahInfo info) async {
     try {
       final available = await loadSurahByNumber(info.number);
