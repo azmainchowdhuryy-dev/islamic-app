@@ -156,16 +156,15 @@ void main() {
   });
 
   test('English QuranEnc translation and tafsir are mapped by ayah number', () {
-    final payload = {
-      'result': List.generate(7, (index) => {
-        'aya': '${index + 1}',
-        'arabic_text': 'آية',
-        'translation': index == 0
-            ? '(1) In the name of Allah,[2]'
-            : 'Verse ${index + 1} [3]',
-        'footnotes': index == 0 ? '[2]- Allah is the proper name of God.' : '',
-      }),
-    };
+    final rows = List.generate(7, (index) => {
+      'aya': '${index + 1}',
+      'arabic_text': 'آية',
+      'translation': index == 0
+          ? '(1) In the name of Allah,[2]'
+          : 'Verse ${index + 1} [3]',
+      'footnotes': index == 0 ? '[2]- Allah is the proper name of God.' : '',
+    });
+    final payload = {'result': rows};
     final verses = parseEnglishQuranEncTranslation(payload, 1);
     expect(verses, hasLength(7));
     expect(verses.first.number, 1);
@@ -173,7 +172,7 @@ void main() {
     expect(verses.first.translationNotes, 'Allah is the proper name of God.');
     expect(verses.last.translation, 'Verse 7');
     expect(
-      () => parseEnglishQuranEncTranslation({'result': payload['result']!.take(6).toList()}, 1),
+      () => parseEnglishQuranEncTranslation({'result': rows.take(6).toList()}, 1),
       throwsFormatException,
     );
   });
