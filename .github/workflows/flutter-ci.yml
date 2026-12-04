@@ -17,6 +17,7 @@ on:
       - feature/complete-quran-navigation
       - feature/quran-player-controls-english-dynamic-art
       - feature/quran-reader-zoom-compact-audio-ui
+      - setup/noor-release-keystore-v2
   pull_request:
     branches:
       - main
