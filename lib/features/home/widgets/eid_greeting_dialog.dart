@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// A festive Eid greeting shown as a modal preview on the Home screen.
 class EidGreetingDialog extends StatelessWidget {
-  const EidGreetingDialog({super.key});
+  const EidGreetingDialog({super.key, required this.language});
+
+  final String language;
 
   @override
   Widget build(BuildContext context) {
-    final isBangla = Localizations.localeOf(context).languageCode == 'bn';
+    final isBangla = language == 'bn';
     final width = MediaQuery.of(context).size.width;
     return Dialog(
       backgroundColor: Colors.transparent,
