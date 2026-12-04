@@ -291,6 +291,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               (item) => item.id == _cityId,
               orElse: () => cities.first,
             );
+            if (kEidGreetingPreviewMode && !_eidPreviewShown) {
+              _eidPreviewShown = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                showDialog<void>(
+                  context: context,
+                  barrierDismissible: true,
+                  builder: (_) => EidGreetingDialog(language: lang),
+                );
+              });
+            }
             final prayers = DailyPrayerTimes.calculate(
               latitude: city.lat,
               longitude: city.lng,
