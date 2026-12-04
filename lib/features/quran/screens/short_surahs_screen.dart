@@ -548,7 +548,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ShortSurahDetailScreen(surah: reader),
+        builder: (_) => ShortSurahDetailScreen(surah: reader, languageCode: Localizations.localeOf(context).languageCode),
       ));
     } catch (error) {
       if (!mounted) return;
@@ -565,7 +565,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       final available = await loadSurahByNumber(info.number);
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ShortSurahDetailScreen(surah: available),
+        builder: (_) => ShortSurahDetailScreen(surah: available, languageCode: Localizations.localeOf(context).languageCode),
       ));
     } catch (_) {
       if (!mounted) return;
@@ -728,10 +728,12 @@ class ShortSurahDetailScreen extends StatefulWidget {
     super.key,
     required this.surah,
     this.initialAyah = 1,
+    this.languageCode = 'bn',
   });
 
   final ShortSurah surah;
   final int initialAyah;
+  final String languageCode;
 
   @override
   State<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
