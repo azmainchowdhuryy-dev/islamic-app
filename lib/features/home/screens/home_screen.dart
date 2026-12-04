@@ -86,6 +86,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late DateTime _now;
   Timer? _clock;
   Timer? _prayerSlideTimer;
+  Timer? _eidPreviewTimer;
   int _prayerSlideIndex = 0;
   String? _homePrayerOverrideDateKey;
   Set<String>? _homePrayerDoneOverride;
@@ -118,6 +119,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _clock?.cancel();
     _prayerSlideTimer?.cancel();
+    _eidPreviewTimer?.cancel();
     super.dispose();
   }
 
@@ -294,7 +296,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (kEidGreetingPreviewMode && !_eidPreviewShown) {
               _eidPreviewShown = true;
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                Future<void>.delayed(const Duration(seconds: 8), () {
+                if (!mounted) return;
+                _eidPreviewTimer = Timer(const Duration(seconds: 8), () {
                   if (!mounted) return;
                   showDialog<void>(
                     context: context,
