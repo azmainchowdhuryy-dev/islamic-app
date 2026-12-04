@@ -604,6 +604,17 @@ const List<_SurahInfo> _allSurahs = [
   _SurahInfo(113, 'Al-Falaq', 5), _SurahInfo(114, 'An-Nas', 6),
 ];
 
+_SurahInfo _surahInfo(int number) {
+  if (number < 1 || number > _allSurahs.length) {
+    throw RangeError.range(number, 1, 114, 'number');
+  }
+  return _allSurahs[number - 1];
+}
+
+String getBengaliSurahName(int number) => _surahInfo(number).displayNameBn;
+String getEnglishSurahName(int number) => _surahInfo(number).displayName;
+String getSurahRevelationLabel(int number) => _surahInfo(number).revelationBn;
+
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   @override
   void initState() {
