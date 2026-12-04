@@ -894,7 +894,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         maxCrossAxisExtent: 190,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        mainAxisExtent: 128,
+        mainAxisExtent: 140,
       ),
       itemBuilder: (context, index) {
         final info = _selectedTab == _QuranBrowseTab.surah
@@ -950,13 +950,14 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                             children: [
                               Text(
                                 isBangla ? info.displayNameBn : info.displayName,
-                                maxLines: 1,
+                                maxLines: 2,
                                 textAlign: TextAlign.start,
-                                overflow: TextOverflow.ellipsis,
+                                overflow: TextOverflow.visible,
+                                softWrap: true,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 13,
-                                  height: 1.15,
+                                  fontSize: 12,
+                                  height: 1.12,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -976,12 +977,30 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 3),
+
+                      ],
+                    )
+                  else
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 15,
+                        fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 5),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.menu_book_rounded, color: Colors.white, size: 25),
+                      if (info != null) ...[
+                        const SizedBox(width: 10),
                         if (isDownloadingThis)
                           const SizedBox(
-                            width: 24, height: 24,
+                            key: Key('surah_audio_download_progress'),
+                            width: 25,
+                            height: 25,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Color(0xFFF5B800),
+                              strokeWidth: 2,
+                              color: Color(0xFFF5B800),
                             ),
                           )
                         else
@@ -992,7 +1011,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                                 : 'Download full-surah audio',
                             visualDensity: VisualDensity.compact,
                             constraints: const BoxConstraints.tightFor(
-                              width: 32, height: 32,
+                              width: 34,
+                              height: 34,
                             ),
                             padding: EdgeInsets.zero,
                             onPressed: isDownloaded ||
@@ -1010,14 +1030,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                             ),
                           ),
                       ],
-                    )
-                  else
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 15,
-                        fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 9),
-                  const Icon(Icons.menu_book_rounded, color: Colors.white, size: 27),
+                    ],
+                  ),
                 ],
               ),
             ),
