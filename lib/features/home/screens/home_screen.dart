@@ -294,12 +294,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (kEidGreetingPreviewMode && !_eidPreviewShown) {
               _eidPreviewShown = true;
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                showDialog<void>(
-                  context: context,
-                  barrierDismissible: true,
-                  builder: (_) => EidGreetingDialog(language: lang),
-                );
+                Future<void>.delayed(const Duration(seconds: 3), () {
+                  if (!mounted) return;
+                  showDialog<void>(
+                    context: context,
+                    barrierDismissible: true,
+                    builder: (_) => EidGreetingDialog(language: lang),
+                  );
+                });
               });
             }
             final prayers = DailyPrayerTimes.calculate(
