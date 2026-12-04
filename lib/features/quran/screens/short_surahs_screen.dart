@@ -442,10 +442,30 @@ const List<_SurahInfo> _allSurahs = [
 ];
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
+  final Map<int, String> _bengaliSurahNames = {};
+
   @override
   void initState() {
     super.initState();
+    _loadBengaliSurahNames();
     _refreshDownloadedAudio();
+  }
+
+  Future<void> _loadBengaliSurahNames() async {
+    try {
+      final localizedNames = await _loadLocalizedSurahNames();
+      if (!mounted) return;
+      setState(() {
+        for (final surah in _allSurahs) {
+          final name = localizedNames.bengali[surah.number.toString()];
+          if (name is String && name.trim().isNotEmpty) {
+            _bengaliSurahNames[surah.number] = name.trim();
+          }
+        }
+      });
+    } catch (_) {
+      // Keep the list usable if the localized-name service is unavailable.
+    }
   }
 
   Future<void> _refreshDownloadedAudio() async {
@@ -704,6 +724,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       _QuranBrowseTab.juz => 30,
       _QuranBrowseTab.page => 604,
     };
+    final isBangla = Localizations.localeOf(context).languageCode == 'bn';
     return GridView.builder(
       key: key,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -719,8 +740,11 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
             ? _allSurahs[index]
             : null;
         final title = switch (_selectedTab) {
-          _QuranBrowseTab.surah =>
-            '${toBengaliDigits(info!.number.toString())}. ${info.name}',
+          _QuranBrowseTab.surah => isBangla
+              ? (_bengaliSurahNames[info!.number] == null
+                  ? 'সূরা ${toBengaliDigits(info.number.toString())}'
+                  : '${toBengaliDigits(info.number.toString())}. ${_bengaliSurahNames[info.number]}')
+              : '${info!.number}. ${info.name}',
           _QuranBrowseTab.juz => 'Juz ${index + 1}',
           _QuranBrowseTab.page => 'Page ${index + 1}',
         };
