@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../settings/services/quran_activity_tracker.dart';
@@ -835,6 +836,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _isBookmarked = false;
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
+  bool _audioDownloading = false;
   bool _hasOfflineSurahAudio = false;
   bool _offlineAudioActive = false;
   bool _autoPlayNextAyah = false;
@@ -888,6 +890,42 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     final available = await SurahAudioDownloadService.instance
         .isDownloaded(widget.surah.number);
     if (mounted) setState(() => _hasOfflineSurahAudio = available);
+  }
+
+  Future<void> _downloadCurrentSurahAudio() async {
+    if (_audioDownloading || _hasOfflineSurahAudio) return;
+    if (widget.surah.verses.any((verse) => verse.sourceSurahNumber != null)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('জুজ বা পৃষ্ঠার জন্য একক সূরার অডিও ডাউনলোড প্রযোজ্য নয়। সূরা তালিকা থেকে ডাউনলোড করুন।'),
+      ));
+      return;
+    }
+    setState(() => _audioDownloading = true);
+    try {
+      await SurahAudioDownloadService.instance.download(widget.surah.number);
+      if (!mounted) return;
+      setState(() => _hasOfflineSurahAudio = true);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('সম্পূর্ণ সূরার অডিও অফলাইনে সংরক্ষিত হয়েছে।'),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('অডিও ডাউনলোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
+      ));
+    } finally {
+      if (mounted) setState(() => _audioDownloading = false);
+    }
+  }
+
+  Future<void> _openGovernmentPronunciationSource() async {
+    final uri = Uri.parse('https://www.quran.gov.bd/');
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('সরকারি কুরআন পোর্টাল খোলা যায়নি।'),
+      ));
+    }
   }
 
   Future<void> _playOfflineSurahAudio() async {
@@ -1326,7 +1364,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'বাংলা উচ্চারণ',
+                            'বাংলা উচ্চারণ সহায়তা',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.bold,
@@ -1344,14 +1382,20 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: panelBorder),
                             ),
-                            child: Text(
-                              'এই আয়াতের বাংলা উচ্চারণের যাচাইকৃত লিখিত পাঠ পাওয়া যায়নি। ভুল উচ্চারণ এড়াতে অনুমানভিত্তিক লেখা দেখানো হচ্ছে না। আরবি পাঠ শুনুন এবং মাখরাজ সহায়িকা অনুসরণ করুন।',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: secondaryText,
-                                height: 1.55,
-                                fontSize: 12,
-                              ),
+                            child: Column(
+                              children: [
+                                const Text(
+                                  'ভুল উচ্চারণ এড়াতে যাচাই ছাড়া বাংলা প্রতিবর্ণীকরণ দেখানো হচ্ছে না। ধর্ম বিষয়ক মন্ত্রণালয়ের সরকারি কুরআন পোর্টালে সূরা ও আয়াত নির্বাচন করে বাংলা উচ্চারণ দেখুন।',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(height: 1.55, fontSize: 12),
+                                ),
+                                const SizedBox(height: 8),
+                                TextButton.icon(
+                                  onPressed: _openGovernmentPronunciationSource,
+                                  icon: const Icon(Icons.open_in_new_rounded),
+                                  label: const Text('সরকারি বাংলা উচ্চারণ দেখুন'),
+                                ),
+                              ],
                             ),
                           ),
                           Align(
@@ -1393,6 +1437,26 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 ),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: _audioDownloading || _hasOfflineSurahAudio
+                                ? null
+                                : _downloadCurrentSurahAudio,
+                            icon: _audioDownloading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  )
+                                : Icon(_hasOfflineSurahAudio
+                                    ? Icons.download_done_rounded
+                                    : Icons.download_for_offline_outlined),
+                            label: Text(_audioDownloading
+                                ? 'অডিও ডাউনলোড হচ্ছে'
+                                : _hasOfflineSurahAudio
+                                    ? 'অফলাইনে সংরক্ষিত'
+                                    : 'সম্পূর্ণ সূরার অডিও ডাউনলোড'),
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -1615,7 +1679,7 @@ class _SourceAttribution extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('তথ্যসূত্র ও স্বীকৃতি', style: Theme.of(context).textTheme.titleSmall),
+            Text('সূত্র ও লাইসেন্স (কপিরাইট নোটিশসহ)', style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 6),
             Text(
               'আরবি পাঠ: Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. মূল পাঠ অপরিবর্তিত রাখা হয়েছে।',
@@ -1635,7 +1699,7 @@ class _SourceAttribution extends StatelessWidget {
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
-              title: const Text('আরবি পাঠের উৎস ও ব্যবহারের শর্ত'),
+              title: const Text('Tanzil-এর বাধ্যতামূলক কপিরাইট ও লাইসেন্স নোটিশ'),
               children: const [
                 SelectableText(
                   'Tanzil Quran Text (Uthmani, Version 1.1)\n'
