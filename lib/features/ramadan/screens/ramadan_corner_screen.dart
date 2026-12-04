@@ -112,6 +112,78 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     return strings.digits('$hours:$minutes:$seconds');
   }
 
+  Future<void> _showDayDetails(_RamadanDay day, AppStrings strings) async {
+    final bn = strings.lang == 'bn';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: Key('ramadan_day_details_${day.hijriDay}'),
+        title: Text(
+          bn
+              ? '${strings.digits(day.hijriDay)} রমজান'
+              : 'Ramadan day ${day.hijriDay}',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_date(day.date, strings)),
+            const SizedBox(height: 16),
+            _detailLine(
+              Icons.nights_stay_rounded,
+              bn ? 'সেহরি শেষ / ফজর শুরু' : 'Suhoor ends / Fajr begins',
+              _time(day.fajr, strings),
+            ),
+            const SizedBox(height: 12),
+            _detailLine(
+              Icons.wb_twilight_rounded,
+              bn ? 'ইফতার / মাগরিব শুরু' : 'Iftar / Maghrib begins',
+              _time(day.maghrib, strings),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              bn
+                  ? 'সময়গুলো নির্বাচিত জেলার হিসাব অনুযায়ী। স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে তারিখ মিলিয়ে নিন।'
+                  : 'Times use the selected district. Confirm the date with local moon-sighting and official announcements.',
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(bn ? 'বন্ধ করুন' : 'Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailLine(IconData icon, String label, String time) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: AppColors.primaryAccent, size: 22),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 3),
+              Text(
+                time,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   String _date(DateTime date, AppStrings strings) {
     const monthsBn = [
       'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
@@ -326,15 +398,22 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   ),
                   for (var index = 0; index < calendar.length; index++) ...[
                     if (index > 0) const Divider(height: 1),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(strings.digits(calendar[index].hijriDay))),
-                          Expanded(child: Text(_date(calendar[index].date, strings))),
-                          Expanded(child: Text(_time(calendar[index].fajr, strings), textAlign: TextAlign.center)),
-                          Expanded(child: Text(_time(calendar[index].maghrib, strings), textAlign: TextAlign.end)),
-                        ],
+                    InkWell(
+                      key: Key('ramadan_calendar_day_${calendar[index].hijriDay}'),
+                      onTap: () => _showDayDetails(calendar[index], strings),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(strings.digits(calendar[index].hijriDay))),
+                            Expanded(child: Text(_date(calendar[index].date, strings))),
+                            Expanded(child: Text(_time(calendar[index].fajr, strings), textAlign: TextAlign.center)),
+                            Expanded(child: Text(_time(calendar[index].maghrib, strings), textAlign: TextAlign.end)),
+                            const SizedBox(width: 3),
+                            Icon(Icons.chevron_right_rounded, size: 17,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          ],
+                        ),
                       ),
                     ),
                   ],
