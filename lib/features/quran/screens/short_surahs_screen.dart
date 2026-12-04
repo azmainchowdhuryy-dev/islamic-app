@@ -257,14 +257,6 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   return surahs;
 }
 
-String buildBengaliPronunciationImageUrl(int surahNumber, int ayahNumber) {
-  if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
-    throw RangeError('Invalid Quran surah or ayah number.');
-  }
-  return 'https://quranapibn.sayed.app/images/bengaliP/'
-      '$surahNumber/$surahNumber-$ayahNumber.png';
-}
-
 String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
   final surah = surahNumber.toString().padLeft(3, '0');
   final ayah = ayahNumber.toString().padLeft(3, '0');
@@ -548,7 +540,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ShortSurahDetailScreen(surah: reader),
+        builder: (_) => ShortSurahDetailScreen(surah: reader, languageCode: Localizations.localeOf(context).languageCode),
       ));
     } catch (error) {
       if (!mounted) return;
@@ -565,7 +557,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       final available = await loadSurahByNumber(info.number);
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ShortSurahDetailScreen(surah: available),
+        builder: (_) => ShortSurahDetailScreen(surah: available, languageCode: Localizations.localeOf(context).languageCode),
       ));
     } catch (_) {
       if (!mounted) return;
@@ -728,10 +720,12 @@ class ShortSurahDetailScreen extends StatefulWidget {
     super.key,
     required this.surah,
     this.initialAyah = 1,
+    this.languageCode = 'bn',
   });
 
   final ShortSurah surah;
   final int initialAyah;
+  final String languageCode;
 
   @override
   State<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
@@ -746,6 +740,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _audioLoading = false;
   bool _autoPlayNextAyah = false;
   bool _showFullTafsir = false;
+  bool _englishLoading = false;
+  String? _englishLoadError;
+  final Map<String, Map<String, String>> _englishVerses = {};
   int _audioOperationId = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
@@ -754,7 +751,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
   String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
-  String get _currentSurahNameAr => _currentVerse.sourceSurahNameAr ?? widget.surah.nameAr;
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
   String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
@@ -767,6 +763,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         .toInt();
     _pageController = PageController(initialPage: _currentIndex);
     _loadBookmark();
+    if (widget.languageCode == 'en') _loadEnglishTranslation();
     QuranActivityTracker.instance.recordAyah(
       _currentSurahNumber,
       _currentVerse.number,
@@ -783,6 +780,50 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       QuranActivityTracker.instance.startReading();
     } else {
       QuranActivityTracker.instance.stopReading();
+    }
+  }
+
+  Future<void> _loadEnglishTranslation() async {
+    if (_englishLoading || _englishVerses.isNotEmpty) return;
+    setState(() { _englishLoading = true; _englishLoadError = null; });
+    try {
+      final surahNumbers = widget.surah.verses
+          .map((verse) => verse.sourceSurahNumber ?? widget.surah.number)
+          .toSet();
+      final values = <String, Map<String, String>>{};
+      for (final surahNumber in surahNumbers) {
+        final response = await http.get(
+          Uri.https('quranenc.com', '/api/v1/translation/sura/english_saheeh/$surahNumber'),
+          headers: const {'Accept': 'application/json'},
+        ).timeout(const Duration(seconds: 25));
+        if (response.statusCode != 200) throw HttpException('English translation unavailable');
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final rows = decoded['result'] as List<dynamic>;
+        for (final item in rows) {
+          final row = item as Map<String, dynamic>;
+          final ayah = int.tryParse(row['aya'].toString());
+          final translation = row['translation'] as String? ?? '';
+          if (ayah != null && translation.trim().isNotEmpty) {
+            values['$surahNumber:$ayah'] = {
+              'translation': translation,
+              'notes': row['footnotes'] as String? ?? '',
+            };
+          }
+        }
+      }
+      final allPresent = widget.surah.verses.every((verse) {
+        final surah = verse.sourceSurahNumber ?? widget.surah.number;
+        return values.containsKey('$surah:${verse.number}');
+      });
+      if (!allPresent) throw const FormatException('English translation is incomplete.');
+      if (!mounted) return;
+      setState(() { _englishVerses.addAll(values); _englishLoading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _englishLoading = false;
+        _englishLoadError = 'English translation could not be loaded. Check your internet connection.';
+      });
     }
   }
 
@@ -1103,7 +1144,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               },
               itemBuilder: (context, index) {
                 final verse = widget.surah.verses[index];
-                final shortTafsir = buildShortTafsir(verse.translationNotes);
+                final english = _englishVerses['${verse.sourceSurahNumber ?? widget.surah.number}:${verse.number}'];
+                final displayTranslation = widget.languageCode == 'en' ? (english?['translation'] ?? '') : verse.translation;
+                final displayNotes = widget.languageCode == 'en' ? (english?['notes'] ?? '') : verse.translationNotes;
+                final shortTafsir = buildShortTafsir(displayNotes);
                 return ListView(
                   key: ValueKey('${widget.surah.number}-${verse.sourceSurahNumber ?? widget.surah.number}-$index'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
@@ -1130,7 +1174,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: Align(
                               alignment: Alignment.bottomLeft,
                               child: Text(
-                                _currentSurahNameAr,
+                                'الْقُرْآنُ الْكَرِيمُ',
                                 textDirection: TextDirection.rtl,
                                 style: const TextStyle(color: Colors.white, fontSize: 25, fontFamily: 'Amiri'),
                               ),
@@ -1181,46 +1225,24 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'বাংলা উচ্চারণ',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: accent,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            widget.languageCode == 'en' ? 'Pronunciation' : 'বাংলা উচ্চারণ',
+                            style: theme.textTheme.labelLarge?.copyWith(color: accent, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 6),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                             decoration: BoxDecoration(
                               color: secondaryPanelBackground,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: panelBorder),
                             ),
-                            child: Image.network(
-                              buildBengaliPronunciationImageUrl(
-                                _currentSurahNumber,
-                                verse.number,
-                              ),
-                              height: 58,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Text(
-                                'বাংলা উচ্চারণ দেখতে ইন্টারনেট সংযোগ প্রয়োজন।',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: secondaryText),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'উচ্চারণের উৎস: Quran.gov.bd, Islamic Foundation Bangladesh (Quran.sayed.app)',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 10,
+                            child: Text(
+                              widget.languageCode == 'en'
+                                  ? 'Listen to the recitation and follow the Arabic text. Verified written transliteration is not available yet.'
+                                  : 'যাচাইকৃত বাংলা হরফে আয়াতভিত্তিক উচ্চারণের লিখিত পাঠ এখনো যুক্ত হয়নি। আপাতত আরবি পাঠ ও তিলাওয়াত শুনে পড়ুন।',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: secondaryText, height: 1.55, fontSize: 13),
                             ),
                           ),
                           Align(
@@ -1228,55 +1250,67 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: TextButton.icon(
                               onPressed: _showMakhrajGuide,
                               icon: const Icon(Icons.record_voice_over_outlined),
-                              label: const Text('মাখরাজ সহায়িকা'),
+                              label: Text(widget.languageCode == 'en' ? 'Makharij guide' : 'মাখরাজ সহায়িকা'),
                             ),
                           ),
                           const SizedBox(height: 8),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
-                          Center(
-                            child: Material(
-                              color: accent.withOpacity(isDark ? 0.22 : 0.10),
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _audioLoading ? null : _toggleAudio,
-                                child: SizedBox(
-                                  width: 68,
-                                  height: 68,
-                                  child: Center(
-                                    child: _audioLoading
-                                        ? SizedBox(
-                                            width: 26,
-                                            height: 26,
-                                            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
-                                          )
-                                        : Icon(
-                                            _playerState == PlayerState.playing
-                                                ? Icons.pause_rounded
-                                                : Icons.play_arrow_rounded,
-                                            size: 38,
-                                            color: accent,
-                                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton.filledTonal(
+                                tooltip: widget.languageCode == 'en' ? 'Previous ayah' : 'পূর্ববর্তী আয়াত',
+                                onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
+                                icon: const Icon(Icons.skip_previous_rounded),
+                                iconSize: 28,
+                              ),
+                              const SizedBox(width: 18),
+                              Material(
+                                color: accent.withOpacity(isDark ? 0.22 : 0.10),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: _audioLoading ? null : _toggleAudio,
+                                  child: SizedBox(
+                                    width: 76,
+                                    height: 76,
+                                    child: Center(
+                                      child: _audioLoading
+                                          ? SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: accent))
+                                          : Icon(_playerState == PlayerState.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 42, color: accent),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 18),
+                              IconButton.filledTonal(
+                                tooltip: widget.languageCode == 'en' ? 'Next ayah' : 'পরবর্তী আয়াত',
+                                onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
+                                icon: const Icon(Icons.skip_next_rounded),
+                                iconSize: 28,
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            'বাংলা অর্থ',
+                            widget.languageCode == 'en' ? 'English translation' : 'বাংলা অর্থ',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            verse.translation,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: primaryText, fontSize: 23, height: 1.8, fontWeight: FontWeight.w500),
-                          ),
+                          if (widget.languageCode == 'en' && _englishLoading)
+                            const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+                          else if (widget.languageCode == 'en' && _englishLoadError != null)
+                            TextButton.icon(onPressed: _loadEnglishTranslation, icon: const Icon(Icons.refresh), label: Text(_englishLoadError!))
+                          else
+                            Text(
+                              widget.languageCode == 'en' ? displayTranslation : verse.translation,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: primaryText, fontSize: 21, height: 1.7, fontWeight: FontWeight.w500),
+                            ),
                         ],
                       ),
                     ),
@@ -1299,7 +1333,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 Icon(Icons.lightbulb_outline, color: accent),
                                 SizedBox(width: 10),
                                 Text(
-                                  'সংক্ষিপ্ত তাফসির',
+                                  widget.languageCode == 'en' ? 'Translator notes' : 'সংক্ষিপ্ত তাফসির',
                                   style: TextStyle(
                                     color: accent,
                                     fontSize: 18,
@@ -1310,7 +1344,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              toBengaliDigits(shortTafsir),
+                              widget.languageCode == 'bn' ? toBengaliDigits(shortTafsir) : shortTafsir,
                               style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
                             const SizedBox(height: 8),
@@ -1323,7 +1357,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'বিস্তারিত তাফসির ও টীকা',
+                                        widget.languageCode == 'en' ? 'Detailed translator notes' : 'বিস্তারিত তাফসির ও টীকা',
                                         style: TextStyle(color: secondaryText, fontSize: 14),
                                       ),
                                     ),
@@ -1341,7 +1375,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 child: SelectableText.rich(
                                   TextSpan(
                                     children: buildTranslationNoteSpans(
-                                      verse.translationNotes,
+                                      displayNotes,
                                       TextStyle(color: secondaryText, height: 1.6),
                                     ),
                                   ),
@@ -1379,60 +1413,33 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       value: _autoPlayNextAyah,
                       activeColor: accent,
                       title: Text(
-                        'পরের আয়াত স্বয়ংক্রিয়ভাবে চালান',
+                        widget.languageCode == 'en' ? 'Auto-play next ayah' : 'পরের আয়াত স্বয়ংক্রিয়ভাবে চালান',
                         style: TextStyle(color: primaryText, fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        'সোয়াইপ করলে পরের আয়াতের তিলাওয়াত শুরু হবে',
+                        widget.languageCode == 'en' ? 'Start recitation when moving to the next ayah' : 'সোয়াইপ করলে পরের আয়াতের তিলাওয়াত শুরু হবে',
                         style: TextStyle(color: secondaryText, fontSize: 11),
                       ),
                         onChanged: (value) => setState(() => _autoPlayNextAyah = value),
                       ),
                     ),
                   ),
-                  Row(
-                    children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
-                      icon: const Icon(Icons.chevron_left),
-                      label: const Text('পূর্ববর্তী'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: primaryText,
-                        side: BorderSide(color: panelBorder),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
+                  SizedBox(
+                    width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () => setState(() => _completed = !_completed),
                       icon: Icon(_completed ? Icons.check_circle : Icons.circle_outlined),
-                      label: Text(_completed ? 'সম্পন্ন' : 'পড়া হয়েছে'),
+                      label: Text(_completed
+                          ? (widget.languageCode == 'en' ? 'Completed' : 'সম্পন্ন')
+                          : (widget.languageCode == 'en' ? 'Mark as read' : 'পড়া হয়েছে')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _completed ? accent : primaryText,
                         side: BorderSide(color: _completed ? accent : panelBorder),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
-                      icon: const Icon(Icons.chevron_right),
-                      label: const Text('পরবর্তী'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: onAppBar,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                    ),
-                  ),
-                  ],
-                ),
-                  ],
+                ],
               ),
             ),
           ),

@@ -61,17 +61,6 @@ void main() {
     );
   });
 
-  test('Bengali pronunciation image URLs use the source surah and ayah', () {
-    expect(
-      buildBengaliPronunciationImageUrl(2, 255),
-      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
-    );
-    expect(
-      () => buildBengaliPronunciationImageUrl(115, 1),
-      throwsRangeError,
-    );
-  });
-
   test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
     expect(
       buildAyahAudioUrl(1, 1),
@@ -143,7 +132,7 @@ void main() {
       Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
     );
 
-    await tester.tap(find.text('পরবর্তী'));
+    await tester.tap(find.byIcon(Icons.skip_next_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
@@ -155,6 +144,11 @@ void main() {
     expect(find.text('মিশারি রাশিদ আল-আফাসি'), findsNothing);
     expect(find.text('তিলাওয়াত: Quran Foundation, Alafasy'), findsNothing);
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(find.textContaining('যাচাইকৃত বাংলা হরফে'), findsOneWidget);
+
 
     await tester.drag(find.byType(PageView), const Offset(500, 0));
     await tester.pumpAndSettle();
