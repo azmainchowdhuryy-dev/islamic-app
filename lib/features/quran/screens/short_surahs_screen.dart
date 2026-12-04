@@ -1263,7 +1263,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               child: Row(
                 children: [
                   Text(
-                    '${toBengaliDigits((_currentIndex + 1).toString())} / ${toBengaliDigits(total.toString())}',
+                    '${_currentIndex + 1} / $total',
                     style: TextStyle(color: primaryText, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(width: 12),
@@ -1280,7 +1280,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '${toBengaliDigits((progress * 100).round().toString())}%',
+                    '${(progress * 100).round()}%',
                     style: TextStyle(color: primaryText, fontWeight: FontWeight.bold),
                   ),
                 ],
