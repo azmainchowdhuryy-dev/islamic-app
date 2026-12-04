@@ -61,6 +61,25 @@ void main() {
     );
   });
 
+  test('all 114 surah names and revelation labels are available in Bengali and English', () {
+    expect(getBengaliSurahName(1), 'সূরা আল ফাতিহা');
+    expect(getBengaliSurahName(2), 'সূরা আল বাকারা');
+    expect(getBengaliSurahName(3), 'সূরা আল ইমরান');
+    expect(getEnglishSurahName(1), 'Surah Al-Fatihah');
+    expect(getSurahRevelationLabel(1), 'মাক্কী');
+    expect(getSurahRevelationLabel(2), 'মাদানী');
+    for (var number = 1; number <= 114; number++) {
+      expect(getBengaliSurahName(number), startsWith('সূরা '));
+      expect(getEnglishSurahName(number), startsWith('Surah '));
+      expect(
+        getSurahRevelationLabel(number),
+        anyOf('মাক্কী', 'মাদানী'),
+      );
+    }
+    expect(() => getBengaliSurahName(0), throwsRangeError);
+    expect(() => getSurahRevelationLabel(115), throwsRangeError);
+  });
+
   test('Bengali pronunciation image URLs use the source surah and ayah', () {
     expect(
       buildBengaliPronunciationImageUrl(2, 255),
