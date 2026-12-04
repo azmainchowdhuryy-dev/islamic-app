@@ -90,20 +90,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _homePrayerOverrideDateKey;
   Set<String>? _homePrayerDoneOverride;
   Future<void> _prayerWriteQueue = Future<void>.value();
+  bool _eidPreviewShown = false;
 
   @override
   void initState() {
     super.initState();
-    if (kEidGreetingPreviewMode) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        showDialog<void>(
-          context: context,
-          barrierDismissible: true,
-          builder: (_) => const EidGreetingDialog(),
-        );
-      });
-    }
     final clock = ref.read(appClockProvider);
     _now = bangladeshWallClock(clock());
     final prefs = ref.read(sharedPrefsProvider);
