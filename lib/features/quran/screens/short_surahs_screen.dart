@@ -1588,40 +1588,40 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 
 List<Color> _surahIllustrationColors(int number, bool isDark) {
   const hues=[24,42,158,188,218,278,322,112];final family=(number-1)%hues.length;final hue=(hues[family]+number*7%34).toDouble();
-  return [HSLColor.fromAHSL(1,hue,.62,isDark ? 0.30 : 0.48).toColor(),HSLColor.fromAHSL(1,(hue+28)%360,.66,isDark ? 0.14 : 0.26).toColor()];
+  return [HSLColor.fromAHSL(1,hue,0.62,isDark ? 0.30 : 0.48).toColor(),HSLColor.fromAHSL(1,(hue+28)%360,0.66,isDark ? 0.14 : 0.26).toColor()];
 }
 class _SurahIllustrationPainter extends CustomPainter {
   const _SurahIllustrationPainter({required this.surahNumber,required this.ayahProgress,required this.color});
   final int surahNumber;final double ayahProgress;final Color color;
   @override void paint(Canvas canvas,Size size){
     final w=size.width,h=size.height,f=(surahNumber-1)%8,seed=surahNumber%11;
-    final soft=Paint()..color=color.withOpacity(.24),mid=Paint()..color=color.withOpacity(.48),solid=Paint()..color=color.withOpacity(.82);
-    final line=Paint()..color=color.withOpacity(.72)..style=PaintingStyle.stroke..strokeWidth=1.6;
+    final soft=Paint()..color=color.withOpacity(0.24),mid=Paint()..color=color.withOpacity(0.48),solid=Paint()..color=color.withOpacity(0.82);
+    final line=Paint()..color=color.withOpacity(0.72)..style=PaintingStyle.stroke..strokeWidth=1.6;
     switch(f){
       case 0:
-        canvas.drawCircle(Offset(w*(.72-seed*.012),h*.34),17+seed%5,solid);
-        final a=Path()..moveTo(0,h*.78)..quadraticBezierTo(w*.28,h*(.38+seed*.008),w*.58,h*.72)..quadraticBezierTo(w*.82,h*.94,w,h*.58)..lineTo(w,h)..lineTo(0,h)..close();
-        final b=Path()..moveTo(0,h*.88)..quadraticBezierTo(w*.42,h*.60,w*.72,h*.86)..quadraticBezierTo(w*.88,h*.98,w,h*.78)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(a,mid);canvas.drawPath(b,soft);break;
+        canvas.drawCircle(Offset(w*(0.72-seed*0.012),h*0.34),17+seed%5,solid);
+        final a=Path()..moveTo(0,h*0.78)..quadraticBezierTo(w*0.28,h*(0.38+seed*0.008),w*0.58,h*0.72)..quadraticBezierTo(w*0.82,h*0.94,w,h*0.58)..lineTo(w,h)..lineTo(0,h)..close();
+        final b=Path()..moveTo(0,h*0.88)..quadraticBezierTo(w*0.42,h*0.60,w*0.72,h*0.86)..quadraticBezierTo(w*0.88,h*0.98,w,h*0.78)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(a,mid);canvas.drawPath(b,soft);break;
       case 1:
-        final p=Path()..moveTo(0,h*.82)..lineTo(w*.22,h*(.24+seed*.012))..lineTo(w*.38,h*.63)..lineTo(w*.57,h*.30)..lineTo(w*.82,h*.78)..lineTo(w,h*.46)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(p,solid);canvas.drawCircle(Offset(w*.76,h*.28),12+seed%4,soft);canvas.drawLine(Offset(w*.08,h*.88),Offset(w*.92,h*.88),line);break;
+        final p=Path()..moveTo(0,h*0.82)..lineTo(w*0.22,h*(0.24+seed*0.012))..lineTo(w*0.38,h*0.63)..lineTo(w*0.57,h*0.30)..lineTo(w*0.82,h*0.78)..lineTo(w,h*0.46)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(p,solid);canvas.drawCircle(Offset(w*0.76,h*0.28),12+seed%4,soft);canvas.drawLine(Offset(w*0.08,h*0.88),Offset(w*0.92,h*0.88),line);break;
       case 2:
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.48,h*.12,w*.43,h*.86),Radius.circular(w*.22)),line);
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.57,h*.28,w*.25,h*.70),Radius.circular(w*.13)),soft);
-        for(var i=0;i<3;i++){final x=w*(.12+i*.13);canvas.drawLine(Offset(x,h*.30),Offset(x,h*.92),line);canvas.drawCircle(Offset(x,h*.28),3.5+seed%3,solid);}break;
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*0.48,h*0.12,w*0.43,h*0.86),Radius.circular(w*0.22)),line);
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*0.57,h*0.28,w*0.25,h*0.70),Radius.circular(w*0.13)),soft);
+        for(var i=0;i<3;i++){final x=w*(0.12+i*0.13);canvas.drawLine(Offset(x,h*0.30),Offset(x,h*0.92),line);canvas.drawCircle(Offset(x,h*0.28),3.5+seed%3,solid);}break;
       case 3:
-        final trunk=Path()..moveTo(w*.72,h*.90)..quadraticBezierTo(w*.64,h*.56,w*.73,h*.30);canvas.drawPath(trunk,Paint()..color=color.withOpacity(.82)..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round);
-        for(var i=0;i<7;i++){final a=-2.9+i*.48+seed*.025;canvas.drawLine(Offset(w*.73,h*.31),Offset(w*.73+math.cos(a)*31,h*.31+math.sin(a)*24),Paint()..color=color.withOpacity(.76)..strokeWidth=3..strokeCap=StrokeCap.round);}
-        final g=Path()..moveTo(0,h*.82)..quadraticBezierTo(w*.35,h*.66,w,h*.82)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(g,soft);break;
+        final trunk=Path()..moveTo(w*0.72,h*0.90)..quadraticBezierTo(w*0.64,h*0.56,w*0.73,h*0.30);canvas.drawPath(trunk,Paint()..color=color.withOpacity(0.82)..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round);
+        for(var i=0;i<7;i++){final a=-2.9+i*0.48+seed*0.025;canvas.drawLine(Offset(w*0.73,h*0.31),Offset(w*0.73+math.cos(a)*31,h*0.31+math.sin(a)*24),Paint()..color=color.withOpacity(0.76)..strokeWidth=3..strokeCap=StrokeCap.round);}
+        final g=Path()..moveTo(0,h*0.82)..quadraticBezierTo(w*0.35,h*0.66,w,h*0.82)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(g,soft);break;
       case 4:
-        final c=Offset(w*.70,h*.50);for(var r=0;r<3;r++){final radius=13.0+r*12+seed,p=Path();for(var i=0;i<16;i++){final d=i.isEven?radius:radius*.48,a=-math.pi/2+i*math.pi/8,x=c.dx+math.cos(a)*d,y=c.dy+math.sin(a)*d;if(i==0){p.moveTo(x,y);}else{p.lineTo(x,y);}}p.close();canvas.drawPath(p,r==0?solid:line);}canvas.drawCircle(Offset(w*.18,h*.25),4+seed%4,soft);break;
+        final c=Offset(w*0.70,h*0.50);for(var r=0;r<3;r++){final radius=13.0+r*12+seed,p=Path();for(var i=0;i<16;i++){final d=i.isEven?radius:radius*0.48,a=-math.pi/2+i*math.pi/8,x=c.dx+math.cos(a)*d,y=c.dy+math.sin(a)*d;if(i==0){p.moveTo(x,y);}else{p.lineTo(x,y);}}p.close();canvas.drawPath(p,r==0?solid:line);}canvas.drawCircle(Offset(w*0.18,h*0.25),4+seed%4,soft);break;
       case 5:
-        final river=Path()..moveTo(w*.54,0)..cubicTo(w*.26,h*.28,w*.92,h*.56,w*.55,h)..lineTo(w*.78,h)..cubicTo(w,h*.58,w*.45,h*.28,w*.76,0)..close();canvas.drawPath(river,soft);canvas.drawArc(Rect.fromLTWH(w*.08,h*.42,w*.52,h*.52),math.pi,math.pi,false,line);canvas.drawLine(Offset(w*.12,h*.68),Offset(w*.55,h*.68),line);break;
+        final river=Path()..moveTo(w*0.54,0)..cubicTo(w*0.26,h*0.28,w*0.92,h*0.56,w*0.55,h)..lineTo(w*0.78,h)..cubicTo(w,h*0.58,w*0.45,h*0.28,w*0.76,0)..close();canvas.drawPath(river,soft);canvas.drawArc(Rect.fromLTWH(w*0.08,h*0.42,w*0.52,h*0.52),math.pi,math.pi,false,line);canvas.drawLine(Offset(w*0.12,h*0.68),Offset(w*0.55,h*0.68),line);break;
       case 6:
-        final c=Offset(w*.72,h*.50);for(var i=0;i<6;i++){final a=i*math.pi/3;canvas.drawCircle(Offset(c.dx+math.cos(a)*19,c.dy+math.sin(a)*19),10+seed%3,i.isEven?solid:mid);}canvas.drawCircle(c,8,soft);canvas.drawLine(Offset(w*.72,h*.64),Offset(w*.72,h*.98),line);canvas.drawOval(Rect.fromLTWH(w*.49,h*.72,23,10),mid);canvas.drawOval(Rect.fromLTWH(w*.73,h*.80,23,10),mid);break;
+        final c=Offset(w*0.72,h*0.50);for(var i=0;i<6;i++){final a=i*math.pi/3;canvas.drawCircle(Offset(c.dx+math.cos(a)*19,c.dy+math.sin(a)*19),10+seed%3,i.isEven?solid:mid);}canvas.drawCircle(c,8,soft);canvas.drawLine(Offset(w*0.72,h*0.64),Offset(w*0.72,h*0.98),line);canvas.drawOval(Rect.fromLTWH(w*0.49,h*0.72,23,10),mid);canvas.drawOval(Rect.fromLTWH(w*0.73,h*0.80,23,10),mid);break;
       default:
-        canvas.drawLine(Offset(w*.73,0),Offset(w*.73,h*.20),line);final p=Path()..moveTo(w*.61,h*.22)..lineTo(w*.85,h*.22)..lineTo(w*.91,h*.66)..lineTo(w*.73,h*.88)..lineTo(w*.55,h*.66)..close();canvas.drawPath(p,line);canvas.drawPath(p,soft);canvas.drawCircle(Offset(w*.73,h*.52),7+seed%4,solid);canvas.drawLine(Offset(w*.73,h*.88),Offset(w*.73,h*.98),line);break;
+        canvas.drawLine(Offset(w*0.73,0),Offset(w*0.73,h*0.20),line);final p=Path()..moveTo(w*0.61,h*0.22)..lineTo(w*0.85,h*0.22)..lineTo(w*0.91,h*0.66)..lineTo(w*0.73,h*0.88)..lineTo(w*0.55,h*0.66)..close();canvas.drawPath(p,line);canvas.drawPath(p,soft);canvas.drawCircle(Offset(w*0.73,h*0.52),7+seed%4,solid);canvas.drawLine(Offset(w*0.73,h*0.88),Offset(w*0.73,h*0.98),line);break;
     }
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(16,h-5,(w-32)*ayahProgress.clamp(0.0,1.0),2.5),const Radius.circular(4)),Paint()..color=color.withOpacity(.9));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(16,h-5,(w-32)*ayahProgress.clamp(0.0,1.0),2.5),const Radius.circular(4)),Paint()..color=color.withOpacity(0.9));
   }
   @override bool shouldRepaint(covariant _SurahIllustrationPainter old)=>old.surahNumber!=surahNumber||old.ayahProgress!=ayahProgress||old.color!=color;
 }
