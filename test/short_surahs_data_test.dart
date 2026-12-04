@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as fl;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
 
@@ -125,9 +125,9 @@ void main() {
         locale: Locale('bn'),
         supportedLocales: [Locale('bn'), Locale('en')],
         localizationsDelegates: [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          fl.GlobalMaterialLocalizations.delegate,
+          fl.GlobalWidgetsLocalizations.delegate,
+          fl.GlobalCupertinoLocalizations.delegate,
         ],
         home: ShortSurahDetailScreen(surah: surah),
       ),
