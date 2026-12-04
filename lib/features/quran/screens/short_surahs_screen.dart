@@ -1233,11 +1233,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         title: Column(
           children: [
             Text(
-              _allSurahs[_currentSurahNumber - 1].nameBn,
+              isEnglish ? _allSurahs[_currentSurahNumber - 1].name : _allSurahs[_currentSurahNumber - 1].nameBn,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             Text(
-              '${_allSurahs[_currentSurahNumber - 1].name}  •  ${_allSurahs[_currentSurahNumber - 1].revelationEn}  •  ${isEnglish ? '$total Ayahs' : 'আয়াত ${toBengaliDigits(total.toString())}'}',
+              isEnglish
+                  ? '${_allSurahs[_currentSurahNumber - 1].nameBn} • ${_allSurahs[_currentSurahNumber - 1].revelationEn} • $total Ayahs'
+                  : '${_allSurahs[_currentSurahNumber - 1].name} • ${_allSurahs[_currentSurahNumber - 1].revelationBn} • আয়াত ${toBengaliDigits(total.toString())}',
               style: TextStyle(fontSize: 11, color: onAppBar),
             ),
           ],
