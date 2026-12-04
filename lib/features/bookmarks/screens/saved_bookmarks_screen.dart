@@ -29,8 +29,6 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
     final bn = lang == 'bn';
-    final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'),
