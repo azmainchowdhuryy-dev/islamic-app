@@ -42,7 +42,7 @@ class SurahAudioDownloadService {
     return File('${directory.path}/$name.mp3');
   }
 
-  Future<File> _partialFileFor(File destination) =>
+  File _partialFileFor(File destination) =>
       File('${destination.path}.part');
 
   Future<bool> isDownloaded(int surahNumber) async {
