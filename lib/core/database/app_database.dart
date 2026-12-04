@@ -63,6 +63,11 @@ class AppDatabase {
     );
   }
 
+  Future<List<Map<String, Object?>>> getBookmarks() async {
+    final database = await db;
+    return database.query('bookmarks', orderBy: 'created_at DESC');
+  }
+
   Future<int> bookmarkCount() async {
     final database = await db;
     final result = await database.rawQuery('SELECT COUNT(*) AS total FROM bookmarks');

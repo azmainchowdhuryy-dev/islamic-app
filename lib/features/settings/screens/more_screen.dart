@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../../../core/database/app_database.dart';
-import '../../home/screens/home_screen.dart';
+import '../../home/models/home_city.dart';
 import '../services/quran_activity_tracker.dart';
 
 import '../../../core/localization/app_strings.dart';
@@ -18,6 +18,7 @@ import 'logo_preview_screen.dart';
 import '../../tools/screens/features_screen.dart';
 import '../../home/services/prayer_calculator.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
+import '../../bookmarks/screens/saved_bookmarks_screen.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
@@ -328,6 +329,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               hijriOffset: (prefs.getInt('hijri_offset') ?? 0)
                                   .clamp(-1, 1)
                                   .toInt(),
+                              cities: cities.valueOrNull ?? const <HomeCity>[],
+                              onCityChanged: (selected) async {
+                                await prefs.setString('home_city', selected.id);
+                                ref.read(homeCityRevisionProvider.notifier).state++;
+                                await NoorNotificationService.instance.syncFromPreferences(prefs);
+                                if (mounted) setState(() {});
+                              },
                             ),
                           ),
                         ),
@@ -494,24 +502,39 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 const SizedBox(height: 10),
                 FutureBuilder<int>(
                   future: AppDatabase.instance.bookmarkCount().catchError((_) => 0),
-                  builder: (context, count) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
+                  builder: (context, count) => Material(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      key: const Key('saved_bookmarks_entry'),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.55)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.bookmark_added_rounded, color: Color(0xFFE0A43A)),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved bookmarks',
-                          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                        Text(count.connectionState == ConnectionState.waiting ? '...' : localizeDigits(count.data ?? 0, s.lang),
-                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                        const SizedBox(width: 4),
-                        Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
-                      ],
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SavedBookmarksScreen(),
+                          ),
+                        );
+                        if (mounted) setState(() {});
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.55)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.bookmark_added_rounded, color: Color(0xFFE0A43A)),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved bookmarks',
+                              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                            Text(count.connectionState == ConnectionState.waiting ? '...' : localizeDigits(count.data ?? 0, s.lang),
+                              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            const SizedBox(width: 4),
+                            Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

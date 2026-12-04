@@ -14,7 +14,7 @@ import 'package:islamic_app/core/services/prefs.dart';
 import 'package:islamic_app/features/hadith/models/hadith.dart';
 import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
 import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
-import 'package:islamic_app/features/home/screens/home_screen.dart';
+import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:islamic_app/shared/widgets/main_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -180,7 +180,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('home_daily_amal_tracker_card')),
       240,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
 
     expect(find.text('দৈনিক আমল'), findsOneWidget);
@@ -206,10 +209,18 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
 
+    final homeScrollView = find.byKey(const Key('home_main_scroll_view'));
+    expect(find.byKey(const Key('home_ramadan_calendar_card')), findsNothing);
+    expect(find.byKey(const Key('home_ramadan_card')), findsNothing);
+    expect(find.text('রমজানের ক্যালেন্ডার'), findsNothing);
+
     await tester.scrollUntilVisible(
       find.byKey(const Key('home_prayer_tracker_card')),
       240,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: homeScrollView,
+        matching: find.byType(Scrollable),
+      ).first,
     );
     expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
     expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
@@ -218,7 +229,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('টপ ফিচার'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: homeScrollView,
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pump();
 
@@ -401,7 +415,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('home_prayer_times_card')),
       250,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pump();
     expect(

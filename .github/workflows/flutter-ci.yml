@@ -17,6 +17,8 @@ on:
       - feature/complete-quran-navigation
       - feature/quran-player-controls-english-dynamic-art
       - feature/quran-reader-zoom-compact-audio-ui
+      - feature/surah-download-resume-ramadan-calendar
+      - feature/saved-bookmarks-screen
   pull_request:
     branches:
       - main

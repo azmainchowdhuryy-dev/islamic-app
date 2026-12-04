@@ -52,6 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('আরও'), findsOneWidget);
+    expect(find.byKey(const Key('more_ramadan_corner')), findsOneWidget);
     expect(find.byKey(const Key('more_login')), findsNothing);
     expect(find.text('লগইন / অ্যাকাউন্ট'), findsNothing);
     await tester.scrollUntilVisible(

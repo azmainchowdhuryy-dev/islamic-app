@@ -8,6 +8,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../home/services/prayer_calculator.dart';
+import '../../home/models/home_city.dart';
 
 class RamadanCornerScreen extends ConsumerStatefulWidget {
   final String cityName;
@@ -16,6 +17,8 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
   final PrayerCalculation calculation;
   final bool hanafi;
   final int hijriOffset;
+  final List<HomeCity> cities;
+  final Future<void> Function(HomeCity) onCityChanged;
 
   const RamadanCornerScreen({
     super.key,
@@ -25,6 +28,8 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
     required this.calculation,
     required this.hanafi,
     required this.hijriOffset,
+    required this.cities,
+    required this.onCityChanged,
   });
 
   @override
@@ -34,12 +39,18 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
 class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late DateTime _now;
   Timer? _clock;
-  late final List<_RamadanDay> _ramadanCalendar;
+  late List<_RamadanDay> _ramadanCalendar;
+  late String _cityName;
+  late double _latitude;
+  late double _longitude;
 
   @override
   void initState() {
     super.initState();
     _now = bangladeshWallClock(ref.read(appClockProvider)());
+    _cityName = widget.cityName;
+    _latitude = widget.latitude;
+    _longitude = widget.longitude;
     _ramadanCalendar = _calendar();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -81,8 +92,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       final hijri = _hijri(date);
       if (hijri.month != 9) break;
       final times = DailyPrayerTimes.calculate(
-        latitude: widget.latitude,
-        longitude: widget.longitude,
+        latitude: _latitude,
+        longitude: _longitude,
         date: date,
         hanafi: widget.hanafi,
         method: widget.calculation,
@@ -95,6 +106,44 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       ));
     }
     return days;
+  }
+
+  Future<void> _chooseDistrict(AppStrings strings) async {
+    if (widget.cities.isEmpty) return;
+    final currentCityId = widget.cities
+        .where((item) => item.name(strings.lang) == _cityName)
+        .map((item) => item.id)
+        .firstOrNull;
+    final selected = await showDialog<HomeCity>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.lang == 'bn' ? 'জেলা পরিবর্তন করুন' : 'Change district'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 460,
+          child: ListView.builder(
+            itemCount: widget.cities.length,
+            itemBuilder: (context, index) {
+              final city = widget.cities[index];
+              return RadioListTile<String>(
+                value: city.id,
+                groupValue: currentCityId,
+                title: Text(city.name(strings.lang)),
+                onChanged: (_) => Navigator.of(dialogContext).pop(city),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (selected == null) return;
+    setState(() {
+      _cityName = selected.name(strings.lang);
+      _latitude = selected.lat;
+      _longitude = selected.lng;
+      _ramadanCalendar = _calendar();
+    });
+    await widget.onCityChanged(selected);
   }
 
   String _time(DateTime value, AppStrings strings) {
@@ -110,6 +159,78 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
     return strings.digits('$hours:$minutes:$seconds');
+  }
+
+  Future<void> _showDayDetails(_RamadanDay day, AppStrings strings) async {
+    final bn = strings.lang == 'bn';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: Key('ramadan_day_details_${day.hijriDay}'),
+        title: Text(
+          bn
+              ? '${strings.digits(day.hijriDay)} রমজান'
+              : 'Ramadan day ${day.hijriDay}',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_date(day.date, strings)),
+            const SizedBox(height: 16),
+            _detailLine(
+              Icons.nights_stay_rounded,
+              bn ? 'সেহরি শেষ / ফজর শুরু' : 'Suhoor ends / Fajr begins',
+              _time(day.fajr, strings),
+            ),
+            const SizedBox(height: 12),
+            _detailLine(
+              Icons.wb_twilight_rounded,
+              bn ? 'ইফতার / মাগরিব শুরু' : 'Iftar / Maghrib begins',
+              _time(day.maghrib, strings),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              bn
+                  ? 'সময়গুলো নির্বাচিত জেলার হিসাব অনুযায়ী। স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে তারিখ মিলিয়ে নিন।'
+                  : 'Times use the selected district. Confirm the date with local moon-sighting and official announcements.',
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(bn ? 'বন্ধ করুন' : 'Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailLine(IconData icon, String label, String time) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: AppColors.primaryAccent, size: 22),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 3),
+              Text(
+                time,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   String _date(DateTime date, AppStrings strings) {
@@ -139,15 +260,15 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
         ? today
         : calendar.first.date;
     final todayTimes = DailyPrayerTimes.calculate(
-      latitude: widget.latitude,
-      longitude: widget.longitude,
+      latitude: _latitude,
+      longitude: _longitude,
       date: timetableDate,
       hanafi: widget.hanafi,
       method: widget.calculation,
     );
     final tomorrowTimes = DailyPrayerTimes.calculate(
-      latitude: widget.latitude,
-      longitude: widget.longitude,
+      latitude: _latitude,
+      longitude: _longitude,
       date: timetableDate.add(const Duration(days: 1)),
       hanafi: widget.hanafi,
       method: widget.calculation,
@@ -239,9 +360,26 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  '${bn ? 'জেলা' : 'District'}: ${widget.cityName}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('ramadan_change_district'),
+                    onPressed: () => _chooseDistrict(strings),
+                    icon: const Icon(Icons.location_on_outlined, size: 22),
+                    label: Text(
+                      '${bn ? 'জেলা পরিবর্তন করুন' : 'Change district'}  •  $_cityName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFFFE7A8),
+                      side: const BorderSide(color: Color(0x99FFE7A8)),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -326,15 +464,22 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   ),
                   for (var index = 0; index < calendar.length; index++) ...[
                     if (index > 0) const Divider(height: 1),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(strings.digits(calendar[index].hijriDay))),
-                          Expanded(child: Text(_date(calendar[index].date, strings))),
-                          Expanded(child: Text(_time(calendar[index].fajr, strings), textAlign: TextAlign.center)),
-                          Expanded(child: Text(_time(calendar[index].maghrib, strings), textAlign: TextAlign.end)),
-                        ],
+                    InkWell(
+                      key: Key('ramadan_calendar_day_${calendar[index].hijriDay}'),
+                      onTap: () => _showDayDetails(calendar[index], strings),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(strings.digits(calendar[index].hijriDay))),
+                            Expanded(child: Text(_date(calendar[index].date, strings))),
+                            Expanded(child: Text(_time(calendar[index].fajr, strings), textAlign: TextAlign.center)),
+                            Expanded(child: Text(_time(calendar[index].maghrib, strings), textAlign: TextAlign.end)),
+                            const SizedBox(width: 3),
+                            Icon(Icons.chevron_right_rounded, size: 17,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          ],
+                        ),
                       ),
                     ),
                   ],

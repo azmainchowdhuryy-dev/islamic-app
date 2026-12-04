@@ -98,15 +98,15 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                             borderRadius: BorderRadius.circular(16),
                             onTap: widget.onLocationTap,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                const Icon(Icons.location_on_outlined, color: Color(0xFFFFE8B0), size: 15),
+                                const Icon(Icons.location_on_outlined, color: Color(0xFFFFE8B0), size: 18),
                                 const SizedBox(width: 3),
                                 ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 82),
-                                  child: Text(widget.cityName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                                  constraints: const BoxConstraints(maxWidth: 104),
+                                  child: Text(widget.cityName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
                                 ),
-                                const Icon(Icons.expand_more_rounded, color: Color(0xFFFFE8B0), size: 16),
+                                const Icon(Icons.expand_more_rounded, color: Color(0xFFFFE8B0), size: 19),
                               ]),
                             ),
                           )
