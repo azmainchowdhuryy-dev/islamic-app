@@ -8,6 +8,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../home/services/prayer_calculator.dart';
+import '../../home/models/home_city.dart';
 
 class RamadanCornerScreen extends ConsumerStatefulWidget {
   final String cityName;
@@ -16,6 +17,8 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
   final PrayerCalculation calculation;
   final bool hanafi;
   final int hijriOffset;
+  final List<HomeCity> cities;
+  final Future<void> Function(HomeCity) onCityChanged;
 
   const RamadanCornerScreen({
     super.key,
@@ -25,6 +28,8 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
     required this.calculation,
     required this.hanafi,
     required this.hijriOffset,
+    required this.cities,
+    required this.onCityChanged,
   });
 
   @override
@@ -34,12 +39,18 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
 class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late DateTime _now;
   Timer? _clock;
-  late final List<_RamadanDay> _ramadanCalendar;
+  late List<_RamadanDay> _ramadanCalendar;
+  late String _cityName;
+  late double _latitude;
+  late double _longitude;
 
   @override
   void initState() {
     super.initState();
     _now = bangladeshWallClock(ref.read(appClockProvider)());
+    _cityName = widget.cityName;
+    _latitude = widget.latitude;
+    _longitude = widget.longitude;
     _ramadanCalendar = _calendar();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -81,8 +92,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       final hijri = _hijri(date);
       if (hijri.month != 9) break;
       final times = DailyPrayerTimes.calculate(
-        latitude: widget.latitude,
-        longitude: widget.longitude,
+        latitude: _latitude,
+        longitude: _longitude,
         date: date,
         hanafi: widget.hanafi,
         method: widget.calculation,
@@ -95,6 +106,44 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       ));
     }
     return days;
+  }
+
+  Future<void> _chooseDistrict(AppStrings strings) async {
+    if (widget.cities.isEmpty) return;
+    final currentCityId = widget.cities
+        .where((item) => item.name(strings.lang) == _cityName)
+        .map((item) => item.id)
+        .firstOrNull;
+    final selected = await showDialog<HomeCity>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.lang == 'bn' ? 'জেলা পরিবর্তন করুন' : 'Change district'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 460,
+          child: ListView.builder(
+            itemCount: widget.cities.length,
+            itemBuilder: (context, index) {
+              final city = widget.cities[index];
+              return RadioListTile<String>(
+                value: city.id,
+                groupValue: currentCityId,
+                title: Text(city.name(strings.lang)),
+                onChanged: (_) => Navigator.of(dialogContext).pop(city),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (selected == null) return;
+    setState(() {
+      _cityName = selected.name(strings.lang);
+      _latitude = selected.lat;
+      _longitude = selected.lng;
+      _ramadanCalendar = _calendar();
+    });
+    await widget.onCityChanged(selected);
   }
 
   String _time(DateTime value, AppStrings strings) {
@@ -311,9 +360,26 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  '${bn ? 'জেলা' : 'District'}: ${widget.cityName}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('ramadan_change_district'),
+                    onPressed: () => _chooseDistrict(strings),
+                    icon: const Icon(Icons.location_on_outlined, size: 22),
+                    label: Text(
+                      '${bn ? 'জেলা পরিবর্তন করুন' : 'Change district'}  •  $_cityName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFFFE7A8),
+                      side: const BorderSide(color: Color(0x99FFE7A8)),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    ),
+                  ),
                 ),
               ],
             ),
