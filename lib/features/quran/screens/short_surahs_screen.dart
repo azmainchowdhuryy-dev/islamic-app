@@ -23,12 +23,16 @@ class ShortSurahVerse {
     this.sourceSurahNumber,
     this.sourceSurahNameBn,
     this.sourceSurahNameAr,
+    this.translationEn,
+    this.translationNotesEn,
   });
 
   final int number;
   final String arabic;
   final String translation;
   final String translationNotes;
+  final String? translationEn;
+  final String? translationNotesEn;
   final int? sourceSurahNumber;
   final String? sourceSurahNameBn;
   final String? sourceSurahNameAr;
@@ -39,6 +43,8 @@ class ShortSurahVerse {
       arabic: json['arabic'] as String,
       translation: json['translation'] as String,
       translationNotes: json['translation_notes'] as String? ?? '',
+      translationEn: json['translation_en'] as String?,
+      translationNotesEn: json['translation_notes_en'] as String?,
       sourceSurahNumber: json['source_surah_number'] as int?,
       sourceSurahNameBn: json['source_surah_name_bn'] as String?,
       sourceSurahNameAr: json['source_surah_name_ar'] as String?,
@@ -88,6 +94,8 @@ class ShortSurah {
               'arabic': verse.arabic,
               'translation': verse.translation,
               'translation_notes': verse.translationNotes,
+              if (verse.translationEn != null) 'translation_en': verse.translationEn,
+              if (verse.translationNotesEn != null) 'translation_notes_en': verse.translationNotesEn,
               if (verse.sourceSurahNumber != null)
                 'source_surah_number': verse.sourceSurahNumber,
               if (verse.sourceSurahNameBn != null)
@@ -208,6 +216,29 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
   return surah;
 }
 
+
+Future<ShortSurah> loadEnglishTranslationForSurah(ShortSurah surah) async {
+  if (surah.verses.every((v) => v.translationEn != null && v.translationEn!.trim().isNotEmpty)) return surah;
+  final cache = <int, Map<String,String>>{};
+  final cachedJson = await AppDatabase.instance.getCachedSurahJson(surah.number);
+  if (cachedJson != null) {
+    try {
+      final rows=(jsonDecode(cachedJson) as Map<String,dynamic>)['verses'] as List<dynamic>;
+      for(final item in rows){final row=item as Map<String,dynamic>;final t=row['translation_en'] as String?;if(t!=null&&t.trim().isNotEmpty)cache[row['number'] as int]={'translation':t,'notes':row['translation_notes_en'] as String? ?? ''};}
+    } catch (_) { cache.clear(); }
+  }
+  if(surah.verses.any((v)=>!cache.containsKey(v.number))){
+    final response=await http.get(Uri.https('quranenc.com','/api/v1/translation/sura/english_saheeh/${surah.number}'),headers:const {'Accept':'application/json'}).timeout(const Duration(seconds:25));
+    if(response.statusCode!=200)throw HttpException('QuranEnc English translation returned HTTP ${response.statusCode}');
+    final rows=(jsonDecode(response.body) as Map<String,dynamic>)['result'] as List<dynamic>;
+    if(rows.length!=surah.ayahCount)throw FormatException('Incomplete English translation for surah ${surah.number}.');
+    for(final item in rows){final row=item as Map<String,dynamic>;final ayah=int.parse(row['aya'].toString());final t=row['translation'] as String? ?? '';if(ayah<1||ayah>surah.ayahCount||t.trim().isEmpty)throw FormatException('Invalid English translation at ${surah.number}:$ayah.');cache[ayah]={'translation':t,'notes':row['footnotes'] as String? ?? ''};}
+  }
+  final verses=surah.verses.map((v){final en=cache[v.number];if(en==null||en['translation']==null)throw FormatException('Missing English translation at ${surah.number}:${v.number}.');return ShortSurahVerse(number:v.number,arabic:v.arabic,translation:v.translation,translationNotes:v.translationNotes,translationEn:en['translation'],translationNotesEn:en['notes']??'',sourceSurahNumber:v.sourceSurahNumber,sourceSurahNameBn:v.sourceSurahNameBn,sourceSurahNameAr:v.sourceSurahNameAr);}).toList(growable:false);
+  final updated=ShortSurah(number:surah.number,nameBn:surah.nameBn,nameAr:surah.nameAr,ayahCount:surah.ayahCount,verses:verses);
+  await AppDatabase.instance.cacheSurahJson(surah.number,updated.toJson());return updated;
+}
+
 Future<List<ShortSurah>> loadShortSurahs() async {
   final raw = await rootBundle.loadString('assets/data/short_surahs.json');
   final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -271,12 +302,12 @@ String buildAyahShareText({
   required int ayahNumber,
   required String arabic,
   required String translation,
+  bool isEnglish = false,
 }) {
-  return '$surahName | আয়াত ${toBengaliDigits(ayahNumber.toString())}\n'
-      '$arabic\n\n'
-      'বাংলা অর্থ: $translation\n\n'
-      'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)\n'
-      'সূত্র: Noor: Prayer Times & Dua';
+  final ayahLabel=isEnglish?'Ayah $ayahNumber':'আয়াত ${toBengaliDigits(ayahNumber.toString())}';
+  final meaningLabel=isEnglish?'English meaning':'বাংলা অর্থ';
+  final attribution=isEnglish?'Translation: Saheeh International, QuranEnc.com':'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
+  return '$surahName | $ayahLabel\n$arabic\n\n$meaningLabel: $translation\n\n$attribution\nসূত্র: Noor: Prayer Times & Dua';
 }
 
 String toBengaliDigits(String value) {
@@ -574,8 +605,11 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       }).toList(growable: false);
       final surahNumbers = locations.map((item) => item.surah).toSet();
       final surahCache = <int, ShortSurah>{};
+      final isEnglish = Localizations.localeOf(context).languageCode == 'en';
       for (final surahNumber in surahNumbers) {
-        surahCache[surahNumber] = await loadSurahByNumber(surahNumber);
+        var sourceSurah = await loadSurahByNumber(surahNumber);
+        if (isEnglish) sourceSurah = await loadEnglishTranslationForSurah(sourceSurah);
+        surahCache[surahNumber] = sourceSurah;
       }
 
       final combinedVerses = <ShortSurahVerse>[];
@@ -591,6 +625,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           arabic: verse.arabic,
           translation: verse.translation,
           translationNotes: verse.translationNotes,
+          translationEn: verse.translationEn,
+          translationNotesEn: verse.translationNotesEn,
           sourceSurahNumber: source.number,
           sourceSurahNameBn: source.nameBn,
           sourceSurahNameAr: source.nameAr,
@@ -622,7 +658,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   Future<void> _openSurah(_SurahInfo info) async {
     try {
-      final available = await loadSurahByNumber(info.number);
+      var available = await loadSurahByNumber(info.number);
+      if (Localizations.localeOf(context).languageCode == 'en') available = await loadEnglishTranslationForSurah(available);
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ShortSurahDetailScreen(surah: available),
@@ -740,11 +777,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
             ? _allSurahs[index]
             : null;
         final title = switch (_selectedTab) {
-          _QuranBrowseTab.surah => isBangla
-              ? (_bengaliSurahNames[info!.number] == null
-                  ? 'সূরা ${toBengaliDigits(info.number.toString())}'
-                  : '${toBengaliDigits(info.number.toString())}. ${_bengaliSurahNames[info.number]}')
-              : '${info!.number}. ${info.name}',
+          _QuranBrowseTab.surah => '',
           _QuranBrowseTab.juz => 'Juz ${index + 1}',
           _QuranBrowseTab.page => 'Page ${index + 1}',
         };
@@ -777,12 +810,20 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                 children: [
                   if (info != null)
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        Container(
+                          width: 28, height: 28, alignment: Alignment.center,
+                          decoration: BoxDecoration(color: const Color(0xFF6F9B83).withOpacity(0.28), borderRadius: BorderRadius.circular(8)),
+                          child: Text(isBangla ? toBengaliDigits(info.number.toString()) : info.number.toString(), textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 7),
                         Expanded(
-                          child: Text(title, maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white,
-                              fontSize: 15, fontWeight: FontWeight.w800)),
+                          child: Text(
+                            isBangla ? (_bengaliSurahNames[info.number] ?? 'সূরা ${toBengaliDigits(info.number.toString())}') : info.name,
+                            maxLines: 2, textAlign: TextAlign.start, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.2, fontWeight: FontWeight.w800)),
                         ),
                         const SizedBox(width: 3),
                         if (isDownloadingThis)
@@ -938,16 +979,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     }
   }
 
-  Future<void> _openGovernmentPronunciationSource() async {
-    final uri = Uri.parse('https://www.quran.gov.bd/');
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Could not open the official Quran portal.'),
-      ));
-    }
-  }
-
   Future<void> _playOfflineSurahAudio() async {
     if (!_hasOfflineSurahAudio || _audioLoading) return;
     final operationId = ++_audioOperationId;
@@ -1070,90 +1101,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     }
   }
 
-  Future<void> _showMakhrajGuide() async {
-    final theme = Theme.of(context);
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Makharij Guide',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Arabic letters are articulated from five main areas, with seventeen specific articulation points (makharij).',
-                ),
-                const SizedBox(height: 14),
-                _makhrajGuideItem(
-                  '1. Al-Jawf (الجوف)',
-                  'The empty space in the mouth and throat. Madd letters: ا و ي',
-                ),
-                _makhrajGuideItem(
-                  '2. Al-Halq (الحلق)',
-                  'The throat. Letters are articulated from its lower, middle, and upper areas: ء ه ع ح غ خ',
-                ),
-                _makhrajGuideItem(
-                  '3. Al-Lisan (اللسان)',
-                  'The tongue. Most Arabic letters, including ق ك ج ش ض, are articulated from different parts of the tongue.',
-                ),
-                _makhrajGuideItem(
-                  '4. Ash-Shafatan (الشفتان)',
-                  'The two lips. Letters include ف, ب, م, and the non-madd و.',
-                ),
-                _makhrajGuideItem(
-                  '5. Al-Khay shum (الخيشوم)',
-                  'The nasal passage. The nasal sound of ghunnah comes from here, especially in specific tajweed rules involving ن and م.',
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'This guide is only a study aid. Learn correct pronunciation by listening to and practising with a qualified teacher.',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'তথ্যসূত্র: Makharij al-Huruf, Tajweed course materials.',
-                  style: TextStyle(fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _makhrajGuideItem(String title, String description) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 3),
-          Text(description),
-        ],
-      ),
-    );
-  }
-
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final text = buildAyahShareText(
-      surahName: _currentSurahNameBn,
-      ayahNumber: verse.number,
-      arabic: verse.arabic,
-      translation: verse.translation,
+      surahName: isEnglish ? _allSurahs[_currentSurahNumber - 1].name : _currentSurahNameBn,
+      ayahNumber: verse.number, arabic: verse.arabic,
+      translation: isEnglish ? (verse.translationEn ?? 'English translation unavailable.') : verse.translation,
+      isEnglish: isEnglish,
     );
     try {
       await SharePlus.instance.share(ShareParams(text: text));
@@ -1334,7 +1289,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               },
               itemBuilder: (context, index) {
                 final verse = widget.surah.verses[index];
-                final shortTafsir = buildShortTafsir(verse.translationNotes);
+                final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+                final displaySurahName = isEnglish ? _allSurahs[_currentSurahNumber - 1].name : _currentSurahNameBn;
+                final shortTafsir = buildShortTafsir(isEnglish ? (verse.translationNotesEn ?? '') : verse.translationNotes);
                 return ListView(
                   key: ValueKey('${widget.surah.number}-${verse.sourceSurahNumber ?? widget.surah.number}-$index'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
@@ -1368,7 +1325,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
-                                    _currentSurahNameBn,
+                                    displaySurahName,
                                     style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
                                   ),
                                 ],
@@ -1418,51 +1375,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               ),
                             ),
                           ),
-                          const SizedBox(height: 18),
-                          Text(
-                            'Pronunciation Guide',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: accent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: secondaryPanelBackground,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: panelBorder),
-                            ),
-                            child: Column(
-                              children: [
-                                const Text(
-                                  'To avoid incorrect transliteration, unverified phonetic text is not displayed. Open the official Quran portal and select a surah and ayah to view its pronunciation guide.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(height: 1.55, fontSize: 12),
-                                ),
-                                const SizedBox(height: 8),
-                                TextButton.icon(
-                                  onPressed: _openGovernmentPronunciationSource,
-                                  icon: const Icon(Icons.open_in_new_rounded),
-                                  label: const Text('Open Official Quran Portal'),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Align(
-                            alignment: Alignment.center,
-                            child: TextButton.icon(
-                              onPressed: _showMakhrajGuide,
-                              icon: const Icon(Icons.record_voice_over_outlined),
-                              label: const Text('Makharij Guide'),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
                           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -1492,7 +1404,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            'Translation',
+                            isEnglish ? 'Translation' : 'বাংলা অর্থ',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.bold,
@@ -1500,7 +1412,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            verse.translation,
+                            isEnglish ? (verse.translationEn ?? 'English translation unavailable. Connect to the internet and reopen this surah.') : verse.translation,
                             textAlign: TextAlign.center,
                             style: TextStyle(color: primaryText, fontSize: 23, height: 1.8, fontWeight: FontWeight.w500),
                           ),
@@ -1537,7 +1449,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              toBengaliDigits(shortTafsir),
+                              isEnglish ? shortTafsir : toBengaliDigits(shortTafsir),
                               style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
                             const SizedBox(height: 8),
@@ -1671,42 +1583,44 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 
 
 List<Color> _surahIllustrationColors(int number, bool isDark) {
-  final hue = (145 + number * 17) % 240 + 90;
-  final dark = HSLColor.fromAHSL(1, hue.toDouble(), 0.58, isDark ? 0.18 : 0.30).toColor();
-  final light = HSLColor.fromAHSL(1, ((hue + 22) % 360).toDouble(), 0.62, isDark ? 0.30 : 0.43).toColor();
-  return [light, dark];
+  const hues=[24,42,158,188,218,278,322,112];final family=(number-1)%hues.length;final hue=(hues[family]+number*7%34).toDouble();
+  return [HSLColor.fromAHSL(1,hue,.62,isDark?.30:.48).toColor(),HSLColor.fromAHSL(1,(hue+28)%360,.66,isDark?.14:.26).toColor()];
 }
-
 class _SurahIllustrationPainter extends CustomPainter {
-  const _SurahIllustrationPainter({required this.surahNumber, required this.ayahProgress, required this.color});
-  final int surahNumber;
-  final double ayahProgress;
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * (0.70 + (surahNumber % 5) * 0.025), size.height * 0.52);
-    final radius = size.height * (0.23 + (surahNumber % 4) * 0.025);
-    final line = Paint()..color = color.withOpacity(0.28)..style = PaintingStyle.stroke..strokeWidth = 1.5;
-    for (var ring = 0; ring < 3; ring++) {
-      canvas.drawArc(Rect.fromCircle(center: center, radius: radius + ring * 15 + (surahNumber % 7)), 3.35, 2.45 + ayahProgress * 0.9, false, line);
+  const _SurahIllustrationPainter({required this.surahNumber,required this.ayahProgress,required this.color});
+  final int surahNumber;final double ayahProgress;final Color color;
+  @override void paint(Canvas canvas,Size size){
+    final w=size.width,h=size.height,f=(surahNumber-1)%8,seed=surahNumber%11;
+    final soft=Paint()..color=color.withOpacity(.24),mid=Paint()..color=color.withOpacity(.48),solid=Paint()..color=color.withOpacity(.82);
+    final line=Paint()..color=color.withOpacity(.72)..style=PaintingStyle.stroke..strokeWidth=1.6;
+    switch(f){
+      case 0:
+        canvas.drawCircle(Offset(w*(.72-seed*.012),h*.34),17+seed%5,solid);
+        final a=Path()..moveTo(0,h*.78)..quadraticBezierTo(w*.28,h*(.38+seed*.008),w*.58,h*.72)..quadraticBezierTo(w*.82,h*.94,w,h*.58)..lineTo(w,h)..lineTo(0,h)..close();
+        final b=Path()..moveTo(0,h*.88)..quadraticBezierTo(w*.42,h*.60,w*.72,h*.86)..quadraticBezierTo(w*.88,h*.98,w,h*.78)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(a,mid);canvas.drawPath(b,soft);break;
+      case 1:
+        final p=Path()..moveTo(0,h*.82)..lineTo(w*.22,h*(.24+seed*.012))..lineTo(w*.38,h*.63)..lineTo(w*.57,h*.30)..lineTo(w*.82,h*.78)..lineTo(w,h*.46)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(p,solid);canvas.drawCircle(Offset(w*.76,h*.28),12+seed%4,soft);canvas.drawLine(Offset(w*.08,h*.88),Offset(w*.92,h*.88),line);break;
+      case 2:
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.48,h*.12,w*.43,h*.86),Radius.circular(w*.22)),line);
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.57,h*.28,w*.25,h*.70),Radius.circular(w*.13)),soft);
+        for(var i=0;i<3;i++){final x=w*(.12+i*.13);canvas.drawLine(Offset(x,h*.30),Offset(x,h*.92),line);canvas.drawCircle(Offset(x,h*.28),3.5+seed%3,solid);}break;
+      case 3:
+        final trunk=Path()..moveTo(w*.72,h*.90)..quadraticBezierTo(w*.64,h*.56,w*.73,h*.30);canvas.drawPath(trunk,Paint()..color=color.withOpacity(.82)..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round);
+        for(var i=0;i<7;i++){final a=-2.9+i*.48+seed*.025;canvas.drawLine(Offset(w*.73,h*.31),Offset(w*.73+math.cos(a)*31,h*.31+math.sin(a)*24),Paint()..color=color.withOpacity(.76)..strokeWidth=3..strokeCap=StrokeCap.round);}
+        final g=Path()..moveTo(0,h*.82)..quadraticBezierTo(w*.35,h*.66,w,h*.82)..lineTo(w,h)..lineTo(0,h)..close();canvas.drawPath(g,soft);break;
+      case 4:
+        final c=Offset(w*.70,h*.50);for(var r=0;r<3;r++){final radius=13.0+r*12+seed,p=Path();for(var i=0;i<16;i++){final d=i.isEven?radius:radius*.48,a=-math.pi/2+i*math.pi/8,x=c.dx+math.cos(a)*d,y=c.dy+math.sin(a)*d;if(i==0){p.moveTo(x,y);}else{p.lineTo(x,y);}}p.close();canvas.drawPath(p,r==0?solid:line);}canvas.drawCircle(Offset(w*.18,h*.25),4+seed%4,soft);break;
+      case 5:
+        final river=Path()..moveTo(w*.54,0)..cubicTo(w*.26,h*.28,w*.92,h*.56,w*.55,h)..lineTo(w*.78,h)..cubicTo(w,h*.58,w*.45,h*.28,w*.76,0)..close();canvas.drawPath(river,soft);canvas.drawArc(Rect.fromLTWH(w*.08,h*.42,w*.52,h*.52),math.pi,math.pi,false,line);canvas.drawLine(Offset(w*.12,h*.68),Offset(w*.55,h*.68),line);break;
+      case 6:
+        final c=Offset(w*.72,h*.50);for(var i=0;i<6;i++){final a=i*math.pi/3;canvas.drawCircle(Offset(c.dx+math.cos(a)*19,c.dy+math.sin(a)*19),10+seed%3,i.isEven?solid:mid);}canvas.drawCircle(c,8,soft);canvas.drawLine(Offset(w*.72,h*.64),Offset(w*.72,h*.98),line);canvas.drawOval(Rect.fromLTWH(w*.49,h*.72,23,10),mid);canvas.drawOval(Rect.fromLTWH(w*.73,h*.80,23,10),mid);break;
+      default:
+        canvas.drawLine(Offset(w*.73,0),Offset(w*.73,h*.20),line);final p=Path()..moveTo(w*.61,h*.22)..lineTo(w*.85,h*.22)..lineTo(w*.91,h*.66)..lineTo(w*.73,h*.88)..lineTo(w*.55,h*.66)..close();canvas.drawPath(p,line);canvas.drawPath(p,soft);canvas.drawCircle(Offset(w*.73,h*.52),7+seed%4,solid);canvas.drawLine(Offset(w*.73,h*.88),Offset(w*.73,h*.98),line);break;
     }
-    final moon = Offset(size.width * 0.79, size.height * 0.30);
-    final moonRadius = 12.0 + (surahNumber % 4);
-    canvas.drawCircle(moon, moonRadius, Paint()..color = color.withOpacity(0.9));
-    canvas.drawCircle(moon.translate(7, -4), moonRadius, Paint()..color = const Color(0xFF0B4038));
-    final stars = Paint()..color = color.withOpacity(0.72);
-    for (var i = 0; i < 11; i++) {
-      final x = (0.12 + ((i * 37 + surahNumber * 13) % 73) / 100) * size.width;
-      final y = (0.12 + ((i * 19 + surahNumber * 7) % 62) / 100) * size.height;
-      canvas.drawCircle(Offset(x, y), 1.2 + ((i + surahNumber) % 3) * 0.65, stars);
-    }
-    final progressPaint = Paint()..color = color..strokeWidth = 3..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    canvas.drawArc(Rect.fromCircle(center: center, radius: radius + 30), -math.pi / 2, math.pi * 2 * ayahProgress.clamp(0.0, 1.0), false, progressPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(16,h-5,(w-32)*ayahProgress.clamp(0.0,1.0),2.5),const Radius.circular(4)),Paint()..color=color.withOpacity(.9));
   }
-  @override
-  bool shouldRepaint(covariant _SurahIllustrationPainter old) => old.surahNumber != surahNumber || old.ayahProgress != ayahProgress || old.color != color;
+  @override bool shouldRepaint(covariant _SurahIllustrationPainter old)=>old.surahNumber!=surahNumber||old.ayahProgress!=ayahProgress||old.color!=color;
 }
-
 class _SourceAttribution extends StatelessWidget {
   const _SourceAttribution();
 
