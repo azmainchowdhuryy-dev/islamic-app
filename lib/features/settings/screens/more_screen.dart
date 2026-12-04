@@ -413,7 +413,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
+                GestureDetector(
+                  key: const Key('today_quran_reading_card'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
+                  child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -461,6 +465,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       ),
                       const Icon(Icons.auto_awesome, color: Color(0xFFFFD98A), size: 25),
                     ],
+                  ),
                   ),
                 ),
                 const SizedBox(height: 12),
