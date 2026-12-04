@@ -1290,8 +1290,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               },
               itemBuilder: (context, index) {
                 final verse = widget.surah.verses[index];
+                final itemSurahNumber = verse.sourceSurahNumber ?? widget.surah.number;
                 final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-                final displaySurahName = isEnglish ? _allSurahs[_currentSurahNumber - 1].name : _currentSurahNameBn;
+                final displaySurahName = isEnglish
+                    ? _allSurahs[itemSurahNumber - 1].name
+                    : (verse.sourceSurahNameBn ?? widget.surah.nameBn);
                 final shortTafsir = buildShortTafsir(isEnglish ? (verse.translationNotesEn ?? '') : verse.translationNotes);
                 return ListView(
                   key: ValueKey('${widget.surah.number}-${verse.sourceSurahNumber ?? widget.surah.number}-$index'),
@@ -1302,7 +1305,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       margin: const EdgeInsets.only(bottom: 14),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: _surahIllustrationColors(_currentSurahNumber, isDark),
+                          colors: _surahIllustrationColors(itemSurahNumber, isDark),
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -1311,7 +1314,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
                         child: CustomPaint(
-                          painter: _SurahIllustrationPainter(surahNumber: _currentSurahNumber, ayahProgress: progress, color: Colors.white.withOpacity(0.72)),
+                          painter: _SurahIllustrationPainter(surahNumber: itemSurahNumber, ayahProgress: progress, color: Colors.white.withOpacity(0.72)),
                           child: Padding(
                             padding: const EdgeInsets.all(18),
                             child: Align(
@@ -1321,7 +1324,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
                                   Text(
-                                    'QURAN  •  SURAH ' + _currentSurahNumber.toString().padLeft(3, '0'),
+                                    'QURAN  •  SURAH ' + itemSurahNumber.toString().padLeft(3, '0'),
                                     style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.2, fontWeight: FontWeight.w700),
                                   ),
                                   const SizedBox(height: 5),
