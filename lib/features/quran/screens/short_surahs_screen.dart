@@ -751,7 +751,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           translationEn: verse.translationEn,
           translationNotesEn: verse.translationNotesEn,
           sourceSurahNumber: source.number,
-          sourceSurahNameBn: source.nameBn,
+          sourceSurahNameBn: getBengaliSurahName(source.number),
           sourceSurahNameAr: source.nameAr,
         ));
       }
@@ -1063,7 +1063,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
-  String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
+  String get _currentSurahNameBn => getBengaliSurahName(_currentSurahNumber);
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
   String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
