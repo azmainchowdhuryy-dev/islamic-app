@@ -13,7 +13,6 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({'home_city': 'dhaka'});
     final prefs = await SharedPreferences.getInstance();
-    HomeCity? selectedCity;
     const cities = [
       HomeCity(
         id: 'dhaka',
