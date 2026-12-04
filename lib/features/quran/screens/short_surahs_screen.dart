@@ -412,6 +412,8 @@ class _SurahInfo {
   final int ayahCount;
 
   String get nameBn => _canonicalBengaliSurahNames[number] ?? name;
+  String get displayName => 'Surah $name';
+  String get displayNameBn => 'সূরা $nameBn';
   bool get isMadani => _madaniSurahNumbers.contains(number);
   String get revelationBn => isMadani ? 'মাদানি' : 'মাক্কি';
   String get revelationEn => isMadani ? 'Madani' : 'Makki';
@@ -846,7 +848,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isBangla ? info.nameBn : info.name,
+                                isBangla ? info.displayNameBn : info.displayName,
                                 maxLines: 1,
                                 textAlign: TextAlign.start,
                                 overflow: TextOverflow.ellipsis,
@@ -860,8 +862,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                               const SizedBox(height: 3),
                               Text(
                                 isBangla
-                                    ? '${info.name} • ${info.revelationBn}'
-                                    : '${info.nameBn} • ${info.revelationEn}',
+                                    ? '${info.displayName} • ${info.revelationBn}'
+                                    : '${info.displayNameBn} • ${info.revelationEn}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1166,7 +1168,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     final verse = _currentVerse;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final text = buildAyahShareText(
-      surahName: isEnglish ? _allSurahs[_currentSurahNumber - 1].name : _currentSurahNameBn,
+      surahName: isEnglish ? _allSurahs[_currentSurahNumber - 1].displayName : 'সূরা $_currentSurahNameBn',
       ayahNumber: verse.number, arabic: verse.arabic,
       translation: isEnglish ? (verse.translationEn ?? 'English translation unavailable.') : verse.translation,
       isEnglish: isEnglish,
@@ -1237,13 +1239,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         title: Column(
           children: [
             Text(
-              isEnglish ? _allSurahs[_currentSurahNumber - 1].name : _allSurahs[_currentSurahNumber - 1].nameBn,
+              isEnglish ? _allSurahs[_currentSurahNumber - 1].displayName : _allSurahs[_currentSurahNumber - 1].displayNameBn,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             Text(
               isEnglish
-                  ? '${_allSurahs[_currentSurahNumber - 1].nameBn} • ${_allSurahs[_currentSurahNumber - 1].revelationEn} • $total Ayahs'
-                  : '${_allSurahs[_currentSurahNumber - 1].name} • ${_allSurahs[_currentSurahNumber - 1].revelationBn} • আয়াত ${toBengaliDigits(total.toString())}',
+                  ? '${_allSurahs[_currentSurahNumber - 1].displayNameBn} • ${_allSurahs[_currentSurahNumber - 1].revelationEn} • $total Ayahs'
+                  : '${_allSurahs[_currentSurahNumber - 1].displayName} • ${_allSurahs[_currentSurahNumber - 1].revelationBn} • আয়াত ${toBengaliDigits(total.toString())}',
               style: TextStyle(fontSize: 11, color: onAppBar),
             ),
           ],
@@ -1356,7 +1358,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                 final itemSurahNumber = verse.sourceSurahNumber ?? widget.surah.number;
                 final isEnglish = Localizations.localeOf(context).languageCode == 'en';
                 final currentSurahInfo = _allSurahs[itemSurahNumber - 1];
-                final displaySurahName = currentSurahInfo.name;
+                final displaySurahName = currentSurahInfo.displayName;
                 final canDownloadCurrentSurahAudio =
                     widget.surah.verses.every((item) => item.sourceSurahNumber == null);
                 final shortTafsir = buildShortTafsir(isEnglish ? (verse.translationNotesEn ?? '') : verse.translationNotes);
