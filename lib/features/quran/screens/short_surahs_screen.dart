@@ -772,8 +772,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                           IconButton(
                             key: Key('surah_audio_download_${info.number}'),
                             tooltip: isDownloaded
-                                ? 'অফলাইনে সংরক্ষিত'
-                                : 'সম্পূর্ণ সূরার অডিও ডাউনলোড',
+                                ? 'Saved offline'
+                                : 'Download full-surah audio',
                             visualDensity: VisualDensity.compact,
                             constraints: const BoxConstraints.tightFor(
                               width: 32, height: 32,
@@ -1062,7 +1062,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'মাখরাজ সহায়িকা',
+                  'Makharij Guide',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -1208,23 +1208,23 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         ),
         actions: [
           IconButton(
-            tooltip: _isBookmarked ? 'বুকমার্ক সরান' : 'বুকমার্ক',
+            tooltip: _isBookmarked ? 'Remove bookmark' : 'Bookmark',
             onPressed: _bookmarkLoading ? null : _toggleBookmark,
             icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
           ),
           if (_hasOfflineSurahAudio)
             IconButton(
-              tooltip: 'সম্পূর্ণ সূরার অফলাইন তিলাওয়াত',
+              tooltip: 'Play downloaded surah audio',
               onPressed: _audioLoading ? null : _playOfflineSurahAudio,
               icon: const Icon(Icons.headphones_rounded),
             ),
           IconButton(
-            tooltip: 'শেয়ার',
+            tooltip: 'Share ayah',
             onPressed: _shareAyah,
             icon: const Icon(Icons.share_outlined),
           ),
           PopupMenuButton<String>(
-            tooltip: 'আরও',
+            tooltip: 'More',
             onSelected: (value) {
               if (value == 'sources') {
                 Navigator.of(context).push<void>(
@@ -1241,7 +1241,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   children: [
                     Icon(Icons.info_outline_rounded),
                     SizedBox(width: 10),
-                    Text('তথ্যসূত্র ও কপিরাইট'),
+                    Text('Sources & Copyright'),
                   ],
                 ),
               ),
@@ -1363,7 +1363,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                 child: Text(
-                                  'আয়াত ${toBengaliDigits(verse.number.toString())}',
+                                  'AYAH ${verse.number}',
                                   style: TextStyle(color: onAccent, fontWeight: FontWeight.w600),
                                 ),
                               ),
@@ -1385,7 +1385,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'বাংলা উচ্চারণ সহায়তা',
+                            'Pronunciation Guide',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.bold,
@@ -1406,7 +1406,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: Column(
                               children: [
                                 const Text(
-                                  'ভুল উচ্চারণ এড়াতে যাচাই ছাড়া বাংলা প্রতিবর্ণীকরণ দেখানো হচ্ছে না। ধর্ম বিষয়ক মন্ত্রণালয়ের সরকারি কুরআন পোর্টালে সূরা ও আয়াত নির্বাচন করে বাংলা উচ্চারণ দেখুন।',
+                                  'To avoid incorrect transliteration, unverified phonetic text is not displayed. Open the official Quran portal and select a surah and ayah to view its pronunciation guide.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(height: 1.55, fontSize: 12),
                                 ),
@@ -1414,7 +1414,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 TextButton.icon(
                                   onPressed: _openGovernmentPronunciationSource,
                                   icon: const Icon(Icons.open_in_new_rounded),
-                                  label: const Text('সরকারি বাংলা উচ্চারণ দেখুন'),
+                                  label: const Text('Open Official Quran Portal'),
                                 ),
                               ],
                             ),
@@ -1424,7 +1424,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: TextButton.icon(
                               onPressed: _showMakhrajGuide,
                               icon: const Icon(Icons.record_voice_over_outlined),
-                              label: const Text('মাখরাজ সহায়িকা'),
+                              label: const Text('Makharij Guide'),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -1452,14 +1452,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                     ? Icons.download_done_rounded
                                     : Icons.download_for_offline_outlined),
                             label: Text(_audioDownloading
-                                ? 'অডিও ডাউনলোড হচ্ছে'
+                                ? 'Downloading audio...'
                                 : _hasOfflineSurahAudio
-                                    ? 'অফলাইনে সংরক্ষিত'
-                                    : 'সম্পূর্ণ সূরার অডিও ডাউনলোড'),
+                                    ? 'Saved offline'
+                                    : 'Download full-surah audio'),
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            'বাংলা অর্থ',
+                            'Translation',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.bold,
@@ -1493,7 +1493,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 Icon(Icons.lightbulb_outline, color: accent),
                                 SizedBox(width: 10),
                                 Text(
-                                  'সংক্ষিপ্ত তাফসির',
+                                  'Brief Tafsir',
                                   style: TextStyle(
                                     color: accent,
                                     fontSize: 18,
@@ -1517,7 +1517,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'বিস্তারিত তাফসির ও টীকা',
+                                        'Full Tafsir & Notes',
                                         style: TextStyle(color: secondaryText, fontSize: 14),
                                       ),
                                     ),
@@ -1573,11 +1573,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       value: _autoPlayNextAyah,
                       activeColor: accent,
                       title: Text(
-                        'পরের আয়াত স্বয়ংক্রিয়ভাবে চালান',
+                        'Auto-play next ayah',
                         style: TextStyle(color: primaryText, fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        'সোয়াইপ করলে পরের আয়াতের তিলাওয়াত শুরু হবে',
+                        'Start the next ayah automatically when you swipe',
                         style: TextStyle(color: secondaryText, fontSize: 11),
                       ),
                         onChanged: (value) => setState(() => _autoPlayNextAyah = value),
@@ -1590,7 +1590,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                     child: OutlinedButton.icon(
                       onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
                       icon: const Icon(Icons.chevron_left),
-                      label: const Text('পূর্ববর্তী'),
+                      label: const Text('Previous'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: primaryText,
                         side: BorderSide(color: panelBorder),
@@ -1603,7 +1603,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                     child: OutlinedButton.icon(
                       onPressed: () => setState(() => _completed = !_completed),
                       icon: Icon(_completed ? Icons.check_circle : Icons.circle_outlined),
-                      label: Text(_completed ? 'সম্পন্ন' : 'পড়া হয়েছে'),
+                      label: Text(_completed ? 'Completed' : 'Mark as read'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _completed ? accent : primaryText,
                         side: BorderSide(color: _completed ? accent : panelBorder),
@@ -1616,7 +1616,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                     child: FilledButton.icon(
                       onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
                       icon: const Icon(Icons.chevron_right),
-                      label: const Text('পরবর্তী'),
+                      label: const Text('Next'),
                       style: FilledButton.styleFrom(
                         backgroundColor: accent,
                         foregroundColor: onAppBar,
@@ -1694,7 +1694,7 @@ class _SourceAttribution extends StatelessWidget {
         );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('তথ্যসূত্র ও কপিরাইট'),
+        title: const Text('Sources & Copyright'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -1705,7 +1705,7 @@ class _SourceAttribution extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('আরবি কুরআন পাঠ', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Arabic Quran Text', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(
                     'Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. '
@@ -1718,7 +1718,7 @@ class _SourceAttribution extends StatelessWidget {
                     child: Text('https://tanzil.net', style: linkStyle),
                   ),
                   const SizedBox(height: 18),
-                  Text('বাংলা অনুবাদ ও টীকা', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Bengali Translation & Notes', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(
                     'ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com, সংস্করণ 1.1.1। '
@@ -1731,7 +1731,7 @@ class _SourceAttribution extends StatelessWidget {
                     child: Text('https://quranenc.com/bn/browse/bengali_zakaria', style: linkStyle),
                   ),
                   const SizedBox(height: 18),
-                  Text('সম্পূর্ণ সূরার অডিও', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Full-surah Audio', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(
                     'তিলাওয়াত: Mishary Rashid Alafasy। অডিও উৎস: MP3Quran.net.',
@@ -1754,7 +1754,7 @@ class _SourceAttribution extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Tanzil-এর বাধ্যতামূলক কপিরাইট ও লাইসেন্স নোটিশ',
+                    'Required Tanzil Copyright & License Notice',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 12),
@@ -1795,7 +1795,7 @@ class _SourceAttribution extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('অনুবাদ ব্যবহারের তথ্য', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Translation Usage Information', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(
                     'QuranEnc-এর প্রকাশিত অনুবাদ ও টীকা তাদের নির্ধারিত শর্ত অনুযায়ী '
