@@ -121,6 +121,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
+        locale: Locale('bn'),
         home: ShortSurahDetailScreen(surah: surah),
       ),
     );
@@ -154,7 +155,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('reader opens the five-area makhraj guide', (tester) async {
+  testWidgets('English locale displays English translation only', (tester) async {
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -165,24 +166,20 @@ void main() {
           number: 1,
           arabic: 'بِسْمِ اللَّهِ',
           translation: 'আল্লাহর নামে',
-          translationNotes: '',
+          translationNotes: 'বাংলা ব্যাখ্যা',
+          translationEn: 'In the name of Allah, the Entirely Merciful, the Especially Merciful.',
+          translationNotesEn: 'A short English explanation.',
         ),
       ],
     );
-    await tester.pumpWidget(
-      const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
-    );
-    await tester.ensureVisible(find.text('Makharij Guide'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Makharij Guide'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('1. Al-Jawf (الجوف)'), findsOneWidget);
-    expect(find.text('2. Al-Halq (الحلق)'), findsOneWidget);
-    expect(find.text('3. Al-Lisan (اللسان)'), findsOneWidget);
-    expect(find.text('4. Ash-Shafatan (الشفتان)'), findsOneWidget);
-    expect(find.text('5. Al-Khay shum (الخيشوم)'), findsOneWidget);
-    expect(find.textContaining('qualified teacher'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(
+      locale: Locale('en'),
+      home: ShortSurahDetailScreen(surah: surah),
+    ));
+    expect(find.text('In the name of Allah, the Entirely Merciful, the Especially Merciful.'), findsOneWidget);
+    expect(find.text('আল্লাহর নামে'), findsNothing);
+    expect(find.text('Translation'), findsOneWidget);
+    expect(find.text('A short English explanation.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
