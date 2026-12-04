@@ -5,9 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/services/prefs.dart';
 import 'core/services/noor_notification_service.dart';
+import 'core/services/firebase_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase is optional until the Android configuration file is added.
+  // A missing Firebase config must never prevent offline use of Noor.
+  await NoorFirebase.initialize();
   final prefs = await SharedPreferences.getInstance();
   await NoorNotificationService.instance.initialize();
   await NoorNotificationService.instance.syncFromPreferences(prefs);
