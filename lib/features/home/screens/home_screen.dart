@@ -998,10 +998,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: RamadanHomeCard(
-                        day: kRamadanHomePreviewMode
-                            ? 1
-                            : (hijriDate.month == 9 ? hijriDate.day : 0),
-                        isRamadan: kRamadanHomePreviewMode || hijriDate.month == 9,
+                        day: hijriDate.month == 9 ? hijriDate.day : 0,
+                        isRamadan: hijriDate.month == 9,
                         cityName: city.name(lang),
                         onLocationTap: () => _showRamadanLocationPicker(cities, city),
                         language: lang,
@@ -1028,6 +1026,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               calculation: _method,
                               hanafi: _hanafi,
                               hijriOffset: _hijriOffset,
+                              cities: cities,
+                              onCityChanged: (selected) => _saveCity(selected.id),
                             ),
                           ),
                           child: Padding(
