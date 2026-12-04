@@ -15,6 +15,7 @@ on:
       - feature/ramadan-corner
       - fix/quran-streak-download-and-reader
       - feature/complete-quran-navigation
+      - feature/quran-player-controls-english-dynamic-art
   pull_request:
     branches:
       - main
