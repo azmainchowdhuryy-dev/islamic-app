@@ -28,6 +28,9 @@ import '../services/daily_hadith_index.dart';
 import '../widgets/ramadan_home_card.dart';
 import '../services/prayer_calculator.dart';
 
+// Temporary visual QA switch. Turn off after the Ramadan home preview is approved.
+const bool kRamadanHomePreviewMode = true;
+
 class HomeCity {
   final String id;
   final String nameBn;
@@ -1000,8 +1003,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: RamadanHomeCard(
-                      day: hijriDate.month == 9 ? hijriDate.day : 0,
-                      isRamadan: hijriDate.month == 9,
+                      // Preview as the first day of Ramadan while visual QA is active.
+                      day: kRamadanHomePreviewMode
+                          ? 1
+                          : (hijriDate.month == 9 ? hijriDate.day : 0),
+                      isRamadan: kRamadanHomePreviewMode || hijriDate.month == 9,
                       cityName: city.name(lang),
                       onLocationTap: () => _showRamadanLocationPicker(cities, city),
                       language: lang,
