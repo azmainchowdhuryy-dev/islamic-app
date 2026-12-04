@@ -61,12 +61,12 @@ jobs:
       - name: Run tests
         run: flutter test --reporter expanded
 
-      - name: Build release APKs
+      - name: Build universal and split release APKs
         shell: bash
         run: |
           for attempt in 1 2 3; do
             echo "Release APK build attempt ${attempt}/3"
-            if flutter build apk --release --split-per-abi; then
+            if flutter build apk --release && flutter build apk --release --split-per-abi; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
