@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -845,7 +846,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
   String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
-  String get _currentSurahNameAr => _currentVerse.sourceSurahNameAr ?? widget.surah.nameAr;
+  String get _currentSurahNameEn => _allSurahs[_currentSurahNumber - 1].name;
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
   String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
@@ -991,6 +992,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       if (mounted) setState(() => _bookmarkLoading = false);
     }
   }
+
+  void _skipPreviousAyah() { if (_currentIndex > 0) _goToVerse(_currentIndex - 1); }
+
+  void _skipNextAyah() { if (_currentIndex < widget.surah.verses.length - 1) _goToVerse(_currentIndex + 1); }
 
   Future<void> _toggleAudio() async {
     if (_audioLoading) return;
@@ -1192,11 +1197,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         title: Column(
           children: [
             Text(
-              _currentSurahNameBn,
+              _currentSurahNameEn,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             Text(
-              '${toBengaliDigits(total.toString())} আয়াত',
+              '$total Ayahs',
               style: TextStyle(fontSize: 12, color: onAppBar),
             ),
           ],
@@ -1316,9 +1321,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       margin: const EdgeInsets.only(bottom: 14),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: isDark
-                              ? const [Color(0xFF0B5144), Color(0xFF092B26)]
-                              : [scheme.primary.withOpacity(0.95), scheme.primary.withOpacity(0.72)],
+                          colors: _surahIllustrationColors(_currentSurahNumber, isDark),
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -1327,15 +1330,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
                         child: CustomPaint(
-                          painter: _MosqueHeaderPainter(color: Colors.white.withOpacity(0.20)),
+                          painter: _SurahIllustrationPainter(surahNumber: _currentSurahNumber, ayahProgress: progress, color: Colors.white.withOpacity(0.72)),
                           child: Padding(
                             padding: const EdgeInsets.all(18),
                             child: Align(
                               alignment: Alignment.bottomLeft,
                               child: Text(
-                                _currentSurahNameAr,
-                                textDirection: TextDirection.rtl,
-                                style: const TextStyle(color: Colors.white, fontSize: 25, fontFamily: 'Amiri'),
+                                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [Text('QURAN  •  SURAH ' + _currentSurahNumber.toString().padLeft(3, '0'), style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.2, fontWeight: FontWeight.w700)), const SizedBox(height: 5), Text(_currentSurahNameEn, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700))]),
                               ),
                             ),
                           ),
@@ -1429,33 +1430,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           const SizedBox(height: 8),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
-                          Center(
-                            child: Material(
-                              color: accent.withOpacity(isDark ? 0.22 : 0.10),
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _audioLoading ? null : _toggleAudio,
-                                child: SizedBox(
-                                  width: 68,
-                                  height: 68,
-                                  child: Center(
-                                    child: _audioLoading
-                                        ? SizedBox(
-                                            width: 26,
-                                            height: 26,
-                                            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
-                                          )
-                                        : Icon(
-                                            _playerState == PlayerState.playing
-                                                ? Icons.pause_rounded
-                                                : Icons.play_arrow_rounded,
-                                            size: 38,
-                                            color: accent,
-                                          ),
-                                  ),
-                                ),
-                              ),
+                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            IconButton(tooltip: 'Previous ayah', onPressed: _currentIndex == 0 ? null : _skipPreviousAyah, icon: const Icon(Icons.skip_previous_rounded), iconSize: 34, color: primaryText),
+                            Material(color: accent.withOpacity(isDark ? 0.22 : 0.10), shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: _audioLoading ? null : _toggleAudio, child: SizedBox(width: 64, height: 64, child: Center(child: _audioLoading ? SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: accent)) : Icon(_playerState == PlayerState.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 38, color: accent))))),
+                            IconButton(tooltip: 'Next ayah', onPressed: _currentIndex == total - 1 ? null : _skipNextAyah, icon: const Icon(Icons.skip_next_rounded), iconSize: 34, color: primaryText),
+                          ]),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -1658,30 +1637,41 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 }
 
 
-class _MosqueHeaderPainter extends CustomPainter {
-  const _MosqueHeaderPainter({required this.color});
+List<Color> _surahIllustrationColors(int number, bool isDark) {
+  final hue = (145 + number * 17) % 240 + 90;
+  final dark = HSLColor.fromAHSL(1, hue.toDouble(), 0.58, isDark ? 0.18 : 0.30).toColor();
+  final light = HSLColor.fromAHSL(1, ((hue + 22) % 360).toDouble(), 0.62, isDark ? 0.30 : 0.43).toColor();
+  return [light, dark];
+}
+
+class _SurahIllustrationPainter extends CustomPainter {
+  const _SurahIllustrationPainter({required this.surahNumber, required this.ayahProgress, required this.color});
+  final int surahNumber;
+  final double ayahProgress;
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    final baseY = size.height + 2;
-    final centerX = size.width * 0.70;
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(centerX - 43, baseY - 47, 86, 49), const Radius.circular(5)), paint);
-    final dome = Path()..moveTo(centerX - 28, baseY - 47)..cubicTo(centerX - 26, baseY - 86, centerX + 26, baseY - 86, centerX + 28, baseY - 47)..close();
-    canvas.drawPath(dome, paint);
-    canvas.drawRect(Rect.fromLTWH(centerX - 2, baseY - 99, 4, 14), paint);
-    canvas.drawCircle(Offset(centerX, baseY - 102), 3, paint);
-    for (final x in [centerX - 57, centerX + 57]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 7, baseY - 75, 14, 77), const Radius.circular(3)), paint);
-      final cap = Path()..moveTo(x - 9, baseY - 75)..lineTo(x, baseY - 94)..lineTo(x + 9, baseY - 75)..close();
-      canvas.drawPath(cap, paint);
-      canvas.drawRect(Rect.fromLTWH(x - 2, baseY - 106, 4, 12), paint);
-      canvas.drawCircle(Offset(x, baseY - 109), 2.5, paint);
+    final center = Offset(size.width * (0.70 + (surahNumber % 5) * 0.025), size.height * 0.52);
+    final radius = size.height * (0.23 + (surahNumber % 4) * 0.025);
+    final line = Paint()..color = color.withOpacity(0.28)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+    for (var ring = 0; ring < 3; ring++) {
+      canvas.drawArc(Rect.fromCircle(center: center, radius: radius + ring * 15 + (surahNumber % 7)), 3.35, 2.45 + ayahProgress * 0.9, false, line);
     }
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(centerX - 9, baseY - 28, 18, 30), const Radius.circular(9)), Paint()..color = color.withOpacity(0.55));
+    final moon = Offset(size.width * 0.79, size.height * 0.30);
+    final moonRadius = 12.0 + (surahNumber % 4);
+    canvas.drawCircle(moon, moonRadius, Paint()..color = color.withOpacity(0.9));
+    canvas.drawCircle(moon.translate(7, -4), moonRadius, Paint()..color = const Color(0xFF0B4038));
+    final stars = Paint()..color = color.withOpacity(0.72);
+    for (var i = 0; i < 11; i++) {
+      final x = (0.12 + ((i * 37 + surahNumber * 13) % 73) / 100) * size.width;
+      final y = (0.12 + ((i * 19 + surahNumber * 7) % 62) / 100) * size.height;
+      canvas.drawCircle(Offset(x, y), 1.2 + ((i + surahNumber) % 3) * 0.65, stars);
+    }
+    final progressPaint = Paint()..color = color..strokeWidth = 3..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    canvas.drawArc(Rect.fromCircle(center: center, radius: radius + 30), -math.pi / 2, math.pi * 2 * ayahProgress.clamp(0.0, 1.0), false, progressPaint);
   }
   @override
-  bool shouldRepaint(covariant _MosqueHeaderPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant _SurahIllustrationPainter old) => old.surahNumber != surahNumber || old.ayahProgress != ayahProgress || old.color != color;
 }
 
 class _SourceAttribution extends StatelessWidget {
