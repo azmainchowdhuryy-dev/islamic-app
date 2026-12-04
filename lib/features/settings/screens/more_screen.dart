@@ -16,6 +16,8 @@ import '../../../shared/widgets/islamic_logo_widget.dart';
 import '../providers/settings_provider.dart';
 import 'logo_preview_screen.dart';
 import '../../tools/screens/features_screen.dart';
+import '../../home/services/prayer_calculator.dart';
+import '../../ramadan/screens/ramadan_corner_screen.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
@@ -119,7 +121,46 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60;
     return bn ? localizeDigits(h.toString(), 'bn') + ' ঘণ্টা ' + localizeDigits(m.toString(), 'bn') + ' মিনিট' : '$h hr $m min';
   }
-  Widget _metric(String label, String value, IconData icon) => ListTile(dense: true, leading: Icon(icon), title: Text(label), trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.bold)));
+  Widget _activityMetric({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color tint,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withOpacity(0.48),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: tint.withOpacity(0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: tint.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: tint, size: 21),
+          ),
+          const SizedBox(height: 13),
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800, letterSpacing: -0.4,
+            )),
+          const SizedBox(height: 4),
+          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant, height: 1.25,
+            )),
+        ],
+      ),
+    );
+  }
 
   Future<void> _location(List<HomeCity> cities) async {
     final prefs = ref.read(sharedPrefsProvider);
@@ -182,47 +223,55 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t('more'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const Key('more_logo_preview'),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const LogoPreviewScreen(),
-              ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF0B3B36), Color(0xFF17665A), Color(0xFF19816E)],
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  const IslamicAppLogo(size: 64),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Noor',
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          s.lang == 'bn'
-                              ? 'ইসলামিক শিক্ষা ও ইবাদতের সঙ্গী'
-                              : 'Your companion for Islamic learning and worship',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: [BoxShadow(color: const Color(0xFF0B3B36).withOpacity(0.22),
+              blurRadius: 18, offset: const Offset(0, 8))],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('more_logo_preview'),
+              borderRadius: BorderRadius.circular(26),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const LogoPreviewScreen()),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.13),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const IslamicAppLogo(size: 58),
                     ),
-                  ),
-                  Icon(
-                    Icons.open_in_full,
-                    size: 18,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ],
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Noor', style: TextStyle(color: Colors.white,
+                            fontSize: 24, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 4),
+                          Text(s.lang == 'bn'
+                            ? 'ইসলামিক শিক্ষা ও ইবাদতের সঙ্গী'
+                            : 'Your companion for Islamic learning and worship',
+                            style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white70),
+                  ],
+                ),
               ),
             ),
           ),
@@ -242,6 +291,49 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
             ),
           ),
+        ),
+        const SizedBox(height: 10),
+        Consumer(
+          builder: (context, ref, _) {
+            final cities = ref.watch(homeCitiesProvider);
+            final cityId = prefs.getString('home_city') ?? 'dhaka';
+            final city = cities.valueOrNull
+                ?.where((item) => item.id == cityId)
+                .firstOrNull;
+            final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
+                .clamp(0, PrayerCalculation.values.length - 1)
+                .toInt();
+            return Card(
+              child: ListTile(
+                key: const Key('more_ramadan_corner'),
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFE5F1EC),
+                  child: Icon(Icons.nightlight_round, color: Color(0xFF0B6655)),
+                ),
+                title: Text(s.lang == 'bn' ? 'রমজান কর্নার' : 'Ramadan Corner'),
+                subtitle: Text(s.lang == 'bn'
+                    ? 'সেহরি, ইফতার ও ৩০ দিনের সময়সূচি'
+                    : 'Suhoor, Iftar and the 30-day timetable'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: city == null
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RamadanCornerScreen(
+                              cityName: city.name(s.lang),
+                              latitude: city.lat,
+                              longitude: city.lng,
+                              calculation: PrayerCalculation.values[methodIndex],
+                              hanafi: prefs.getBool('home_hanafi') ?? true,
+                              hijriOffset: (prefs.getInt('hijri_offset') ?? 0)
+                                  .clamp(-1, 1)
+                                  .toInt(),
+                            ),
+                          ),
+                        ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 12),
         Text(
@@ -299,18 +391,139 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         ),
 
         const SizedBox(height: 16),
-        Text(s.lang == 'bn' ? 'অ্যাক্টিভিটি' : 'Activity', style: theme.textTheme.titleMedium),
-        FutureBuilder<Map<String, int>>(future: QuranActivityTracker.instance.summary(), builder: (context, snap) {
-          final d = snap.data ?? const <String, int>{}; final bn = s.lang == 'bn';
-          return Card(child: Column(children: [
-            _metric(bn ? 'আজকের সময়' : 'Today activity', _duration(d['todaySeconds'] ?? 0, bn), Icons.today),
-            _metric(bn ? 'মোট সময়' : 'Lifetime activity', _duration(d['lifetimeSeconds'] ?? 0, bn), Icons.timer),
-            _metric(bn ? 'বর্তমান স্ট্রিক' : 'Current streak', localizeDigits(d['currentStreak'] ?? 0, s.lang), Icons.local_fire_department),
-            _metric(bn ? 'সর্বোচ্চ স্ট্রিক' : 'Top streak', localizeDigits(d['longestStreak'] ?? 0, s.lang), Icons.emoji_events),
-            _metric(bn ? 'স্বতন্ত্র আয়াত' : 'Distinct ayahs read', localizeDigits(d['ayahCount'] ?? 0, s.lang), Icons.menu_book),
-            FutureBuilder<int>(future: AppDatabase.instance.bookmarkCount().catchError((_) => 0), builder: (context, count) => _metric(bn ? 'বুকমার্ক' : 'Bookmarks', localizeDigits(count.data ?? 0, s.lang), Icons.bookmark)),
-          ]));
-        }),
+        Row(
+          children: [
+            Expanded(child: Text(s.lang == 'bn' ? 'আমার ইবাদতের অগ্রগতি' : 'My activity',
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+            Icon(Icons.auto_awesome_rounded, color: theme.colorScheme.primary),
+          ],
+        ),
+        const SizedBox(height: 10),
+        FutureBuilder<Map<String, int>>(
+          future: QuranActivityTracker.instance.summary(),
+          builder: (context, snap) {
+            final d = snap.data ?? const <String, int>{};
+            final bn = s.lang == 'bn';
+            final loading = snap.connectionState == ConnectionState.waiting;
+            final today = d['todaySeconds'] ?? 0;
+            final lifetime = d['lifetimeSeconds'] ?? 0;
+            final streak = d['currentStreak'] ?? 0;
+            final longest = d['longestStreak'] ?? 0;
+            final ayahs = d['ayahCount'] ?? 0;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  key: const Key('today_quran_reading_card'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
+                  child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        theme.colorScheme.primary.withOpacity(0.96),
+                        theme.colorScheme.tertiary.withOpacity(0.88),
+                        const Color(0xFF0B3B36),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(color: theme.colorScheme.primary.withOpacity(0.18),
+                        blurRadius: 18, offset: const Offset(0, 8)),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 54, height: 54,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 29),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(bn ? 'আজকের কুরআন পাঠ' : 'Today’s Quran reading',
+                              style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                            const SizedBox(height: 5),
+                            Text(loading ? '...' : _duration(today, bn),
+                              style: const TextStyle(color: Colors.white, fontSize: 25,
+                                fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 3),
+                            Text(bn ? 'প্রতিদিন অল্প হলেও নিয়মিত পড়ুন' : 'A little every day makes a habit',
+                              style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.auto_awesome, color: Color(0xFFFFD98A), size: 25),
+                    ],
+                  ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.38,
+                  children: [
+                    _activityMetric(label: bn ? 'মোট কুরআন পাঠের সময়' : 'Total Quran reading time',
+                      value: loading ? '...' : _duration(lifetime, bn),
+                      icon: Icons.hourglass_bottom_rounded, tint: const Color(0xFF26A69A)),
+                    _activityMetric(label: bn ? 'বর্তমান ধারাবাহিকতা' : 'Current streak',
+                      value: loading ? '...' : '${localizeDigits(streak, s.lang)} ${bn ? 'দিন' : 'days'}',
+                      icon: Icons.local_fire_department_rounded, tint: const Color(0xFFE67E22)),
+                    _activityMetric(label: bn ? 'মোট পড়া আয়াত' : 'Verses read',
+                      value: loading ? '...' : localizeDigits(ayahs, s.lang),
+                      icon: Icons.menu_book_rounded, tint: const Color(0xFF4F8FEA)),
+                    _activityMetric(label: bn ? 'সর্বোচ্চ ধারাবাহিকতা' : 'Longest streak',
+                      value: loading ? '...' : '${localizeDigits(longest, s.lang)} ${bn ? 'দিন' : 'days'}',
+                      icon: Icons.emoji_events_rounded, tint: const Color(0xFFB58AE8)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                FutureBuilder<int>(
+                  future: AppDatabase.instance.bookmarkCount().catchError((_) => 0),
+                  builder: (context, count) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.55)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.bookmark_added_rounded, color: Color(0xFFE0A43A)),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved bookmarks',
+                          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                        Text(count.connectionState == ConnectionState.waiting ? '...' : localizeDigits(count.data ?? 0, s.lang),
+                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(width: 4),
+                        Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(bn
+                  ? 'সময় ও পড়ার হিসাব কুরআন রিডার ব্যবহারের ভিত্তিতে গণনা করা হয়।'
+                  : 'Time and reading totals are based on Quran reader activity.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 16),
         Text(s.lang == 'bn' ? 'সেটিংস' : 'Settings', style: theme.textTheme.titleMedium),
         Card(child: Column(children: [

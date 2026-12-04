@@ -1,4 +1,4 @@
-name: Flutter CI
+name: Flutter CI # Ramadan Corner validation
 
 concurrency:
   group: flutter-ci-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -12,7 +12,11 @@ on:
       - fix/launcher-icon-and-ci
       - feature/noor-home-dates-top-features
       - feature/more-settings-donate-activity
+      - feature/ramadan-corner
+      - fix/quran-streak-download-and-reader
       - feature/complete-quran-navigation
+      - feature/quran-player-controls-english-dynamic-art
+      - feature/quran-reader-zoom-compact-audio-ui
   pull_request:
     branches:
       - main
@@ -57,12 +61,12 @@ jobs:
       - name: Run tests
         run: flutter test --reporter expanded
 
-      - name: Build release APKs
+      - name: Build universal and split release APKs
         shell: bash
         run: |
           for attempt in 1 2 3; do
             echo "Release APK build attempt ${attempt}/3"
-            if flutter build apk --release --split-per-abi; then
+            if flutter build apk --release && flutter build apk --release --split-per-abi; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then

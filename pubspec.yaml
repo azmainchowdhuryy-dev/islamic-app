@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   material_ui: ^1.11.1
   flutter_riverpod: ^2.6.1
   sqflite: ^2.4.1
@@ -17,6 +19,7 @@ dependencies:
   adhan: ^2.0.0+1
   share_plus: ^12.0.2
   http: ^1.2.2
+  url_launcher: ^6.3.2
   audioplayers: ^6.5.1
   hijri_date_time: ^1.1.0
   bangla_utilities: ^2.0.2

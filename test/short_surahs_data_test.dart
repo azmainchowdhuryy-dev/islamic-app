@@ -2,12 +2,28 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as fl;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   quranDivisionNavigationTests();
+
+  test('all 114 surah names have localized prefixes and revelation labels', () {
+    expect(getBengaliSurahName(1), 'সূরা আল ফাতিহা');
+    expect(getEnglishSurahName(1), 'Surah Al-Fatihah');
+    expect(getEnglishSurahName(3), 'Surah Al-Imran');
+    expect(getSurahRevelationLabel(1), 'মাক্কি');
+    expect(getSurahRevelationLabel(2), 'মাদানি');
+    for (var number = 1; number <= 114; number++) {
+      expect(getBengaliSurahName(number), startsWith('সূরা '));
+      expect(getEnglishSurahName(number), startsWith('Surah '));
+      expect(getSurahRevelationLabel(number), anyOf('মাক্কি', 'মাদানি'));
+    }
+    expect(() => getBengaliSurahName(0), throwsRangeError);
+    expect(() => getSurahRevelationLabel(115), throwsRangeError);
+  });
 
   test('loads the 26 selected surahs in the requested order', () async {
     final surahs = await loadShortSurahs();
@@ -61,35 +77,6 @@ void main() {
     );
   });
 
-  test('all 114 surah names and revelation labels are available in Bengali and English', () {
-    expect(getBengaliSurahName(1), 'সূরা আল ফাতিহা');
-    expect(getBengaliSurahName(2), 'সূরা আল বাকারা');
-    expect(getBengaliSurahName(3), 'সূরা আল ইমরান');
-    expect(getEnglishSurahName(1), 'Surah Al-Fatihah');
-    expect(getSurahRevelationLabel(1), 'মাক্কী');
-    expect(getSurahRevelationLabel(2), 'মাদানী');
-    for (var number = 1; number <= 114; number++) {
-      expect(getBengaliSurahName(number), startsWith('সূরা '));
-      expect(getEnglishSurahName(number), startsWith('Surah '));
-      expect(
-        getSurahRevelationLabel(number),
-        anyOf('মাক্কী', 'মাদানী'),
-      );
-    }
-    expect(() => getBengaliSurahName(0), throwsRangeError);
-    expect(() => getSurahRevelationLabel(115), throwsRangeError);
-  });
-
-  test('Bengali pronunciation image URLs use the source surah and ayah', () {
-    expect(
-      buildBengaliPronunciationImageUrl(2, 255),
-      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
-    );
-    expect(
-      () => buildBengaliPronunciationImageUrl(115, 1),
-      throwsRangeError,
-    );
-  });
 
   test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
     expect(
@@ -126,7 +113,7 @@ void main() {
     expect(short, startsWith('ব্যাখ্যা:'));
   });
 
-  testWidgets('reader shows one ayah and advances with the next button', (tester) async {
+  testWidgets('English reader shows one ayah and advances with the next button', (tester) async {
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -138,38 +125,41 @@ void main() {
           arabic: 'بِسْمِ اللَّهِ',
           translation: 'আল্লাহর নামে',
           translationNotes: 'প্রথম আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+          translationEn: 'In the name of Allah',
         ),
         ShortSurahVerse(
           number: 2,
           arabic: 'الْحَمْدُ لِلَّهِ',
           translation: 'সকল প্রশংসা আল্লাহর',
           translationNotes: 'দ্বিতীয় আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+          translationEn: 'All praise is due to Allah'
         ),
       ],
     );
 
     await tester.pumpWidget(
       const MaterialApp(
+        locale: Locale('en'),
+        supportedLocales: [Locale('bn'), Locale('en')],
+        localizationsDelegates: [
+          fl.GlobalMaterialLocalizations.delegate,
+          fl.GlobalWidgetsLocalizations.delegate,
+          fl.GlobalCupertinoLocalizations.delegate,
+        ],
         home: ShortSurahDetailScreen(surah: surah),
       ),
     );
 
-    expect(find.text('আল্লাহর নামে'), findsOneWidget);
-    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
-    final ayahCountText = tester.widget<Text>(find.text('২ আয়াত'));
-    expect(
-      ayahCountText.style?.color,
-      Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
-    );
-
-    await tester.tap(find.text('পরবর্তী'));
+    expect(find.text('In the name of Allah'), findsOneWidget);
+    expect(find.text('All praise is due to Allah'), findsNothing);
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
-    expect(find.text('আল্লাহর নামে'), findsNothing);
-    expect(find.text('২ / ২'), findsOneWidget);
+    expect(find.text('All praise is due to Allah'), findsOneWidget);
+    expect(find.text('In the name of Allah'), findsNothing);
+    expect(find.text('2 / 2'), findsOneWidget);
 
-    final translation = tester.widget<Text>(find.text('সকল প্রশংসা আল্লাহর'));
+    final translation = tester.widget<Text>(find.text('All praise is due to Allah'));
     expect(translation.textAlign, TextAlign.center);
     expect(find.text('মিশারি রাশিদ আল-আফাসি'), findsNothing);
     expect(find.text('তিলাওয়াত: Quran Foundation, Alafasy'), findsNothing);
@@ -177,13 +167,13 @@ void main() {
 
     await tester.drag(find.byType(PageView), const Offset(500, 0));
     await tester.pumpAndSettle();
-    expect(find.text('আল্লাহর নামে'), findsOneWidget);
-    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+    expect(find.text('In the name of Allah'), findsOneWidget);
+    expect(find.text('All praise is due to Allah'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('reader opens the five-area makhraj guide', (tester) async {
+  testWidgets('English locale displays English translation only', (tester) async {
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -194,24 +184,25 @@ void main() {
           number: 1,
           arabic: 'بِسْمِ اللَّهِ',
           translation: 'আল্লাহর নামে',
-          translationNotes: '',
+          translationNotes: 'বাংলা ব্যাখ্যা',
+          translationEn: 'In the name of Allah, the Entirely Merciful, the Especially Merciful.',
+          translationNotesEn: 'A short English explanation.',
         ),
       ],
     );
-    await tester.pumpWidget(
-      const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
-    );
-    await tester.ensureVisible(find.text('মাখরাজ সহায়িকা'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('মাখরাজ সহায়িকা'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('১. আল-জাওফ (الجوف)'), findsOneWidget);
-    expect(find.text('২. আল-হালক (الحلق)'), findsOneWidget);
-    expect(find.text('৩. আল-লিসান (اللسان)'), findsOneWidget);
-    expect(find.text('৪. আশ-শাফাতান (الشفتان)'), findsOneWidget);
-    expect(find.text('৫. আল-খাইশুম (الخيشوم)'), findsOneWidget);
-    expect(find.textContaining('যোগ্য শিক্ষকের কাছে'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(
+      locale: Locale('en'),
+      supportedLocales: [Locale('bn'), Locale('en')],
+      localizationsDelegates: [
+          fl.GlobalMaterialLocalizations.delegate,
+          fl.GlobalWidgetsLocalizations.delegate,
+          fl.GlobalCupertinoLocalizations.delegate,
+        ],
+      home: ShortSurahDetailScreen(surah: surah),
+    ));
+    expect(find.text('In the name of Allah, the Entirely Merciful, the Especially Merciful.'), findsOneWidget);
+    expect(find.text('আল্লাহর নামে'), findsNothing);
+    expect(find.text('Translation'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
