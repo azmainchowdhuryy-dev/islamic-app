@@ -17,7 +17,6 @@ dependencies:
   adhan: ^2.0.0+1
   share_plus: ^12.0.2
   http: ^1.2.2
-  path_provider: ^2.1.5
   audioplayers: ^6.5.1
   hijri_date_time: ^1.1.0
   bangla_utilities: ^2.0.2
