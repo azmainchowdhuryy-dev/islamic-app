@@ -138,13 +138,17 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       children: [
                         _RamadanTimeChip(
                           icon: Icons.nights_stay_rounded,
-                          label: bn ? 'সেহরির শেষ' : 'Suhoor ends',
+                          label: widget.isRamadan
+                              ? (bn ? 'সেহরির শেষ' : 'Suhoor ends')
+                              : (bn ? 'ফজর' : 'Fajr'),
                           time: widget.suhoorTime,
                         ),
                         const SizedBox(width: 9),
                         _RamadanTimeChip(
                           icon: Icons.wb_twilight_rounded,
-                          label: bn ? 'ইফতার' : 'Iftar',
+                          label: widget.isRamadan
+                              ? (bn ? 'ইফতার' : 'Iftar')
+                              : (bn ? 'মাগরিব' : 'Maghrib'),
                           time: widget.iftarTime,
                         ),
                       ],
