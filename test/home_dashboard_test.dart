@@ -180,7 +180,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('home_daily_amal_tracker_card')),
       240,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
 
     expect(find.text('দৈনিক আমল'), findsOneWidget);
@@ -205,11 +208,16 @@ void main() {
     expect(find.text('EN'), findsOneWidget);
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.byKey(const Key('home_ramadan_calendar_card')), findsOneWidget);
+    expect(find.text('রমজানের ক্যালেন্ডার'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('home_prayer_tracker_card')),
       240,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
     expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
@@ -218,7 +226,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('টপ ফিচার'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pump();
 
@@ -401,7 +412,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('home_prayer_times_card')),
       250,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pump();
     expect(
@@ -448,7 +462,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('ফন্টের আকার'),
       100,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     expect(find.text('ফন্টের আকার'), findsOneWidget);
 
