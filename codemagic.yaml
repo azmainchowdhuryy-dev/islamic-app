@@ -16,4 +16,32 @@ workflows:
         script: flutter build apk --release --split-per-abi
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
-      
+
+  android-keystore-generation:
+    name: Generate Noor Android Release Keystore
+    max_build_duration: 15
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - noor_keystore_generation
+    scripts:
+      - name: Generate and verify release keystore
+        script: |
+          set +x
+          : "${NOOR_KEYSTORE_PASSWORD:?NOOR_KEYSTORE_PASSWORD is not set in the selected Codemagic variable group}"
+          : "${NOOR_KEY_PASSWORD:?NOOR_KEY_PASSWORD is not set in the selected Codemagic variable group}"
+          keytool -genkeypair -v \
+            -keystore "$CM_BUILD_DIR/noor-release.keystore" \
+            -storetype JKS \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -alias noor_release \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" \
+            -keypass "$NOOR_KEY_PASSWORD" \
+            -dname "CN=Noor Prayer Times and Dua, OU=Android, O=Noor, L=Dhaka, ST=Dhaka, C=BD" \
+            -noprompt
+          keytool -list -keystore "$CM_BUILD_DIR/noor-release.keystore" \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release
+    artifacts:
+      - noor-release.keystore
