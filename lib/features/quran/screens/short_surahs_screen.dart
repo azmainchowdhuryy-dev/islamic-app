@@ -513,27 +513,10 @@ const List<_SurahInfo> _allSurahs = [
 ];
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
-  final Map<int, String> _bengaliSurahNames = {};
-
   @override
   void initState() {
     super.initState();
-    _loadBengaliSurahNames();
     _refreshDownloadedAudio();
-  }
-
-  Future<void> _loadBengaliSurahNames() async {
-    try {
-      final localizedNames = await _loadLocalizedSurahNames();
-      if (!mounted) return;
-      setState(() {
-        for (final surah in _allSurahs) {
-          _bengaliSurahNames[surah.number] = surah.nameBn;
-        }
-      });
-    } catch (_) {
-      // Keep the list usable if the localized-name service is unavailable.
-    }
   }
 
   Future<void> _refreshDownloadedAudio() async {
