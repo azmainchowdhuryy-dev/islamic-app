@@ -1197,7 +1197,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         title: Column(
           children: [
             Text(
-              _currentSurahNameEn,
+              _currentSurahNameBn,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             Text(
@@ -1336,7 +1336,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: Align(
                               alignment: Alignment.bottomLeft,
                               child: Text(
-                                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [Text('QURAN  •  SURAH ' + _currentSurahNumber.toString().padLeft(3, '0'), style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.2, fontWeight: FontWeight.w700)), const SizedBox(height: 5), Text(_currentSurahNameEn, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700))]),
+                                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [Text('QURAN  •  SURAH ' + _currentSurahNumber.toString().padLeft(3, '0'), style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.2, fontWeight: FontWeight.w700)), const SizedBox(height: 5), Text(_currentSurahNameBn, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700))]),
                               ),
                             ),
                           ),
