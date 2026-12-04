@@ -16,4 +16,34 @@ workflows:
         script: flutter build apk --release --split-per-abi
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
-      
+
+  generate-android-keystore:
+    name: Generate Noor Android Release Keystore
+    max_build_duration: 15
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        NOOR_KEY_ALIAS: noor_release
+    scripts:
+      - name: Generate release keystore
+        script: |
+          set -euo pipefail
+          : "${NOOR_KEYSTORE_PASSWORD:?Add NOOR_KEYSTORE_PASSWORD as a secure Codemagic environment variable}"
+          : "${NOOR_KEY_PASSWORD:?Add NOOR_KEY_PASSWORD as a secure Codemagic environment variable}"
+          keytool -genkeypair -v \
+            -keystore "$CM_BUILD_DIR/noor-release.keystore" \
+            -storetype JKS \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias "$NOOR_KEY_ALIAS" \
+            -dname "CN=Noor Prayer Times and Dua, OU=Android, O=Noor, L=Dhaka, ST=Dhaka, C=BD" \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" \
+            -keypass "$NOOR_KEY_PASSWORD" \
+            -noprompt
+      - name: Print certificate fingerprints
+        script: |
+          keytool -list -v \
+            -keystore "$CM_BUILD_DIR/noor-release.keystore" \
+            -alias "$NOOR_KEY_ALIAS" \
+            -storepass "$NOOR_KEYSTORE_PASSWORD"
+    artifacts:
+      - noor-release.keystore
