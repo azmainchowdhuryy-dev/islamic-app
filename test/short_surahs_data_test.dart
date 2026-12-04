@@ -124,7 +124,11 @@ void main() {
       const MaterialApp(
         locale: Locale('bn'),
         supportedLocales: [Locale('bn'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         home: ShortSurahDetailScreen(surah: surah),
       ),
     );
@@ -172,7 +176,11 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       locale: Locale('en'),
       supportedLocales: [Locale('bn'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
       home: ShortSurahDetailScreen(surah: surah),
     ));
     expect(find.text('In the name of Allah, the Entirely Merciful, the Especially Merciful.'), findsOneWidget);
