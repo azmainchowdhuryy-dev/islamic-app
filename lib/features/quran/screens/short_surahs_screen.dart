@@ -1584,7 +1584,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 
 List<Color> _surahIllustrationColors(int number, bool isDark) {
   const hues=[24,42,158,188,218,278,322,112];final family=(number-1)%hues.length;final hue=(hues[family]+number*7%34).toDouble();
-  return [HSLColor.fromAHSL(1,hue,.62,isDark?.30:.48).toColor(),HSLColor.fromAHSL(1,(hue+28)%360,.66,isDark?.14:.26).toColor()];
+  return [HSLColor.fromAHSL(1,hue,.62,isDark ? 0.30 : 0.48).toColor(),HSLColor.fromAHSL(1,(hue+28)%360,.66,isDark ? 0.14 : 0.26).toColor()];
 }
 class _SurahIllustrationPainter extends CustomPainter {
   const _SurahIllustrationPainter({required this.surahNumber,required this.ayahProgress,required this.color});
