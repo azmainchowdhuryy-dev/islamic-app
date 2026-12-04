@@ -25,6 +25,7 @@ import '../../tasbih/screens/tasbih_screen.dart';
 import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
+import '../widgets/ramadan_home_card.dart';
 import '../services/prayer_calculator.dart';
 
 class HomeCity {
@@ -970,6 +971,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
+                  if (hijriDate.month == 9) ...[
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: RamadanHomeCard(
+                        day: hijriDate.day,
+                        language: lang,
+                        suhoorTime: _clockTime(prayers.fajr, s),
+                        iftarTime: _clockTime(prayers.maghrib, s),
+                        onTap: () => _openTool(
+                          context,
+                          const IbadahToolsScreen(
+                            section: IbadahToolsSection.dailyAmal,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                     child: Text(
