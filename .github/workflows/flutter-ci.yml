@@ -1,4 +1,4 @@
-name: Flutter CI
+name: Flutter CI # Ramadan Corner validation
 
 concurrency:
   group: flutter-ci-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
