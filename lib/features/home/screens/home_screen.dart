@@ -450,6 +450,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             return SafeArea(
               top: false,
               child: ListView(
+                key: const Key('home_main_scroll_view'),
                 padding: EdgeInsets.zero,
                 children: [
                   Container(
