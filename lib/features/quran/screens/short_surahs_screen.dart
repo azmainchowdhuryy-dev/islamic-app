@@ -1217,46 +1217,24 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'বাংলা উচ্চারণ',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: accent,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            widget.languageCode == 'en' ? 'Pronunciation' : 'বাংলা উচ্চারণ',
+                            style: theme.textTheme.labelLarge?.copyWith(color: accent, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 6),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                             decoration: BoxDecoration(
                               color: secondaryPanelBackground,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: panelBorder),
                             ),
-                            child: Image.network(
-                              buildBengaliPronunciationImageUrl(
-                                _currentSurahNumber,
-                                verse.number,
-                              ),
-                              height: 58,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Text(
-                                'বাংলা উচ্চারণ দেখতে ইন্টারনেট সংযোগ প্রয়োজন।',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: secondaryText),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'উচ্চারণের উৎস: Quran.gov.bd, Islamic Foundation Bangladesh (Quran.sayed.app)',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 10,
+                            child: Text(
+                              widget.languageCode == 'en'
+                                  ? 'Listen to the recitation and follow the Arabic text. Verified written transliteration is not available yet.'
+                                  : 'যাচাইকৃত বাংলা হরফে আয়াতভিত্তিক উচ্চারণের লিখিত পাঠ এখনো যুক্ত হয়নি। আপাতত আরবি পাঠ ও তিলাওয়াত শুনে পড়ুন।',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: secondaryText, height: 1.55, fontSize: 13),
                             ),
                           ),
                           Align(
@@ -1264,55 +1242,67 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: TextButton.icon(
                               onPressed: _showMakhrajGuide,
                               icon: const Icon(Icons.record_voice_over_outlined),
-                              label: const Text('মাখরাজ সহায়িকা'),
+                              label: Text(widget.languageCode == 'en' ? 'Makharij guide' : 'মাখরাজ সহায়িকা'),
                             ),
                           ),
                           const SizedBox(height: 8),
                           Divider(color: panelBorder),
                           const SizedBox(height: 14),
-                          Center(
-                            child: Material(
-                              color: accent.withOpacity(isDark ? 0.22 : 0.10),
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _audioLoading ? null : _toggleAudio,
-                                child: SizedBox(
-                                  width: 68,
-                                  height: 68,
-                                  child: Center(
-                                    child: _audioLoading
-                                        ? SizedBox(
-                                            width: 26,
-                                            height: 26,
-                                            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
-                                          )
-                                        : Icon(
-                                            _playerState == PlayerState.playing
-                                                ? Icons.pause_rounded
-                                                : Icons.play_arrow_rounded,
-                                            size: 38,
-                                            color: accent,
-                                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton.filledTonal(
+                                tooltip: widget.languageCode == 'en' ? 'Previous ayah' : 'পূর্ববর্তী আয়াত',
+                                onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
+                                icon: const Icon(Icons.skip_previous_rounded),
+                                iconSize: 28,
+                              ),
+                              const SizedBox(width: 18),
+                              Material(
+                                color: accent.withOpacity(isDark ? 0.22 : 0.10),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: _audioLoading ? null : _toggleAudio,
+                                  child: SizedBox(
+                                    width: 76,
+                                    height: 76,
+                                    child: Center(
+                                      child: _audioLoading
+                                          ? SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: accent))
+                                          : Icon(_playerState == PlayerState.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 42, color: accent),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 18),
+                              IconButton.filledTonal(
+                                tooltip: widget.languageCode == 'en' ? 'Next ayah' : 'পরবর্তী আয়াত',
+                                onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
+                                icon: const Icon(Icons.skip_next_rounded),
+                                iconSize: 28,
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            'বাংলা অর্থ',
+                            widget.languageCode == 'en' ? 'English translation' : 'বাংলা অর্থ',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            verse.translation,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: primaryText, fontSize: 23, height: 1.8, fontWeight: FontWeight.w500),
-                          ),
+                          if (widget.languageCode == 'en' && _englishLoading)
+                            const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+                          else if (widget.languageCode == 'en' && _englishLoadError != null)
+                            TextButton.icon(onPressed: _loadEnglishTranslation, icon: const Icon(Icons.refresh), label: Text(_englishLoadError!))
+                          else
+                            Text(
+                              widget.languageCode == 'en' ? displayTranslation : verse.translation,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: primaryText, fontSize: 21, height: 1.7, fontWeight: FontWeight.w500),
+                            ),
                         ],
                       ),
                     ),
@@ -1335,7 +1325,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 Icon(Icons.lightbulb_outline, color: accent),
                                 SizedBox(width: 10),
                                 Text(
-                                  'সংক্ষিপ্ত তাফসির',
+                                  widget.languageCode == 'en' ? 'Translator notes' : 'সংক্ষিপ্ত তাফসির',
                                   style: TextStyle(
                                     color: accent,
                                     fontSize: 18,
@@ -1346,7 +1336,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              toBengaliDigits(shortTafsir),
+                              widget.languageCode == 'bn' ? toBengaliDigits(shortTafsir) : shortTafsir,
                               style: TextStyle(color: primaryText, fontSize: 18, height: 1.7),
                             ),
                             const SizedBox(height: 8),
@@ -1359,7 +1349,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'বিস্তারিত তাফসির ও টীকা',
+                                        widget.languageCode == 'en' ? 'Detailed translator notes' : 'বিস্তারিত তাফসির ও টীকা',
                                         style: TextStyle(color: secondaryText, fontSize: 14),
                                       ),
                                     ),
@@ -1377,7 +1367,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                                 child: SelectableText.rich(
                                   TextSpan(
                                     children: buildTranslationNoteSpans(
-                                      verse.translationNotes,
+                                      displayNotes,
                                       TextStyle(color: secondaryText, height: 1.6),
                                     ),
                                   ),
