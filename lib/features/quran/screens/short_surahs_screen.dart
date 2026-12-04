@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/database/app_database.dart';
 import '../../settings/services/quran_activity_tracker.dart';
+import '../services/surah_audio_download_service.dart';
 
 class ShortSurahVerse {
   const ShortSurahVerse({
@@ -257,14 +258,6 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   return surahs;
 }
 
-String buildBengaliPronunciationImageUrl(int surahNumber, int ayahNumber) {
-  if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
-    throw RangeError('Invalid Quran surah or ayah number.');
-  }
-  return 'https://quranapibn.sayed.app/images/bengaliP/'
-      '$surahNumber/$surahNumber-$ayahNumber.png';
-}
-
 String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
   final surah = surahNumber.toString().padLeft(3, '0');
   final ayah = ayahNumber.toString().padLeft(3, '0');
@@ -447,9 +440,54 @@ const List<_SurahInfo> _allSurahs = [
 ];
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _refreshDownloadedAudio();
+  }
+
+  Future<void> _refreshDownloadedAudio() async {
+    final results = await Future.wait(
+      _allSurahs.map((surah) =>
+          SurahAudioDownloadService.instance.isDownloaded(surah.number)),
+    );
+    if (!mounted) return;
+    setState(() {
+      _downloadedAudioSurahs
+        ..clear()
+        ..addAll([
+          for (var index = 0; index < results.length; index++)
+            if (results[index]) _allSurahs[index].number,
+        ]);
+    });
+  }
+
+  Future<void> _downloadSingleSurah(_SurahInfo info) async {
+    if (_downloadingSingleSurah != null ||
+        _downloadedAudioSurahs.contains(info.number)) return;
+    setState(() => _downloadingSingleSurah = info.number);
+    try {
+      await SurahAudioDownloadService.instance.download(info.number);
+      if (!mounted) return;
+      setState(() => _downloadedAudioSurahs.add(info.number));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${info.number}. ${info.name} অডিও অফলাইনে সংরক্ষণ হয়েছে।'),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('অডিও ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
+      ));
+    } finally {
+      if (mounted) setState(() => _downloadingSingleSurah = null);
+    }
+  }
+
   _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
   bool _downloadingAll = false;
   int _downloadedSurahs = 0;
+  int? _downloadingSingleSurah;
+  final Set<int> _downloadedAudioSurahs = <int>{};
 
   Future<void> _downloadAllSurahs() async {
     if (_downloadingAll) return;
@@ -679,11 +717,19 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         mainAxisExtent: 112,
       ),
       itemBuilder: (context, index) {
+        final info = _selectedTab == _QuranBrowseTab.surah
+            ? _allSurahs[index]
+            : null;
         final title = switch (_selectedTab) {
-          _QuranBrowseTab.surah => _allSurahs[index].name,
+          _QuranBrowseTab.surah =>
+            '${toBengaliDigits(info!.number.toString())}. ${info.name}',
           _QuranBrowseTab.juz => 'Juz ${index + 1}',
           _QuranBrowseTab.page => 'Page ${index + 1}',
         };
+        final isDownloadingThis = info != null &&
+            _downloadingSingleSurah == info.number;
+        final isDownloaded = info != null &&
+            _downloadedAudioSurahs.contains(info.number);
         return Material(
           color: Colors.transparent,
           child: InkWell(
@@ -707,10 +753,55 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 15,
-                      fontWeight: FontWeight.w800)),
+                  if (info != null)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(title, maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white,
+                              fontSize: 13, fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 3),
+                        if (isDownloadingThis)
+                          const SizedBox(
+                            width: 24, height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Color(0xFFF5B800),
+                            ),
+                          )
+                        else
+                          IconButton(
+                            key: Key('surah_audio_download_${info.number}'),
+                            tooltip: isDownloaded
+                                ? 'অফলাইনে সংরক্ষিত'
+                                : 'সম্পূর্ণ সূরার অডিও ডাউনলোড',
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 32, height: 32,
+                            ),
+                            padding: EdgeInsets.zero,
+                            onPressed: isDownloaded ||
+                                    _downloadingSingleSurah != null
+                                ? null
+                                : () => _downloadSingleSurah(info),
+                            icon: Icon(
+                              isDownloaded
+                                  ? Icons.download_done_rounded
+                                  : Icons.download_rounded,
+                              color: isDownloaded
+                                  ? const Color(0xFF65D6A3)
+                                  : const Color(0xFFF5B800),
+                              size: 21,
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 15,
+                        fontWeight: FontWeight.w800)),
                   const SizedBox(height: 9),
                   const Icon(Icons.menu_book_rounded, color: Colors.white, size: 27),
                 ],
@@ -744,6 +835,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _isBookmarked = false;
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
+  bool _hasOfflineSurahAudio = false;
+  bool _offlineAudioActive = false;
   bool _autoPlayNextAyah = false;
   bool _showFullTafsir = false;
   int _audioOperationId = 0;
@@ -767,6 +860,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         .toInt();
     _pageController = PageController(initialPage: _currentIndex);
     _loadBookmark();
+    _loadOfflineSurahAudio();
     QuranActivityTracker.instance.recordAyah(
       _currentSurahNumber,
       _currentVerse.number,
@@ -783,6 +877,44 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       QuranActivityTracker.instance.startReading();
     } else {
       QuranActivityTracker.instance.stopReading();
+    }
+  }
+
+  Future<void> _loadOfflineSurahAudio() async {
+    // Division readers can span multiple surahs and do not have one chapter MP3.
+    if (widget.surah.verses.any((verse) => verse.sourceSurahNumber != null)) {
+      return;
+    }
+    final available = await SurahAudioDownloadService.instance
+        .isDownloaded(widget.surah.number);
+    if (mounted) setState(() => _hasOfflineSurahAudio = available);
+  }
+
+  Future<void> _playOfflineSurahAudio() async {
+    if (!_hasOfflineSurahAudio || _audioLoading) return;
+    final operationId = ++_audioOperationId;
+    setState(() => _audioLoading = true);
+    try {
+      if (_offlineAudioActive && _playerState == PlayerState.playing) {
+        await _audioPlayer.pause();
+      } else if (_offlineAudioActive && _playerState == PlayerState.paused) {
+        await _audioPlayer.resume();
+      } else {
+        final file = await SurahAudioDownloadService.instance
+            .fileForSurah(widget.surah.number);
+        await _audioPlayer.stop();
+        await _audioPlayer.play(DeviceFileSource(file.path));
+        _offlineAudioActive = true;
+      }
+    } catch (_) {
+      if (!mounted || operationId != _audioOperationId) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('সংরক্ষিত সূরার অডিও চালানো যায়নি। আবার ডাউনলোড করুন।'),
+      ));
+    } finally {
+      if (mounted && operationId == _audioOperationId) {
+        setState(() => _audioLoading = false);
+      }
     }
   }
 
@@ -831,7 +963,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     final operationId = ++_audioOperationId;
     setState(() => _audioLoading = true);
     try {
-      if (_playerState == PlayerState.playing) {
+      if (_offlineAudioActive) {
+        // Switching from a complete-surah file to the selected ayah must
+        // start the online ayah source, even if the local file was paused.
+        await _audioPlayer.stop();
+        _offlineAudioActive = false;
+        await _audioPlayer.play(UrlSource(_audioUrl));
+      } else if (_playerState == PlayerState.playing) {
         await _audioPlayer.pause();
       } else if (_playerState == PlayerState.paused) {
         await _audioPlayer.resume();
@@ -857,6 +995,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     if (mounted) setState(() => _audioLoading = true);
     try {
       await _audioPlayer.stop();
+      _offlineAudioActive = false;
     } catch (_) {
       // Navigation should continue even if the audio service cannot stop.
     } finally {
@@ -1034,6 +1173,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
             onPressed: _bookmarkLoading ? null : _toggleBookmark,
             icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
           ),
+          if (_hasOfflineSurahAudio)
+            IconButton(
+              tooltip: 'সম্পূর্ণ সূরার অফলাইন তিলাওয়াত',
+              onPressed: _audioLoading ? null : _playOfflineSurahAudio,
+              icon: const Icon(Icons.headphones_rounded),
+            ),
           IconButton(
             tooltip: 'শেয়ার',
             onPressed: _shareAyah,
@@ -1191,36 +1336,22 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
+                              horizontal: 12,
+                              vertical: 12,
                             ),
                             decoration: BoxDecoration(
                               color: secondaryPanelBackground,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: panelBorder),
                             ),
-                            child: Image.network(
-                              buildBengaliPronunciationImageUrl(
-                                _currentSurahNumber,
-                                verse.number,
+                            child: Text(
+                              'এই আয়াতের বাংলা উচ্চারণের যাচাইকৃত লিখিত পাঠ পাওয়া যায়নি। ভুল উচ্চারণ এড়াতে অনুমানভিত্তিক লেখা দেখানো হচ্ছে না। আরবি পাঠ শুনুন এবং মাখরাজ সহায়িকা অনুসরণ করুন।',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: secondaryText,
+                                height: 1.55,
+                                fontSize: 12,
                               ),
-                              height: 58,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Text(
-                                'বাংলা উচ্চারণ দেখতে ইন্টারনেট সংযোগ প্রয়োজন।',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: secondaryText),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'উচ্চারণের উৎস: Quran.gov.bd, Islamic Foundation Bangladesh (Quran.sayed.app)',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 10,
                             ),
                           ),
                           Align(
@@ -1487,7 +1618,7 @@ class _SourceAttribution extends StatelessWidget {
             Text('তথ্যসূত্র ও স্বীকৃতি', style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 6),
             Text(
-              'আরবি পাঠ: Tanzil Quran Text (Uthmani, Version 1.1). Copyright © 2007-2021 Tanzil Project. CC BY 3.0. পাঠ অপরিবর্তিত রাখা হয়েছে।',
+              'আরবি পাঠ: Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. মূল পাঠ অপরিবর্তিত রাখা হয়েছে।',
               style: style,
             ),
             const SizedBox(height: 6),
@@ -1495,12 +1626,16 @@ class _SourceAttribution extends StatelessWidget {
               'বাংলা অনুবাদ ও টীকা: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, সংস্করণ 1.1.1, QuranEnc.com. অনুবাদ ও টীকা অপরিবর্তিত রাখা হয়েছে।',
               style: style,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+            Text(
+              'সম্পূর্ণ সূরার অডিও: Mishary Rashid Alafasy, MP3Quran.net.',
+              style: style,
+            ),
             const SizedBox(height: 8),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
-              title: const Text('Tanzil-এর সম্পূর্ণ কপিরাইট ও ব্যবহারের শর্ত'),
+              title: const Text('Tanzil-এর কপিরাইট ও ব্যবহারের শর্ত'),
               children: const [
                 SelectableText(
                   'Tanzil Quran Text (Uthmani, Version 1.1)\\n'
