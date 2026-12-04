@@ -122,7 +122,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        locale: Locale('bn'),
+        locale: Locale('en'),
         supportedLocales: [Locale('bn'), Locale('en')],
         localizationsDelegates: [
           fl.GlobalMaterialLocalizations.delegate,
