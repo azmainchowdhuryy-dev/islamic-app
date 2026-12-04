@@ -135,17 +135,21 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final todayHijri = _hijri(_now);
     final isRamadan = todayHijri.month == 9;
     final today = DateTime(_now.year, _now.month, _now.day);
+    final calendar = _ramadanCalendar;
+    final timetableDate = isRamadan || calendar.isEmpty
+        ? today
+        : calendar.first.date;
     final todayTimes = DailyPrayerTimes.calculate(
       latitude: widget.latitude,
       longitude: widget.longitude,
-      date: today,
+      date: timetableDate,
       hanafi: widget.hanafi,
       method: widget.calculation,
     );
     final tomorrowTimes = DailyPrayerTimes.calculate(
       latitude: widget.latitude,
       longitude: widget.longitude,
-      date: today.add(const Duration(days: 1)),
+      date: timetableDate.add(const Duration(days: 1)),
       hanafi: widget.hanafi,
       method: widget.calculation,
     );
@@ -163,7 +167,6 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final targetLabel = target == nextIftar
         ? (bn ? 'ইফতার পর্যন্ত বাকি' : 'Time until Iftar')
         : (bn ? 'সেহরি শেষ হতে বাকি' : 'Time until Suhoor ends');
-    final calendar = _ramadanCalendar;
 
     return Scaffold(
       appBar: AppBar(
@@ -239,6 +242,19 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          if (!isRamadan)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                bn
+                    ? 'পরবর্তী রমজানের প্রথম দিনের সম্ভাব্য সময়'
+                    : 'Estimated times for the first day of the next Ramadan',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
           Row(
             children: [
               Expanded(
