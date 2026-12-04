@@ -130,7 +130,7 @@ void main() {
     final ayahCountText = tester.widget<Text>(find.text('2 Ayahs'));
     expect(
       ayahCountText.style?.color,
-      Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
+      Theme.of(tester.element(find.text('2 Ayahs'))).colorScheme.onPrimary,
     );
 
     await tester.tap(find.text('Next'));
@@ -174,7 +174,7 @@ void main() {
     );
     await tester.ensureVisible(find.text('Makharij Guide'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('মাখরাজ সহায়িকা'));
+    await tester.tap(find.text('Makharij Guide'));
     await tester.pumpAndSettle();
 
     expect(find.text('1. Al-Jawf (الجوف)'), findsOneWidget);
