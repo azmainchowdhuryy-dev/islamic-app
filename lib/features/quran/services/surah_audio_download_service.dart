@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 
 /// Downloads complete Mishary Rashid Alafasy surah recitations for offline use.
 class SurahAudioDownloadService {
@@ -13,8 +13,8 @@ class SurahAudioDownloadService {
     if (surahNumber < 1 || surahNumber > 114) {
       throw RangeError.range(surahNumber, 1, 114, 'surahNumber');
     }
-    final root = await getApplicationDocumentsDirectory();
-    final directory = Directory('${root.path}/noor_surah_audio');
+    final root = await getDatabasesPath();
+    final directory = Directory('$root/noor_surah_audio');
     if (!await directory.exists()) {
       await directory.create(recursive: true);
     }
