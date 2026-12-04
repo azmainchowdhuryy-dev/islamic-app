@@ -98,7 +98,7 @@ void main() {
     expect(short, startsWith('ব্যাখ্যা:'));
   });
 
-  testWidgets('reader shows one ayah and advances with the next button', (tester) async {
+  testWidgets('English reader shows one ayah and advances with the next button', (tester) async {
     const surah = ShortSurah(
       number: 1,
       nameBn: 'আল-ফাতিহা',
@@ -116,6 +116,7 @@ void main() {
           arabic: 'الْحَمْدُ لِلَّهِ',
           translation: 'সকল প্রশংসা আল্লাহর',
           translationNotes: 'দ্বিতীয় আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+          translationEn: 'All praise is due to Allah'
         ),
       ],
     );
@@ -133,16 +134,16 @@ void main() {
       ),
     );
 
-    expect(find.text('আল্লাহর নামে'), findsOneWidget);
-    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+    expect(find.text('In the name of Allah'), findsOneWidget);
+    expect(find.text('All praise is due to Allah'), findsNothing);
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
-    expect(find.text('আল্লাহর নামে'), findsNothing);
+    expect(find.text('All praise is due to Allah'), findsOneWidget);
+    expect(find.text('In the name of Allah'), findsNothing);
     expect(find.text('2 / 2'), findsOneWidget);
 
-    final translation = tester.widget<Text>(find.text('সকল প্রশংসা আল্লাহর'));
+    final translation = tester.widget<Text>(find.text('All praise is due to Allah'));
     expect(translation.textAlign, TextAlign.center);
     expect(find.text('মিশারি রাশিদ আল-আফাসি'), findsNothing);
     expect(find.text('তিলাওয়াত: Quran Foundation, Alafasy'), findsNothing);
@@ -150,8 +151,8 @@ void main() {
 
     await tester.drag(find.byType(PageView), const Offset(500, 0));
     await tester.pumpAndSettle();
-    expect(find.text('আল্লাহর নামে'), findsOneWidget);
-    expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
+    expect(find.text('In the name of Allah'), findsOneWidget);
+    expect(find.text('All praise is due to Allah'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
