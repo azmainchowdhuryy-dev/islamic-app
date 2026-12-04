@@ -105,6 +105,7 @@ class EidGreetingDialog extends StatelessWidget {
                     ),
                   ],
                 ),
+                ),
               ),
               const Positioned(top: 14, left: 18, child: Icon(Icons.auto_awesome, color: Color(0xCCFFE7A8), size: 20)),
               const Positioned(top: 34, right: 22, child: Icon(Icons.star_rounded, color: Color(0xCCFFE7A8), size: 15)),
