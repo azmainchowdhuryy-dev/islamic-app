@@ -1405,57 +1405,33 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       value: _autoPlayNextAyah,
                       activeColor: accent,
                       title: Text(
-                        'পরের আয়াত স্বয়ংক্রিয়ভাবে চালান',
+                        widget.languageCode == 'en' ? 'Auto-play next ayah' : 'পরের আয়াত স্বয়ংক্রিয়ভাবে চালান',
                         style: TextStyle(color: primaryText, fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        'সোয়াইপ করলে পরের আয়াতের তিলাওয়াত শুরু হবে',
+                        widget.languageCode == 'en' ? 'Start recitation when moving to the next ayah' : 'সোয়াইপ করলে পরের আয়াতের তিলাওয়াত শুরু হবে',
                         style: TextStyle(color: secondaryText, fontSize: 11),
                       ),
                         onChanged: (value) => setState(() => _autoPlayNextAyah = value),
                       ),
                     ),
                   ),
-                  Row(
-                    children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _currentIndex == 0 ? null : () => _goToVerse(_currentIndex - 1),
-                      icon: const Icon(Icons.chevron_left),
-                      label: const Text('পূর্ববর্তী'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: primaryText,
-                        side: BorderSide(color: panelBorder),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
+                  SizedBox(
+                    width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () => setState(() => _completed = !_completed),
                       icon: Icon(_completed ? Icons.check_circle : Icons.circle_outlined),
-                      label: Text(_completed ? 'সম্পন্ন' : 'পড়া হয়েছে'),
+                      label: Text(_completed
+                          ? (widget.languageCode == 'en' ? 'Completed' : 'সম্পন্ন')
+                          : (widget.languageCode == 'en' ? 'Mark as read' : 'পড়া হয়েছে')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _completed ? accent : primaryText,
                         side: BorderSide(color: _completed ? accent : panelBorder),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _currentIndex == total - 1 ? null : () => _goToVerse(_currentIndex + 1),
-                      icon: const Icon(Icons.chevron_right),
-                      label: const Text('পরবর্তী'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: onAppBar,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                    ),
-                  ),
+                ),
                   ],
                 ),
                   ],
