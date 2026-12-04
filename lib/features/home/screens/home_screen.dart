@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -25,51 +24,11 @@ import '../../tasbih/screens/tasbih_screen.dart';
 import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
+import '../models/home_city.dart';
 import '../widgets/ramadan_home_card.dart';
+import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
 import '../services/prayer_calculator.dart';
-
-// Temporary visual QA switches. Disable after seasonal previews are approved.
-const bool kRamadanHomePreviewMode = true;
-const bool kEidGreetingPreviewMode = true;
-
-class HomeCity {
-  final String id;
-  final String nameBn;
-  final String nameEn;
-  final double lat;
-  final double lng;
-
-  const HomeCity({
-    required this.id,
-    required this.nameBn,
-    required this.nameEn,
-    required this.lat,
-    required this.lng,
-  });
-
-  factory HomeCity.fromJson(Map<String, dynamic> json) => HomeCity(
-        id: json['id'] as String,
-        nameBn: json['name_bn'] as String,
-        nameEn: json['name_en'] as String,
-        lat: (json['lat'] as num).toDouble(),
-        lng: (json['lng'] as num).toDouble(),
-      );
-
-  String name(String lang) => lang == 'bn' ? nameBn : nameEn;
-}
-
-final homeCitiesProvider = FutureProvider<List<HomeCity>>((ref) async {
-  final raw = await rootBundle.loadString('assets/data/cities_bd.json');
-  final data = jsonDecode(raw) as List<dynamic>;
-  final cities = data
-      .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
-      .toList();
-  if (cities.isEmpty) {
-    throw const FormatException('The Bangladesh city list is empty.');
-  }
-  return cities;
-});
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -86,12 +45,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late DateTime _now;
   Timer? _clock;
   Timer? _prayerSlideTimer;
-  Timer? _eidPreviewTimer;
+  Timer? _eidGreetingTimer;
   int _prayerSlideIndex = 0;
   String? _homePrayerOverrideDateKey;
   Set<String>? _homePrayerDoneOverride;
   Future<void> _prayerWriteQueue = Future<void>.value();
-  bool _eidPreviewShown = false;
+  bool _eidGreetingScheduled = false;
 
   @override
   void initState() {
@@ -119,8 +78,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _clock?.cancel();
     _prayerSlideTimer?.cancel();
-    _eidPreviewTimer?.cancel();
+    _eidGreetingTimer?.cancel();
     super.dispose();
+  }
+
+  void _scheduleEidGreeting(String language, DateTime eidDate) {
+    if (_eidGreetingScheduled) return;
+    _eidGreetingScheduled = true;
+    final dateKey =
+        '${eidDate.year}-${eidDate.month.toString().padLeft(2, '0')}-${eidDate.day.toString().padLeft(2, '0')}';
+    _eidGreetingTimer = Timer(const Duration(seconds: 8), () async {
+      if (!mounted) return;
+      final prefs = ref.read(sharedPrefsProvider);
+      final key = 'eid_greeting_count_$dateKey';
+      final shownCount = prefs.getInt(key) ?? 0;
+      if (shownCount >= 2) return;
+      await prefs.setInt(key, shownCount + 1);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (_) => EidGreetingDialog(language: language),
+      );
+    });
   }
 
   Future<void> _saveCity(String value) async {
@@ -293,20 +273,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               (item) => item.id == _cityId,
               orElse: () => cities.first,
             );
-            if (kEidGreetingPreviewMode && !_eidPreviewShown) {
-              _eidPreviewShown = true;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                _eidPreviewTimer = Timer(const Duration(seconds: 8), () {
-                  if (!mounted) return;
-                  showDialog<void>(
-                    context: context,
-                    barrierDismissible: true,
-                    builder: (_) => EidGreetingDialog(language: lang),
-                  );
-                });
-              });
-            }
             final prayers = DailyPrayerTimes.calculate(
               latitude: city.lat,
               longitude: city.lng,
@@ -385,6 +351,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final hijriDate = HijriDateTime.fromGregorian(
               bangladeshDate,
             ).add(Duration(days: _hijriOffset));
+            final tomorrowHijriDate = HijriDateTime.fromGregorian(
+              bangladeshDate.add(const Duration(days: 1)),
+            ).add(Duration(days: _hijriOffset));
+            final showRamadanHome = hijriDate.month == 9 ||
+                (tomorrowHijriDate.month == 9 && tomorrowHijriDate.day == 1);
+            if (hijriDate.month == 10 && hijriDate.day == 1) {
+              _scheduleEidGreeting(lang, bangladeshDate);
+            }
             final hijriDateLabel = lang == 'bn'
                 ? '${localizeDigits(hijriDate.day, 'bn')} ${hijriMonthsBn[hijriDate.month - 1]} ${localizeDigits(hijriDate.year, 'bn')} হিজরি'
                 : '${hijriDate.day} ${hijriMonthsAr[hijriDate.month - 1]} ${hijriDate.year} هـ';
@@ -449,6 +423,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             return SafeArea(
               top: false,
               child: ListView(
+                key: const Key('home_main_scroll_view'),
                 padding: EdgeInsets.zero,
                 children: [
                   Container(
@@ -1018,25 +993,88 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: RamadanHomeCard(
-                      day: kRamadanHomePreviewMode
-                          ? 1
-                          : (hijriDate.month == 9 ? hijriDate.day : 0),
-                      isRamadan: kRamadanHomePreviewMode || hijriDate.month == 9,
-                      cityName: city.name(lang),
-                      onLocationTap: () => _showRamadanLocationPicker(cities, city),
-                      language: lang,
-                      suhoorTime: _clockTime(prayers.fajr, s),
-                      iftarTime: _clockTime(prayers.maghrib, s),
-                      onTap: () => _openTool(
-                        context,
-                        const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
+                  if (showRamadanHome) ...[
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: RamadanHomeCard(
+                        day: hijriDate.month == 9 ? hijriDate.day : 0,
+                        isRamadan: hijriDate.month == 9,
+                        cityName: city.name(lang),
+                        onLocationTap: () => _showRamadanLocationPicker(cities, city),
+                        language: lang,
+                        suhoorTime: _clockTime(prayers.fajr, s),
+                        iftarTime: _clockTime(prayers.maghrib, s),
+                        onTap: () => _openTool(
+                          context,
+                          const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
+                        ),
                       ),
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          key: const Key('home_ramadan_calendar_card'),
+                          onTap: () => _openTool(
+                            context,
+                            RamadanCornerScreen(
+                              cityName: city.name(lang),
+                              latitude: city.lat,
+                              longitude: city.lng,
+                              calculation: _method,
+                              hanafi: _hanafi,
+                              hijriOffset: _hijriOffset,
+                              cities: cities,
+                              onCityChanged: (selected) => _saveCity(selected.id),
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE7F1EB),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Icons.calendar_month_rounded,
+                                    color: Color(0xFF0B6655),
+                                    size: 25,
+                                  ),
+                                ),
+                                const SizedBox(width: 13),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        lang == 'bn' ? 'রমজানের ক্যালেন্ডার' : 'Ramadan Calendar',
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        lang == 'bn'
+                                            ? 'পুরো মাসের সেহরি ও ইফতারের সময়সূচি এবং দিনভিত্তিক বিস্তারিত'
+                                            : 'Full-month Suhoor and Iftar timetable with daily details',
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(Icons.chevron_right_rounded),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                     child: Text(

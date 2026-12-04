@@ -638,12 +638,37 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     });
   }
 
+  void _toggleSingleDownloadPause() {
+    final service = SurahAudioDownloadService.instance;
+    if (_singleDownloadPaused) {
+      service.resumeDownload();
+      setState(() => _singleDownloadPaused = false);
+    } else {
+      service.pauseDownload();
+      setState(() => _singleDownloadPaused = true);
+    }
+  }
+
   Future<void> _downloadSingleSurah(_SurahInfo info) async {
     if (_downloadingSingleSurah != null ||
         _downloadedAudioSurahs.contains(info.number)) return;
-    setState(() => _downloadingSingleSurah = info.number);
+    setState(() {
+      _downloadingSingleSurah = info.number;
+      _singleDownloadProgress = 0;
+      _singleDownloadPaused = false;
+    });
     try {
-      await SurahAudioDownloadService.instance.download(info.number);
+      await SurahAudioDownloadService.instance.download(
+        info.number,
+        onProgress: (received, total) {
+          if (!mounted || _downloadingSingleSurah != info.number) return;
+          setState(() {
+            _singleDownloadProgress = total == null || total <= 0
+                ? 0
+                : (received / total).clamp(0.0, 1.0).toDouble();
+          });
+        },
+      );
       if (!mounted) return;
       setState(() => _downloadedAudioSurahs.add(info.number));
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -655,7 +680,13 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         content: Text('অডিও ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
       ));
     } finally {
-      if (mounted) setState(() => _downloadingSingleSurah = null);
+      if (mounted) {
+        setState(() {
+          _downloadingSingleSurah = null;
+          _singleDownloadPaused = false;
+          _singleDownloadProgress = 0;
+        });
+      }
     }
   }
 
@@ -663,6 +694,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   bool _downloadingAll = false;
   int _downloadedSurahs = 0;
   int? _downloadingSingleSurah;
+  double _singleDownloadProgress = 0;
+  bool _singleDownloadPaused = false;
   final Set<int> _downloadedAudioSurahs = <int>{};
 
   Future<void> _downloadAllSurahs() async {
@@ -937,10 +970,10 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Container(
-                          width: 28, height: 28, alignment: Alignment.center,
+                          width: 32, height: 32, alignment: Alignment.center,
                           decoration: BoxDecoration(color: const Color(0xFF6F9B83).withOpacity(0.28), borderRadius: BorderRadius.circular(8)),
                           child: Text(isBangla ? toBengaliDigits(info.number.toString()) : info.number.toString(), textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                         ),
                         const SizedBox(width: 7),
                         Expanded(
@@ -956,8 +989,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                                 softWrap: true,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 12,
-                                  height: 1.12,
+                                  fontSize: 14,
+                                  height: 1.16,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -970,8 +1003,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Color(0xFFD5E8DD),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
@@ -994,14 +1027,46 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                       if (info != null) ...[
                         const SizedBox(width: 10),
                         if (isDownloadingThis)
-                          const SizedBox(
-                            key: Key('surah_audio_download_progress'),
-                            width: 25,
-                            height: 25,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Color(0xFFF5B800),
-                            ),
+                          Column(
+                            key: const Key('surah_audio_download_progress'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${(_singleDownloadProgress * 100).round()}%',
+                                    style: const TextStyle(
+                                      color: Color(0xFFFFE8A3),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    key: const Key('surah_audio_download_pause_resume'),
+                                    tooltip: _singleDownloadPaused ? 'Resume download' : 'Pause download',
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                                    padding: EdgeInsets.zero,
+                                    onPressed: _toggleSingleDownloadPause,
+                                    icon: Icon(
+                                      _singleDownloadPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                                      color: const Color(0xFFFFE8A3),
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(
+                                width: 76,
+                                child: LinearProgressIndicator(
+                                  value: _singleDownloadProgress,
+                                  minHeight: 4,
+                                  backgroundColor: Colors.white24,
+                                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF5B800)),
+                                ),
+                              ),
+                            ],
                           )
                         else
                           IconButton(
