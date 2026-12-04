@@ -672,10 +672,6 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               duration: const Duration(milliseconds: 180),
               child: _buildGrid(key: ValueKey(_selectedTab)),
             )),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: _SourceAttribution(),
-            ),
           ],
         ),
       ),
@@ -1222,6 +1218,30 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
             onPressed: _shareAyah,
             icon: const Icon(Icons.share_outlined),
           ),
+          PopupMenuButton<String>(
+            tooltip: 'আরও',
+            onSelected: (value) {
+              if (value == 'sources') {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const _SourceAttribution(),
+                  ),
+                );
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem<String>(
+                value: 'sources',
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded),
+                    SizedBox(width: 10),
+                    Text('তথ্যসূত্র ও কপিরাইট'),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: Column(
@@ -1667,71 +1687,141 @@ class _MosqueHeaderPainter extends CustomPainter {
 class _SourceAttribution extends StatelessWidget {
   const _SourceAttribution();
 
+  Future<void> _openSource(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          height: 1.5,
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+          height: 1.6,
         );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('সূত্র ও লাইসেন্স (কপিরাইট নোটিশসহ)', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 6),
-            Text(
-              'আরবি পাঠ: Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. মূল পাঠ অপরিবর্তিত রাখা হয়েছে।',
-              style: style,
+    final linkStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+          decoration: TextDecoration.underline,
+        );
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('তথ্যসূত্র ও কপিরাইট'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('আরবি কুরআন পাঠ', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. '
+                    'মূল আরবি পাঠ অপরিবর্তিত রাখা হয়েছে।',
+                    style: style,
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _openSource('https://tanzil.net'),
+                    child: Text('https://tanzil.net', style: linkStyle),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('বাংলা অনুবাদ ও টীকা', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com, সংস্করণ 1.1.1। '
+                    'অনুবাদ ও টীকা অপরিবর্তিত রাখা হয়েছে।',
+                    style: style,
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _openSource('https://quranenc.com/bn/browse/bengali_zakaria'),
+                    child: Text('https://quranenc.com/bn/browse/bengali_zakaria', style: linkStyle),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('সম্পূর্ণ সূরার অডিও', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'তিলাওয়াত: Mishary Rashid Alafasy। অডিও উৎস: MP3Quran.net.',
+                    style: style,
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _openSource('https://www.mp3quran.net/'),
+                    child: Text('https://www.mp3quran.net/', style: linkStyle),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'বাংলা অনুবাদ ও টীকা: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, সংস্করণ 1.1.1, QuranEnc.com. অনুবাদ ও টীকা অপরিবর্তিত রাখা হয়েছে।',
-              style: style,
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tanzil-এর বাধ্যতামূলক কপিরাইট ও লাইসেন্স নোটিশ',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  const SelectableText(
+                    'Tanzil Quran Text (Uthmani, Version 1.1)\\n'
+                    'Copyright (C) 2007-2021 Tanzil Project\\n'
+                    'License: Creative Commons Attribution 3.0\\n\\n'
+                    'This copy of the Quran text is carefully produced, highly '
+                    'verified and continuously monitored by a group of specialists '
+                    'in Tanzil Project.\\n\\n'
+                    'TERMS OF USE:\\n'
+                    '- Permission is granted to copy and distribute verbatim copies '
+                    'of this text, but CHANGING IT IS NOT ALLOWED.\\n'
+                    '- This Quran text can be used in any website or application, '
+                    'provided that its source (Tanzil Project) is clearly indicated, '
+                    'and a link is made to tanzil.net to enable users to keep track '
+                    'of changes.\\n'
+                    '- This copyright notice shall be included in all verbatim '
+                    'copies of the text, and shall be reproduced appropriately in '
+                    'all files derived from or containing substantial portion of '
+                    'this text.\\n'
+                    'Please check updates at: http://tanzil.net/updates/',
+                    style: TextStyle(height: 1.6),
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _openSource('https://tanzil.net/docs/Text_License'),
+                    child: Text('লাইসেন্সের মূল পৃষ্ঠা: https://tanzil.net/docs/Text_License', style: linkStyle),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'সম্পূর্ণ সূরার অডিও: Mishary Rashid Alafasy, MP3Quran.net.',
-              style: style,
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('অনুবাদ ব্যবহারের তথ্য', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'QuranEnc-এর প্রকাশিত অনুবাদ ও টীকা তাদের নির্ধারিত শর্ত অনুযায়ী '
+                    'উৎস ও সংস্করণ উল্লেখ করে ব্যবহার করা হয়েছে।',
+                    style: style,
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _openSource('https://quranenc.com/'),
+                    child: Text('QuranEnc.com', style: linkStyle),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              title: const Text('Tanzil-এর বাধ্যতামূলক কপিরাইট ও লাইসেন্স নোটিশ'),
-              children: const [
-                SelectableText(
-                  'Tanzil Quran Text (Uthmani, Version 1.1)\n'
-                  'Copyright (C) 2007-2021 Tanzil Project\n'
-                  'License: Creative Commons Attribution 3.0\n\n'
-                  'This copy of the Quran text is carefully produced, highly '
-                  'verified and continuously monitored by a group of specialists '
-                  'in Tanzil Project.\n\n'
-                  'TERMS OF USE:\n'
-                  '- Permission is granted to copy and distribute verbatim copies '
-                  'of this text, but CHANGING IT IS NOT ALLOWED.\n'
-                  '- This Quran text can be used in any website or application, '
-                  'provided that its source (Tanzil Project) is clearly indicated, '
-                  'and a link is made to tanzil.net to enable users to keep track '
-                  'of changes.\n'
-                  '- This copyright notice shall be included in all verbatim '
-                  'copies of the text, and shall be reproduced appropriately in '
-                  'all files derived from or containing substantial portion of '
-                  'this text.\n'
-                  'Please check updates at: http://tanzil.net/updates/',
-                  style: TextStyle(height: 1.5),
-                ),
-              ],
-            ),
-            const Text(
-              'QuranEnc-এর শর্ত: অনুবাদ ও টীকা অপরিবর্তিত রাখা, প্রকাশক ও সংস্করণ উল্লেখ, উৎসের সর্বশেষ সংস্করণ অনুসরণ এবং অনুপযুক্ত বিজ্ঞাপন পরিহার।',
-            ),
-            const SizedBox(height: 8),
-            const SelectableText('https://tanzil.net'),
-            const SelectableText('https://quranenc.com/bn/browse/bengali_zakaria'),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
