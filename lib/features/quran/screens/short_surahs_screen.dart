@@ -1769,23 +1769,23 @@ class _SourceAttribution extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const SelectableText(
-                    'Tanzil Quran Text (Uthmani, Version 1.1)\\n'
-                    'Copyright (C) 2007-2021 Tanzil Project\\n'
-                    'License: Creative Commons Attribution 3.0\\n\\n'
+                    'Tanzil Quran Text (Uthmani, Version 1.1)\n'
+                    'Copyright (C) 2007-2021 Tanzil Project\n'
+                    'License: Creative Commons Attribution 3.0\n\n'
                     'This copy of the Quran text is carefully produced, highly '
                     'verified and continuously monitored by a group of specialists '
-                    'in Tanzil Project.\\n\\n'
-                    'TERMS OF USE:\\n'
+                    'in Tanzil Project.\n\n'
+                    'TERMS OF USE:\n'
                     '- Permission is granted to copy and distribute verbatim copies '
-                    'of this text, but CHANGING IT IS NOT ALLOWED.\\n'
+                    'of this text, but CHANGING IT IS NOT ALLOWED.\n'
                     '- This Quran text can be used in any website or application, '
                     'provided that its source (Tanzil Project) is clearly indicated, '
                     'and a link is made to tanzil.net to enable users to keep track '
-                    'of changes.\\n'
+                    'of changes.\n'
                     '- This copyright notice shall be included in all verbatim '
                     'copies of the text, and shall be reproduced appropriately in '
                     'all files derived from or containing substantial portion of '
-                    'this text.\\n'
+                    'this text.\n'
                     'Please check updates at: http://tanzil.net/updates/',
                     style: TextStyle(height: 1.6),
                   ),
