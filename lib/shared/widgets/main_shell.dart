@@ -34,7 +34,7 @@ class _MainShellState extends ConsumerState<MainShell>
   static const _adhkarAcceptedKey = 'adhkar_notification_prompt_accepted';
   static const _adhkarNextPromptKey = 'adhkar_notification_prompt_next_at';
   static const _firstOpenKey = 'noor_first_open_at';
-  static const _adhkarInitialDelay = Duration(days: 3);
+  static const _adhkarInitialDelay = Duration(days: 1);
 
   @override
   void initState() {
