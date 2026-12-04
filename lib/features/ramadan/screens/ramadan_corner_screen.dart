@@ -260,15 +260,15 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
         ? today
         : calendar.first.date;
     final todayTimes = DailyPrayerTimes.calculate(
-      latitude: widget.latitude,
-      longitude: widget.longitude,
+      latitude: _latitude,
+      longitude: _longitude,
       date: timetableDate,
       hanafi: widget.hanafi,
       method: widget.calculation,
     );
     final tomorrowTimes = DailyPrayerTimes.calculate(
-      latitude: widget.latitude,
-      longitude: widget.longitude,
+      latitude: _latitude,
+      longitude: _longitude,
       date: timetableDate.add(const Duration(days: 1)),
       hanafi: widget.hanafi,
       method: widget.calculation,
