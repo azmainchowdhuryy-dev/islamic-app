@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   material_ui: ^1.11.1
   flutter_riverpod: ^2.6.1
   sqflite: ^2.4.1
