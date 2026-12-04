@@ -6,7 +6,6 @@ import 'package:hijri_date_time/hijri_date_time.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/bn_digits.dart';
-import '../../../core/services/prefs.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../home/services/prayer_calculator.dart';
