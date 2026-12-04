@@ -750,7 +750,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _showFullTafsir = false;
   bool _englishLoading = false;
   String? _englishLoadError;
-  final Map<int, Map<String, String>> _englishVerses = {};
+  final Map<String, Map<String, String>> _englishVerses = {};
   int _audioOperationId = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
@@ -796,26 +796,43 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     if (_englishLoading || _englishVerses.isNotEmpty) return;
     setState(() { _englishLoading = true; _englishLoadError = null; });
     try {
-      final surahNumber = widget.surah.verses.first.sourceSurahNumber ?? widget.surah.number;
-      final response = await http.get(Uri.https('quranenc.com', '/api/v1/translation/sura/english_saheeh/$surahNumber'), headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 25));
-      if (response.statusCode != 200) throw HttpException('English translation unavailable');
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final rows = decoded['result'] as List<dynamic>;
-      final values = <int, Map<String, String>>{};
-      for (final item in rows) {
-        final row = item as Map<String, dynamic>;
-        final ayah = int.tryParse(row['aya'].toString());
-        final translation = row['translation'] as String? ?? '';
-        if (ayah != null && translation.trim().isNotEmpty) {
-          values[ayah] = {'translation': translation, 'notes': row['footnotes'] as String? ?? ''};
+      final surahNumbers = widget.surah.verses
+          .map((verse) => verse.sourceSurahNumber ?? widget.surah.number)
+          .toSet();
+      final values = <String, Map<String, String>>{};
+      for (final surahNumber in surahNumbers) {
+        final response = await http.get(
+          Uri.https('quranenc.com', '/api/v1/translation/sura/english_saheeh/$surahNumber'),
+          headers: const {'Accept': 'application/json'},
+        ).timeout(const Duration(seconds: 25));
+        if (response.statusCode != 200) throw HttpException('English translation unavailable');
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final rows = decoded['result'] as List<dynamic>;
+        for (final item in rows) {
+          final row = item as Map<String, dynamic>;
+          final ayah = int.tryParse(row['aya'].toString());
+          final translation = row['translation'] as String? ?? '';
+          if (ayah != null && translation.trim().isNotEmpty) {
+            values['$surahNumber:$ayah'] = {
+              'translation': translation,
+              'notes': row['footnotes'] as String? ?? '',
+            };
+          }
         }
       }
-      if (values.length < widget.surah.verses.length) throw const FormatException('Incomplete English translation.');
+      final allPresent = widget.surah.verses.every((verse) {
+        final surah = verse.sourceSurahNumber ?? widget.surah.number;
+        return values.containsKey('$surah:${verse.number}');
+      });
+      if (!allPresent) throw const FormatException('English translation is incomplete.');
       if (!mounted) return;
       setState(() { _englishVerses.addAll(values); _englishLoading = false; });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _englishLoading = false; _englishLoadError = 'English translation could not be loaded. Check your internet connection.'; });
+      setState(() {
+        _englishLoading = false;
+        _englishLoadError = 'English translation could not be loaded. Check your internet connection.';
+      });
     }
   }
 
@@ -1136,7 +1153,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               },
               itemBuilder: (context, index) {
                 final verse = widget.surah.verses[index];
-                final english = _englishVerses[verse.number];
+                final english = _englishVerses['${verse.sourceSurahNumber ?? widget.surah.number}:${verse.number}'];
                 final displayTranslation = widget.languageCode == 'en' ? (english?['translation'] ?? '') : verse.translation;
                 final displayNotes = widget.languageCode == 'en' ? (english?['notes'] ?? '') : verse.translationNotes;
                 final shortTafsir = buildShortTafsir(displayNotes);
