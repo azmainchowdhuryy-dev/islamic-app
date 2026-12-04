@@ -546,7 +546,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       setState(() => _downloadedAudioSurahs.add(info.number));
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${info.number}. ${info.name} অডিও অফলাইনে সংরক্ষণ হয়েছে।'),
+        content: Text('${info.number}. ${info.displayName} অডিও অফলাইনে সংরক্ষণ হয়েছে।'),
       ));
     } catch (_) {
       if (!mounted) return;
