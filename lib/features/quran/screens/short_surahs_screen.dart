@@ -257,14 +257,6 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   return surahs;
 }
 
-String buildBengaliPronunciationImageUrl(int surahNumber, int ayahNumber) {
-  if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
-    throw RangeError('Invalid Quran surah or ayah number.');
-  }
-  return 'https://quranapibn.sayed.app/images/bengaliP/'
-      '$surahNumber/$surahNumber-$ayahNumber.png';
-}
-
 String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
   final surah = surahNumber.toString().padLeft(3, '0');
   final ayah = ayahNumber.toString().padLeft(3, '0');
@@ -759,7 +751,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
   String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
-  String get _currentSurahNameAr => _currentVerse.sourceSurahNameAr ?? widget.surah.nameAr;
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
   String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
