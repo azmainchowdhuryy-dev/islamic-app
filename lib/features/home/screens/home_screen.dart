@@ -122,6 +122,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await NoorNotificationService.instance.syncFromPreferences(prefs);
   }
 
+  Future<void> _showRamadanLocationPicker(List<HomeCity> cities, HomeCity current) async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(ref.read(settingsProvider).lang == 'bn' ? 'জেলা পরিবর্তন করুন' : 'Change location'),
+        content: SizedBox(
+          width: double.maxFinite, height: 420,
+          child: ListView.builder(
+            itemCount: cities.length,
+            itemBuilder: (context, index) {
+              final item = cities[index];
+              return RadioListTile<String>(
+                value: item.id, groupValue: current.id,
+                title: Text(item.name(ref.read(settingsProvider).lang)),
+                onChanged: (value) => Navigator.of(dialogContext).pop(value),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (selected != null && selected != _cityId) await _saveCity(selected);
+  }
+
   Future<void> _saveAsr(bool value) async {
     setState(() => _hanafi = value);
     final prefs = ref.read(sharedPrefsProvider);
@@ -719,24 +743,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                  if (hijriDate.month == 9) ...[
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: RamadanHomeCard(
-                        day: hijriDate.day,
-                        language: lang,
-                        suhoorTime: _clockTime(prayers.fajr, s),
-                        iftarTime: _clockTime(prayers.maghrib, s),
-                        onTap: () => _openTool(
-                          context,
-                          const IbadahToolsScreen(
-                            section: IbadahToolsSection.dailyAmal,
-                          ),
-                        ),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: RamadanHomeCard(
+                      day: hijriDate.month == 9 ? hijriDate.day : 0,
+                      isRamadan: hijriDate.month == 9,
+                      cityName: city.name(lang),
+                      onLocationTap: () => _showRamadanLocationPicker(cities, city),
+                      language: lang,
+                      suhoorTime: _clockTime(prayers.fajr, s),
+                      iftarTime: _clockTime(prayers.maghrib, s),
+                      onTap: () => _openTool(
+                        context,
+                        const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
                       ),
                     ),
-                  ],
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 16, 4),
                     child: Row(
