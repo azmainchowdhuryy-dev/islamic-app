@@ -1244,7 +1244,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
@@ -1473,7 +1473,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           const SizedBox(height: 4),
                           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                             IconButton(tooltip: 'Previous ayah', onPressed: _currentIndex == 0 ? null : _skipPreviousAyah, icon: const Icon(Icons.skip_previous_rounded), iconSize: 34, color: primaryText),
-                            Material(color: accent.withOpacity(isDark ? 0.22 : 0.10), shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: _audioLoading ? null : _toggleAudio, child: SizedBox(width: 64, height: 64, child: Center(child: _audioLoading ? SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: accent)) : Icon(_playerState == PlayerState.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 38, color: accent))))),
+                            Material(color: accent.withOpacity(isDark ? 0.22 : 0.10), shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: _audioLoading ? null : _toggleAudio, child: SizedBox(width: 54, height: 54, child: Center(child: _audioLoading ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: accent)) : Icon(_playerState == PlayerState.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 32, color: accent))))),
                             IconButton(tooltip: 'Next ayah', onPressed: _currentIndex == total - 1 ? null : _skipNextAyah, icon: const Icon(Icons.skip_next_rounded), iconSize: 34, color: primaryText),
                           ]),
                           const SizedBox(height: 8),
