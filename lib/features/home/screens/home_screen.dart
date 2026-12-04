@@ -26,6 +26,7 @@ import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
 import '../widgets/ramadan_home_card.dart';
+import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
 import '../services/prayer_calculator.dart';
 
@@ -1033,7 +1034,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       iftarTime: _clockTime(prayers.maghrib, s),
                       onTap: () => _openTool(
                         context,
-                        const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
+                        RamadanCornerScreen(
+                          cityName: city.name(lang),
+                          latitude: city.lat,
+                          longitude: city.lng,
+                          calculation: _method,
+                          hanafi: _hanafi,
+                          hijriOffset: _hijriOffset,
+                        ),
                       ),
                     ),
                   ),
