@@ -294,7 +294,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (kEidGreetingPreviewMode && !_eidPreviewShown) {
               _eidPreviewShown = true;
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                Future<void>.delayed(const Duration(seconds: 3), () {
+                Future<void>.delayed(const Duration(seconds: 8), () {
                   if (!mounted) return;
                   showDialog<void>(
                     context: context,
