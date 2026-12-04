@@ -64,6 +64,20 @@ class QuranActivityTracker {
     }
   }
 
+  /// Returns a newly reached milestone once, then records that it was shown.
+  Future<int?> consumePendingStreakMilestone() async {
+    const milestones = <int>[3, 7, 30, 50, 100, 200];
+    final current = (await summary())['currentStreak'] ?? 0;
+    if (!milestones.contains(current)) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final shown = (prefs.getStringList('quran_streak_milestones_shown') ?? <String>[]).toSet();
+    final key = current.toString();
+    if (shown.contains(key)) return null;
+    shown.add(key);
+    await prefs.setStringList('quran_streak_milestones_shown', shown.toList()..sort((a, b) => int.parse(a).compareTo(int.parse(b))));
+    return current;
+  }
+
   Future<void> _flush() async {
     if (!_reading) return;
     final now = DateTime.now();

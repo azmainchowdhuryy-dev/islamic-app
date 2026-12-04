@@ -62,6 +62,26 @@ void main() {
     expect(summary['longestStreak'], 2);
   });
 
+  test('3-day streak milestone is returned once only', () async {
+    final today = DateTime.now();
+    final yesterday = today.subtract(const Duration(days: 1));
+    final twoDaysAgo = today.subtract(const Duration(days: 2));
+    SharedPreferences.setMockInitialValues({
+      'quran_activity_qualified_days': [dateKey(today), dateKey(yesterday), dateKey(twoDaysAgo)],
+    });
+    expect(await QuranActivityTracker.instance.consumePendingStreakMilestone(), 3);
+    expect(await QuranActivityTracker.instance.consumePendingStreakMilestone(), isNull);
+  });
+
+  test('non-milestone streak does not show a congratulations card', () async {
+    final today = DateTime.now();
+    final yesterday = today.subtract(const Duration(days: 1));
+    SharedPreferences.setMockInitialValues({
+      'quran_activity_qualified_days': [dateKey(today), dateKey(yesterday)],
+    });
+    expect(await QuranActivityTracker.instance.consumePendingStreakMilestone(), isNull);
+  });
+
   test('current streak includes today and consecutive qualified days', () async {
     final today = DateTime.now();
     final yesterday = today.subtract(const Duration(days: 1));

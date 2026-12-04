@@ -9,6 +9,9 @@ class RamadanHomeCard extends StatefulWidget {
     required this.suhoorTime,
     required this.iftarTime,
     required this.onTap,
+    this.isRamadan = true,
+    this.cityName,
+    this.onLocationTap,
   });
 
   final int day;
@@ -16,6 +19,9 @@ class RamadanHomeCard extends StatefulWidget {
   final String suhoorTime;
   final String iftarTime;
   final VoidCallback onTap;
+  final bool isRamadan;
+  final String? cityName;
+  final VoidCallback? onLocationTap;
 
   @override
   State<RamadanHomeCard> createState() => _RamadanHomeCardState();
@@ -46,7 +52,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
           key: const Key('home_ramadan_card'),
           onTap: widget.onTap,
           child: SizedBox(
-            height: 178,
+            height: 188,
             child: AnimatedBuilder(
               animation: _controller,
               builder: (context, child) => Stack(
@@ -86,11 +92,26 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                           ),
                         ),
                         const Spacer(),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: Color(0xFFFFE8B0),
-                          size: 19,
-                        ),
+                        if (widget.cityName != null && widget.onLocationTap != null)
+                          InkWell(
+                            key: const Key('ramadan_card_location_picker'),
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: widget.onLocationTap,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                const Icon(Icons.location_on_outlined, color: Color(0xFFFFE8B0), size: 15),
+                                const SizedBox(width: 3),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 82),
+                                  child: Text(widget.cityName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                                ),
+                                const Icon(Icons.expand_more_rounded, color: Color(0xFFFFE8B0), size: 16),
+                              ]),
+                            ),
+                          )
+                        else
+                          const Icon(Icons.arrow_forward_rounded, color: Color(0xFFFFE8B0), size: 19),
                       ],
                     ),
                     const SizedBox(height: 7),
@@ -103,7 +124,9 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       ),
                     ),
                     Text(
-                      bn ? 'আজ $dayতম রোজা' : 'Day $day of Ramadan',
+                      widget.isRamadan
+                          ? (bn ? 'আজ $dayতম রোজা' : 'Day $day of Ramadan')
+                          : (bn ? 'রমজানের প্রস্তুতি ও আমল' : 'Prepare for Ramadan'),
                       style: const TextStyle(
                         color: Color(0xFFD6E8DF),
                         fontSize: 12,
@@ -115,13 +138,17 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       children: [
                         _RamadanTimeChip(
                           icon: Icons.nights_stay_rounded,
-                          label: bn ? 'সেহরির শেষ' : 'Suhoor ends',
+                          label: widget.isRamadan
+                              ? (bn ? 'সেহরির শেষ' : 'Suhoor ends')
+                              : (bn ? 'ফজর' : 'Fajr'),
                           time: widget.suhoorTime,
                         ),
                         const SizedBox(width: 9),
                         _RamadanTimeChip(
                           icon: Icons.wb_twilight_rounded,
-                          label: bn ? 'ইফতার' : 'Iftar',
+                          label: widget.isRamadan
+                              ? (bn ? 'ইফতার' : 'Iftar')
+                              : (bn ? 'মাগরিব' : 'Maghrib'),
                           time: widget.iftarTime,
                         ),
                       ],

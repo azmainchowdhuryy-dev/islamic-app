@@ -963,8 +963,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                               const SizedBox(height: 3),
                               Text(
                                 isBangla
-                                    ? '${info.displayName} • ${info.revelationBn}'
-                                    : '${info.displayNameBn} • ${info.revelationEn}',
+                                    ? '${info.revelationBn} • আয়াত ${toBengaliDigits(info.ayahCount.toString())}'
+                                    : '${info.revelationEn} • ${info.ayahCount} Ayahs',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1054,6 +1054,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _offlineAudioActive = false;
   bool _autoPlayNextAyah = false;
   bool _showFullTafsir = false;
+  bool _streakDialogVisible = false;
   double _arabicFontSize = 32;
   double _scaleStartFontSize = 32;
   int _audioOperationId = 0;
@@ -1077,10 +1078,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     _pageController = PageController(initialPage: _currentIndex);
     _loadBookmark();
     _loadOfflineSurahAudio();
-    QuranActivityTracker.instance.recordAyah(
-      _currentSurahNumber,
-      _currentVerse.number,
-    );
+    unawaited(_recordAyahAndCheckMilestone(_currentVerse));
     QuranActivityTracker.instance.startReading();
     _playerStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
       if (mounted) setState(() => _playerState = state);
@@ -1094,6 +1092,68 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     } else {
       QuranActivityTracker.instance.stopReading();
     }
+  }
+
+  Future<void> _recordAyahAndCheckMilestone(ShortSurahVerse verse) async {
+    await QuranActivityTracker.instance.recordAyah(
+      verse.sourceSurahNumber ?? widget.surah.number,
+      verse.number,
+    );
+    if (!mounted || _streakDialogVisible) return;
+    final milestone = await QuranActivityTracker.instance.consumePendingStreakMilestone();
+    if (!mounted || milestone == null || _streakDialogVisible) return;
+    _streakDialogVisible = true;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF0B3B36), Color(0xFF17665A), Color(0xFF0A2925)],
+            ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0x99F4D58D), width: 1.2),
+            boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 14))],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                Icon(Icons.auto_awesome, color: Color(0xFFFFE8B0), size: 20),
+                Icon(Icons.nightlight_round, color: Color(0xFFFFD98A), size: 30),
+                Icon(Icons.auto_awesome, color: Color(0xFFFFE8B0), size: 20),
+              ]),
+              const SizedBox(height: 14),
+              Container(
+                width: 92, height: 92,
+                decoration: BoxDecoration(color: const Color(0x33F4D58D), shape: BoxShape.circle, border: Border.all(color: const Color(0xCCF4D58D), width: 2)),
+                child: const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD98A), size: 52),
+              ),
+              const SizedBox(height: 16),
+              Text(isEnglish ? 'Congratulations!' : 'অভিনন্দন!', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Text(isEnglish ? '$milestone days of Quran reading' : '${toBengaliDigits(milestone.toString())} দিনের কুরআন পাঠের ধারাবাহিকতা', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFE8B0), fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 9),
+              Text(isEnglish ? 'May Allah keep the Quran close to your heart and make you steadfast.' : 'আল্লাহ আপনার কুরআন পাঠের এই অভ্যাস কবুল করুন এবং নিয়মিত থাকার তাওফিক দিন।', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFD6E8DF), fontSize: 13, height: 1.5)),
+              const SizedBox(height: 20),
+              SizedBox(width: double.infinity, child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF4D58D), foregroundColor: const Color(0xFF0B3B36), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(isEnglish ? 'Continue reading' : 'পড়া চালিয়ে যান'),
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+    _streakDialogVisible = false;
   }
 
   Future<void> _loadOfflineSurahAudio() async {
@@ -1345,8 +1405,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
             ),
             Text(
               isEnglish
-                  ? '${_allSurahs[_currentSurahNumber - 1].displayNameBn} • ${_allSurahs[_currentSurahNumber - 1].revelationEn} • $total Ayahs'
-                  : '${_allSurahs[_currentSurahNumber - 1].displayName} • ${_allSurahs[_currentSurahNumber - 1].revelationBn} • আয়াত ${toBengaliDigits(total.toString())}',
+                  ? '${_allSurahs[_currentSurahNumber - 1].revelationEn} • $total Ayahs'
+                  : '${_allSurahs[_currentSurahNumber - 1].revelationBn} • আয়াত ${toBengaliDigits(total.toString())}',
               style: TextStyle(fontSize: 11, color: onAppBar),
             ),
           ],
@@ -1448,10 +1508,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   _isBookmarked = false;
                 });
                 final verse = widget.surah.verses[index];
-                QuranActivityTracker.instance.recordAyah(
-                  verse.sourceSurahNumber ?? widget.surah.number,
-                  verse.number,
-                );
+                unawaited(_recordAyahAndCheckMilestone(verse));
                 _loadBookmark();
               },
               itemBuilder: (context, index) {
@@ -1459,7 +1516,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                 final itemSurahNumber = verse.sourceSurahNumber ?? widget.surah.number;
                 final isEnglish = Localizations.localeOf(context).languageCode == 'en';
                 final currentSurahInfo = _allSurahs[itemSurahNumber - 1];
-                final displaySurahName = currentSurahInfo.displayName;
+                final displaySurahName = isEnglish ? currentSurahInfo.displayName : currentSurahInfo.displayNameBn;
                 final canDownloadCurrentSurahAudio =
                     widget.surah.verses.every((item) => item.sourceSurahNumber == null);
                 final shortTafsir = buildShortTafsir(isEnglish ? (verse.translationNotesEn ?? '') : verse.translationNotes);
@@ -1606,6 +1663,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           ),
                           const SizedBox(height: 14),
                           GestureDetector(
+                            behavior: HitTestBehavior.translucent,
                             onScaleStart: _handleArabicScaleStart,
                             onScaleUpdate: _handleArabicScaleUpdate,
                             child: Directionality(
