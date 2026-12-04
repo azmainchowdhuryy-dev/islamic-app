@@ -201,6 +201,24 @@ void main() {
     expect(find.text('2 / 6 আমল সম্পন্ন'), findsOneWidget);
   });
 
+  testWidgets('Home shows Ramadan cards only on the day before Ramadan and during Ramadan', (tester) async {
+    var ramadanStart = DateTime(2026, 1, 1);
+    for (var day = 0; day < 370; day++) {
+      final candidate = DateTime(2026, 1, 1).add(Duration(days: day));
+      final hijri = HijriDateTime.fromGregorian(candidate);
+      if (hijri.month == 9 && hijri.day == 1) {
+        ramadanStart = candidate;
+        break;
+      }
+    }
+    final dayBefore = ramadanStart.subtract(const Duration(days: 1));
+    await _pumpMainShell(tester, clock: () => dayBefore);
+
+    expect(find.byKey(const Key('home_ramadan_card')), findsOneWidget);
+    expect(find.byKey(const Key('home_ramadan_calendar_card')), findsOneWidget);
+    expect(find.text('রমজানের ক্যালেন্ডার'), findsOneWidget);
+  });
+
   testWidgets('Home dashboard displays the redesigned prayer header and features', (tester) async {
     await _pumpMainShell(tester);
 
@@ -210,19 +228,30 @@ void main() {
     expect(find.byType(NavigationDestination), findsNWidgets(5));
 
     final homeScrollView = find.byKey(const Key('home_main_scroll_view'));
-    await tester.drag(homeScrollView, const Offset(0, -360));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.byKey(const Key('home_ramadan_calendar_card')), findsOneWidget);
-    expect(find.text('রমজানের ক্যালেন্ডার'), findsOneWidget);
+    expect(find.byKey(const Key('home_ramadan_calendar_card')), findsNothing);
+    expect(find.byKey(const Key('home_ramadan_card')), findsNothing);
+    expect(find.text('রমজানের ক্যালেন্ডার'), findsNothing);
 
-    await tester.drag(homeScrollView, const Offset(0, -420));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home_prayer_tracker_card')),
+      240,
+      scrollable: find.descendant(
+        of: homeScrollView,
+        matching: find.byType(Scrollable),
+      ).first,
+    );
     expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
     expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
     expect(find.text('দৈনিক আমল'), findsOneWidget);
 
-    await tester.drag(homeScrollView, const Offset(0, -520));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.scrollUntilVisible(
+      find.text('টপ ফিচার'),
+      300,
+      scrollable: find.descendant(
+        of: homeScrollView,
+        matching: find.byType(Scrollable),
+      ).first,
+    );
     await tester.pump();
 
     expect(find.text('টপ ফিচার'), findsOneWidget);
