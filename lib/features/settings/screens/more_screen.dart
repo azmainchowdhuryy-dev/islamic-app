@@ -457,7 +457,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         const SizedBox(width: 12),
                         Expanded(child: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved bookmarks',
                           style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                        Text(loading ? '...' : localizeDigits(count.data ?? 0, s.lang),
+                        Text(count.connectionState == ConnectionState.waiting ? '...' : localizeDigits(count.data ?? 0, s.lang),
                           style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                         const SizedBox(width: 4),
                         Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
