@@ -33,6 +33,20 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('Ramadan home card shows preparation mode and location picker', (tester) async {
+    var locationTapped = false;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: RamadanHomeCard(
+      day: 0, isRamadan: false, cityName: 'Tangail',
+      onLocationTap: () => locationTapped = true, language: 'bn',
+      suhoorTime: '৪:৪৮', iftarTime: '৫:৪২', onTap: () {},
+    ))));
+    expect(find.text('রমজানের প্রস্তুতি ও আমল'), findsOneWidget);
+    expect(find.text('Tangail'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ramadan_card_location_picker')));
+    expect(locationTapped, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Ramadan home card supports English', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
