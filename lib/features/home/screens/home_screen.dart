@@ -26,6 +26,7 @@ import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
 import '../services/prayer_calculator.dart';
+import '../../ramadan/screens/ramadan_corner_screen.dart';
 
 class HomeCity {
   final String id;
@@ -718,6 +719,117 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
+                  if (hijriDate.month == 9) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      child: InkWell(
+                        key: const Key('home_ramadan_banner'),
+                        borderRadius: BorderRadius.circular(22),
+                        onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RamadanCornerScreen(
+                              cityName: city.name(lang),
+                              latitude: city.lat,
+                              longitude: city.lng,
+                              calculation: _method,
+                              hanafi: _hanafi,
+                              hijriOffset: _hijriOffset,
+                            ),
+                          ),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(17),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF0B3B36), Color(0xFF17665A)],
+                            ),
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.nightlight_round,
+                                      color: Color(0xFFFFD98A), size: 24),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Text(
+                                      lang == 'bn' ? 'রমজান কর্নার' : 'Ramadan Corner',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(Icons.arrow_forward_ios_rounded,
+                                      color: Colors.white70, size: 16),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                lang == 'bn'
+                                    ? 'রমজান ${s.digits(hijriDate.day)} • ${city.name(lang)}'
+                                    : 'Ramadan ${hijriDate.day} • ${city.name(lang)}',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _RamadanHomeTime(
+                                      label: lang == 'bn' ? 'সেহরি শেষ' : 'Suhoor ends',
+                                      time: _clockTime(prayers.fajr, s),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _RamadanHomeTime(
+                                      label: lang == 'bn' ? 'ইফতার' : 'Iftar',
+                                      time: _clockTime(prayers.maghrib, s),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Builder(builder: (context) {
+                                final target = _now.isBefore(prayers.fajr)
+                                    ? prayers.fajr
+                                    : _now.isBefore(prayers.maghrib)
+                                        ? prayers.maghrib
+                                        : tomorrow.fajr;
+                                final label = target == prayers.maghrib
+                                    ? (lang == 'bn' ? 'ইফতার পর্যন্ত বাকি' : 'Time until Iftar')
+                                    : (lang == 'bn' ? 'সেহরি শেষ হতে বাকি' : 'Time until Suhoor ends');
+                                return Row(
+                                  children: [
+                                    const Icon(Icons.timer_outlined,
+                                        color: Color(0xFFFFD98A), size: 18),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: Text(label,
+                                          style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                    ),
+                                    Text(
+                                      _countdown(target.difference(_now), s),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 16, 4),
                     child: Row(
