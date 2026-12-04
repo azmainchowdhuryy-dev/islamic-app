@@ -748,6 +748,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _audioLoading = false;
   bool _autoPlayNextAyah = false;
   bool _showFullTafsir = false;
+  bool _englishLoading = false;
+  String? _englishLoadError;
+  final Map<int, Map<String, String>> _englishVerses = {};
   int _audioOperationId = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
@@ -769,6 +772,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         .toInt();
     _pageController = PageController(initialPage: _currentIndex);
     _loadBookmark();
+    if (widget.languageCode == 'en') _loadEnglishTranslation();
     QuranActivityTracker.instance.recordAyah(
       _currentSurahNumber,
       _currentVerse.number,
@@ -785,6 +789,33 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       QuranActivityTracker.instance.startReading();
     } else {
       QuranActivityTracker.instance.stopReading();
+    }
+  }
+
+  Future<void> _loadEnglishTranslation() async {
+    if (_englishLoading || _englishVerses.isNotEmpty) return;
+    setState(() { _englishLoading = true; _englishLoadError = null; });
+    try {
+      final surahNumber = widget.surah.verses.first.sourceSurahNumber ?? widget.surah.number;
+      final response = await http.get(Uri.https('quranenc.com', '/api/v1/translation/sura/english_saheeh/$surahNumber'), headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) throw HttpException('English translation unavailable');
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final rows = decoded['result'] as List<dynamic>;
+      final values = <int, Map<String, String>>{};
+      for (final item in rows) {
+        final row = item as Map<String, dynamic>;
+        final ayah = int.tryParse(row['aya'].toString());
+        final translation = row['translation'] as String? ?? '';
+        if (ayah != null && translation.trim().isNotEmpty) {
+          values[ayah] = {'translation': translation, 'notes': row['footnotes'] as String? ?? ''};
+        }
+      }
+      if (values.length < widget.surah.verses.length) throw const FormatException('Incomplete English translation.');
+      if (!mounted) return;
+      setState(() { _englishVerses.addAll(values); _englishLoading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _englishLoading = false; _englishLoadError = 'English translation could not be loaded. Check your internet connection.'; });
     }
   }
 
@@ -1105,7 +1136,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
               },
               itemBuilder: (context, index) {
                 final verse = widget.surah.verses[index];
-                final shortTafsir = buildShortTafsir(verse.translationNotes);
+                final english = _englishVerses[verse.number];
+                final displayTranslation = widget.languageCode == 'en' ? (english?['translation'] ?? '') : verse.translation;
+                final displayNotes = widget.languageCode == 'en' ? (english?['notes'] ?? '') : verse.translationNotes;
+                final shortTafsir = buildShortTafsir(displayNotes);
                 return ListView(
                   key: ValueKey('${widget.surah.number}-${verse.sourceSurahNumber ?? widget.surah.number}-$index'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
@@ -1132,7 +1166,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             child: Align(
                               alignment: Alignment.bottomLeft,
                               child: Text(
-                                _currentSurahNameAr,
+                                'الْقُرْآنُ الْكَرِيمُ',
                                 textDirection: TextDirection.rtl,
                                 style: const TextStyle(color: Colors.white, fontSize: 25, fontFamily: 'Amiri'),
                               ),
