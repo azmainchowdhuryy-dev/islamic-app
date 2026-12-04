@@ -841,15 +841,36 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                         ),
                         const SizedBox(width: 7),
                         Expanded(
-                          child: Text(
-                            isBangla ? info.nameBn : info.name,
-                            maxLines: 1, textAlign: TextAlign.start, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.15, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 3),
-                          Text(
-                            isBangla ? '${info.name} • ${info.revelationBn}' : '${info.nameBn} • ${info.revelationEn}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Color(0xFFD5E8DD), fontSize: 10, fontWeight: FontWeight.w600),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isBangla ? info.nameBn : info.name,
+                                maxLines: 1,
+                                textAlign: TextAlign.start,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                isBangla
+                                    ? '${info.name} • ${info.revelationBn}'
+                                    : '${info.nameBn} • ${info.revelationEn}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFD5E8DD),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 3),
