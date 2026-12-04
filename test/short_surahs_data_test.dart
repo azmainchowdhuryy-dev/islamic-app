@@ -127,18 +127,18 @@ void main() {
 
     expect(find.text('আল্লাহর নামে'), findsOneWidget);
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsNothing);
-    final ayahCountText = tester.widget<Text>(find.text('২ আয়াত'));
+    final ayahCountText = tester.widget<Text>(find.text('2 Ayahs'));
     expect(
       ayahCountText.style?.color,
       Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
     );
 
-    await tester.tap(find.text('পরবর্তী'));
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
     expect(find.text('আল্লাহর নামে'), findsNothing);
-    expect(find.text('২ / ২'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
 
     final translation = tester.widget<Text>(find.text('সকল প্রশংসা আল্লাহর'));
     expect(translation.textAlign, TextAlign.center);
@@ -172,17 +172,17 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: ShortSurahDetailScreen(surah: surah)),
     );
-    await tester.ensureVisible(find.text('মাখরাজ সহায়িকা'));
+    await tester.ensureVisible(find.text('Makharij Guide'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('মাখরাজ সহায়িকা'));
     await tester.pumpAndSettle();
 
-    expect(find.text('১. আল-জাওফ (الجوف)'), findsOneWidget);
-    expect(find.text('২. আল-হালক (الحلق)'), findsOneWidget);
-    expect(find.text('৩. আল-লিসান (اللسان)'), findsOneWidget);
-    expect(find.text('৪. আশ-শাফাতান (الشفتان)'), findsOneWidget);
-    expect(find.text('৫. আল-খাইশুম (الخيشوم)'), findsOneWidget);
-    expect(find.textContaining('যোগ্য শিক্ষকের কাছে'), findsOneWidget);
+    expect(find.text('1. Al-Jawf (الجوف)'), findsOneWidget);
+    expect(find.text('2. Al-Halq (الحلق)'), findsOneWidget);
+    expect(find.text('3. Al-Lisan (اللسان)'), findsOneWidget);
+    expect(find.text('4. Ash-Shafatan (الشفتان)'), findsOneWidget);
+    expect(find.text('5. Al-Khay shum (الخيشوم)'), findsOneWidget);
+    expect(find.textContaining('qualified teacher'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
