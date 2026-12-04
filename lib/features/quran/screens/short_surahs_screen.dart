@@ -1635,7 +1635,7 @@ class _SourceAttribution extends StatelessWidget {
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
-              title: const Text('Tanzil-এর কপিরাইট ও ব্যবহারের শর্ত'),
+              title: const Text('আরবি পাঠের উৎস ও ব্যবহারের শর্ত'),
               children: const [
                 SelectableText(
                   'Tanzil Quran Text (Uthmani, Version 1.1)\n'
