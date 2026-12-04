@@ -1335,8 +1335,20 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             padding: const EdgeInsets.all(18),
                             child: Align(
                               alignment: Alignment.bottomLeft,
-                              child: Text(
-                                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [Text('QURAN  •  SURAH ' + _currentSurahNumber.toString().padLeft(3, '0'), style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.2, fontWeight: FontWeight.w700)), const SizedBox(height: 5), Text(_currentSurahNameBn, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700))]),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'QURAN  •  SURAH ' + _currentSurahNumber.toString().padLeft(3, '0'),
+                                    style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.2, fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    _currentSurahNameBn,
+                                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -1435,8 +1447,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             Material(color: accent.withOpacity(isDark ? 0.22 : 0.10), shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: _audioLoading ? null : _toggleAudio, child: SizedBox(width: 64, height: 64, child: Center(child: _audioLoading ? SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: accent)) : Icon(_playerState == PlayerState.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 38, color: accent))))),
                             IconButton(tooltip: 'Next ayah', onPressed: _currentIndex == total - 1 ? null : _skipNextAyah, icon: const Icon(Icons.skip_next_rounded), iconSize: 34, color: primaryText),
                           ]),
-                            ),
-                          ),
                           const SizedBox(height: 8),
                           TextButton.icon(
                             onPressed: _audioDownloading || _hasOfflineSurahAudio
