@@ -16,6 +16,8 @@ import '../../../shared/widgets/islamic_logo_widget.dart';
 import '../providers/settings_provider.dart';
 import 'logo_preview_screen.dart';
 import '../../tools/screens/features_screen.dart';
+import '../../home/services/prayer_calculator.dart';
+import '../../ramadan/screens/ramadan_corner_screen.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
@@ -289,6 +291,49 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
             ),
           ),
+        ),
+        const SizedBox(height: 10),
+        Consumer(
+          builder: (context, ref, _) {
+            final cities = ref.watch(homeCitiesProvider);
+            final cityId = prefs.getString('home_city') ?? 'dhaka';
+            final city = cities.valueOrNull
+                ?.where((item) => item.id == cityId)
+                .firstOrNull;
+            final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
+                .clamp(0, PrayerCalculation.values.length - 1)
+                .toInt();
+            return Card(
+              child: ListTile(
+                key: const Key('more_ramadan_corner'),
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFE5F1EC),
+                  child: Icon(Icons.nightlight_round, color: Color(0xFF0B6655)),
+                ),
+                title: Text(s.lang == 'bn' ? 'রমজান কর্নার' : 'Ramadan Corner'),
+                subtitle: Text(s.lang == 'bn'
+                    ? 'সেহরি, ইফতার ও ৩০ দিনের সময়সূচি'
+                    : 'Suhoor, Iftar and the 30-day timetable'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: city == null
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RamadanCornerScreen(
+                              cityName: city.name(s.lang),
+                              latitude: city.lat,
+                              longitude: city.lng,
+                              calculation: PrayerCalculation.values[methodIndex],
+                              hanafi: prefs.getBool('home_hanafi') ?? true,
+                              hijriOffset: (prefs.getInt('hijri_offset') ?? 0)
+                                  .clamp(-1, 1)
+                                  .toInt(),
+                            ),
+                          ),
+                        ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 12),
         Text(
