@@ -209,37 +209,20 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('home_ramadan_calendar_card')),
-      240,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('home_main_scroll_view')),
-        matching: find.byType(Scrollable),
-      ).first,
-    );
+    final homeScrollView = find.byKey(const Key('home_main_scroll_view'));
+    await tester.drag(homeScrollView, const Offset(0, -360));
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.byKey(const Key('home_ramadan_calendar_card')), findsOneWidget);
     expect(find.text('রমজানের ক্যালেন্ডার'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('home_prayer_tracker_card')),
-      240,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('home_main_scroll_view')),
-        matching: find.byType(Scrollable),
-      ).first,
-    );
+    await tester.drag(homeScrollView, const Offset(0, -420));
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
     expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
     expect(find.text('দৈনিক আমল'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('টপ ফিচার'),
-      300,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('home_main_scroll_view')),
-        matching: find.byType(Scrollable),
-      ).first,
-    );
+    await tester.drag(homeScrollView, const Offset(0, -520));
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.pump();
 
     expect(find.text('টপ ফিচার'), findsOneWidget);
