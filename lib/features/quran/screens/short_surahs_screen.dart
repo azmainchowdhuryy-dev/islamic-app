@@ -782,7 +782,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                           child: Text(title, maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white,
-                              fontSize: 13, fontWeight: FontWeight.w800)),
+                              fontSize: 15, fontWeight: FontWeight.w800)),
                         ),
                         const SizedBox(width: 3),
                         if (isDownloadingThis)
@@ -870,7 +870,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
   String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
-  String get _currentSurahNameEn => _allSurahs[_currentSurahNumber - 1].name;
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
   String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
