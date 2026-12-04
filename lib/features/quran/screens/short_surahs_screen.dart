@@ -449,7 +449,7 @@ const Map<int, String> _canonicalBengaliSurahNames = {
 // 28 Madani chapter classification. A few individual ayahs may differ.
 const Set<int> _madaniSurahNumbers = {
   2,3,4,5,8,9,13,22,24,33,47,48,49,
-  57,58,59,60,61,62,63,64,65,66,76,98,99,110,
+  55,57,58,59,60,61,62,63,64,65,66,76,98,99,110,
 };
 
 const List<_SurahInfo> _allSurahs = [
@@ -864,7 +864,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                             style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.15, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 3),
                           Text(
-                            isBangla ? '${info.name} • ${info.revelationBn}' : '${info.revelationEn} • ${info.ayahCount} Ayahs',
+                            isBangla ? '${info.name} • ${info.revelationBn}' : '${info.nameBn} • ${info.revelationEn}',
                             maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Color(0xFFD5E8DD), fontSize: 10, fontWeight: FontWeight.w600),
                           ),
@@ -1209,6 +1209,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final pageBackground = isDark ? const Color(0xFF061D19) : scheme.surface;
     final appBarBackground = isDark ? const Color(0xFF06382F) : scheme.primary;
     final onAppBar = isDark ? Colors.white : scheme.onPrimary;
