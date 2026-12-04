@@ -844,6 +844,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
   bool _hasOfflineSurahAudio = false;
+  bool _offlineAudioActive = false;
   bool _autoPlayNextAyah = false;
   bool _showFullTafsir = false;
   int _audioOperationId = 0;
@@ -902,15 +903,16 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     final operationId = ++_audioOperationId;
     setState(() => _audioLoading = true);
     try {
-      if (_playerState == PlayerState.playing) {
+      if (_offlineAudioActive && _playerState == PlayerState.playing) {
         await _audioPlayer.pause();
-      } else if (_playerState == PlayerState.paused) {
+      } else if (_offlineAudioActive && _playerState == PlayerState.paused) {
         await _audioPlayer.resume();
       } else {
         final file = await SurahAudioDownloadService.instance
             .fileForSurah(widget.surah.number);
         await _audioPlayer.stop();
         await _audioPlayer.play(DeviceFileSource(file.path));
+        _offlineAudioActive = true;
       }
     } catch (_) {
       if (!mounted || operationId != _audioOperationId) return;
@@ -969,7 +971,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     final operationId = ++_audioOperationId;
     setState(() => _audioLoading = true);
     try {
-      if (_playerState == PlayerState.playing) {
+      if (_offlineAudioActive) {
+        // Switching from a complete-surah file to the selected ayah must
+        // start the online ayah source, even if the local file was paused.
+        await _audioPlayer.stop();
+        _offlineAudioActive = false;
+        await _audioPlayer.play(UrlSource(_audioUrl));
+      } else if (_playerState == PlayerState.playing) {
         await _audioPlayer.pause();
       } else if (_playerState == PlayerState.paused) {
         await _audioPlayer.resume();
@@ -995,6 +1003,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     if (mounted) setState(() => _audioLoading = true);
     try {
       await _audioPlayer.stop();
+      _offlineAudioActive = false;
     } catch (_) {
       // Navigation should continue even if the audio service cannot stop.
     } finally {
