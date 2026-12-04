@@ -380,70 +380,142 @@ class ShortSurahsScreen extends StatefulWidget {
 enum _QuranBrowseTab { surah, juz, page }
 
 class _SurahInfo {
-  const _SurahInfo(this.number, this.name, this.ayahCount);
+  const _SurahInfo(this.number, this.name, this.nameBn, this.ayahCount, this.revelationPlace);
   final int number;
   final String name;
+  final String nameBn;
   final int ayahCount;
+  final String revelationPlace;
+  String get displayNameBn => 'সূরা $nameBn';
+  String get revelationLabel => revelationPlace == 'makkah' ? 'মাক্কী' : 'মাদানী';
+}
+
+String getBengaliSurahName(int number) => _surahInfo(number).displayNameBn;
+String getEnglishSurahName(int number) => 'Surah ${_surahInfo(number).name}';
+String getSurahRevelationLabel(int number) => _surahInfo(number).revelationLabel;
+
+_SurahInfo _surahInfo(int number) {
+  if (number < 1 || number > _allSurahs.length) {
+    throw RangeError.range(number, 1, 114, 'number');
+  }
+  return _allSurahs[number - 1];
 }
 
 const List<_SurahInfo> _allSurahs = [
-  _SurahInfo(1, 'Al-Fatihah', 7), _SurahInfo(2, 'Al-Baqarah', 286),
-  _SurahInfo(3, 'Ali Imran', 200), _SurahInfo(4, 'An-Nisa', 176),
-  _SurahInfo(5, 'Al-Maidah', 120), _SurahInfo(6, 'Al-Anam', 165),
-  _SurahInfo(7, 'Al-Araf', 206), _SurahInfo(8, 'Al-Anfal', 75),
-  _SurahInfo(9, 'At-Tawbah', 129), _SurahInfo(10, 'Yunus', 109),
-  _SurahInfo(11, 'Hud', 123), _SurahInfo(12, 'Yusuf', 111),
-  _SurahInfo(13, 'Ar-Rad', 43), _SurahInfo(14, 'Ibrahim', 52),
-  _SurahInfo(15, 'Al-Hijr', 99), _SurahInfo(16, 'An-Nahl', 128),
-  _SurahInfo(17, 'Al-Isra', 111), _SurahInfo(18, 'Al-Kahf', 110),
-  _SurahInfo(19, 'Maryam', 98), _SurahInfo(20, 'Ta-Ha', 135),
-  _SurahInfo(21, 'Al-Anbiya', 112), _SurahInfo(22, 'Al-Hajj', 78),
-  _SurahInfo(23, 'Al-Muminun', 118), _SurahInfo(24, 'An-Nur', 64),
-  _SurahInfo(25, 'Al-Furqan', 77), _SurahInfo(26, 'Ash-Shuara', 227),
-  _SurahInfo(27, 'An-Naml', 93), _SurahInfo(28, 'Al-Qasas', 88),
-  _SurahInfo(29, 'Al-Ankabut', 69), _SurahInfo(30, 'Ar-Rum', 60),
-  _SurahInfo(31, 'Luqman', 34), _SurahInfo(32, 'As-Sajdah', 30),
-  _SurahInfo(33, 'Al-Ahzab', 73), _SurahInfo(34, 'Saba', 54),
-  _SurahInfo(35, 'Fatir', 45), _SurahInfo(36, 'Ya-Sin', 83),
-  _SurahInfo(37, 'As-Saffat', 182), _SurahInfo(38, 'Sad', 88),
-  _SurahInfo(39, 'Az-Zumar', 75), _SurahInfo(40, 'Ghafir', 85),
-  _SurahInfo(41, 'Fussilat', 54), _SurahInfo(42, 'Ash-Shura', 53),
-  _SurahInfo(43, 'Az-Zukhruf', 89), _SurahInfo(44, 'Ad-Dukhan', 59),
-  _SurahInfo(45, 'Al-Jathiyah', 37), _SurahInfo(46, 'Al-Ahqaf', 35),
-  _SurahInfo(47, 'Muhammad', 38), _SurahInfo(48, 'Al-Fath', 29),
-  _SurahInfo(49, 'Al-Hujurat', 18), _SurahInfo(50, 'Qaf', 45),
-  _SurahInfo(51, 'Adh-Dhariyat', 60), _SurahInfo(52, 'At-Tur', 49),
-  _SurahInfo(53, 'An-Najm', 62), _SurahInfo(54, 'Al-Qamar', 55),
-  _SurahInfo(55, 'Ar-Rahman', 78), _SurahInfo(56, 'Al-Waqiah', 96),
-  _SurahInfo(57, 'Al-Hadid', 29), _SurahInfo(58, 'Al-Mujadilah', 22),
-  _SurahInfo(59, 'Al-Hashr', 24), _SurahInfo(60, 'Al-Mumtahanah', 13),
-  _SurahInfo(61, 'As-Saff', 14), _SurahInfo(62, 'Al-Jumuah', 11),
-  _SurahInfo(63, 'Al-Munafiqun', 11), _SurahInfo(64, 'At-Taghabun', 18),
-  _SurahInfo(65, 'At-Talaq', 12), _SurahInfo(66, 'At-Tahrim', 12),
-  _SurahInfo(67, 'Al-Mulk', 30), _SurahInfo(68, 'Al-Qalam', 52),
-  _SurahInfo(69, 'Al-Haqqah', 52), _SurahInfo(70, 'Al-Maarij', 44),
-  _SurahInfo(71, 'Nuh', 28), _SurahInfo(72, 'Al-Jinn', 28),
-  _SurahInfo(73, 'Al-Muzzammil', 20), _SurahInfo(74, 'Al-Muddaththir', 56),
-  _SurahInfo(75, 'Al-Qiyamah', 40), _SurahInfo(76, 'Al-Insan', 31),
-  _SurahInfo(77, 'Al-Mursalat', 50), _SurahInfo(78, 'An-Naba', 40),
-  _SurahInfo(79, 'An-Naziat', 46), _SurahInfo(80, 'Abasa', 42),
-  _SurahInfo(81, 'At-Takwir', 29), _SurahInfo(82, 'Al-Infitar', 19),
-  _SurahInfo(83, 'Al-Mutaffifin', 36), _SurahInfo(84, 'Al-Inshiqaq', 25),
-  _SurahInfo(85, 'Al-Buruj', 22), _SurahInfo(86, 'At-Tariq', 17),
-  _SurahInfo(87, 'Al-Ala', 19), _SurahInfo(88, 'Al-Ghashiyah', 26),
-  _SurahInfo(89, 'Al-Fajr', 30), _SurahInfo(90, 'Al-Balad', 20),
-  _SurahInfo(91, 'Ash-Shams', 15), _SurahInfo(92, 'Al-Layl', 21),
-  _SurahInfo(93, 'Ad-Duha', 11), _SurahInfo(94, 'Ash-Sharh', 8),
-  _SurahInfo(95, 'At-Tin', 8), _SurahInfo(96, 'Al-Alaq', 19),
-  _SurahInfo(97, 'Al-Qadr', 5), _SurahInfo(98, 'Al-Bayyinah', 8),
-  _SurahInfo(99, 'Az-Zalzalah', 8), _SurahInfo(100, 'Al-Adiyat', 11),
-  _SurahInfo(101, 'Al-Qariah', 11), _SurahInfo(102, 'At-Takathur', 8),
-  _SurahInfo(103, 'Al-Asr', 3), _SurahInfo(104, 'Al-Humazah', 9),
-  _SurahInfo(105, 'Al-Fil', 5), _SurahInfo(106, 'Quraysh', 4),
-  _SurahInfo(107, 'Al-Maun', 7), _SurahInfo(108, 'Al-Kawthar', 3),
-  _SurahInfo(109, 'Al-Kafirun', 6), _SurahInfo(110, 'An-Nasr', 3),
-  _SurahInfo(111, 'Al-Masad', 5), _SurahInfo(112, 'Al-Ikhlas', 4),
-  _SurahInfo(113, 'Al-Falaq', 5), _SurahInfo(114, 'An-Nas', 6),
+  _SurahInfo(1, 'Al-Fatihah', 'আল ফাতিহা', 7, 'makkah'),
+  _SurahInfo(2, 'Al-Baqarah', 'আল বাকারা', 286, 'madinah'),
+  _SurahInfo(3, 'Ali Imran', 'আল ইমরান', 200, 'madinah'),
+  _SurahInfo(4, 'An-Nisa', 'আন নিসা', 176, 'madinah'),
+  _SurahInfo(5, 'Al-Maidah', 'আল মায়িদাহ', 120, 'madinah'),
+  _SurahInfo(6, 'Al-Anam', 'আল আনআম', 165, 'makkah'),
+  _SurahInfo(7, 'Al-Araf', 'আল আরাফ', 206, 'makkah'),
+  _SurahInfo(8, 'Al-Anfal', 'আল আনফাল', 75, 'madinah'),
+  _SurahInfo(9, 'At-Tawbah', 'আত তাওবাহ', 129, 'madinah'),
+  _SurahInfo(10, 'Yunus', 'ইউনুস', 109, 'makkah'),
+  _SurahInfo(11, 'Hud', 'হুদ', 123, 'makkah'),
+  _SurahInfo(12, 'Yusuf', 'ইউসুফ', 111, 'makkah'),
+  _SurahInfo(13, 'Ar-Rad', 'আর রাদ', 43, 'madinah'),
+  _SurahInfo(14, 'Ibrahim', 'ইবরাহিম', 52, 'makkah'),
+  _SurahInfo(15, 'Al-Hijr', 'আল হিজর', 99, 'makkah'),
+  _SurahInfo(16, 'An-Nahl', 'আন নাহল', 128, 'makkah'),
+  _SurahInfo(17, 'Al-Isra', 'আল ইসরা', 111, 'makkah'),
+  _SurahInfo(18, 'Al-Kahf', 'আল কাহফ', 110, 'makkah'),
+  _SurahInfo(19, 'Maryam', 'মারইয়াম', 98, 'makkah'),
+  _SurahInfo(20, 'Ta-Ha', 'ত্বা-হা', 135, 'makkah'),
+  _SurahInfo(21, 'Al-Anbiya', 'আল আম্বিয়া', 112, 'makkah'),
+  _SurahInfo(22, 'Al-Hajj', 'আল হাজ্জ', 78, 'madinah'),
+  _SurahInfo(23, 'Al-Muminun', 'আল মুমিনুন', 118, 'makkah'),
+  _SurahInfo(24, 'An-Nur', 'আন নূর', 64, 'madinah'),
+  _SurahInfo(25, 'Al-Furqan', 'আল ফুরকান', 77, 'makkah'),
+  _SurahInfo(26, 'Ash-Shuara', 'আশ শুআরা', 227, 'makkah'),
+  _SurahInfo(27, 'An-Naml', 'আন নমল', 93, 'makkah'),
+  _SurahInfo(28, 'Al-Qasas', 'আল কাসাস', 88, 'makkah'),
+  _SurahInfo(29, 'Al-Ankabut', 'আল আনকাবুত', 69, 'makkah'),
+  _SurahInfo(30, 'Ar-Rum', 'আর রূম', 60, 'makkah'),
+  _SurahInfo(31, 'Luqman', 'লুকমান', 34, 'makkah'),
+  _SurahInfo(32, 'As-Sajdah', 'আস সাজদাহ', 30, 'makkah'),
+  _SurahInfo(33, 'Al-Ahzab', 'আল আহযাব', 73, 'madinah'),
+  _SurahInfo(34, 'Saba', 'সাবা', 54, 'makkah'),
+  _SurahInfo(35, 'Fatir', 'ফাতির', 45, 'makkah'),
+  _SurahInfo(36, 'Ya-Sin', 'ইয়া-সিন', 83, 'makkah'),
+  _SurahInfo(37, 'As-Saffat', 'আস সাফফাত', 182, 'makkah'),
+  _SurahInfo(38, 'Sad', 'সোয়াদ', 88, 'makkah'),
+  _SurahInfo(39, 'Az-Zumar', 'আয যুমার', 75, 'makkah'),
+  _SurahInfo(40, 'Ghafir', 'গাফির', 85, 'makkah'),
+  _SurahInfo(41, 'Fussilat', 'ফুসসিলাত', 54, 'makkah'),
+  _SurahInfo(42, 'Ash-Shura', 'আশ শূরা', 53, 'makkah'),
+  _SurahInfo(43, 'Az-Zukhruf', 'আয যুখরুফ', 89, 'makkah'),
+  _SurahInfo(44, 'Ad-Dukhan', 'আদ দুখান', 59, 'makkah'),
+  _SurahInfo(45, 'Al-Jathiyah', 'আল জাসিয়াহ', 37, 'makkah'),
+  _SurahInfo(46, 'Al-Ahqaf', 'আল আহকাফ', 35, 'makkah'),
+  _SurahInfo(47, 'Muhammad', 'মুহাম্মাদ', 38, 'madinah'),
+  _SurahInfo(48, 'Al-Fath', 'আল ফাতহ', 29, 'madinah'),
+  _SurahInfo(49, 'Al-Hujurat', 'আল হুজুরাত', 18, 'madinah'),
+  _SurahInfo(50, 'Qaf', 'ক্বাফ', 45, 'makkah'),
+  _SurahInfo(51, 'Adh-Dhariyat', 'আয যারিয়াত', 60, 'makkah'),
+  _SurahInfo(52, 'At-Tur', 'আত তূর', 49, 'makkah'),
+  _SurahInfo(53, 'An-Najm', 'আন নাজম', 62, 'makkah'),
+  _SurahInfo(54, 'Al-Qamar', 'আল কামার', 55, 'makkah'),
+  _SurahInfo(55, 'Ar-Rahman', 'আর রহমান', 78, 'makkah'),
+  _SurahInfo(56, 'Al-Waqiah', 'আল ওয়াকিয়াহ', 96, 'makkah'),
+  _SurahInfo(57, 'Al-Hadid', 'আল হাদিদ', 29, 'madinah'),
+  _SurahInfo(58, 'Al-Mujadilah', 'আল মুজাদালাহ', 22, 'madinah'),
+  _SurahInfo(59, 'Al-Hashr', 'আল হাশর', 24, 'madinah'),
+  _SurahInfo(60, 'Al-Mumtahanah', 'আল মুমতাহিনাহ', 13, 'madinah'),
+  _SurahInfo(61, 'As-Saff', 'আস সফ', 14, 'madinah'),
+  _SurahInfo(62, 'Al-Jumuah', 'আল জুমুআহ', 11, 'madinah'),
+  _SurahInfo(63, 'Al-Munafiqun', 'আল মুনাফিকুন', 11, 'madinah'),
+  _SurahInfo(64, 'At-Taghabun', 'আত তাগাবুন', 18, 'madinah'),
+  _SurahInfo(65, 'At-Talaq', 'আত তালাক', 12, 'madinah'),
+  _SurahInfo(66, 'At-Tahrim', 'আত তাহরিম', 12, 'madinah'),
+  _SurahInfo(67, 'Al-Mulk', 'আল মুলক', 30, 'makkah'),
+  _SurahInfo(68, 'Al-Qalam', 'আল কলম', 52, 'makkah'),
+  _SurahInfo(69, 'Al-Haqqah', 'আল হাক্কাহ', 52, 'makkah'),
+  _SurahInfo(70, 'Al-Maarij', 'আল মাআরিজ', 44, 'makkah'),
+  _SurahInfo(71, 'Nuh', 'নূহ', 28, 'makkah'),
+  _SurahInfo(72, 'Al-Jinn', 'আল জিন', 28, 'makkah'),
+  _SurahInfo(73, 'Al-Muzzammil', 'আল মুযযাম্মিল', 20, 'makkah'),
+  _SurahInfo(74, 'Al-Muddaththir', 'আল মুদ্দাসসির', 56, 'makkah'),
+  _SurahInfo(75, 'Al-Qiyamah', 'আল কিয়ামাহ', 40, 'makkah'),
+  _SurahInfo(76, 'Al-Insan', 'আল ইনসান', 31, 'madinah'),
+  _SurahInfo(77, 'Al-Mursalat', 'আল মুরসালাত', 50, 'makkah'),
+  _SurahInfo(78, 'An-Naba', 'আন নাবা', 40, 'makkah'),
+  _SurahInfo(79, 'An-Naziat', 'আন নাযিআত', 46, 'makkah'),
+  _SurahInfo(80, 'Abasa', 'আবাসা', 42, 'makkah'),
+  _SurahInfo(81, 'At-Takwir', 'আত তাকভির', 29, 'makkah'),
+  _SurahInfo(82, 'Al-Infitar', 'আল ইনফিতার', 19, 'makkah'),
+  _SurahInfo(83, 'Al-Mutaffifin', 'আল মুতাফফিফিন', 36, 'madinah'),
+  _SurahInfo(84, 'Al-Inshiqaq', 'আল ইনশিকাক', 25, 'makkah'),
+  _SurahInfo(85, 'Al-Buruj', 'আল বুরুজ', 22, 'makkah'),
+  _SurahInfo(86, 'At-Tariq', 'আত তারিক', 17, 'makkah'),
+  _SurahInfo(87, 'Al-Ala', 'আল আ'লা', 19, 'makkah'),
+  _SurahInfo(88, 'Al-Ghashiyah', 'আল গাশিয়াহ', 26, 'makkah'),
+  _SurahInfo(89, 'Al-Fajr', 'আল ফজর', 30, 'makkah'),
+  _SurahInfo(90, 'Al-Balad', 'আল বালাদ', 20, 'makkah'),
+  _SurahInfo(91, 'Ash-Shams', 'আশ শামস', 15, 'makkah'),
+  _SurahInfo(92, 'Al-Layl', 'আল লাইল', 21, 'makkah'),
+  _SurahInfo(93, 'Ad-Duha', 'আদ দুহা', 11, 'makkah'),
+  _SurahInfo(94, 'Ash-Sharh', 'আশ শারহ', 8, 'makkah'),
+  _SurahInfo(95, 'At-Tin', 'আত তিন', 8, 'makkah'),
+  _SurahInfo(96, 'Al-Alaq', 'আল আলাক', 19, 'makkah'),
+  _SurahInfo(97, 'Al-Qadr', 'আল কদর', 5, 'makkah'),
+  _SurahInfo(98, 'Al-Bayyinah', 'আল বাইয়িনাহ', 8, 'madinah'),
+  _SurahInfo(99, 'Az-Zalzalah', 'আয যিলযাল', 8, 'madinah'),
+  _SurahInfo(100, 'Al-Adiyat', 'আল আদিয়াত', 11, 'makkah'),
+  _SurahInfo(101, 'Al-Qariah', 'আল কারিআহ', 11, 'makkah'),
+  _SurahInfo(102, 'At-Takathur', 'আত তাকাসুর', 8, 'makkah'),
+  _SurahInfo(103, 'Al-Asr', 'আল আসর', 3, 'makkah'),
+  _SurahInfo(104, 'Al-Humazah', 'আল হুমাযাহ', 9, 'makkah'),
+  _SurahInfo(105, 'Al-Fil', 'আল ফিল', 5, 'makkah'),
+  _SurahInfo(106, 'Quraysh', 'কুরাইশ', 4, 'makkah'),
+  _SurahInfo(107, 'Al-Maun', 'আল মাউন', 7, 'makkah'),
+  _SurahInfo(108, 'Al-Kawthar', 'আল কাউসার', 3, 'makkah'),
+  _SurahInfo(109, 'Al-Kafirun', 'আল কাফিরুন', 6, 'makkah'),
+  _SurahInfo(110, 'An-Nasr', 'আন নাসর', 3, 'madinah'),
+  _SurahInfo(111, 'Al-Masad', 'আল মাসাদ', 5, 'makkah'),
+  _SurahInfo(112, 'Al-Ikhlas', 'আল ইখলাস', 4, 'makkah'),
+  _SurahInfo(113, 'Al-Falaq', 'আল ফালাক', 5, 'makkah'),
+  _SurahInfo(114, 'An-Nas', 'আন নাস', 6, 'makkah'),
 ];
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
@@ -532,7 +604,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           translation: verse.translation,
           translationNotes: verse.translationNotes,
           sourceSurahNumber: source.number,
-          sourceSurahNameBn: source.nameBn,
+          sourceSurahNameBn: source.displayNameBn,
           sourceSurahNameAr: source.nameAr,
         ));
       }
@@ -679,8 +751,9 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         mainAxisExtent: 112,
       ),
       itemBuilder: (context, index) {
+        final info = _selectedTab == _QuranBrowseTab.surah ? _allSurahs[index] : null;
         final title = switch (_selectedTab) {
-          _QuranBrowseTab.surah => _allSurahs[index].name,
+          _QuranBrowseTab.surah => info!.displayNameBn,
           _QuranBrowseTab.juz => 'Juz ${index + 1}',
           _QuranBrowseTab.page => 'Page ${index + 1}',
         };
@@ -709,10 +782,21 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                 children: [
                   Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 15,
+                    style: const TextStyle(color: Colors.white, fontSize: 14,
                       fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 9),
-                  const Icon(Icons.menu_book_rounded, color: Colors.white, size: 27),
+                  if (info != null) ...[
+                    const SizedBox(height: 3),
+                    Text('Surah ${info.name}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Color(0xFFD6E7DE), fontSize: 11)),
+                    const SizedBox(height: 3),
+                    Text(info.revelationLabel,
+                      style: const TextStyle(color: Color(0xFFF5B800), fontSize: 11,
+                        fontWeight: FontWeight.w700)),
+                  ] else ...[
+                    const SizedBox(height: 8),
+                    const Icon(Icons.menu_book_rounded, color: Colors.white, size: 25),
+                  ],
                 ],
               ),
             ),
@@ -753,7 +837,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber => _currentVerse.sourceSurahNumber ?? widget.surah.number;
-  String get _currentSurahNameBn => _currentVerse.sourceSurahNameBn ?? widget.surah.nameBn;
+  String get _currentSurahNameBn => getBengaliSurahName(_currentSurahNumber);
   String get _currentSurahNameAr => _currentVerse.sourceSurahNameAr ?? widget.surah.nameAr;
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
   String get _audioUrl => buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
@@ -1021,6 +1105,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
             Text(
               _currentSurahNameBn,
               style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(
+              'Surah ${_surahInfo(_currentSurahNumber).name} · ${_surahInfo(_currentSurahNumber).revelationLabel}',
+              style: TextStyle(fontSize: 11, color: onAppBar),
             ),
             Text(
               '${toBengaliDigits(total.toString())} আয়াত',
