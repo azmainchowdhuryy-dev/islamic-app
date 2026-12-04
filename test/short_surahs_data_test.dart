@@ -110,6 +110,7 @@ void main() {
           arabic: 'بِسْمِ اللَّهِ',
           translation: 'আল্লাহর নামে',
           translationNotes: 'প্রথম আয়াতের সংক্ষিপ্ত ব্যাখ্যা।',
+          translationEn: 'In the name of Allah',
         ),
         ShortSurahVerse(
           number: 2,
