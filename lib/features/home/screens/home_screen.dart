@@ -26,7 +26,12 @@ import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
 import '../widgets/ramadan_home_card.dart';
+import '../widgets/eid_greeting_dialog.dart';
 import '../services/prayer_calculator.dart';
+
+// Temporary visual QA switches. Disable after seasonal previews are approved.
+const bool kRamadanHomePreviewMode = true;
+const bool kEidGreetingPreviewMode = true;
 
 class HomeCity {
   final String id;
@@ -85,6 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _homePrayerOverrideDateKey;
   Set<String>? _homePrayerDoneOverride;
   Future<void> _prayerWriteQueue = Future<void>.value();
+  bool _eidPreviewShown = false;
 
   @override
   void initState() {
@@ -1000,8 +1006,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: RamadanHomeCard(
-                      day: hijriDate.month == 9 ? hijriDate.day : 0,
-                      isRamadan: hijriDate.month == 9,
+                      day: kRamadanHomePreviewMode
+                          ? 1
+                          : (hijriDate.month == 9 ? hijriDate.day : 0),
+                      isRamadan: kRamadanHomePreviewMode || hijriDate.month == 9,
                       cityName: city.name(lang),
                       onLocationTap: () => _showRamadanLocationPicker(cities, city),
                       language: lang,
