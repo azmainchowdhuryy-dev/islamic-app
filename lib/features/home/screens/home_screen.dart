@@ -25,6 +25,7 @@ import '../../tasbih/screens/tasbih_screen.dart';
 import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
+import '../widgets/ramadan_home_card.dart';
 import '../services/prayer_calculator.dart';
 
 class HomeCity {
@@ -719,122 +720,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   if (hijriDate.month == 9) ...[
+                    const SizedBox(height: 12),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      child: Container(
-                        key: const Key('home_ramadan_banner'),
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF0B3B36), Color(0xFF17665A), Color(0xFF102D3A)],
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: RamadanHomeCard(
+                        day: hijriDate.day,
+                        language: lang,
+                        suhoorTime: _clockTime(prayers.fajr, s),
+                        iftarTime: _clockTime(prayers.maghrib, s),
+                        onTap: () => _openTool(
+                          context,
+                          const IbadahToolsScreen(
+                            section: IbadahToolsSection.dailyAmal,
                           ),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: const Color(0xFF72CFC0).withOpacity(0.28)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF0B3B36).withOpacity(0.20),
-                              blurRadius: 18,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Stack(
-                          children: [
-                            Positioned.fill(child: CustomPaint(painter: _RamadanHomeArtworkPainter())),
-                            Positioned(
-                              top: -54,
-                              right: -38,
-                              child: Container(
-                                width: 190,
-                                height: 190,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      const Color(0xFF8BE3D0).withOpacity(0.20),
-                                      const Color(0xFF8BE3D0).withOpacity(0.02),
-                                      Colors.transparent,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(17),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 38,
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFFD98A).withOpacity(0.15),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(color: const Color(0xFFFFD98A).withOpacity(0.35)),
-                                        ),
-                                        child: const Icon(Icons.nightlight_round, color: Color(0xFFFFD98A), size: 21),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          lang == 'bn' ? 'রমজান' : 'Ramadan',
-                                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 0.2),
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withOpacity(0.10),
-                                          borderRadius: BorderRadius.circular(20),
-                                          border: Border.all(color: Colors.white.withOpacity(0.16)),
-                                        ),
-                                        child: Text(
-                                          lang == 'bn' ? 'রমজান ${s.digits(hijriDate.day)}' : 'Day ${hijriDate.day}',
-                                          style: const TextStyle(color: Color(0xFFFFE6B0), fontSize: 11, fontWeight: FontWeight.w700),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 13),
-                                  Text(city.name(lang), style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500)),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      Expanded(child: _RamadanHomeTime(label: lang == 'bn' ? 'সেহরি শেষ' : 'Suhoor ends', time: _clockTime(prayers.fajr, s))),
-                                      const SizedBox(width: 10),
-                                      Expanded(child: _RamadanHomeTime(label: lang == 'bn' ? 'ইফতার' : 'Iftar', time: _clockTime(prayers.maghrib, s))),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Builder(builder: (context) {
-                                    final target = _now.isBefore(prayers.fajr)
-                                        ? prayers.fajr
-                                        : _now.isBefore(prayers.maghrib)
-                                            ? prayers.maghrib
-                                            : tomorrow.fajr;
-                                    final label = target == prayers.maghrib
-                                        ? (lang == 'bn' ? 'ইফতার পর্যন্ত বাকি' : 'Time until Iftar')
-                                        : (lang == 'bn' ? 'সেহরি শেষ হতে বাকি' : 'Time until Suhoor ends');
-                                    return Row(
-                                      children: [
-                                        const Icon(Icons.timer_outlined, color: Color(0xFFFFD98A), size: 17),
-                                        const SizedBox(width: 7),
-                                        Expanded(child: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11))),
-                                        Text(
-                                          _countdown(target.difference(_now), s),
-                                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
-                                        ),
-                                      ],
-                                    );
-                                  }),
-                                ],
-                              ),
-                            ),
-                          ],
                         ),
                       ),
                     ),
@@ -1652,112 +1550,4 @@ class _HomeCircleFeature extends StatelessWidget {
       ),
     );
   }
-}
-
-class _RamadanHomeTime extends StatelessWidget {
-  final String label;
-  final String time;
-
-  const _RamadanHomeTime({required this.label, required this.time});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.10),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-          const SizedBox(height: 3),
-          Text(
-            time,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-class _RamadanHomeArtworkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFB8F1DE).withOpacity(0.16),
-          const Color(0xFFB8F1DE).withOpacity(0.02),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: Offset(w * 0.82, h * 0.22), radius: h * 0.72));
-    canvas.drawCircle(Offset(w * 0.82, h * 0.22), h * 0.72, glow);
-
-    final stars = Paint()..color = const Color(0xFFFFE8B8).withOpacity(0.58);
-    for (var i = 0; i < 24; i++) {
-      final x = w * (0.48 + ((i * 37) % 49) / 100);
-      final y = h * (0.08 + ((i * 23) % 47) / 100);
-      canvas.drawCircle(Offset(x, y), i % 5 == 0 ? 1.5 : 0.8, stars);
-    }
-
-    final moonPaint = Paint()..color = const Color(0xFFFFE5A6).withOpacity(0.90);
-    final moonCut = Paint()..color = const Color(0xFF17665A).withOpacity(0.92);
-    final moonCenter = Offset(w * 0.83, h * 0.22);
-    canvas.drawCircle(moonCenter, 17, moonPaint);
-    canvas.drawCircle(moonCenter.translate(8, -5), 16, moonCut);
-
-    final silhouette = Paint()
-      ..color = const Color(0xFF071F27).withOpacity(0.38)
-      ..style = PaintingStyle.fill;
-    final mosque = Path()
-      ..moveTo(w * 0.43, h)
-      ..lineTo(w * 0.43, h * 0.78)
-      ..quadraticBezierTo(w * 0.50, h * 0.55, w * 0.57, h * 0.78)
-      ..lineTo(w * 0.57, h)
-      ..moveTo(w * 0.60, h)
-      ..lineTo(w * 0.60, h * 0.70)
-      ..quadraticBezierTo(w * 0.70, h * 0.43, w * 0.80, h * 0.70)
-      ..lineTo(w * 0.80, h)
-      ..moveTo(w * 0.82, h)
-      ..lineTo(w * 0.82, h * 0.79)
-      ..lineTo(w * 0.88, h * 0.79)
-      ..lineTo(w * 0.88, h * 0.56)
-      ..lineTo(w * 0.90, h * 0.56)
-      ..lineTo(w * 0.90, h * 0.48)
-      ..lineTo(w * 0.92, h * 0.56)
-      ..lineTo(w * 0.94, h * 0.56)
-      ..lineTo(w * 0.94, h * 0.79)
-      ..lineTo(w, h * 0.79)
-      ..lineTo(w, h)
-      ..close();
-    canvas.drawPath(mosque, silhouette);
-
-    final minaret = Path()
-      ..moveTo(w * 0.51, h)
-      ..lineTo(w * 0.51, h * 0.62)
-      ..lineTo(w * 0.525, h * 0.58)
-      ..lineTo(w * 0.54, h * 0.62)
-      ..lineTo(w * 0.54, h)
-      ..close();
-    canvas.drawPath(minaret, silhouette);
-    canvas.drawRect(Rect.fromLTWH(w * 0.505, h * 0.56, w * 0.04, h * 0.025), silhouette);
-    canvas.drawCircle(Offset(w * 0.525, h * 0.54), 2.2, Paint()..color = const Color(0xFFFFD98A).withOpacity(0.65));
-    canvas.drawRect(
-      Rect.fromLTWH(w * 0.40, h * 0.94, w * 0.60, h * 0.06),
-      Paint()..color = const Color(0xFF061B22).withOpacity(0.18),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RamadanHomeArtworkPainter oldDelegate) => false;
 }
