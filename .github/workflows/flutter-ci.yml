@@ -13,6 +13,7 @@ on:
       - feature/noor-home-dates-top-features
       - feature/more-settings-donate-activity
       - feature/ramadan-corner
+      - fix/quran-streak-download-and-reader
       - feature/complete-quran-navigation
   pull_request:
     branches:
