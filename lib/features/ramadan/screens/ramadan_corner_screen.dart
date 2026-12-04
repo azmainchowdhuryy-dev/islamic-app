@@ -36,11 +36,13 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
 class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late DateTime _now;
   Timer? _clock;
+  late final List<_RamadanDay> _ramadanCalendar;
 
   @override
   void initState() {
     super.initState();
     _now = bangladeshWallClock(ref.read(appClockProvider)());
+    _ramadanCalendar = _calendar();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() => _now = bangladeshWallClock(ref.read(appClockProvider)()));
@@ -60,6 +62,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
 
   DateTime? _nextRamadanStart() {
     final today = DateTime(_now.year, _now.month, _now.day);
+    final currentHijri = _hijri(today);
+    if (currentHijri.month == 9) {
+      return today.subtract(Duration(days: currentHijri.day - 1));
+    }
     for (var day = 0; day <= 370; day++) {
       final date = today.add(Duration(days: day));
       final hijri = _hijri(date);
@@ -158,7 +164,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final targetLabel = target == nextIftar
         ? (bn ? 'ইফতার পর্যন্ত বাকি' : 'Time until Iftar')
         : (bn ? 'সেহরি শেষ হতে বাকি' : 'Time until Suhoor ends');
-    final calendar = _calendar();
+    final calendar = _ramadanCalendar;
 
     return Scaffold(
       appBar: AppBar(
