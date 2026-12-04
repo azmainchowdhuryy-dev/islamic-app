@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/database/app_database.dart';
 import '../../settings/services/quran_activity_tracker.dart';
+import '../services/surah_audio_download_service.dart';
 
 class ShortSurahVerse {
   const ShortSurahVerse({
@@ -447,9 +448,54 @@ const List<_SurahInfo> _allSurahs = [
 ];
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _refreshDownloadedAudio();
+  }
+
+  Future<void> _refreshDownloadedAudio() async {
+    final results = await Future.wait(
+      _allSurahs.map((surah) =>
+          SurahAudioDownloadService.instance.isDownloaded(surah.number)),
+    );
+    if (!mounted) return;
+    setState(() {
+      _downloadedAudioSurahs
+        ..clear()
+        ..addAll([
+          for (var index = 0; index < results.length; index++)
+            if (results[index]) _allSurahs[index].number,
+        ]);
+    });
+  }
+
+  Future<void> _downloadSingleSurah(_SurahInfo info) async {
+    if (_downloadingSingleSurah != null ||
+        _downloadedAudioSurahs.contains(info.number)) return;
+    setState(() => _downloadingSingleSurah = info.number);
+    try {
+      await SurahAudioDownloadService.instance.download(info.number);
+      if (!mounted) return;
+      setState(() => _downloadedAudioSurahs.add(info.number));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${info.number}. ${info.name} অডিও অফলাইনে সংরক্ষণ হয়েছে।'),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('অডিও ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
+      ));
+    } finally {
+      if (mounted) setState(() => _downloadingSingleSurah = null);
+    }
+  }
+
   _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
   bool _downloadingAll = false;
   int _downloadedSurahs = 0;
+  int? _downloadingSingleSurah;
+  final Set<int> _downloadedAudioSurahs = <int>{};
 
   Future<void> _downloadAllSurahs() async {
     if (_downloadingAll) return;
@@ -679,11 +725,19 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         mainAxisExtent: 112,
       ),
       itemBuilder: (context, index) {
+        final info = _selectedTab == _QuranBrowseTab.surah
+            ? _allSurahs[index]
+            : null;
         final title = switch (_selectedTab) {
-          _QuranBrowseTab.surah => _allSurahs[index].name,
+          _QuranBrowseTab.surah =>
+            '${toBengaliDigits(info!.number.toString())}. ${info.name}',
           _QuranBrowseTab.juz => 'Juz ${index + 1}',
           _QuranBrowseTab.page => 'Page ${index + 1}',
         };
+        final isDownloadingThis = info != null &&
+            _downloadingSingleSurah == info.number;
+        final isDownloaded = info != null &&
+            _downloadedAudioSurahs.contains(info.number);
         return Material(
           color: Colors.transparent,
           child: InkWell(
@@ -707,10 +761,55 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 15,
-                      fontWeight: FontWeight.w800)),
+                  if (info != null)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(title, maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white,
+                              fontSize: 13, fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 3),
+                        if (isDownloadingThis)
+                          const SizedBox(
+                            width: 24, height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Color(0xFFF5B800),
+                            ),
+                          )
+                        else
+                          IconButton(
+                            key: Key('surah_audio_download_${info.number}'),
+                            tooltip: isDownloaded
+                                ? 'অফলাইনে সংরক্ষিত'
+                                : 'সম্পূর্ণ সূরার অডিও ডাউনলোড',
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 32, height: 32,
+                            ),
+                            padding: EdgeInsets.zero,
+                            onPressed: isDownloaded ||
+                                    _downloadingSingleSurah != null
+                                ? null
+                                : () => _downloadSingleSurah(info),
+                            icon: Icon(
+                              isDownloaded
+                                  ? Icons.download_done_rounded
+                                  : Icons.download_rounded,
+                              color: isDownloaded
+                                  ? const Color(0xFF65D6A3)
+                                  : const Color(0xFFF5B800),
+                              size: 21,
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 15,
+                        fontWeight: FontWeight.w800)),
                   const SizedBox(height: 9),
                   const Icon(Icons.menu_book_rounded, color: Colors.white, size: 27),
                 ],
