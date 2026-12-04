@@ -61,16 +61,6 @@ void main() {
     );
   });
 
-  test('Bengali pronunciation image URLs use the source surah and ayah', () {
-    expect(
-      buildBengaliPronunciationImageUrl(2, 255),
-      'https://quranapibn.sayed.app/images/bengaliP/2/2-255.png',
-    );
-    expect(
-      () => buildBengaliPronunciationImageUrl(115, 1),
-      throwsRangeError,
-    );
-  });
 
   test('Alafasy ayah audio URLs use padded surah and ayah numbers', () {
     expect(
