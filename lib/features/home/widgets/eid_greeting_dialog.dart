@@ -29,9 +29,10 @@ class EidGreetingDialog extends StatelessWidget {
                     colors: [Color(0xFF0B443B), Color(0xFF126653), Color(0xFF082F2C)],
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                     const SizedBox(height: 8),
                     Container(
                       width: 112,
@@ -103,8 +104,8 @@ class EidGreetingDialog extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                    ],
+                  ),
                 ),
               ),
               const Positioned(top: 14, left: 18, child: Icon(Icons.auto_awesome, color: Color(0xCCFFE7A8), size: 20)),
