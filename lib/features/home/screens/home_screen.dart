@@ -26,10 +26,12 @@ import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
 import '../widgets/ramadan_home_card.dart';
+import '../widgets/eid_greeting_dialog.dart';
 import '../services/prayer_calculator.dart';
 
-// Temporary visual QA switch. Turn off after the Ramadan home preview is approved.
+// Temporary visual QA switches. Disable after the seasonal previews are approved.
 const bool kRamadanHomePreviewMode = true;
+const bool kEidGreetingPreviewMode = true;
 
 class HomeCity {
   final String id;
@@ -92,6 +94,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    if (kEidGreetingPreviewMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showDialog<void>(
+          context: context,
+          barrierDismissible: true,
+          builder: (_) => const EidGreetingDialog(),
+        );
+      });
+    }
     final clock = ref.read(appClockProvider);
     _now = bangladeshWallClock(clock());
     final prefs = ref.read(sharedPrefsProvider);
