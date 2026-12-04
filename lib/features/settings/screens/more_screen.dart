@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../../../core/database/app_database.dart';
-import '../../home/screens/home_screen.dart';
+import '../../home/models/home_city.dart';
 import '../services/quran_activity_tracker.dart';
 
 import '../../../core/localization/app_strings.dart';
@@ -328,6 +328,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               hijriOffset: (prefs.getInt('hijri_offset') ?? 0)
                                   .clamp(-1, 1)
                                   .toInt(),
+                              cities: cities.valueOrNull ?? const <HomeCity>[],
+                              onCityChanged: (selected) async {
+                                await prefs.setString('home_city', selected.id);
+                                ref.read(homeCityRevisionProvider.notifier).state++;
+                                await NoorNotificationService.instance.syncFromPreferences(prefs);
+                                if (mounted) setState(() {});
+                              },
                             ),
                           ),
                         ),
