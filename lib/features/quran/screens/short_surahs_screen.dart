@@ -843,6 +843,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _isBookmarked = false;
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
+  bool _hasOfflineSurahAudio = false;
   bool _autoPlayNextAyah = false;
   bool _showFullTafsir = false;
   int _audioOperationId = 0;
@@ -866,6 +867,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
         .toInt();
     _pageController = PageController(initialPage: _currentIndex);
     _loadBookmark();
+    _loadOfflineSurahAudio();
     QuranActivityTracker.instance.recordAyah(
       _currentSurahNumber,
       _currentVerse.number,
@@ -882,6 +884,43 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       QuranActivityTracker.instance.startReading();
     } else {
       QuranActivityTracker.instance.stopReading();
+    }
+  }
+
+  Future<void> _loadOfflineSurahAudio() async {
+    // Division readers can span multiple surahs and do not have one chapter MP3.
+    if (widget.surah.verses.any((verse) => verse.sourceSurahNumber != null)) {
+      return;
+    }
+    final available = await SurahAudioDownloadService.instance
+        .isDownloaded(widget.surah.number);
+    if (mounted) setState(() => _hasOfflineSurahAudio = available);
+  }
+
+  Future<void> _playOfflineSurahAudio() async {
+    if (!_hasOfflineSurahAudio || _audioLoading) return;
+    final operationId = ++_audioOperationId;
+    setState(() => _audioLoading = true);
+    try {
+      if (_playerState == PlayerState.playing) {
+        await _audioPlayer.pause();
+      } else if (_playerState == PlayerState.paused) {
+        await _audioPlayer.resume();
+      } else {
+        final file = await SurahAudioDownloadService.instance
+            .fileForSurah(widget.surah.number);
+        await _audioPlayer.stop();
+        await _audioPlayer.play(DeviceFileSource(file.path));
+      }
+    } catch (_) {
+      if (!mounted || operationId != _audioOperationId) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('সংরক্ষিত সূরার অডিও চালানো যায়নি। আবার ডাউনলোড করুন।'),
+      ));
+    } finally {
+      if (mounted && operationId == _audioOperationId) {
+        setState(() => _audioLoading = false);
+      }
     }
   }
 
@@ -1133,6 +1172,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
             onPressed: _bookmarkLoading ? null : _toggleBookmark,
             icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
           ),
+          if (_hasOfflineSurahAudio)
+            IconButton(
+              tooltip: 'সম্পূর্ণ সূরার অফলাইন তিলাওয়াত',
+              onPressed: _audioLoading ? null : _playOfflineSurahAudio,
+              icon: const Icon(Icons.headphones_rounded),
+            ),
           IconButton(
             tooltip: 'শেয়ার',
             onPressed: _shareAyah,
@@ -1592,6 +1637,11 @@ class _SourceAttribution extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'বাংলা অনুবাদ ও টীকা: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, সংস্করণ 1.1.1, QuranEnc.com. অনুবাদ ও টীকা অপরিবর্তিত রাখা হয়েছে।',
+              style: style,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'সম্পূর্ণ সূরার অডিও: Mishary Rashid Alafasy, MP3Quran.net.',
               style: style,
             ),
             const SizedBox(height: 8),
