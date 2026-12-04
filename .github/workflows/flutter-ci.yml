@@ -16,6 +16,7 @@ on:
       - fix/quran-streak-download-and-reader
       - feature/complete-quran-navigation
       - feature/quran-player-controls-english-dynamic-art
+      - feature/quran-reader-zoom-compact-audio-ui
   pull_request:
     branches:
       - main
