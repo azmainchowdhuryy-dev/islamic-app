@@ -10,6 +10,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   quranDivisionNavigationTests();
 
+  test('all 114 surah names have localized prefixes and revelation labels', () {
+    expect(getBengaliSurahName(1), 'সূরা আল ফাতিহা');
+    expect(getEnglishSurahName(1), 'Surah Al-Fatihah');
+    expect(getEnglishSurahName(3), 'Surah Al-Imran');
+    expect(getSurahRevelationLabel(1), 'মাক্কি');
+    expect(getSurahRevelationLabel(2), 'মাদানি');
+    for (var number = 1; number <= 114; number++) {
+      expect(getBengaliSurahName(number), startsWith('সূরা '));
+      expect(getEnglishSurahName(number), startsWith('Surah '));
+      expect(getSurahRevelationLabel(number), anyOf('মাক্কি', 'মাদানি'));
+    }
+    expect(() => getBengaliSurahName(0), throwsRangeError);
+    expect(() => getSurahRevelationLabel(115), throwsRangeError);
+  });
+
   test('loads the 26 selected surahs in the requested order', () async {
     final surahs = await loadShortSurahs();
 
