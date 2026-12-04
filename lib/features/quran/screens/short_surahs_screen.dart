@@ -306,7 +306,7 @@ String buildAyahShareText({
 }) {
   final ayahLabel=isEnglish?'Ayah $ayahNumber':'আয়াত ${toBengaliDigits(ayahNumber.toString())}';
   final meaningLabel=isEnglish?'English meaning':'বাংলা অর্থ';
-  final attribution=isEnglish?'Translation: Saheeh International, QuranEnc.com':'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
+  final attribution=isEnglish?'Translation: Saheeh International, Noor International Center, QuranEnc.com (version 1.1.2)':'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
   return '$surahName | $ayahLabel\n$arabic\n\n$meaningLabel: $translation\n\n$attribution\nসূত্র: Noor: Prayer Times & Dua';
 }
 
@@ -568,6 +568,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     }
   }
   Future<void> _openDivision(int number, {required bool isJuz}) async {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     try {
       final divisionVerses = <Map<String, dynamic>>[];
       for (var page = 1; page <= 20; page++) {
@@ -605,7 +606,6 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       }).toList(growable: false);
       final surahNumbers = locations.map((item) => item.surah).toSet();
       final surahCache = <int, ShortSurah>{};
-      final isEnglish = Localizations.localeOf(context).languageCode == 'en';
       for (final surahNumber in surahNumbers) {
         var sourceSurah = await loadSurahByNumber(surahNumber);
         if (isEnglish) sourceSurah = await loadEnglishTranslationForSurah(sourceSurah);
@@ -657,9 +657,10 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   }
 
   Future<void> _openSurah(_SurahInfo info) async {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     try {
       var available = await loadSurahByNumber(info.number);
-      if (Localizations.localeOf(context).languageCode == 'en') available = await loadEnglishTranslationForSurah(available);
+      if (isEnglish) available = await loadEnglishTranslationForSurah(available);
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ShortSurahDetailScreen(surah: available),
@@ -1676,6 +1677,18 @@ class _SourceAttribution extends StatelessWidget {
                   InkWell(
                     onTap: () => _openSource('https://quranenc.com/bn/browse/bengali_zakaria'),
                     child: Text('https://quranenc.com/bn/browse/bengali_zakaria', style: linkStyle),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('English Translation', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Saheeh International, published by Noor International Center, QuranEnc.com, version 1.1.2. The published translation and footnotes are shown unchanged.',
+                    style: style,
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _openSource('https://quranenc.com/en/browse/english_saheeh'),
+                    child: Text('https://quranenc.com/en/browse/english_saheeh', style: linkStyle),
                   ),
                   const SizedBox(height: 18),
                   Text('Full-surah Audio', style: Theme.of(context).textTheme.titleMedium),
