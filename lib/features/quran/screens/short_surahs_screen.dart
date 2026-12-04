@@ -456,7 +456,7 @@ const Set<int> _madaniSurahNumbers = {
 
 const List<_SurahInfo> _allSurahs = [
   _SurahInfo(1, 'Al-Fatihah', 7), _SurahInfo(2, 'Al-Baqarah', 286),
-  _SurahInfo(3, 'Ali Imran', 200), _SurahInfo(4, 'An-Nisa', 176),
+  _SurahInfo(3, 'Al-Imran', 200), _SurahInfo(4, 'An-Nisa', 176),
   _SurahInfo(5, 'Al-Maidah', 120), _SurahInfo(6, 'Al-Anam', 165),
   _SurahInfo(7, 'Al-Araf', 206), _SurahInfo(8, 'Al-Anfal', 75),
   _SurahInfo(9, 'At-Tawbah', 129), _SurahInfo(10, 'Yunus', 109),
