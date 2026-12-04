@@ -143,7 +143,7 @@ void main() {
       Theme.of(tester.element(find.text('২ আয়াত'))).colorScheme.onPrimary,
     );
 
-    await tester.tap(find.text('পরবর্তী'));
+    await tester.tap(find.byIcon(Icons.skip_next_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('সকল প্রশংসা আল্লাহর'), findsOneWidget);
