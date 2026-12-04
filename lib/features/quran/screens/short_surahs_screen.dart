@@ -604,7 +604,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           translation: verse.translation,
           translationNotes: verse.translationNotes,
           sourceSurahNumber: source.number,
-          sourceSurahNameBn: source.displayNameBn,
+          sourceSurahNameBn: getBengaliSurahName(source.number),
           sourceSurahNameAr: source.nameAr,
         ));
       }
