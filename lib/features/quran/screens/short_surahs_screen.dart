@@ -1060,7 +1060,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
 
   void _handleArabicScaleUpdate(ScaleUpdateDetails details) {
     if (details.pointerCount < 2) return;
-    final nextSize = (_scaleStartFontSize * details.scale).clamp(20.0, 56.0);
+    final nextSize = (_scaleStartFontSize * details.scale).clamp(20.0, 56.0).toDouble();
     if ((nextSize - _arabicFontSize).abs() < 0.2) return;
     setState(() => _arabicFontSize = nextSize);
   }
