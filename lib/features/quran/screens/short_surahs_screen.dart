@@ -488,7 +488,7 @@ const List<_SurahInfo> _allSurahs = [
   _SurahInfo(84, 'Al-Inshiqaq', 'আল ইনশিকাক', 25, 'makkah'),
   _SurahInfo(85, 'Al-Buruj', 'আল বুরুজ', 22, 'makkah'),
   _SurahInfo(86, 'At-Tariq', 'আত তারিক', 17, 'makkah'),
-  _SurahInfo(87, 'Al-Ala', 'আল আ'লা', 19, 'makkah'),
+  _SurahInfo(87, 'Al-Ala', 'আল আ\'লা', 19, 'makkah'),
   _SurahInfo(88, 'Al-Ghashiyah', 'আল গাশিয়াহ', 26, 'makkah'),
   _SurahInfo(89, 'Al-Fajr', 'আল ফজর', 30, 'makkah'),
   _SurahInfo(90, 'Al-Balad', 'আল বালাদ', 20, 'makkah'),
