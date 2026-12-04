@@ -208,6 +208,15 @@ void main() {
     expect(find.text('EN'), findsOneWidget);
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home_ramadan_calendar_card')),
+      240,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('home_main_scroll_view')),
+        matching: find.byType(Scrollable),
+      ).first,
+    );
     expect(find.byKey(const Key('home_ramadan_calendar_card')), findsOneWidget);
     expect(find.text('রমজানের ক্যালেন্ডার'), findsOneWidget);
 
@@ -462,10 +471,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('ফন্টের আকার'),
       100,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('home_main_scroll_view')),
-        matching: find.byType(Scrollable),
-      ).first,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('ফন্টের আকার'), findsOneWidget);
 
