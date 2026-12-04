@@ -45,12 +45,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late DateTime _now;
   Timer? _clock;
   Timer? _prayerSlideTimer;
-  Timer? _eidPreviewTimer;
+  Timer? _eidGreetingTimer;
   int _prayerSlideIndex = 0;
   String? _homePrayerOverrideDateKey;
   Set<String>? _homePrayerDoneOverride;
   Future<void> _prayerWriteQueue = Future<void>.value();
-  bool _eidPreviewShown = false;
+  bool _eidGreetingScheduled = false;
 
   @override
   void initState() {
@@ -78,8 +78,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _clock?.cancel();
     _prayerSlideTimer?.cancel();
-    _eidPreviewTimer?.cancel();
+    _eidGreetingTimer?.cancel();
     super.dispose();
+  }
+
+  void _scheduleEidGreeting(String language, DateTime eidDate) {
+    if (_eidGreetingScheduled) return;
+    _eidGreetingScheduled = true;
+    final dateKey =
+        '${eidDate.year}-${eidDate.month.toString().padLeft(2, '0')}-${eidDate.day.toString().padLeft(2, '0')}';
+    _eidGreetingTimer = Timer(const Duration(seconds: 8), () async {
+      if (!mounted) return;
+      final prefs = ref.read(sharedPrefsProvider);
+      final key = 'eid_greeting_count_$dateKey';
+      final shownCount = prefs.getInt(key) ?? 0;
+      if (shownCount >= 2) return;
+      await prefs.setInt(key, shownCount + 1);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (_) => EidGreetingDialog(language: language),
+      );
+    });
   }
 
   Future<void> _saveCity(String value) async {
@@ -252,20 +273,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               (item) => item.id == _cityId,
               orElse: () => cities.first,
             );
-            if (kEidGreetingPreviewMode && !_eidPreviewShown) {
-              _eidPreviewShown = true;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                _eidPreviewTimer = Timer(const Duration(seconds: 8), () {
-                  if (!mounted) return;
-                  showDialog<void>(
-                    context: context,
-                    barrierDismissible: true,
-                    builder: (_) => EidGreetingDialog(language: lang),
-                  );
-                });
-              });
-            }
             final prayers = DailyPrayerTimes.calculate(
               latitude: city.lat,
               longitude: city.lng,
@@ -344,6 +351,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final hijriDate = HijriDateTime.fromGregorian(
               bangladeshDate,
             ).add(Duration(days: _hijriOffset));
+            final tomorrowHijriDate = HijriDateTime.fromGregorian(
+              bangladeshDate.add(const Duration(days: 1)),
+            ).add(Duration(days: _hijriOffset));
+            final showRamadanHome = hijriDate.month == 9 ||
+                (tomorrowHijriDate.month == 9 && tomorrowHijriDate.day == 1);
+            if (hijriDate.month == 10 && hijriDate.day == 1) {
+              _scheduleEidGreeting(lang, bangladeshDate);
+            }
             final hijriDateLabel = lang == 'bn'
                 ? '${localizeDigits(hijriDate.day, 'bn')} ${hijriMonthsBn[hijriDate.month - 1]} ${localizeDigits(hijriDate.year, 'bn')} হিজরি'
                 : '${hijriDate.day} ${hijriMonthsAr[hijriDate.month - 1]} ${hijriDate.year} هـ';
@@ -978,86 +993,88 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: RamadanHomeCard(
-                      day: kRamadanHomePreviewMode
-                          ? 1
-                          : (hijriDate.month == 9 ? hijriDate.day : 0),
-                      isRamadan: kRamadanHomePreviewMode || hijriDate.month == 9,
-                      cityName: city.name(lang),
-                      onLocationTap: () => _showRamadanLocationPicker(cities, city),
-                      language: lang,
-                      suhoorTime: _clockTime(prayers.fajr, s),
-                      iftarTime: _clockTime(prayers.maghrib, s),
-                      onTap: () => _openTool(
-                        context,
-                        const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        key: const Key('home_ramadan_calendar_card'),
+                  if (showRamadanHome) ...[
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: RamadanHomeCard(
+                        day: kRamadanHomePreviewMode
+                            ? 1
+                            : (hijriDate.month == 9 ? hijriDate.day : 0),
+                        isRamadan: kRamadanHomePreviewMode || hijriDate.month == 9,
+                        cityName: city.name(lang),
+                        onLocationTap: () => _showRamadanLocationPicker(cities, city),
+                        language: lang,
+                        suhoorTime: _clockTime(prayers.fajr, s),
+                        iftarTime: _clockTime(prayers.maghrib, s),
                         onTap: () => _openTool(
                           context,
-                          RamadanCornerScreen(
-                            cityName: city.name(lang),
-                            latitude: city.lat,
-                            longitude: city.lng,
-                            calculation: _method,
-                            hanafi: _hanafi,
-                            hijriOffset: _hijriOffset,
-                          ),
+                          const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE7F1EB),
-                                  borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          key: const Key('home_ramadan_calendar_card'),
+                          onTap: () => _openTool(
+                            context,
+                            RamadanCornerScreen(
+                              cityName: city.name(lang),
+                              latitude: city.lat,
+                              longitude: city.lng,
+                              calculation: _method,
+                              hanafi: _hanafi,
+                              hijriOffset: _hijriOffset,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE7F1EB),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Icons.calendar_month_rounded,
+                                    color: Color(0xFF0B6655),
+                                    size: 25,
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.calendar_month_rounded,
-                                  color: Color(0xFF0B6655),
-                                  size: 25,
+                                const SizedBox(width: 13),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        lang == 'bn' ? 'রমজানের ক্যালেন্ডার' : 'Ramadan Calendar',
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        lang == 'bn'
+                                            ? 'পুরো মাসের সেহরি ও ইফতারের সময়সূচি এবং দিনভিত্তিক বিস্তারিত'
+                                            : 'Full-month Suhoor and Iftar timetable with daily details',
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 13),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      lang == 'bn' ? 'রমজানের ক্যালেন্ডার' : 'Ramadan Calendar',
-                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      lang == 'bn'
-                                          ? 'পুরো মাসের সেহরি ও ইফতারের সময়সূচি এবং দিনভিত্তিক বিস্তারিত'
-                                          : 'Full-month Suhoor and Iftar timetable with daily details',
-                                      style: Theme.of(context).textTheme.bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              const Icon(Icons.chevron_right_rounded),
-                            ],
+                                const SizedBox(width: 6),
+                                const Icon(Icons.chevron_right_rounded),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                     child: Text(
