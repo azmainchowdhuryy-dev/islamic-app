@@ -893,7 +893,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     if (_audioDownloading || _hasOfflineSurahAudio) return;
     if (widget.surah.verses.any((verse) => verse.sourceSurahNumber != null)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('জুজ বা পৃষ্ঠার জন্য একক সূরার অডিও ডাউনলোড প্রযোজ্য নয়। সূরা তালিকা থেকে ডাউনলোড করুন।'),
+        content: Text('A single-surah audio download is not available for Juz or page reading. Download the surah from the Surah list.'),
       ));
       return;
     }
@@ -903,12 +903,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       if (!mounted) return;
       setState(() => _hasOfflineSurahAudio = true);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('সম্পূর্ণ সূরার অডিও অফলাইনে সংরক্ষিত হয়েছে।'),
+        content: Text('Full-surah audio has been saved for offline listening.'),
       ));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('অডিও ডাউনলোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
+        content: Text('Audio download failed. Check your internet connection and try again.'),
       ));
     } finally {
       if (mounted) setState(() => _audioDownloading = false);
@@ -920,7 +920,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('সরকারি কুরআন পোর্টাল খোলা যায়নি।'),
+        content: Text('Could not open the official Quran portal.'),
       ));
     }
   }
@@ -944,7 +944,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     } catch (_) {
       if (!mounted || operationId != _audioOperationId) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('সংরক্ষিত সূরার অডিও চালানো যায়নি। আবার ডাউনলোড করুন।'),
+        content: Text('Could not play the saved surah audio. Please download it again.'),
       ));
     } finally {
       if (mounted && operationId == _audioOperationId) {
@@ -981,12 +981,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
       if (!mounted || itemId != _bookmarkId) return;
       setState(() => _isBookmarked = next);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(next ? 'আয়াতটি বুকমার্কে সংরক্ষিত হয়েছে।' : 'বুকমার্ক থেকে সরানো হয়েছে।')),
+        SnackBar(content: Text(next ? 'আয়াতটি বুকমার্কে সংরক্ষিত হয়েছে।' : 'Bookmark removed.')),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('বুকমার্ক সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।')),
+        const SnackBar(content: Text('Could not save the bookmark. Please try again.')),
       );
     } finally {
       if (mounted) setState(() => _bookmarkLoading = false);
@@ -1019,7 +1019,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     } catch (_) {
       if (!mounted || operationId != _audioOperationId) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('অডিও চালানো যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করুন।')),
+        const SnackBar(content: Text('Audio playback failed. Check your internet connection.')),
       );
     } finally {
       if (mounted && operationId == _audioOperationId) {
@@ -1069,32 +1069,32 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'আরবি হরফের উচ্চারণের প্রধান ৫টি স্থান এবং ১৭টি নির্দিষ্ট মাখরাজ রয়েছে।',
+                  'Arabic letters are articulated from five main areas, with seventeen specific articulation points (makharij).',
                 ),
                 const SizedBox(height: 14),
                 _makhrajGuideItem(
-                  '১. আল-জাওফ (الجوف)',
-                  'মুখ ও গলার ভেতরের ফাঁকা স্থান। মাদ্দের অক্ষর: ا و ي',
+                  '1. Al-Jawf (الجوف)',
+                  'The empty space in the mouth and throat. Madd letters: ا و ي',
                 ),
                 _makhrajGuideItem(
-                  '২. আল-হালক (الحلق)',
-                  'গলা। গভীর, মধ্য ও ওপরের অংশ থেকে উচ্চারিত হরফ: ء ه ع ح غ خ',
+                  '2. Al-Halq (الحلق)',
+                  'The throat. Letters are articulated from its lower, middle, and upper areas: ء ه ع ح غ خ',
                 ),
                 _makhrajGuideItem(
-                  '৩. আল-লিসান (اللسان)',
-                  'জিহ্বা। ক্বাফ, কাফ, জীম, শীন, দাদসহ অধিকাংশ আরবি হরফ জিহ্বার বিভিন্ন অংশ থেকে উচ্চারিত হয়।',
+                  '3. Al-Lisan (اللسان)',
+                  'The tongue. Most Arabic letters, including ق ك ج ش ض, are articulated from different parts of the tongue.',
                 ),
                 _makhrajGuideItem(
-                  '৪. আশ-শাফাতান (الشفتان)',
-                  'দুই ঠোঁট। ফা (ف), বা (ب), মীম (م) এবং সাধারণ ওয়াও (و)।',
+                  '4. Ash-Shafatan (الشفتان)',
+                  'The two lips. Letters include ف, ب, م, and the non-madd و.',
                 ),
                 _makhrajGuideItem(
-                  '৫. আল-খাইশুম (الخيشوم)',
-                  'নাসারন্ধ্রের পথ। গুন্নাহর নাসিক্য ধ্বনি এখান থেকে আসে, বিশেষ করে নূন ও মীমের নির্দিষ্ট তাজবিদি অবস্থায়।',
+                  '5. Al-Khay shum (الخيشوم)',
+                  'The nasal passage. The nasal sound of ghunnah comes from here, especially in specific tajweed rules involving ن and م.',
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'এই লেখা অনুশীলনের সহায়ক মাত্র। সঠিক উচ্চারণ শেখার জন্য যোগ্য শিক্ষকের কাছে শুনে ও পড়ে অনুশীলন করুন।',
+                  'This guide is only a study aid. Learn correct pronunciation by listening to and practising with a qualified teacher.',
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
@@ -1137,7 +1137,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('শেয়ার করা যায়নি। আবার চেষ্টা করুন।')),
+        const SnackBar(content: Text('Could not share. Please try again.')),
       );
     }
   }
@@ -1782,7 +1782,7 @@ class _SourceAttribution extends StatelessWidget {
                   const SizedBox(height: 8),
                   InkWell(
                     onTap: () => _openSource('https://tanzil.net/docs/Text_License'),
-                    child: Text('লাইসেন্সের মূল পৃষ্ঠা: https://tanzil.net/docs/Text_License', style: linkStyle),
+                    child: Text('License page: https://tanzil.net/docs/Text_License', style: linkStyle),
                   ),
                 ],
               ),
