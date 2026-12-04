@@ -1157,6 +1157,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         final eligible = list
                             .where((item) => item.verified && item.dailyEligible)
                             .toList();
+                        // Keep the Home screen card brief in both languages.
+                        // Fall back to all verified daily hadith if no short entries exist.
+                        final shortEligible = eligible.where((item) =>
+                            item.banglaTranslation.runes.length <= 115 &&
+                            item.englishTranslation.runes.length <= 125).toList();
+                        final dailyItems =
+                            shortEligible.isNotEmpty ? shortEligible : eligible;
                         if (eligible.isEmpty) {
                           return Card(
                             color: AppColors.middleSurface,
@@ -1169,11 +1176,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           );
                         }
-                        final item = eligible[dailyHadithIndex(_now, eligible.length)];
+                        final item = dailyItems[
+                            dailyHadithIndex(_now, dailyItems.length)];
                         return Card(
                           color: AppColors.middleSurface,
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -1193,17 +1201,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       textAlign: TextAlign.right,
                                       style: const TextStyle(
                                         color: AppColors.primaryText,
-                                        fontSize: 22,
-                                        height: 1.8,
+                                        fontSize: 20,
+                                        height: 1.65,
                                       ),
                                     ),
                                   ),
                                 const SizedBox(height: 12),
                                 Text(
                                   lang == 'bn' ? item.banglaTranslation : item.englishTranslation,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.primaryText,
-                                    height: 1.5,
+                                    fontSize: lang == 'bn' ? 17 : 15,
+                                    fontWeight: lang == 'bn'
+                                        ? FontWeight.w500
+                                        : FontWeight.normal,
+                                    height: lang == 'bn' ? 1.65 : 1.5,
                                   ),
                                 ),
                                 const SizedBox(height: 12),
