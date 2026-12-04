@@ -125,9 +125,9 @@ void main() {
         locale: Locale('bn'),
         supportedLocales: [Locale('bn'), Locale('en')],
         localizationsDelegates: [
-          fl.GlobalMaterialLocalizations.delegate,
-          fl.GlobalWidgetsLocalizations.delegate,
-          fl.GlobalCupertinoLocalizations.delegate,
+          fl.fl.GlobalMaterialLocalizations.delegate,
+          fl.fl.GlobalWidgetsLocalizations.delegate,
+          fl.fl.GlobalCupertinoLocalizations.delegate,
         ],
         home: ShortSurahDetailScreen(surah: surah),
       ),
@@ -177,9 +177,9 @@ void main() {
       locale: Locale('en'),
       supportedLocales: [Locale('bn'), Locale('en')],
       localizationsDelegates: [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          fl.GlobalMaterialLocalizations.delegate,
+          fl.GlobalWidgetsLocalizations.delegate,
+          fl.GlobalCupertinoLocalizations.delegate,
         ],
       home: ShortSurahDetailScreen(surah: surah),
     ));
