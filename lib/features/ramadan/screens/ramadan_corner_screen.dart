@@ -207,7 +207,13 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${strings.digits(todayHijri.day)} ${bn ? 'রমজান' : 'Ramadan'} ${strings.digits(todayHijri.year)}',
+                  isRamadan
+                      ? '${strings.digits(todayHijri.day)} ${bn ? 'রমজান' : 'Ramadan'} ${strings.digits(todayHijri.year)}'
+                      : calendar.isNotEmpty
+                          ? (bn
+                              ? 'পরবর্তী রমজান • ${strings.digits(_hijri(calendar.first.date).year)} হিজরি'
+                              : 'Next Ramadan • ${_hijri(calendar.first.date).year} AH')
+                          : (bn ? 'রমজানের তারিখ পাওয়া যায়নি' : 'Ramadan date unavailable'),
                   style: const TextStyle(color: Colors.white70, fontSize: 14),
                 ),
                 const SizedBox(height: 16),
