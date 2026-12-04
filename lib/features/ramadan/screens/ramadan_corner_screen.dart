@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hijri_date_time/hijri_date_time.dart';
 
 import '../../../core/localization/app_strings.dart';
-import '../../../core/localization/bn_digits.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../home/services/prayer_calculator.dart';
@@ -110,7 +109,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final hours = value.inHours.toString().padLeft(2, '0');
     final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '${strings.digits('$hours:$minutes:$seconds')}';
+    return strings.digits('$hours:$minutes:$seconds');
   }
 
   String _date(DateTime date, AppStrings strings) {
