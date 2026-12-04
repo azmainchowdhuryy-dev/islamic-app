@@ -155,6 +155,11 @@ void main() {
     expect(find.text('মিশারি রাশিদ আল-আফাসি'), findsNothing);
     expect(find.text('তিলাওয়াত: Quran Foundation, Alafasy'), findsNothing);
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(find.textContaining('যাচাইকৃত বাংলা হরফে'), findsOneWidget);
+
 
     await tester.drag(find.byType(PageView), const Offset(500, 0));
     await tester.pumpAndSettle();
