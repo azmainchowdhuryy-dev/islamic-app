@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -25,52 +24,11 @@ import '../../tasbih/screens/tasbih_screen.dart';
 import '../../tools/screens/ruqyah_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../services/daily_hadith_index.dart';
+import '../models/home_city.dart';
 import '../widgets/ramadan_home_card.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
 import '../services/prayer_calculator.dart';
-
-// Temporary visual QA switches. Disable after seasonal previews are approved.
-const bool kRamadanHomePreviewMode = true;
-const bool kEidGreetingPreviewMode = true;
-
-class HomeCity {
-  final String id;
-  final String nameBn;
-  final String nameEn;
-  final double lat;
-  final double lng;
-
-  const HomeCity({
-    required this.id,
-    required this.nameBn,
-    required this.nameEn,
-    required this.lat,
-    required this.lng,
-  });
-
-  factory HomeCity.fromJson(Map<String, dynamic> json) => HomeCity(
-        id: json['id'] as String,
-        nameBn: json['name_bn'] as String,
-        nameEn: json['name_en'] as String,
-        lat: (json['lat'] as num).toDouble(),
-        lng: (json['lng'] as num).toDouble(),
-      );
-
-  String name(String lang) => lang == 'bn' ? nameBn : nameEn;
-}
-
-final homeCitiesProvider = FutureProvider<List<HomeCity>>((ref) async {
-  final raw = await rootBundle.loadString('assets/data/cities_bd.json');
-  final data = jsonDecode(raw) as List<dynamic>;
-  final cities = data
-      .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
-      .toList();
-  if (cities.isEmpty) {
-    throw const FormatException('The Bangladesh city list is empty.');
-  }
-  return cities;
-});
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
