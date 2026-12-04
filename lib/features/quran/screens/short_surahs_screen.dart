@@ -589,6 +589,17 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         title: const Text('Al Quran', style: TextStyle(
           color: Colors.white, fontWeight: FontWeight.w700,
         )),
+        actions: [
+          IconButton(
+            tooltip: 'Sources & Credits',
+            icon: const Icon(Icons.info_outline_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const QuranSourcesScreen(),
+              ),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -633,10 +644,6 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               duration: const Duration(milliseconds: 180),
               child: _buildGrid(key: ValueKey(_selectedTab)),
             )),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: _SourceAttribution(),
-            ),
           ],
         ),
       ),
@@ -920,10 +927,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'তথ্যসূত্র: Makharij al-Huruf, Tajweed course materials.',
-                  style: TextStyle(fontSize: 11),
-                ),
               ],
             ),
           ),
@@ -1215,14 +1218,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            'উচ্চারণের উৎস: Quran.gov.bd, Islamic Foundation Bangladesh (Quran.sayed.app)',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 10,
-                            ),
-                          ),
                           Align(
                             alignment: Alignment.center,
                             child: TextButton.icon(
@@ -1467,6 +1462,25 @@ class _MosqueHeaderPainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant _MosqueHeaderPainter oldDelegate) => oldDelegate.color != color;
+}
+
+class QuranSourcesScreen extends StatelessWidget {
+  const QuranSourcesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Sources & Credits'),
+      ),
+      body: const SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          child: _SourceAttribution(),
+        ),
+      ),
+    );
+  }
 }
 
 class _SourceAttribution extends StatelessWidget {

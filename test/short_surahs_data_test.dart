@@ -61,6 +61,18 @@ void main() {
     );
   });
 
+  testWidgets('Quran sources and copyright details are available on a separate page', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: QuranSourcesScreen()),
+    );
+
+    expect(find.text('Sources & Credits'), findsOneWidget);
+    expect(find.textContaining('Tanzil Quran Text'), findsOneWidget);
+    expect(find.textContaining('QuranEnc.com'), findsOneWidget);
+    expect(find.textContaining('Creative Commons Attribution 3.0'), findsOneWidget);
+    expect(find.textContaining('সম্পূর্ণ কপিরাইট ও ব্যবহারের শর্ত'), findsOneWidget);
+  });
+
   test('Bengali pronunciation image URLs use the source surah and ayah', () {
     expect(
       buildBengaliPronunciationImageUrl(2, 255),
