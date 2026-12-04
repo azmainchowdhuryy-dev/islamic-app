@@ -1034,13 +1034,67 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       iftarTime: _clockTime(prayers.maghrib, s),
                       onTap: () => _openTool(
                         context,
-                        RamadanCornerScreen(
-                          cityName: city.name(lang),
-                          latitude: city.lat,
-                          longitude: city.lng,
-                          calculation: _method,
-                          hanafi: _hanafi,
-                          hijriOffset: _hijriOffset,
+                        const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: const Key('home_ramadan_calendar_card'),
+                        onTap: () => _openTool(
+                          context,
+                          RamadanCornerScreen(
+                            cityName: city.name(lang),
+                            latitude: city.lat,
+                            longitude: city.lng,
+                            calculation: _method,
+                            hanafi: _hanafi,
+                            hijriOffset: _hijriOffset,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE7F1EB),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(
+                                  Icons.calendar_month_rounded,
+                                  color: Color(0xFF0B6655),
+                                  size: 25,
+                                ),
+                              ),
+                              const SizedBox(width: 13),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      lang == 'bn' ? 'রমজানের ক্যালেন্ডার' : 'Ramadan Calendar',
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      lang == 'bn'
+                                          ? 'পুরো মাসের সেহরি ও ইফতারের সময়সূচি এবং দিনভিত্তিক বিস্তারিত'
+                                          : 'Full-month Suhoor and Iftar timetable with daily details',
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.chevron_right_rounded),
+                            ],
+                          ),
                         ),
                       ),
                     ),
