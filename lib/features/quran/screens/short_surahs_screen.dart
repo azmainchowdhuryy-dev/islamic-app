@@ -904,6 +904,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   bool _offlineAudioActive = false;
   bool _autoPlayNextAyah = false;
   bool _showFullTafsir = false;
+  double _arabicFontSize = 32;
+  double _scaleStartFontSize = 32;
   int _audioOperationId = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
   PlayerState _playerState = PlayerState.stopped;
@@ -1051,6 +1053,17 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   void _skipPreviousAyah() { if (_currentIndex > 0) _goToVerse(_currentIndex - 1); }
 
   void _skipNextAyah() { if (_currentIndex < widget.surah.verses.length - 1) _goToVerse(_currentIndex + 1); }
+
+  void _handleArabicScaleStart(ScaleStartDetails details) {
+    _scaleStartFontSize = _arabicFontSize;
+  }
+
+  void _handleArabicScaleUpdate(ScaleUpdateDetails details) {
+    if (details.pointerCount < 2) return;
+    final nextSize = (_scaleStartFontSize * details.scale).clamp(20.0, 56.0);
+    if ((nextSize - _arabicFontSize).abs() < 0.2) return;
+    setState(() => _arabicFontSize = nextSize);
+  }
 
   Future<void> _toggleAudio() async {
     if (_audioLoading) return;
@@ -1292,17 +1305,17 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                 final verse = widget.surah.verses[index];
                 final itemSurahNumber = verse.sourceSurahNumber ?? widget.surah.number;
                 final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-                final displaySurahName = isEnglish
-                    ? _allSurahs[itemSurahNumber - 1].name
-                    : (verse.sourceSurahNameBn ?? widget.surah.nameBn);
+                final displaySurahName = _allSurahs[itemSurahNumber - 1].name;
+                final canDownloadCurrentSurahAudio =
+                    widget.surah.verses.every((item) => item.sourceSurahNumber == null);
                 final shortTafsir = buildShortTafsir(isEnglish ? (verse.translationNotesEn ?? '') : verse.translationNotes);
                 return ListView(
                   key: ValueKey('${widget.surah.number}-${verse.sourceSurahNumber ?? widget.surah.number}-$index'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
                   children: [
                     Container(
-                      height: 112,
-                      margin: const EdgeInsets.only(bottom: 14),
+                      height: 92,
+                      margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: _surahIllustrationColors(itemSurahNumber, isDark),
@@ -1316,23 +1329,95 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                         child: CustomPaint(
                           painter: _SurahIllustrationPainter(surahNumber: itemSurahNumber, ayahProgress: progress, color: Colors.white.withOpacity(0.72)),
                           child: Padding(
-                            padding: const EdgeInsets.all(18),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                             child: Align(
                               alignment: Alignment.bottomLeft,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    'QURAN  •  SURAH ' + itemSurahNumber.toString().padLeft(3, '0'),
-                                    style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.2, fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    displaySurahName,
-                                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
-                                  ),
-                                ],
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.fromLTRB(10, 7, 6, 7),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.30),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.white.withOpacity(0.22)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            'QURAN  •  SURAH ' + itemSurahNumber.toString().padLeft(3, '0'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 9,
+                                              letterSpacing: 1.5,
+                                              fontWeight: FontWeight.w800,
+                                              shadows: [Shadow(color: Colors.black54, blurRadius: 3)],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            displaySurahName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 19,
+                                              height: 1.12,
+                                              fontWeight: FontWeight.w800,
+                                              shadows: [Shadow(color: Colors.black87, blurRadius: 4)],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Tooltip(
+                                      message: _hasOfflineSurahAudio
+                                          ? 'Play downloaded surah audio'
+                                          : 'Download full-surah audio',
+                                      child: OutlinedButton(
+                                        onPressed: _audioDownloading ||
+                                                (!canDownloadCurrentSurahAudio && !_hasOfflineSurahAudio)
+                                            ? null
+                                            : _hasOfflineSurahAudio
+                                                ? _playOfflineSurahAudio
+                                                : _downloadCurrentSurahAudio,
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          side: BorderSide(color: Colors.white.withOpacity(0.75)),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                          minimumSize: const Size(0, 32),
+                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                        child: _audioDownloading
+                                            ? const SizedBox(
+                                                width: 14,
+                                                height: 14,
+                                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                              )
+                                            : Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    _hasOfflineSurahAudio
+                                                        ? Icons.download_done_rounded
+                                                        : Icons.download_rounded,
+                                                    size: 15,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  const Text('Audio', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                                ],
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -1340,7 +1425,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
                       decoration: BoxDecoration(
                         color: panelBackground,
                         border: Border.all(color: panelBorder),
@@ -1365,48 +1450,33 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                               ),
                             ),
                           ),
-                          const SizedBox(height: 28),
-                          Directionality(
-                            textDirection: TextDirection.rtl,
-                            child: Text(
-                              verse.arabic,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 32,
-                                height: 2.0,
-                                color: primaryText,
-                                fontFamily: 'Amiri',
+                          const SizedBox(height: 14),
+                          GestureDetector(
+                            onScaleStart: _handleArabicScaleStart,
+                            onScaleUpdate: _handleArabicScaleUpdate,
+                            child: Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: Text(
+                                verse.arabic,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: _arabicFontSize,
+                                  height: 1.55,
+                                  color: primaryText,
+                                  fontFamily: 'Amiri',
+                                ),
                               ),
                             ),
                           ),
-                          Divider(color: panelBorder),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 4),
+                          Divider(color: panelBorder, height: 16),
+                          const SizedBox(height: 4),
                           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                             IconButton(tooltip: 'Previous ayah', onPressed: _currentIndex == 0 ? null : _skipPreviousAyah, icon: const Icon(Icons.skip_previous_rounded), iconSize: 34, color: primaryText),
                             Material(color: accent.withOpacity(isDark ? 0.22 : 0.10), shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: _audioLoading ? null : _toggleAudio, child: SizedBox(width: 64, height: 64, child: Center(child: _audioLoading ? SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: accent)) : Icon(_playerState == PlayerState.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 38, color: accent))))),
                             IconButton(tooltip: 'Next ayah', onPressed: _currentIndex == total - 1 ? null : _skipNextAyah, icon: const Icon(Icons.skip_next_rounded), iconSize: 34, color: primaryText),
                           ]),
                           const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: _audioDownloading || _hasOfflineSurahAudio
-                                ? null
-                                : _downloadCurrentSurahAudio,
-                            icon: _audioDownloading
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : Icon(_hasOfflineSurahAudio
-                                    ? Icons.download_done_rounded
-                                    : Icons.download_for_offline_outlined),
-                            label: Text(_audioDownloading
-                                ? 'Downloading audio...'
-                                : _hasOfflineSurahAudio
-                                    ? 'Saved offline'
-                                    : 'Download full-surah audio'),
-                          ),
-                          const SizedBox(height: 20),
                           Text(
                             isEnglish ? 'Translation' : 'বাংলা অর্থ',
                             style: theme.textTheme.labelLarge?.copyWith(
@@ -1418,7 +1488,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
                           Text(
                             isEnglish ? (verse.translationEn ?? 'English translation unavailable. Connect to the internet and reopen this surah.') : verse.translation,
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: primaryText, fontSize: 23, height: 1.8, fontWeight: FontWeight.w500),
+                            style: TextStyle(color: primaryText, fontSize: 21, height: 1.55, fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
