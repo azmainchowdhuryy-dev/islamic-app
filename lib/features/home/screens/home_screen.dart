@@ -743,23 +743,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: RamadanHomeCard(
-                      day: hijriDate.month == 9 ? hijriDate.day : 0,
-                      isRamadan: hijriDate.month == 9,
-                      cityName: city.name(lang),
-                      onLocationTap: () => _showRamadanLocationPicker(cities, city),
-                      language: lang,
-                      suhoorTime: _clockTime(prayers.fajr, s),
-                      iftarTime: _clockTime(prayers.maghrib, s),
-                      onTap: () => _openTool(
-                        context,
-                        const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
-                      ),
-                    ),
-                  ),
+
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 16, 4),
                     child: Row(
@@ -1010,6 +994,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: RamadanHomeCard(
+                      day: hijriDate.month == 9 ? hijriDate.day : 0,
+                      isRamadan: hijriDate.month == 9,
+                      cityName: city.name(lang),
+                      onLocationTap: () => _showRamadanLocationPicker(cities, city),
+                      language: lang,
+                      suhoorTime: _clockTime(prayers.fajr, s),
+                      iftarTime: _clockTime(prayers.maghrib, s),
+                      onTap: () => _openTool(
+                        context,
+                        const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
+                      ),
                     ),
                   ),
                   Padding(
