@@ -418,9 +418,9 @@ class _SurahInfo {
 }
 
 // Standard Bengali spellings are kept locally so names do not change with
-// network responses. In particular, Al-Fatihah is written as "ফাতিহা".
+// network responses. In particular, Al-Fatihah is written as "আল ফাতিহা".
 const Map<int, String> _canonicalBengaliSurahNames = {
-  1:'ফাতিহা', 2:'বাকারা', 3:'আলে ইমরান', 4:'নিসা', 5:'মায়িদা',
+  1:'আল ফাতিহা', 2:'বাকারা', 3:'আলে ইমরান', 4:'নিসা', 5:'মায়িদা',
   6:'আনআম', 7:'আরাফ', 8:'আনফাল', 9:'তাওবা', 10:'ইউনুস',
   11:'হুদ', 12:'ইউসুফ', 13:'রাদ', 14:'ইবরাহিম', 15:'হিজর',
   16:'নাহল', 17:'ইসরা', 18:'কাহফ', 19:'মারইয়াম', 20:'ত্বহা',
