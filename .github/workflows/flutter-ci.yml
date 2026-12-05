@@ -164,8 +164,10 @@ jobs:
             echo "Verifying $apk"
             signature_output="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
             printf '%s\n' "$signature_output"
-            apk_sha1="$(printf '%s\n' "$signature_output" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-            if [ "$apk_sha1" != "$expected_sha1" ]; then
+            apk_sha1="$(printf '%s\n' "$signature_output" | awk '/certificate SHA-1 digest:/{sub(/^.*certificate SHA-1 digest: /, ""); print; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            apk_sha256="$(printf '%s\n' "$signature_output" | awk '/certificate SHA-256 digest:/{sub(/^.*certificate SHA-256 digest: /, ""); print; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            expected_sha256="8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+            if [ "$apk_sha1" != "$expected_sha1" ] || [ "$apk_sha256" != "$expected_sha256" ]; then
               echo "::error::APK is not signed with Noor's persistent release certificate: $apk"
               exit 1
             fi
