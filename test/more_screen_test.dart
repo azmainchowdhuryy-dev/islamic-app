@@ -72,16 +72,13 @@ void main() {
       160,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('লগইন / অ্যাকাউন্ট'), findsOneWidget);
+    expect(find.text('ডেটা ব্যাকআপের জন্য লগইন'), findsOneWidget);
     await tester.tap(find.byKey(const Key('more_login')));
     await tester.pumpAndSettle();
     expect(find.byType(AccountScreen), findsOneWidget);
     expect(find.textContaining('Firebase সেটআপ সম্পন্ন করতে হবে'), findsOneWidget);
-    expect(find.byKey(const Key('account_phone_consent')), findsOneWidget);
-    expect(
-      tester.widget<FilledButton>(find.byKey(const Key('account_send_otp'))).onPressed,
-      isNull,
-    );
+    expect(find.byKey(const Key('account_google_sign_in')), findsOneWidget);
+    expect(find.text('Google দিয়ে চালিয়ে যান'), findsOneWidget);
     expect(find.text('ইবাদত ও আল্লাহর ৯৯ নাম'), findsNothing);
     expect(find.text('নামাজ ট্র্যাকার, দৈনিক আমল ও প্রিয় নাম'), findsNothing);
     expect(find.text('দৈনিক আমল'), findsNothing);
