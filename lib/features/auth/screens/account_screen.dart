@@ -250,7 +250,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (!NoorAuthService.instance.isAvailable || _sendingCode) return;
     late final String phoneNumber;
     try {
-      phoneNumber = normalizeNoorPhoneNumber(\n        _phoneController.text,\n        countryCode: _selectedCountry.countryCode,\n      );
+      phoneNumber = normalizeNoorPhoneNumber(
+        _phoneController.text,
+        countryCode: _selectedCountry.countryCode,
+      );
     } on FormatException {
       setState(() {
         _errorMessage = _isBangla
