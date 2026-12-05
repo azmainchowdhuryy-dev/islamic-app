@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/core/services/prefs.dart';
 import 'package:islamic_app/features/settings/screens/more_screen.dart';
 import 'package:islamic_app/features/settings/screens/logo_preview_screen.dart';
+import 'package:islamic_app/features/auth/screens/account_screen.dart';
 import 'package:islamic_app/shared/widgets/islamic_logo_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -53,8 +54,8 @@ void main() {
 
     expect(find.text('আরও'), findsOneWidget);
     expect(find.byKey(const Key('more_ramadan_corner')), findsOneWidget);
-    expect(find.byKey(const Key('more_login')), findsNothing);
-    expect(find.text('লগইন / অ্যাকাউন্ট'), findsNothing);
+    expect(find.byKey(const Key('more_login')), findsOneWidget);
+    expect(find.text('লগইন / অ্যাকাউন্ট'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('ভাষা'),
       120,
