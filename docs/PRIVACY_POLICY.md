@@ -12,7 +12,9 @@ You can use Noor's main features without creating an account.
 
 If you choose to sign in, Noor uses Google Sign-In and Firebase Authentication. The app receives and displays the name, email address and profile photo made available by your Google account, together with a Firebase user identifier and sign-in status.
 
-Google and Firebase process authentication information to verify the account and maintain the sign-in session. Noor does not ask for or store your Google password. You can use Noor without signing in.
+Google and Firebase process authentication information to verify the account and maintain the sign-in session. The Firebase Authentication SDK also automatically sends the user's IP address, authentication user-agent information (including authentication SDK version and device platform) and the Firebase Android App ID with authentication requests. Firebase's broader user-agent metadata can include operating system and device model details and the Firebase SDK versions used by the app. Google states that it uses these items to operate, maintain and secure Firebase Authentication. Noor does not ask for or store your Google password. You can use Noor without signing in.
+
+Firebase documents that authentication IP logs are kept for a few weeks. Other Firebase Authentication information is retained until the project owner deletes the associated user, after which removal from live and backup systems can take up to 180 days. See [Firebase's Android data disclosure](https://firebase.google.com/docs/android/play-data-disclosure) and [Firebase privacy and security information](https://firebase.google.com/support/privacy).
 
 ### Information stored on your device
 
