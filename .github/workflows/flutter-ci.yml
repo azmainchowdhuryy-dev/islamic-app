@@ -1,4 +1,4 @@
-name: Flutter CI # Ramadan Corner validation
+name: Flutter CI # Release validation
 
 concurrency:
   group: flutter-ci-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -28,9 +28,9 @@ permissions:
 
 jobs:
   validate:
-    name: Analyze, test and build Android APK
+    name: Analyze, test and build signed Android releases
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       NOOR_KEYSTORE_PASSWORD: ${{ secrets.NOOR_KEYSTORE_PASSWORD }}
       NOOR_KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
@@ -65,25 +65,28 @@ jobs:
           actual_file_sha256="$(sha256sum android/app/noor-release.keystore | awk '{print $1}')"
           expected_file_sha256="5e7bcb116b2cf12e0683200f3cce65d4351d554969b5b80e900a0d22571811bc"
           if [ "$actual_file_sha256" != "$expected_file_sha256" ]; then
-            echo "::error::The decoded Keystore file does not match the original generated file. Recopy the full Base64 TXT file into NOOR_RELEASE_KEYSTORE_BASE64."
+            echo "::error::The decoded Keystore file does not match the original generated file."
             exit 1
           fi
 
           if ! keytool -list -keystore android/app/noor-release.keystore \
               -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release >/dev/null 2> /tmp/noor-keytool-check.log; then
-            echo "::error::The Base64 file matches the original Keystore, but Keytool cannot open the alias. Update NOOR_KEYSTORE_PASSWORD with the exact generated Keystore password and confirm alias noor_release."
+            echo "::error::Keytool could not verify the Keystore password or alias noor_release."
             cat /tmp/noor-keytool-check.log
             exit 1
           fi
 
-          actual_sha1="$(keytool -list -v -keystore android/app/noor-release.keystore \
-            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release 2>/dev/null | awk '/SHA1:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          fingerprint_output="$(keytool -list -v -keystore android/app/noor-release.keystore \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release 2>/dev/null)"
+          actual_sha1="$(printf '%s\n' "$fingerprint_output" | awk '/SHA1:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          actual_sha256="$(printf '%s\n' "$fingerprint_output" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
-          if [ "$actual_sha1" != "$expected_sha1" ]; then
-            echo "::error::The configured Keystore SHA-1 does not match the registered Noor release certificate."
+          expected_sha256="8ecdebf6c21030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+          if [ "$actual_sha1" != "$expected_sha1" ] || [ "$actual_sha256" != "$expected_sha256" ]; then
+            echo "::error::The configured Keystore fingerprints do not match Noor's registered release certificate."
             exit 1
           fi
-          echo "Persistent Android signing keystore, alias, password and SHA-1 verified."
+          echo "PASS: persistent Android signing Keystore, alias, passwords and SHA fingerprints verified."
 
       - name: Validate Android launcher and in-app logo assets
         run: bash tool/verify_brand_assets.sh
@@ -113,54 +116,102 @@ jobs:
       - name: Run tests
         run: flutter test --reporter expanded
 
-      - name: Build universal and split release APKs
+      - name: Build signed release APKs and AAB
         shell: bash
         run: |
+          set -euo pipefail
           for attempt in 1 2 3; do
-            echo "Release APK build attempt ${attempt}/3"
-            if flutter build apk --release && flutter build apk --release --split-per-abi; then
+            echo "Release build attempt ${attempt}/3"
+            if flutter build apk --release \
+              && flutter build apk --release --split-per-abi \
+              && flutter build appbundle --release; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
               sleep $((attempt * 20))
             fi
           done
-          echo "Release APK build failed after 3 attempts."
+          echo "::error::Release APK/AAB build failed after 3 attempts."
           exit 1
 
-      - name: Verify APK signatures use the persistent release certificate
+      - name: Verify APK package, target API and release signatures
         shell: bash
         run: |
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           if [ -z "$SDK_ROOT" ] || [ ! -d "$SDK_ROOT/build-tools" ]; then
             echo "::error::Android SDK build-tools were not found."
             exit 1
           fi
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          if [ -z "$APKSIGNER" ]; then
-            echo "::error::apksigner was not found."
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ] || [ -z "$AAPT" ]; then
+            echo "::error::apksigner or aapt was not found."
             exit 1
           fi
+
+          expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
+          expected_package="com.azmain.islamic_app"
+          expected_target_api="36"
           shopt -s nullglob
           APK_FILES=(build/app/outputs/flutter-apk/*.apk)
           if [ "${#APK_FILES[@]}" -eq 0 ]; then
             echo "::error::No release APKs were produced."
             exit 1
           fi
+
           for apk in "${APK_FILES[@]}"; do
-            echo "Verifying signature: $apk"
-            "$APKSIGNER" verify --verbose --print-certs "$apk"
+            echo "Verifying $apk"
+            signature_output="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
+            printf '%s\n' "$signature_output"
+            apk_sha1="$(printf '%s\n' "$signature_output" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [ "$apk_sha1" != "$expected_sha1" ]; then
+              echo "::error::APK is not signed with Noor's persistent release certificate: $apk"
+              exit 1
+            fi
+
+            package_name="$("$AAPT" dump badging "$apk" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+            target_api="$("$AAPT" dump badging "$apk" | sed -n "s/.*targetSdkVersion:'\\([^']*\\)'.*/\\1/p" | head -n 1)"
+            if [ "$package_name" != "$expected_package" ]; then
+              echo "::error::Unexpected Android package ID in $apk: $package_name"
+              exit 1
+            fi
+            if [ "$target_api" != "$expected_target_api" ]; then
+              echo "::error::Expected target API $expected_target_api but found $target_api in $apk"
+              exit 1
+            fi
+            echo "PASS: package ID, target API and release signature verified for $apk"
           done
 
-      - name: Verify persistent Android signing SHA fingerprints for Firebase setup
+      - name: Verify signed Android App Bundle
         shell: bash
         run: |
-          keytool -list -v -keystore android/app/noor-release.keystore -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release | grep -E 'SHA1:|SHA256:'
+          set -euo pipefail
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          if [ ! -s "$AAB" ]; then
+            echo "::error::Signed Android App Bundle was not produced."
+            exit 1
+          fi
 
-      - name: Upload APK artifacts
+          jarsigner -verify "$AAB"
+          certificate_output="$(keytool -printcert -jarfile "$AAB")"
+          printf '%s\n' "$certificate_output"
+          aab_sha1="$(printf '%s\n' "$certificate_output" | awk '/SHA1:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          aab_sha256="$(printf '%s\n' "$certificate_output" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
+          expected_sha256="8ecdebf6c21030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+          if [ "$aab_sha1" != "$expected_sha1" ] || [ "$aab_sha256" != "$expected_sha256" ]; then
+            echo "::error::AAB signing certificate does not match Noor's persistent upload key."
+            exit 1
+          fi
+          echo "PASS: AAB signature and release certificate fingerprints verified."
+
+      - name: Upload signed APK and AAB artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: islamic-app-release-apks
-          path: build/app/outputs/flutter-apk/*.apk
+          name: noor-play-release-apk-aab
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14
