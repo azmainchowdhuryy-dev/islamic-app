@@ -38,9 +38,13 @@ Noor does not request GPS or precise device-location permission. You select a di
 
 If you grant notification permission and enable reminders, Noor schedules local notifications on your device for prayer times and morning/evening adhkar. These are local notifications, not push messages sent from a Noor server.
 
-### Audio downloads
+### Quran reference requests and audio downloads
 
-When you choose to download Quran recitation audio, Noor connects to `server8.mp3quran.net` to retrieve the selected audio file. The request necessarily exposes standard network information, such as your IP address and the request's user-agent, to that third-party host. The downloaded audio is stored locally on your device. The third party's own privacy practices apply to its service.
+When the short-surah reader loads localized surah names, Noor requests Arabic and Bengali surah-name data from `quranenc.com`. The request sends ordinary network information, such as your IP address and standard request metadata, to that service. The request does not send your bookmarks, Tasbih counts, prayer logs or Google account password.
+
+When you choose to download Quran recitation audio, Noor connects to `server8.mp3quran.net` to retrieve the selected audio file. The request necessarily exposes standard network information, such as your IP address and the request's user-agent, to that third-party host. The downloaded audio is stored locally on your device. The third parties' own privacy practices apply to their services.
+
+If you are signed in and Noor displays your Google profile picture, the image is loaded from the photo URL provided by Google. This sends a normal image request to Google's image host.
 
 ### Sharing
 
