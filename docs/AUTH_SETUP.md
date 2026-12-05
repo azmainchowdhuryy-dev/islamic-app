@@ -36,7 +36,7 @@ The Google Services Gradle plugin is declared in `android/settings.gradle.kts` a
 
 Firebase requires the project to be linked to a Cloud Billing account to enable and use phone-auth SMS. SMS delivery is subject to Firebase quotas and regional delivery quality. Review current pricing and usage limits in Google Cloud before enabling live OTP.
 
-The app asks the user to consent before requesting an SMS. Firebase/Google processes phone numbers for verification and abuse prevention.
+The app asks the user to consent before requesting an SMS and tells them that carrier charges may apply. Firebase/Google processes phone numbers for verification and abuse prevention. Phone verification SMS is billed per message and requires the Firebase project to be on the Blaze pay-as-you-go plan. Check the current regional SMS price in Firebase pricing before enabling production OTP.
 
 ## Build and test
 
