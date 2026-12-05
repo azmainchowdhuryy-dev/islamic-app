@@ -41,6 +41,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  String _errorDetails(Object error) {
+    // Show only diagnostic metadata. Never display credentials, OTPs or tokens.
+    if (error is FirebaseAuthException) {
+      return '\n\nDiagnostic code: ${error.code}';
+    }
+    final details = error.toString();
+    final safeDetails = details.length > 240
+        ? details.substring(0, 240)
+        : details;
+    return '\n\nDiagnostic type: ${error.runtimeType}'
+        '\nDiagnostic details: $safeDetails';
+  }
+
   String _authError(Object error) {
     final code = error is FirebaseAuthException ? error.code : '';
     final bn = _isBangla;
@@ -108,7 +121,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _errorMessage = _authError(error));
+      if (mounted) setState(() => _errorMessage = _authError(error) + _errorDetails(error));
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }
