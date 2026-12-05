@@ -19,7 +19,6 @@ on:
       - feature/quran-reader-zoom-compact-audio-ui
       - feature/surah-download-resume-ramadan-calendar
       - feature/saved-bookmarks-screen
-      - feature/noor-google-phone-auth
   pull_request:
     branches:
       - main
@@ -56,6 +55,9 @@ jobs:
             echo "::error::The decoded Android signing keystore is empty."
             exit 1
           fi
+          keytool -list -keystore android/app/noor-release.keystore \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release >/dev/null
+          echo "Persistent Android signing keystore and alias verified."
 
       - name: Validate Android launcher and in-app logo assets
         run: bash tool/verify_brand_assets.sh
@@ -99,6 +101,30 @@ jobs:
           done
           echo "Release APK build failed after 3 attempts."
           exit 1
+
+      - name: Verify APK signatures use the persistent release certificate
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ] || [ ! -d "$SDK_ROOT/build-tools" ]; then
+            echo "::error::Android SDK build-tools were not found."
+            exit 1
+          fi
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found."
+            exit 1
+          fi
+          shopt -s nullglob
+          APK_FILES=(build/app/outputs/flutter-apk/*.apk)
+          if [ "${#APK_FILES[@]}" -eq 0 ]; then
+            echo "::error::No release APKs were produced."
+            exit 1
+          fi
+          for apk in "${APK_FILES[@]}"; do
+            echo "Verifying signature: $apk"
+            "$APKSIGNER" verify --verbose --print-certs "$apk"
+          done
 
       - name: Verify persistent Android signing SHA fingerprints for Firebase setup
         shell: bash
