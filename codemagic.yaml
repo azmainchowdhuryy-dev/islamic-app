@@ -1,6 +1,6 @@
 workflows:
   android-release:
-    name: Android Signed Release APK
+    name: Android Signed Release APK and AAB
     max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
@@ -62,8 +62,12 @@ workflows:
       - name: Build signed split APKs
         script: flutter build apk --release --split-per-abi
 
+      - name: Build signed Android App Bundle
+        script: flutter build appbundle --release
+
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/bundle/release/*.aab
 
   android-keystore-generation:
     name: Generate Noor Android Release Keystore
