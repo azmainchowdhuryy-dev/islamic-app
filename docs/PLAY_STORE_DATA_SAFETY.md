@@ -15,8 +15,8 @@ These notes are a preparation aid for the Play Console Data Safety form. The Pla
 - The app does not include Firebase Analytics, Crashlytics, AdMob, Firestore, Firebase Storage or Firebase Cloud Messaging in the current dependency list.
 - Noor does not request GPS permission. The user selects a district manually and its reference coordinates are saved locally.
 - Bookmarks, Tasbih counts, prayer logs, Quran reading activity, settings, cached Quran data and downloaded audio are stored on the device.
-- The short-surah screen requests Arabic and Bengali localized Surah names from `quranenc.com`.
-- Audio is downloaded only when the user requests it, from `server8.mp3quran.net`. A direct network request exposes ordinary connection details such as the IP address to that host.
+- Quran content and translations are requested from `quranenc.com`; Juz/page verse references are requested from `api.quran.com`.
+- Individual-ayah audio is streamed from `verses.quran.foundation`. Complete Surah audio is downloaded only when requested, from `server8.mp3quran.net`.
 - Google profile pictures are loaded from the photo URL returned by Google when the signed-in account has a profile photo.
 - When users choose Share, Android passes the selected content to the destination app they choose.
 
@@ -32,7 +32,7 @@ The following are likely relevant and must be checked against the current Play C
 | IP address | Firebase Authentication security and abuse prevention | Authentication requests |
 | Device/app technical information | Firebase authentication user-agent and Firebase Android App ID | Authentication requests |
 | User-selected Quran/audio content | Sent only when the user explicitly chooses Android Share | User-initiated sharing |
-| Network request information | QuranEnc receives a Surah-name lookup; the audio host receives a download request | Surah reader and user-initiated audio download |
+| Network request information | QuranEnc receives text/translation requests; Quran.com receives Juz/page lookups; the audio hosts receive streaming or download requests | Quran reader and user-initiated audio |
 | Profile image request | Google's image host receives a request for the Google profile photo | Signed-in user with a profile photo |
 
 Do not mark the user's selected district as device location collection. Noor uses a manually selected district and does not request device GPS permission. Do not mark local-only bookmarks, Tasbih or prayer logs as transmitted to Noor's server.
