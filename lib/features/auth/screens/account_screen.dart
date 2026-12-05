@@ -168,7 +168,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           if (!mounted) return;
           setState(() {
             _sendingCode = false;
-            _errorMessage = _authError(error);
+            _errorMessage = _authError(error) + _errorDetails(error);
           });
         },
         onVerificationCompleted: (_) async {
@@ -191,7 +191,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       if (mounted) {
         setState(() {
           _sendingCode = false;
-          _errorMessage = _authError(error);
+          _errorMessage = _authError(error) + _errorDetails(error);
         });
       }
     } finally {
