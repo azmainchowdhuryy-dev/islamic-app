@@ -58,6 +58,9 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Print SHA fingerprints for Firebase setup
+        run: cd android && ./gradlew :app:signingReport
+
       - name: Static analysis
         run: flutter analyze --no-fatal-infos
 
