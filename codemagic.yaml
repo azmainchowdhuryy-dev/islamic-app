@@ -8,27 +8,60 @@ workflows:
       groups:
         - noor_keystore_generation
     scripts:
-      - name: Prepare keystore and build signed APKs
+      - name: Check signing secrets and decode keystore
         script: |
           set -euo pipefail
-          : "${NOOR_KEYSTORE_BASE64:?Add NOOR_KEYSTORE_BASE64 to the noor_keystore_generation variable group}"
-          : "${NOOR_KEYSTORE_PASSWORD:?NOOR_KEYSTORE_PASSWORD is missing}"
-          : "${NOOR_KEY_PASSWORD:?NOOR_KEY_PASSWORD is missing}"
 
-          export CM_KEYSTORE_PATH="$CM_BUILD_DIR/noor-release.keystore"
-          export CM_KEYSTORE_PASSWORD="$NOOR_KEYSTORE_PASSWORD"
-          export CM_KEY_ALIAS="noor_release"
-          export CM_KEY_PASSWORD="$NOOR_KEY_PASSWORD"
+          if [ -z "${NOOR_KEYSTORE_BASE64:-}" ]; then
+            echo "ERROR: NOOR_KEYSTORE_BASE64 is missing from group noor_keystore_generation."
+            exit 11
+          fi
+          if [ -z "${NOOR_KEYSTORE_PASSWORD:-}" ]; then
+            echo "ERROR: NOOR_KEYSTORE_PASSWORD is missing from group noor_keystore_generation."
+            exit 12
+          fi
+          if [ -z "${NOOR_KEY_PASSWORD:-}" ]; then
+            echo "ERROR: NOOR_KEY_PASSWORD is missing from group noor_keystore_generation."
+            exit 13
+          fi
 
-          printf '%s' "$NOOR_KEYSTORE_BASE64" | openssl base64 -d -A > "$CM_KEYSTORE_PATH"
-          test -s "$CM_KEYSTORE_PATH"
-          keytool -list -keystore "$CM_KEYSTORE_PATH" \
-            -storepass "$CM_KEYSTORE_PASSWORD" -alias "$CM_KEY_ALIAS"
+          KEYSTORE_FILE="$CM_BUILD_DIR/android/app/noor-release.keystore"
+          printf '%s' "$NOOR_KEYSTORE_BASE64" | openssl base64 -d -A -out "$KEYSTORE_FILE"
 
-          flutter pub get
-          flutter test
-          flutter analyze --no-fatal-infos
-          flutter build apk --release --split-per-abi
+          if [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "ERROR: Keystore decode produced an empty file."
+            exit 14
+          fi
+
+          echo "PASS: signing secrets are available."
+          echo "PASS: Keystore decoded. File size: $(wc -c < "$KEYSTORE_FILE" | tr -d ' ') bytes."
+
+      - name: Verify keystore password and alias
+        script: |
+          set -euo pipefail
+          KEYSTORE_FILE="$CM_BUILD_DIR/android/app/noor-release.keystore"
+
+          if keytool -list -v -storetype JKS -keystore "$KEYSTORE_FILE" \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release; then
+            echo "PASS: keystore password and alias verified."
+          else
+            echo "ERROR: keystore file is decoded, but keytool could not verify the password or alias."
+            echo "Check that the keystore and both password variables belong to the same generation run."
+            exit 15
+          fi
+
+      - name: Get packages
+        script: flutter pub get
+
+      - name: Run tests
+        script: flutter test
+
+      - name: Analyze
+        script: flutter analyze --no-fatal-infos
+
+      - name: Build signed split APKs
+        script: flutter build apk --release --split-per-abi
+
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
 
