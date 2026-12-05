@@ -443,8 +443,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t('more'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        _accountEntry(s.lang == 'bn'),
-        const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
@@ -498,6 +496,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        _accountEntry(s.lang == 'bn'),
         const SizedBox(height: 14),
         _moreDashboard(s, prefs),
         const SizedBox(height: 16),
