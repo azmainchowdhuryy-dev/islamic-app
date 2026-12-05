@@ -57,3 +57,6 @@ linux/flutter/ephemeral/
 
 # Generated plugin registrant files
 **/GeneratedPluginRegistrant.*
+
+# Private Noor Android release signing key (generated only on Codemagic)
+android/app/noor-release.keystore

@@ -5,8 +5,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val cmKeystorePath = System.getenv("CM_KEYSTORE_PATH")
-val hasCiReleaseKeystore = !cmKeystorePath.isNullOrBlank()
+val noorKeystoreFile = file("noor-release.keystore")
+val noorKeystorePassword = System.getenv("NOOR_KEYSTORE_PASSWORD")
+val noorKeyPassword = System.getenv("NOOR_KEY_PASSWORD")
+val hasCiReleaseKeystore =
+    noorKeystoreFile.exists() &&
+    !noorKeystorePassword.isNullOrBlank() &&
+    !noorKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.azmain.islamic_app"
@@ -31,10 +36,10 @@ android {
     signingConfigs {
         create("release") {
             if (hasCiReleaseKeystore) {
-                storeFile = file(cmKeystorePath!!)
-                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("CM_KEY_ALIAS")
-                keyPassword = System.getenv("CM_KEY_PASSWORD")
+                storeFile = noorKeystoreFile
+                storePassword = noorKeystorePassword!!
+                keyAlias = "noor_release"
+                keyPassword = noorKeyPassword!!
             }
         }
     }
