@@ -5,6 +5,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase remains optional until google-services.json is added.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val noorKeystoreFile = file("noor-release.keystore")
 val noorKeystorePassword = System.getenv("NOOR_KEYSTORE_PASSWORD")
 val noorKeyPassword = System.getenv("NOOR_KEY_PASSWORD")
