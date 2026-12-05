@@ -83,5 +83,10 @@ void main() {
     expect(find.text('নামাজ ট্র্যাকার, দৈনিক আমল ও প্রিয় নাম'), findsNothing);
     expect(find.text('দৈনিক আমল'), findsNothing);
     expect(find.text('আল্লাহর ৯৯ নাম'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('প্রাইভেসি পলিসি'), 120,
+      scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('more_privacy_policy')), findsOneWidget);
+    expect(find.byKey(const Key('more_account_deletion')), findsOneWidget);
   });
 }
