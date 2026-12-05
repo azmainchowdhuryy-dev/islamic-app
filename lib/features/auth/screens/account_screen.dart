@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:country_picker/country_picker.dart';
 
 import '../../../core/services/firebase_service.dart';
 import '../../../core/services/noor_auth_service.dart';
@@ -24,6 +25,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool _verifyingCode = false;
   bool _googleBusy = false;
   bool _phoneConsent = false;
+  Country _selectedCountry = Country.parse('BD');
 
   bool get _isBangla => ref.read(settingsProvider).lang == 'bn';
 
@@ -133,16 +135,127 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
+  void _selectCountry() {
+    final theme = Theme.of(context);
+    final bn = _isBangla;
+    showCountryPicker(
+      context: context,
+      showPhoneCode: true,
+      favorite: const ['BD'],
+      countryListTheme: CountryListThemeData(
+        flagSize: 26,
+        backgroundColor: theme.colorScheme.surface,
+        textStyle: theme.textTheme.bodyLarge ?? const TextStyle(),
+        bottomSheetHeight: 560,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
+        inputDecoration: InputDecoration(
+          labelText: bn ? 'দেশ খুঁজুন' : 'Search country',
+          hintText: bn ? 'দেশের নাম বা কোড লিখুন' : 'Enter a country name or code',
+          prefixIcon: const Icon(Icons.search_rounded),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      onSelect: (country) {
+        if (!mounted) return;
+        setState(() {
+          _selectedCountry = country;
+          _errorMessage = null;
+        });
+      },
+    );
+  }
+
+  Widget _countrySelector({required bool enabled}) {
+    final bn = _isBangla;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          bn ? 'দেশ / অঞ্চল' : 'Country / region',
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Material(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const Key('account_country_picker'),
+            onTap: enabled ? _selectCountry : null,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 62),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.outlineVariant),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    _selectedCountry.flagEmoji,
+                    style: const TextStyle(fontSize: 25),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _selectedCountry.name,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          bn
+                              ? 'ফোন কোড +${_selectedCountry.phoneCode}'
+                              : 'Calling code +${_selectedCountry.phoneCode}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '+${_selectedCountry.phoneCode}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Icon(Icons.expand_more_rounded, color: scheme.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _sendOtp({bool resend = false}) async {
     if (!NoorAuthService.instance.isAvailable || _sendingCode) return;
     late final String phoneNumber;
     try {
-      phoneNumber = normalizeNoorPhoneNumber(_phoneController.text);
+      phoneNumber = normalizeNoorPhoneNumber(\n        _phoneController.text,\n        countryCode: _selectedCountry.countryCode,\n      );
     } on FormatException {
       setState(() {
         _errorMessage = _isBangla
-            ? 'সঠিক মোবাইল নম্বর লিখুন। যেমন: 01XXXXXXXXX'
-            : 'Enter a valid number, for example +8801XXXXXXXXX.';
+            ? 'নির্বাচিত দেশের সঠিক মোবাইল নম্বর লিখুন। কান্ট্রি কোড স্বয়ংক্রিয়ভাবে যোগ হবে।'
+            : 'Enter a valid national phone number for the selected country. The country code is added automatically.';
       });
       return;
     }
@@ -318,6 +431,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
+        if (_verificationId == null) ...[
+          _countrySelector(
+            enabled: enabled && !_sendingCode,
+          ),
+          const SizedBox(height: 10),
+        ],
         TextField(
           key: const Key('account_phone_field'),
           controller: _phoneController,
@@ -326,11 +445,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           autofillHints: const [AutofillHints.telephoneNumber],
           decoration: InputDecoration(
             labelText: bn ? 'মোবাইল নম্বর' : 'Mobile number',
-            hintText: '01XXXXXXXXX',
+            hintText: _selectedCountry.example,
+            prefixText: '+${_selectedCountry.phoneCode} ',
+            prefixStyle: theme.textTheme.bodyLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
             prefixIcon: const Icon(Icons.phone_android_rounded),
             helperText: bn
-                ? 'বাংলাদেশের নম্বর 01 দিয়ে লিখুন, অথবা +কান্ট্রি কোড দিন।'
-                : 'Use 01... for Bangladesh or include the international country code.',
+                ? 'কান্ট্রি কোড বাদ দিয়ে স্থানীয় নম্বর লিখুন। কোডটি স্বয়ংক্রিয়ভাবে যোগ হবে।'
+                : 'Enter the national number only. The selected country code is added automatically.',
           ),
         ),
         const SizedBox(height: 10),
