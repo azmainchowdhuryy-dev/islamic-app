@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart' as flutter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:country_picker/country_picker.dart';
@@ -150,12 +151,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(24),
         ),
-        inputDecoration: InputDecoration(
+        inputDecoration: flutter.InputDecoration(
           labelText: bn ? 'দেশ খুঁজুন' : 'Search country',
           hintText: bn ? 'দেশের নাম বা কোড লিখুন' : 'Enter a country name or code',
-          prefixIcon: const Icon(Icons.search_rounded),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+          prefixIcon: const flutter.Icon(flutter.Icons.search_rounded),
+          border: flutter.OutlineInputBorder(
+            borderRadius: flutter.BorderRadius.circular(14),
           ),
         ),
       ),
