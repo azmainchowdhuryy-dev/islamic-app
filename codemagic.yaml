@@ -55,7 +55,7 @@ workflows:
           actual_sha1="$(awk '/SHA1:/{print $2; exit}' "$CM_BUILD_DIR/noor-certificate.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           actual_sha256="$(awk '/SHA256:/{print $2; exit}' "$CM_BUILD_DIR/noor-certificate.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
-          expected_sha256="8ecdebf6c21030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+          expected_sha256="8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
 
           if [ "$actual_sha1" != "$expected_sha1" ] || [ "$actual_sha256" != "$expected_sha256" ]; then
             echo "ERROR: Codemagic signing certificate does not match Noor's persistent release certificate."
