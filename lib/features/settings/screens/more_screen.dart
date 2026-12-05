@@ -295,13 +295,22 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
   Widget _moreDashboard(SettingsState s, SharedPreferences prefs) {
     final bn = s.lang == 'bn';
-    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0B3B36), Color(0xFF124D45), Color(0xFF17665A)],
+        ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.55)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0B3B36).withOpacity(0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,24 +318,33 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withOpacity(0.12),
+                  color: Colors.white.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(Icons.dashboard_customize_rounded,
-                    color: theme.colorScheme.primary),
+                child: const Icon(Icons.dashboard_customize_rounded,
+                    color: Colors.white, size: 22),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(bn ? 'আপনার Noor Dashboard' : 'Your Noor Dashboard',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    Text(bn ? 'প্রয়োজনীয় ফিচারগুলো এক জায়গায়' : 'Your essential tools in one place',
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      bn ? 'আপনার Noor Dashboard' : 'Your Noor Dashboard',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      bn ? 'প্রয়োজনীয় ফিচারগুলো এক জায়গায়' : 'Your essential tools in one place',
+                      style: const TextStyle(color: Color(0xFFC4D8D3), fontSize: 11),
+                    ),
                   ],
                 ),
               ),
@@ -384,7 +402,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 icon: Icons.bookmark_added_rounded,
                 title: bn ? 'বুকমার্ক' : 'Bookmarks',
                 subtitle: bn ? 'সংরক্ষিত আয়াত ও দোয়া' : 'Your saved verses and duas',
-                tint: const Color(0xFF4F8FEA),
+                tint: const Color(0xFF6EA9F5),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const SavedBookmarksScreen()),
                 ).then((_) { if (mounted) setState(() {}); }),
@@ -393,7 +411,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 icon: Icons.menu_book_rounded,
                 title: bn ? 'কুরআন পড়ুন' : 'Read Quran',
                 subtitle: bn ? 'ছোট সূরা ও তিলাওয়াত' : 'Surahs and recitation',
-                tint: const Color(0xFFB58AE8),
+                tint: const Color(0xFFC3A0F0),
                 onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
               ),
             ],
