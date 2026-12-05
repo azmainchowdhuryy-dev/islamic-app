@@ -19,6 +19,7 @@ on:
       - feature/quran-reader-zoom-compact-audio-ui
       - feature/surah-download-resume-ramadan-calendar
       - feature/saved-bookmarks-screen
+      - feature/noor-google-phone-auth
   pull_request:
     branches:
       - main
