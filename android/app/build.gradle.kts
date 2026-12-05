@@ -37,9 +37,9 @@ android {
         create("release") {
             if (hasCiReleaseKeystore) {
                 storeFile = noorKeystoreFile
-                storePassword = noorKeystorePassword
+                storePassword = noorKeystorePassword!!
                 keyAlias = "noor_release"
-                keyPassword = noorKeyPassword
+                keyPassword = noorKeyPassword!!
             }
         }
     }
