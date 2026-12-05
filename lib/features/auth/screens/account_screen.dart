@@ -23,6 +23,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool _sendingCode = false;
   bool _verifyingCode = false;
   bool _googleBusy = false;
+  bool _phoneConsent = false;
 
   bool get _isBangla => ref.read(settingsProvider).lang == 'bn';
 
@@ -283,6 +284,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        CheckboxListTile(
+          key: const Key('account_phone_consent'),
+          value: _phoneConsent,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          onChanged: enabled && _verificationId == null
+              ? (value) => setState(() => _phoneConsent = value ?? false)
+              : null,
+          title: Text(
+            bn
+                ? 'মোবাইল নম্বর যাচাইয়ের জন্য Google/Firebase-কে ব্যবহারের সম্মতি দিচ্ছি।'
+                : 'I agree to let Google/Firebase use my number for verification and abuse prevention.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
         TextField(
           key: const Key('account_phone_field'),
           controller: _phoneController,
@@ -302,7 +318,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         if (_verificationId == null)
           FilledButton.icon(
             key: const Key('account_send_otp'),
-            onPressed: enabled && !_sendingCode ? _sendOtp : null,
+            onPressed: enabled && _phoneConsent && !_sendingCode ? _sendOtp : null,
             icon: _sendingCode
                 ? const SizedBox(
                     width: 18,
@@ -355,7 +371,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ),
           TextButton(
             key: const Key('account_resend_otp'),
-            onPressed: enabled && !_sendingCode ? () => _sendOtp(resend: true) : null,
+            onPressed: enabled && _phoneConsent && !_sendingCode ? () => _sendOtp(resend: true) : null,
             child: Text(bn ? 'আবার OTP পাঠান' : 'Resend OTP'),
           ),
           TextButton(
