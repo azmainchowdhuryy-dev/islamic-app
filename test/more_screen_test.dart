@@ -77,6 +77,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AccountScreen), findsOneWidget);
     expect(find.textContaining('Firebase সেটআপ সম্পন্ন করতে হবে'), findsOneWidget);
+    expect(find.byKey(const Key('account_phone_consent')), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('account_send_otp'))).onPressed,
+      isNull,
+    );
     expect(find.text('ইবাদত ও আল্লাহর ৯৯ নাম'), findsNothing);
     expect(find.text('নামাজ ট্র্যাকার, দৈনিক আমল ও প্রিয় নাম'), findsNothing);
     expect(find.text('দৈনিক আমল'), findsNothing);
