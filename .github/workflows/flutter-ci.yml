@@ -62,9 +62,16 @@ jobs:
             exit 1
           fi
 
+          actual_file_sha256="$(sha256sum android/app/noor-release.keystore | awk '{print $1}')"
+          expected_file_sha256="5e7bcb116b2cf12e0683200f3cce65d4351d554969b5b80e900a0d22571811bc"
+          if [ "$actual_file_sha256" != "$expected_file_sha256" ]; then
+            echo "::error::The decoded Keystore file does not match the original generated file. Recopy the full Base64 TXT file into NOOR_RELEASE_KEYSTORE_BASE64."
+            exit 1
+          fi
+
           if ! keytool -list -keystore android/app/noor-release.keystore \
               -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release >/dev/null 2> /tmp/noor-keytool-check.log; then
-            echo "::error::Keystore check failed. Recheck the Base64 file, keystore password, and alias noor_release."
+            echo "::error::The Base64 file matches the original Keystore, but Keytool cannot open the alias. Update NOOR_KEYSTORE_PASSWORD with the exact generated Keystore password and confirm alias noor_release."
             cat /tmp/noor-keytool-check.log
             exit 1
           fi
