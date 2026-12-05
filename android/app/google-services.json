@@ -12,7 +12,20 @@
           "package_name": "com.azmain.islamic_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "480951026683-s0vn1p78h1veqpevas5tva31evnkk0ic.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.azmain.islamic_app",
+            "certificate_hash": "d9e37f3a6e94414ab5699bf556d60331e12f0495"
+          }
+        },
+        {
+          "client_id": "480951026683-vj4umqrpj7ven8gk8psh81mk40909vbl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC345G8ygEYuKKZPAFGlEIRlrLqbTWDE7U"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "480951026683-vj4umqrpj7ven8gk8psh81mk40909vbl.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
