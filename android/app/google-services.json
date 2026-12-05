@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "480951026683-13g2d613sg9be7t9aa2d8rbgih23gmup.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.azmain.islamic_app",
+            "certificate_hash": "08edad86a4c119374f848a85e69adc759507afab"
+          }
+        },
+        {
           "client_id": "480951026683-s0vn1p78h1veqpevas5tva31evnkk0ic.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
