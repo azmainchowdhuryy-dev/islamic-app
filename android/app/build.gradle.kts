@@ -5,6 +5,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase remains optional until google-services.json is added.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val noorKeystoreFile = file("noor-release.keystore")
 val noorKeystorePassword = System.getenv("NOOR_KEYSTORE_PASSWORD")
 val noorKeyPassword = System.getenv("NOOR_KEY_PASSWORD")
@@ -15,7 +20,8 @@ val hasCiReleaseKeystore =
 
 android {
     namespace = "com.azmain.islamic_app"
-    compileSdk = flutter.compileSdkVersion
+    // Keep the Android toolchain aligned with the Google Play API 36 requirement.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -27,7 +33,7 @@ android {
     defaultConfig {
         applicationId = "com.azmain.islamic_app"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
@@ -46,7 +52,7 @@ android {
 
     buildTypes {
         release {
-            // Use the private Noor keystore in Codemagic. Keep debug signing for local release builds.
+            // Use the private Noor upload key. CI verifies its SHA fingerprints on every release build.
             signingConfig = if (hasCiReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {

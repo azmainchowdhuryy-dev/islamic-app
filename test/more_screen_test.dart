@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/core/services/prefs.dart';
 import 'package:islamic_app/features/settings/screens/more_screen.dart';
 import 'package:islamic_app/features/settings/screens/logo_preview_screen.dart';
+import 'package:islamic_app/features/auth/screens/account_screen.dart';
 import 'package:islamic_app/shared/widgets/islamic_logo_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -53,24 +54,39 @@ void main() {
 
     expect(find.text('আরও'), findsOneWidget);
     expect(find.byKey(const Key('more_ramadan_corner')), findsOneWidget);
-    expect(find.byKey(const Key('more_login')), findsNothing);
-    expect(find.text('লগইন / অ্যাকাউন্ট'), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('ভাষা'),
-      120,
-      scrollable: find.byType(Scrollable).first,
-    );
+    expect(find.text('ডেটা ব্যাকআপের জন্য লগইন'), findsOneWidget);
+
+    // Verify the approved order: Noor brand, login, then dashboard.
+    final logoY = tester.getTopLeft(find.byKey(const Key('more_logo_preview'))).dy;
+    final loginY = tester.getTopLeft(find.byKey(const Key('more_login'))).dy;
+    final dashboardY = tester.getTopLeft(find.text('আপনার Noor Dashboard')).dy;
+    expect(loginY, greaterThan(logoY));
+    expect(dashboardY, greaterThan(loginY));
+
+    await tester.tap(find.byKey(const Key('more_login')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(find.textContaining('Firebase সেটআপ সম্পন্ন করতে হবে'), findsOneWidget);
+    expect(find.byKey(const Key('account_google_sign_in')), findsOneWidget);
+    expect(find.text('Google দিয়ে চালিয়ে যান'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(AccountScreen))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('ভাষা'), 120,
+      scrollable: find.byType(Scrollable).first);
     expect(find.text('ভাষা'), findsOneWidget);
     expect(find.text('থিম'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('ফন্টের আকার'),
-      100,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(find.text('ফন্টের আকার'), 100,
+      scrollable: find.byType(Scrollable).first);
     expect(find.text('ফন্টের আকার'), findsOneWidget);
     expect(find.text('ইবাদত ও আল্লাহর ৯৯ নাম'), findsNothing);
     expect(find.text('নামাজ ট্র্যাকার, দৈনিক আমল ও প্রিয় নাম'), findsNothing);
     expect(find.text('দৈনিক আমল'), findsNothing);
     expect(find.text('আল্লাহর ৯৯ নাম'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('প্রাইভেসি পলিসি'), 120,
+      scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('more_privacy_policy')), findsOneWidget);
+    expect(find.byKey(const Key('more_account_deletion')), findsOneWidget);
   });
 }

@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.7+8
 
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.7.0
 
 dependencies:
   flutter:
@@ -25,6 +25,9 @@ dependencies:
   bangla_utilities: ^2.0.2
   flutter_local_notifications: ^19.5.0
   timezone: ^0.10.1
+  firebase_core: ^4.15.0
+  firebase_auth: ^6.7.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

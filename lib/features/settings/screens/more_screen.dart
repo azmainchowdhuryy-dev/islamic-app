@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/database/app_database.dart';
 import '../../home/models/home_city.dart';
 import '../services/quran_activity_tracker.dart';
@@ -19,6 +22,8 @@ import '../../tools/screens/features_screen.dart';
 import '../../home/services/prayer_calculator.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../../bookmarks/screens/saved_bookmarks_screen.dart';
+import '../../auth/screens/account_screen.dart';
+import '../../../core/services/noor_auth_service.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
@@ -202,6 +207,54 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     )));
   }
 
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.parse(
+      'https://github.com/azmainchowdhuryy-dev/islamic-app/blob/main/docs/PRIVACY_POLICY.md',
+    );
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
+              : 'Unable to open the Privacy Policy.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
+              : 'Unable to open the Privacy Policy.'),
+        ));
+      }
+    }
+  }
+
+  Future<void> _openAccountDeletionPage() async {
+    final uri = Uri.parse(
+      'https://github.com/azmainchowdhuryy-dev/islamic-app/blob/main/docs/DELETE_ACCOUNT.md',
+    );
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+              : 'Unable to open account deletion instructions.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+              : 'Unable to open account deletion instructions.'),
+        ));
+      }
+    }
+  }
+
   Future<void> _contact() async {
     final bn = ref.read(settingsProvider).lang == 'bn';
     await showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -209,6 +262,221 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       ListTile(leading: const Icon(Icons.email), title: const Text('azmain93@gmail.com'), trailing: const Icon(Icons.copy), onTap: () async { await Clipboard.setData(const ClipboardData(text: 'azmain93@gmail.com')); if (ctx.mounted) Navigator.pop(ctx); }),
       ListTile(leading: const Icon(Icons.phone), title: const Text('+8801750888880'), trailing: const Icon(Icons.copy), onTap: () async { await Clipboard.setData(const ClipboardData(text: '+8801750888880')); if (ctx.mounted) Navigator.pop(ctx); }),
     ])));
+  }
+
+
+  Widget _dashboardTile({
+    Key? key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color tint,
+    required VoidCallback? onTap,
+  }) {
+    return Material(
+      key: key,
+      color: const Color(0xFF132E2B),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: tint.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: tint, size: 23),
+              ),
+              const SizedBox(height: 12),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                )),
+              const SizedBox(height: 4),
+              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFFA3B8B5),
+                  fontSize: 11,
+                  height: 1.25,
+                )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _accountEntry(bool bn) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: StreamBuilder<User?>(
+        stream: NoorAuthService.instance.authStateChanges,
+        builder: (context, snapshot) {
+          final user = snapshot.data;
+          final signedIn = user != null;
+          return ListTile(
+            key: const Key('more_login'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            leading: CircleAvatar(
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              child: Icon(
+                signedIn ? Icons.verified_user_rounded : Icons.cloud_sync_rounded,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            title: Text(signedIn
+                ? (bn ? 'Google অ্যাকাউন্ট যুক্ত' : 'Google account connected')
+                : (bn ? 'ডেটা ব্যাকআপের জন্য লগইন' : 'Sign in to back up your data')),
+            subtitle: Text(signedIn
+                ? (user.email ?? (bn ? 'আপনি লগইন করেছেন' : 'You are signed in'))
+                : (bn ? 'Google দিয়ে নিরাপদে প্রবেশ করুন' : 'Continue securely with Google')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _moreDashboard(SettingsState s, SharedPreferences prefs) {
+    final bn = s.lang == 'bn';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0B3B36), Color(0xFF124D45), Color(0xFF17665A)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0B3B36).withOpacity(0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(Icons.dashboard_customize_rounded,
+                    color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bn ? 'আপনার Noor Dashboard' : 'Your Noor Dashboard',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      bn ? 'প্রয়োজনীয় ফিচারগুলো এক জায়গায়' : 'Your essential tools in one place',
+                      style: const TextStyle(color: Color(0xFFC4D8D3), fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.24,
+            children: [
+              _dashboardTile(
+                icon: Icons.apps_rounded,
+                title: bn ? 'সব ফিচার' : 'All Features',
+                subtitle: bn ? 'ইবাদত ও ইসলামিক টুল' : 'Worship and Islamic tools',
+                tint: const Color(0xFF26A69A),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const FeaturesScreen()),
+                ),
+              ),
+              Consumer(builder: (context, ref, _) {
+                final cities = ref.watch(homeCitiesProvider);
+                final cityId = prefs.getString('home_city') ?? 'dhaka';
+                final city = cities.valueOrNull?.where((item) => item.id == cityId).firstOrNull;
+                final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
+                    .clamp(0, PrayerCalculation.values.length - 1).toInt();
+                return _dashboardTile(
+                  key: const Key('more_ramadan_corner'),
+                  icon: Icons.nightlight_round,
+                  title: bn ? 'রমজান কর্নার' : 'Ramadan Corner',
+                  subtitle: bn ? 'সেহরি, ইফতার ও সময়সূচি' : 'Suhoor, Iftar and timetable',
+                  tint: const Color(0xFFE0A43A),
+                  onTap: city == null ? null : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => RamadanCornerScreen(
+                      cityName: city.name(s.lang),
+                      latitude: city.lat,
+                      longitude: city.lng,
+                      calculation: PrayerCalculation.values[methodIndex],
+                      hanafi: prefs.getBool('home_hanafi') ?? true,
+                      hijriOffset: (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt(),
+                      cities: cities.valueOrNull ?? const <HomeCity>[],
+                      onCityChanged: (selected) async {
+                        await prefs.setString('home_city', selected.id);
+                        ref.read(homeCityRevisionProvider.notifier).state++;
+                        await NoorNotificationService.instance.syncFromPreferences(prefs);
+                        if (mounted) setState(() {});
+                      },
+                    )),
+                  ),
+                );
+              }),
+              _dashboardTile(
+                icon: Icons.bookmark_added_rounded,
+                title: bn ? 'বুকমার্ক' : 'Bookmarks',
+                subtitle: bn ? 'সংরক্ষিত আয়াত ও দোয়া' : 'Your saved verses and duas',
+                tint: const Color(0xFF6EA9F5),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SavedBookmarksScreen()),
+                ).then((_) { if (mounted) setState(() {}); }),
+              ),
+              _dashboardTile(
+                icon: Icons.menu_book_rounded,
+                title: bn ? 'কুরআন পড়ুন' : 'Read Quran',
+                subtitle: bn ? 'ছোট সূরা ও তিলাওয়াত' : 'Surahs and recitation',
+                tint: const Color(0xFFC3A0F0),
+                onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -277,73 +545,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.apps_rounded),
-            title: Text(s.lang == 'bn' ? 'সব ফিচার' : 'All Features'),
-            subtitle: Text(s.lang == 'bn'
-                ? 'Noor-এর সব ইবাদত ও ইসলামিক টুল দেখুন'
-                : 'Browse all worship and Islamic tools'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const FeaturesScreen(),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Consumer(
-          builder: (context, ref, _) {
-            final cities = ref.watch(homeCitiesProvider);
-            final cityId = prefs.getString('home_city') ?? 'dhaka';
-            final city = cities.valueOrNull
-                ?.where((item) => item.id == cityId)
-                .firstOrNull;
-            final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
-                .clamp(0, PrayerCalculation.values.length - 1)
-                .toInt();
-            return Card(
-              child: ListTile(
-                key: const Key('more_ramadan_corner'),
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFE5F1EC),
-                  child: Icon(Icons.nightlight_round, color: Color(0xFF0B6655)),
-                ),
-                title: Text(s.lang == 'bn' ? 'রমজান কর্নার' : 'Ramadan Corner'),
-                subtitle: Text(s.lang == 'bn'
-                    ? 'সেহরি, ইফতার ও ৩০ দিনের সময়সূচি'
-                    : 'Suhoor, Iftar and the 30-day timetable'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: city == null
-                    ? null
-                    : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => RamadanCornerScreen(
-                              cityName: city.name(s.lang),
-                              latitude: city.lat,
-                              longitude: city.lng,
-                              calculation: PrayerCalculation.values[methodIndex],
-                              hanafi: prefs.getBool('home_hanafi') ?? true,
-                              hijriOffset: (prefs.getInt('hijri_offset') ?? 0)
-                                  .clamp(-1, 1)
-                                  .toInt(),
-                              cities: cities.valueOrNull ?? const <HomeCity>[],
-                              onCityChanged: (selected) async {
-                                await prefs.setString('home_city', selected.id);
-                                ref.read(homeCityRevisionProvider.notifier).state++;
-                                await NoorNotificationService.instance.syncFromPreferences(prefs);
-                                if (mounted) setState(() {});
-                              },
-                            ),
-                          ),
-                        ),
-              ),
-            );
-          },
-        ),
         const SizedBox(height: 12),
+        _accountEntry(s.lang == 'bn'),
+        const SizedBox(height: 14),
+        _moreDashboard(s, prefs),
+        const SizedBox(height: 16),
         Text(
           s.lang == 'bn' ? 'নোটিফিকেশন' : 'Notifications',
           style: theme.textTheme.titleMedium,
@@ -558,10 +764,23 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ListTile(leading: const Icon(Icons.language), title: Text(t('language')), trailing: SegmentedButton<String>(showSelectedIcon: false, segments: const [ButtonSegment(value: 'bn', label: Text('বাংলা')), ButtonSegment(value: 'en', label: Text('EN'))], selected: {s.lang}, onSelectionChanged: (v) => n.setLang(v.first))),
           ListTile(leading: const Icon(Icons.dark_mode), title: Text(t('theme')), trailing: DropdownButton<ThemeMode>(value: s.themeMode, underline: const SizedBox.shrink(), items: [DropdownMenuItem(value: ThemeMode.system, child: Text(t('theme_system'))), DropdownMenuItem(value: ThemeMode.light, child: Text(t('theme_light'))), DropdownMenuItem(value: ThemeMode.dark, child: Text(t('theme_dark')))], onChanged: (v) { if (v != null) n.setThemeMode(v); })),
         ])),
+
         const SizedBox(height: 16),
         Text(s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support', style: theme.textTheme.titleMedium),
         Card(child: Column(children: [
           ListTile(leading: const Icon(Icons.support_agent), title: Text(s.lang == 'bn' ? 'যোগাযোগ করুন' : 'Contact Us'), onTap: _contact),
+          ListTile(
+            key: const Key('more_privacy_policy'),
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(s.lang == 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'),
+            onTap: _openPrivacyPolicy,
+          ),
+          ListTile(
+            key: const Key('more_account_deletion'),
+            leading: const Icon(Icons.delete_outline),
+            title: Text(s.lang == 'bn' ? 'অ্যাকাউন্ট মুছে ফেলা' : 'Delete Account'),
+            onTap: _openAccountDeletionPage,
+          ),
           ListTile(key: const Key('more_donate'), leading: const Icon(Icons.volunteer_activism), title: Text(s.lang == 'bn' ? 'অনুদান / Donate' : 'Donate'), onTap: _donate),
         ])),
         const SizedBox(height: 24),

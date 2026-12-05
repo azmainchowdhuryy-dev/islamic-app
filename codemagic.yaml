@@ -4,7 +4,7 @@ workflows:
     max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
-      flutter: stable
+      flutter: "3.50.1"
       groups:
         - noor_keystore_generation
     scripts:
@@ -33,22 +33,35 @@ workflows:
             exit 14
           fi
 
-          echo "PASS: signing secrets are available."
-          echo "PASS: Keystore decoded. File size: $(wc -c < "$KEYSTORE_FILE" | tr -d ' ') bytes."
+          actual_file_sha256="$(shasum -a 256 "$KEYSTORE_FILE" | awk '{print $1}')"
+          expected_file_sha256="5e7bcb116b2cf12e0683200f3cce65d4351d554969b5b80e900a0d22571811bc"
+          if [ "$actual_file_sha256" != "$expected_file_sha256" ]; then
+            echo "ERROR: Codemagic keystore is not the same persistent Noor release key used by GitHub Actions."
+            exit 16
+          fi
+          echo "PASS: signing secrets are available and keystore file checksum matches."
 
-      - name: Verify keystore password and alias
+      - name: Verify keystore password, alias and certificate fingerprints
         script: |
           set -euo pipefail
           KEYSTORE_FILE="$CM_BUILD_DIR/android/app/noor-release.keystore"
 
-          if keytool -list -v -storetype JKS -keystore "$KEYSTORE_FILE" \
-            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release; then
-            echo "PASS: keystore password and alias verified."
-          else
-            echo "ERROR: keystore file is decoded, but keytool could not verify the password or alias."
-            echo "Check that the keystore and both password variables belong to the same generation run."
+          if ! keytool -list -v -storetype JKS -keystore "$KEYSTORE_FILE" \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release > "$CM_BUILD_DIR/noor-certificate.txt"; then
+            echo "ERROR: Keytool could not verify the keystore password or alias noor_release."
             exit 15
           fi
+
+          actual_sha1="$(awk '/SHA1:/{print $2; exit}' "$CM_BUILD_DIR/noor-certificate.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          actual_sha256="$(awk '/SHA256:/{print $2; exit}' "$CM_BUILD_DIR/noor-certificate.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
+          expected_sha256="8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+
+          if [ "$actual_sha1" != "$expected_sha1" ] || [ "$actual_sha256" != "$expected_sha256" ]; then
+            echo "ERROR: Codemagic signing certificate does not match Noor's persistent release certificate."
+            exit 17
+          fi
+          echo "PASS: Codemagic uses the same verified upload key as GitHub Actions."
 
       - name: Get packages
         script: flutter pub get
@@ -59,11 +72,31 @@ workflows:
       - name: Analyze
         script: flutter analyze --no-fatal-infos
 
-      - name: Build signed split APKs
+      - name: Build signed split release APKs
         script: flutter build apk --release --split-per-abi
 
       - name: Build signed Android App Bundle
         script: flutter build appbundle --release
+
+      - name: Verify signed Android App Bundle
+        script: |
+          set -euo pipefail
+          AAB="$CM_BUILD_DIR/build/app/outputs/bundle/release/app-release.aab"
+          if [ ! -s "$AAB" ]; then
+            echo "ERROR: Signed Android App Bundle was not produced."
+            exit 18
+          fi
+          jarsigner -verify "$AAB"
+          certificate_output="$(keytool -printcert -jarfile "$AAB")"
+          actual_sha1="$(printf '%s\n' "$certificate_output" | awk '/SHA1:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          actual_sha256="$(printf '%s\n' "$certificate_output" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
+          expected_sha256="8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+          if [ "$actual_sha1" != "$expected_sha1" ] || [ "$actual_sha256" != "$expected_sha256" ]; then
+            echo "ERROR: AAB signature does not match Noor's persistent upload key."
+            exit 19
+          fi
+          echo "PASS: AAB signature matches Noor's persistent upload key."
 
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
