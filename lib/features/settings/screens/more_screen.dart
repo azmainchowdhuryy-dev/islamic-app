@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/database/app_database.dart';
 import '../../home/models/home_city.dart';
 import '../services/quran_activity_tracker.dart';
@@ -204,6 +205,54 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         if (choice != null) Text(bn ? 'পেমেন্টের আগে নম্বর যাচাই করুন।' : 'Verify the number before payment.'),
       ])),
     )));
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.parse(
+      'https://github.com/azmainchowdhuryy-dev/islamic-app/blob/main/docs/PRIVACY_POLICY.md',
+    );
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
+              : 'Unable to open the Privacy Policy.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
+              : 'Unable to open the Privacy Policy.'),
+        ));
+      }
+    }
+  }
+
+  Future<void> _openAccountDeletionPage() async {
+    final uri = Uri.parse(
+      'https://github.com/azmainchowdhuryy-dev/islamic-app/blob/main/docs/DELETE_ACCOUNT.md',
+    );
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+              : 'Unable to open account deletion instructions.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(settingsProvider).lang == 'bn'
+              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+              : 'Unable to open account deletion instructions.'),
+        ));
+      }
+    }
   }
 
   Future<void> _contact() async {
@@ -720,6 +769,18 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         Text(s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support', style: theme.textTheme.titleMedium),
         Card(child: Column(children: [
           ListTile(leading: const Icon(Icons.support_agent), title: Text(s.lang == 'bn' ? 'যোগাযোগ করুন' : 'Contact Us'), onTap: _contact),
+          ListTile(
+            key: const Key('more_privacy_policy'),
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(s.lang == 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'),
+            onTap: _openPrivacyPolicy,
+          ),
+          ListTile(
+            key: const Key('more_account_deletion'),
+            leading: const Icon(Icons.delete_outline),
+            title: Text(s.lang == 'bn' ? 'অ্যাকাউন্ট মুছে ফেলা' : 'Delete Account'),
+            onTap: _openAccountDeletionPage,
+          ),
           ListTile(key: const Key('more_donate'), leading: const Icon(Icons.volunteer_activism), title: Text(s.lang == 'bn' ? 'অনুদান / Donate' : 'Donate'), onTap: _donate),
         ])),
         const SizedBox(height: 24),
