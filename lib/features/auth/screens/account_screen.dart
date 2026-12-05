@@ -42,16 +42,22 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   String _errorDetails(Object error) {
-    // Show only diagnostic metadata. Never display credentials, OTPs or tokens.
+    // Show safe diagnostic metadata only. Never display credentials, OTPs or tokens.
     if (error is FirebaseAuthException) {
-      return '\n\nDiagnostic code: ${error.code}';
+      final message = error.message?.trim();
+      final safeMessage = message == null || message.isEmpty
+          ? null
+          : (message.length > 240 ? message.substring(0, 240) : message);
+      return '\\n\\nDiagnostic code: ${error.code}'
+          '${safeMessage == null ? '' : '\\nFirebase message: $safeMessage'}';
     }
+
     final details = error.toString();
     final safeDetails = details.length > 240
         ? details.substring(0, 240)
         : details;
-    return '\n\nDiagnostic type: ${error.runtimeType}'
-        '\nDiagnostic details: $safeDetails';
+    return '\\n\\nDiagnostic type: ${error.runtimeType}'
+        '\\nDiagnostic details: $safeDetails';
   }
 
   String _authError(Object error) {
@@ -233,7 +239,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _errorMessage = _authError(error));
+      if (mounted) setState(() => _errorMessage = _authError(error) + _errorDetails(error));
     } finally {
       if (mounted) setState(() => _verifyingCode = false);
     }
