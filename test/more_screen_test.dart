@@ -54,8 +54,6 @@ void main() {
 
     expect(find.text('আরও'), findsOneWidget);
     expect(find.byKey(const Key('more_ramadan_corner')), findsOneWidget);
-    expect(find.byKey(const Key('more_login')), findsOneWidget);
-    expect(find.text('লগইন / অ্যাকাউন্ট'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('ভাষা'),
       120,
@@ -69,6 +67,16 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('ফন্টের আকার'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('more_login')),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('লগইন / অ্যাকাউন্ট'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('more_login')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(find.textContaining('Firebase সেটআপ সম্পন্ন করতে হবে'), findsOneWidget);
     expect(find.text('ইবাদত ও আল্লাহর ৯৯ নাম'), findsNothing);
     expect(find.text('নামাজ ট্র্যাকার, দৈনিক আমল ও প্রিয় নাম'), findsNothing);
     expect(find.text('দৈনিক আমল'), findsNothing);
