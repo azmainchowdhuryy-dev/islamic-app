@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 
 import 'firebase_service.dart';
 
@@ -134,27 +135,34 @@ class NoorAuthService {
   }
 }
 
-/// Converts common Bangladeshi mobile formats to Firebase E.164 format.
-/// International numbers must include their country code.
-String normalizeNoorPhoneNumber(String input) {
-  final compact = input.trim().replaceAll(RegExp(r'[\s()\-]'), '');
+/// Validates a local or international phone number and returns Firebase E.164.
+///
+/// [countryCode] is the selected ISO-3166 alpha-2 country code. Bangladesh is
+/// the default to preserve the previous Noor phone-number behaviour.
+String normalizeNoorPhoneNumber(
+  String input, {
+  String countryCode = 'BD',
+}) {
+  final compact = input.trim();
   if (compact.isEmpty) {
     throw const FormatException('Phone number is required.');
   }
 
-  if (RegExp(r'^\+?[1-9]\d{7,14}$').hasMatch(compact)) {
-    return compact.startsWith('+') ? compact : '+$compact';
+  try {
+    final isoCode = IsoCode.fromJson(countryCode.toUpperCase());
+    final parsed = PhoneNumber.parse(
+      compact,
+      destinationCountry: isoCode,
+    );
+    if (!parsed.isValid()) {
+      throw const FormatException('The phone number is not valid for the selected country.');
+    }
+    return parsed.format(format: PhoneNumberFormat.e164);
+  } on FormatException {
+    rethrow;
+  } catch (_) {
+    throw const FormatException(
+      'Enter a valid phone number for the selected country.',
+    );
   }
-
-  final digits = compact.replaceAll(RegExp(r'\D'), '');
-  if (RegExp(r'^01[3-9]\d{8}$').hasMatch(digits)) {
-    return '+88$digits';
-  }
-  if (RegExp(r'^8801[3-9]\d{8}$').hasMatch(digits)) {
-    return '+$digits';
-  }
-
-  throw const FormatException(
-    'Enter a valid mobile number with country code, for example 01XXXXXXXXX.',
-  );
 }
