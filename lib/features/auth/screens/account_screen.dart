@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/firebase_service.dart';
 import '../../../core/services/noor_auth_service.dart';
@@ -15,6 +16,7 @@ class AccountScreen extends ConsumerStatefulWidget {
 
 class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool _googleBusy = false;
+  bool _deleteBusy = false;
   String? _errorMessage;
 
   bool get _isBangla => ref.read(settingsProvider).lang == 'bn';
@@ -63,6 +65,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         return bn
             ? 'Google থেকে পরিচয় যাচাইয়ের তথ্য পাওয়া যায়নি। Firebase সেটিংস পরীক্ষা করুন।'
             : 'Google did not return an ID token. Check Firebase setup.';
+      case 'requires-recent-login':
+        return bn
+            ? 'নিরাপত্তার জন্য Google পরিচয় আবার যাচাই করা প্রয়োজন। আবার চেষ্টা করুন।'
+            : 'Google needs to verify your identity again. Please retry.';
+      case 'unsupported-provider':
+        return bn
+            ? 'এই অ্যাকাউন্টটি Google দিয়ে যুক্ত নয়।'
+            : 'This account is not linked to Google.';
       default:
         if (error is StateError) {
           return bn
@@ -105,6 +115,79 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       }
     } catch (error) {
       if (mounted) setState(() => _errorMessage = _authError(error) + _errorDetails(error));
+    }
+  }
+
+  Future<void> _openDeletionInstructions() async {
+    final uri = Uri.parse(
+      'https://github.com/azmainchowdhuryy-dev/islamic-app/blob/main/docs/DELETE_ACCOUNT.md',
+    );
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        _showMessage(_isBangla
+            ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+            : 'Unable to open account deletion instructions.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage(_isBangla
+            ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+            : 'Unable to open account deletion instructions.');
+      }
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_deleteBusy) return;
+    final bn = _isBangla;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(bn ? 'Noor অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noor account?'),
+        content: Text(
+          bn
+              ? 'আপনার Noor-এর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
+              : 'Your Noor Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(bn ? 'ফিরে যান' : 'Cancel'),
+          ),
+          FilledButton(
+            key: const Key('account_delete_confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(bn ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _deleteBusy = true;
+      _errorMessage = null;
+    });
+    try {
+      await NoorAuthService.instance.deleteAccount();
+      if (mounted) {
+        _showMessage(
+          bn
+              ? 'Noor অ্যাকাউন্ট মুছে ফেলা হয়েছে। ফোনের স্থানীয় ডেটা রয়ে গেছে।'
+              : 'Your Noor account was deleted. Local data on this phone remains.',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _errorMessage = _authError(error) + _errorDetails(error));
+      }
+    } finally {
+      if (mounted) setState(() => _deleteBusy = false);
     }
   }
 
@@ -238,6 +321,33 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               : 'Signing out does not delete bookmarks, Tasbih counts or settings stored on this device.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 18),
+        OutlinedButton.icon(
+          key: const Key('account_delete_account'),
+          onPressed: canUseAuth && !_deleteBusy ? _deleteAccount : null,
+          icon: _deleteBusy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.delete_forever_outlined),
+          label: Text(_deleteBusy
+              ? (bn ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...')
+              : (bn ? 'Noor অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Noor account')),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+            side: BorderSide(color: Theme.of(context).colorScheme.error),
+            minimumSize: const Size.fromHeight(48),
+          ),
+        ),
+        TextButton(
+          key: const Key('account_deletion_help'),
+          onPressed: _deleteBusy ? null : _openDeletionInstructions,
+          child: Text(
+            bn ? 'অ্যাকাউন্ট মুছে ফেলার অনলাইন নির্দেশনা' : 'Online account deletion instructions',
+          ),
         ),
       ],
     );
