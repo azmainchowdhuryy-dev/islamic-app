@@ -64,6 +64,54 @@ class NoorAuthService {
     return auth.signInWithCredential(credential);
   }
 
+  /// Deletes the signed-in Noor Firebase Authentication account.
+  ///
+  /// Google reauthentication is required before deletion. Local Noor data is
+  /// intentionally kept on the device because it is not stored in Firebase.
+  Future<void> deleteAccount() async {
+    final auth = _auth;
+    final user = auth.currentUser;
+    if (user == null) {
+      throw StateError('There is no signed-in Noor account to delete.');
+    }
+
+    final hasGoogleProvider =
+        user.providerData.any((info) => info.providerId == 'google.com');
+    if (!hasGoogleProvider) {
+      throw FirebaseAuthException(
+        code: 'unsupported-provider',
+        message: 'The current Noor account is not linked to Google.',
+      );
+    }
+
+    await _initializeGoogleSignIn();
+    final googleAccount = await GoogleSignIn.instance.authenticate();
+    final idToken = googleAccount.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'google-id-token-missing',
+        message: 'Google did not return an ID token.',
+      );
+    }
+
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+    await user.reauthenticateWithCredential(credential);
+    await user.delete();
+
+    // The Firebase user is already deleted. Revoke the Google grant when
+    // supported, without turning a successful deletion into a failed result.
+    try {
+      await GoogleSignIn.instance.disconnect();
+    } catch (_) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // The deleted Firebase account must remain deleted even if Google
+        // session cleanup is unavailable on this device.
+      }
+    }
+  }
+
   Future<void> signOut() async {
     if (!isAvailable) return;
     await _auth.signOut();
