@@ -294,8 +294,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               : null,
           title: Text(
             bn
-                ? 'মোবাইল নম্বর যাচাইয়ের জন্য Google/Firebase-কে ব্যবহারের সম্মতি দিচ্ছি।'
-                : 'I agree to let Google/Firebase use my number for verification and abuse prevention.',
+                ? 'মোবাইল নম্বর যাচাই ও অপব্যবহার প্রতিরোধে Google/Firebase-কে নম্বর ব্যবহারের সম্মতি দিচ্ছি। SMS পাঠানো হতে পারে এবং অপারেটরের চার্জ প্রযোজ্য হতে পারে।'
+                : 'I agree to let Google/Firebase use my number for verification and abuse prevention. An SMS may be sent and carrier charges may apply.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
