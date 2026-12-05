@@ -19,6 +19,7 @@ import '../../tools/screens/features_screen.dart';
 import '../../home/services/prayer_calculator.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../../bookmarks/screens/saved_bookmarks_screen.dart';
+import '../../auth/screens/account_screen.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
@@ -558,6 +559,24 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ListTile(leading: const Icon(Icons.language), title: Text(t('language')), trailing: SegmentedButton<String>(showSelectedIcon: false, segments: const [ButtonSegment(value: 'bn', label: Text('বাংলা')), ButtonSegment(value: 'en', label: Text('EN'))], selected: {s.lang}, onSelectionChanged: (v) => n.setLang(v.first))),
           ListTile(leading: const Icon(Icons.dark_mode), title: Text(t('theme')), trailing: DropdownButton<ThemeMode>(value: s.themeMode, underline: const SizedBox.shrink(), items: [DropdownMenuItem(value: ThemeMode.system, child: Text(t('theme_system'))), DropdownMenuItem(value: ThemeMode.light, child: Text(t('theme_light'))), DropdownMenuItem(value: ThemeMode.dark, child: Text(t('theme_dark')))], onChanged: (v) { if (v != null) n.setThemeMode(v); })),
         ])),
+        const SizedBox(height: 16),
+        Text(s.lang == 'bn' ? 'অ্যাকাউন্ট' : 'Account', style: theme.textTheme.titleMedium),
+        Card(
+          child: ListTile(
+            key: const Key('more_login'),
+            leading: const Icon(Icons.account_circle_outlined),
+            title: Text(s.lang == 'bn' ? 'লগইন / অ্যাকাউন্ট' : 'Login / Account'),
+            subtitle: Text(s.lang == 'bn'
+                ? 'Google অথবা মোবাইল নম্বর দিয়ে প্রবেশ করুন'
+                : 'Sign in with Google or your mobile number'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AccountScreen(),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
         Text(s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support', style: theme.textTheme.titleMedium),
         Card(child: Column(children: [
