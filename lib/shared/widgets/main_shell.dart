@@ -41,6 +41,7 @@ class _MainShellState extends ConsumerState<MainShell>
   static const _firstOpenKey = 'noor_first_open_at';
   static const _adhkarInitialDelay = Duration(days: 1);
   static const _googleBackupCompletedKey = 'noor_google_backup_prompt_completed';
+  static const _googleBackupFirstOpenKey = 'noor_google_backup_prompt_first_open_at';
   static const _googleBackupNextKey = 'noor_google_backup_prompt_next_at';
   static const _googleBackupIgnoredCountKey = 'noor_google_backup_prompt_ignored_count';
   static const _googleBackupInitialDelay = Duration(minutes: 10);
@@ -102,10 +103,10 @@ class _MainShellState extends ConsumerState<MainShell>
     if (prefs.getBool(_googleBackupCompletedKey) == true) return;
 
     final now = DateTime.now();
-    var firstOpenMs = prefs.getInt(_firstOpenKey);
+    var firstOpenMs = prefs.getInt(_googleBackupFirstOpenKey);
     if (firstOpenMs == null) {
       firstOpenMs = now.millisecondsSinceEpoch;
-      unawaited(prefs.setInt(_firstOpenKey, firstOpenMs));
+      unawaited(prefs.setInt(_googleBackupFirstOpenKey, firstOpenMs));
     }
     final nextPromptMs = prefs.getInt(_googleBackupNextKey);
     final due = nextPromptMs == null
@@ -172,6 +173,8 @@ class _MainShellState extends ConsumerState<MainShell>
     } else {
       await _scheduleGoogleBackupReminder(prefs);
     }
+    _schedulePrayerNotificationPrompt();
+    _scheduleAdhkarNotificationPrompt();
   }
 
   Future<void> _scheduleGoogleBackupReminder(SharedPreferences prefs) async {
@@ -294,6 +297,7 @@ class _MainShellState extends ConsumerState<MainShell>
     } else {
       await _scheduleNextPrompt(prefs);
     }
+    _scheduleGoogleBackupPrompt();
   }
 
 
@@ -375,6 +379,7 @@ class _MainShellState extends ConsumerState<MainShell>
     } else {
       await _scheduleAdhkarPromptAgain(prefs);
     }
+    _scheduleGoogleBackupPrompt();
   }
 
   Future<void> _scheduleAdhkarPromptAgain(SharedPreferences prefs) async {
