@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/localization/app_strings.dart';
 import '../../core/navigation/navigation_provider.dart';
 import '../../core/services/noor_notification_service.dart';
 import '../../core/services/prefs.dart';
+import '../../core/services/noor_auth_service.dart';
+import '../../features/auth/screens/account_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/hadith/screens/hadith_dua_screen.dart';
 import '../../features/home/screens/home_screen.dart';
@@ -25,6 +28,8 @@ class _MainShellState extends ConsumerState<MainShell>
     with WidgetsBindingObserver {
   Timer? _prayerPromptTimer;
   Timer? _adhkarPromptTimer;
+  Timer? _googleBackupPromptTimer;
+  StreamSubscription<User?>? _authSubscription;
   bool _promptVisible = false;
 
   static const _acceptedKey = 'prayer_notification_prompt_accepted';
@@ -35,6 +40,12 @@ class _MainShellState extends ConsumerState<MainShell>
   static const _adhkarNextPromptKey = 'adhkar_notification_prompt_next_at';
   static const _firstOpenKey = 'noor_first_open_at';
   static const _adhkarInitialDelay = Duration(days: 1);
+  static const _googleBackupCompletedKey = 'noor_google_backup_prompt_completed';
+  static const _googleBackupNextKey = 'noor_google_backup_prompt_next_at';
+  static const _googleBackupIgnoredCountKey = 'noor_google_backup_prompt_ignored_count';
+  static const _googleBackupInitialDelay = Duration(minutes: 10);
+  static const _googleBackupFirstRepeatDelay = Duration(days: 3);
+  static const _googleBackupRepeatDelay = Duration(days: 7);
 
   @override
   void initState() {
@@ -45,6 +56,15 @@ class _MainShellState extends ConsumerState<MainShell>
         NoorNotificationService.instance.consumePendingNotificationNavigation();
         _schedulePrayerNotificationPrompt();
         _scheduleAdhkarNotificationPrompt();
+        _scheduleGoogleBackupPrompt();
+        _authSubscription = NoorAuthService.instance.authStateChanges.listen((user) {
+          if (user != null) {
+            _googleBackupPromptTimer?.cancel();
+            unawaited(ref.read(sharedPrefsProvider).setBool(_googleBackupCompletedKey, true));
+          } else {
+            _scheduleGoogleBackupPrompt();
+          }
+        });
       }
     });
   }
@@ -54,6 +74,8 @@ class _MainShellState extends ConsumerState<MainShell>
     WidgetsBinding.instance.removeObserver(this);
     _prayerPromptTimer?.cancel();
     _adhkarPromptTimer?.cancel();
+    _googleBackupPromptTimer?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
 
@@ -62,10 +84,108 @@ class _MainShellState extends ConsumerState<MainShell>
     if (state == AppLifecycleState.resumed) {
       _schedulePrayerNotificationPrompt();
       _scheduleAdhkarNotificationPrompt();
+      _scheduleGoogleBackupPrompt();
     } else {
       _prayerPromptTimer?.cancel();
       _adhkarPromptTimer?.cancel();
+      _googleBackupPromptTimer?.cancel();
     }
+  }
+
+
+  void _scheduleGoogleBackupPrompt() {
+    _googleBackupPromptTimer?.cancel();
+    _googleBackupPromptTimer = null;
+    if (!mounted || _promptVisible || NoorAuthService.instance.isSignedIn) return;
+
+    final prefs = ref.read(sharedPrefsProvider);
+    if (prefs.getBool(_googleBackupCompletedKey) == true) return;
+
+    final now = DateTime.now();
+    var firstOpenMs = prefs.getInt(_firstOpenKey);
+    if (firstOpenMs == null) {
+      firstOpenMs = now.millisecondsSinceEpoch;
+      unawaited(prefs.setInt(_firstOpenKey, firstOpenMs));
+    }
+    final nextPromptMs = prefs.getInt(_googleBackupNextKey);
+    final due = nextPromptMs == null
+        ? DateTime.fromMillisecondsSinceEpoch(firstOpenMs).add(_googleBackupInitialDelay)
+        : DateTime.fromMillisecondsSinceEpoch(nextPromptMs);
+    final delay = due.difference(now);
+    _googleBackupPromptTimer = Timer(
+      delay.isNegative ? Duration.zero : delay,
+      () {
+        if (mounted) _showGoogleBackupPrompt();
+      },
+    );
+  }
+
+  Future<void> _showGoogleBackupPrompt() async {
+    if (!mounted || _promptVisible || NoorAuthService.instance.isSignedIn) return;
+    final prefs = ref.read(sharedPrefsProvider);
+    if (prefs.getBool(_googleBackupCompletedKey) == true) return;
+
+    _promptVisible = true;
+    final lang = ref.read(stringsProvider).lang;
+    final openLogin = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.cloud_sync_rounded, size: 38),
+        title: Text(lang == 'bn'
+            ? 'আপনার Noor ডেটা নিরাপদে রাখুন'
+            : 'Keep your Noor data safe'),
+        content: Text(lang == 'bn'
+            ? 'Google দিয়ে লগইন করলে আপনার অ্যাকাউন্ট তৈরি হবে। ভবিষ্যতে বুকমার্ক, তাসবিহ ও ব্যক্তিগত অগ্রগতি ব্যাকআপ ও Restore করার সুবিধা যোগ করা যাবে।'
+            : 'Sign in with Google to create your Noor account. This prepares your account for future backup and restore of bookmarks, Tasbih and personal progress.'),
+        actions: [
+          TextButton(
+            key: const Key('google_backup_prompt_ignore'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(lang == 'bn' ? 'Ignore' : 'Ignore'),
+          ),
+          FilledButton.icon(
+            key: const Key('google_backup_prompt_login'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            icon: const Icon(Icons.login_rounded),
+            label: Text(lang == 'bn' ? 'Google দিয়ে লগইন' : 'Login with Google'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted) return;
+    _promptVisible = false;
+
+    if (openLogin == true) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
+      );
+      if (!mounted) return;
+      if (NoorAuthService.instance.isSignedIn) {
+        await prefs.setBool(_googleBackupCompletedKey, true);
+        await prefs.remove(_googleBackupNextKey);
+        _googleBackupPromptTimer?.cancel();
+      } else {
+        await _scheduleGoogleBackupReminder(prefs);
+      }
+    } else {
+      await _scheduleGoogleBackupReminder(prefs);
+    }
+  }
+
+  Future<void> _scheduleGoogleBackupReminder(SharedPreferences prefs) async {
+    final ignored = prefs.getInt(_googleBackupIgnoredCountKey) ?? 0;
+    final delay = ignored == 0
+        ? _googleBackupFirstRepeatDelay
+        : _googleBackupRepeatDelay;
+    await prefs.setInt(_googleBackupIgnoredCountKey, ignored + 1);
+    final next = DateTime.now().add(delay);
+    await prefs.setInt(_googleBackupNextKey, next.millisecondsSinceEpoch);
+    _googleBackupPromptTimer?.cancel();
+    _googleBackupPromptTimer = Timer(delay, () {
+      if (mounted) _showGoogleBackupPrompt();
+    });
   }
 
   void _schedulePrayerNotificationPrompt() {
