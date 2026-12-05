@@ -413,6 +413,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     required bool isLinking,
   }) {
     final bn = _isBangla;
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
