@@ -22,7 +22,7 @@ You can request deletion without opening Noor:
 3. In the message, state that you want your Noor account deleted and include the Google sign-in email address for the Noor account.
 4. Do not include your Google password, one-time codes or other credentials.
 
-The Noor developer will verify the request and delete the matching Firebase Authentication account within 30 days. We may reply to the same email if we need to confirm ownership. Noor does not maintain a separate cloud database of bookmarks, Tasbih counts, prayer logs or preferences.
+The Noor developer will verify the request and initiate deletion of the matching Firebase Authentication account within 30 days. Firebase states that authentication IP logs are kept for a few weeks and that other authentication information is removed from its live and backup systems within up to 180 days after the account deletion request is processed. We may reply to the same email if we need to confirm ownership. Noor does not maintain a separate cloud database of bookmarks, Tasbih counts, prayer logs or preferences.
 
 ## What is deleted and what remains
 
