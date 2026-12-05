@@ -81,7 +81,7 @@ jobs:
           actual_sha1="$(printf '%s\n' "$fingerprint_output" | awk '/SHA1:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           actual_sha256="$(printf '%s\n' "$fingerprint_output" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
-          expected_sha256="8ecdebf6c21030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+          expected_sha256="8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
           if [ "$actual_sha1" != "$expected_sha1" ] || [ "$actual_sha256" != "$expected_sha256" ]; then
             echo "::error::The configured Keystore fingerprints do not match Noor's registered release certificate."
             exit 1
@@ -199,7 +199,7 @@ jobs:
           aab_sha1="$(printf '%s\n' "$certificate_output" | awk '/SHA1:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           aab_sha256="$(printf '%s\n' "$certificate_output" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           expected_sha1="bc39e8890b1fd6347bcbb3c2af18ec762c6aa5a0"
-          expected_sha256="8ecdebf6c21030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
+          expected_sha256="8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e"
           if [ "$aab_sha1" != "$expected_sha1" ] || [ "$aab_sha256" != "$expected_sha256" ]; then
             echo "::error::AAB signing certificate does not match Noor's persistent upload key."
             exit 1
