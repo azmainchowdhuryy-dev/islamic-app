@@ -48,16 +48,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final safeMessage = message == null || message.isEmpty
           ? null
           : (message.length > 240 ? message.substring(0, 240) : message);
-      return '\\n\\nDiagnostic code: ${error.code}'
-          '${safeMessage == null ? '' : '\\nFirebase message: $safeMessage'}';
+      return '\n\nDiagnostic code: ${error.code}'
+          '${safeMessage == null ? '' : '\nFirebase message: $safeMessage'}';
     }
 
     final details = error.toString();
     final safeDetails = details.length > 240
         ? details.substring(0, 240)
         : details;
-    return '\\n\\nDiagnostic type: ${error.runtimeType}'
-        '\\nDiagnostic details: $safeDetails';
+    return '\n\nDiagnostic type: ${error.runtimeType}'
+        '\nDiagnostic details: $safeDetails';
   }
 
   String _authError(Object error) {
@@ -252,7 +252,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         _showMessage(_isBangla ? 'অ্যাকাউন্ট থেকে বের হয়েছেন।' : 'You have signed out.');
       }
     } catch (error) {
-      if (mounted) setState(() => _errorMessage = _authError(error));
+      if (mounted) setState(() => _errorMessage = _authError(error) + _errorDetails(error));
     }
   }
 
