@@ -149,11 +149,12 @@ String normalizeNoorPhoneNumber(
   }
 
   try {
-    final isoCode = IsoCode.fromJson(countryCode.toUpperCase());
-    final parsed = PhoneNumber.parse(
-      compact,
-      destinationCountry: isoCode,
-    );
+    final parsed = compact.startsWith('+')
+        ? PhoneNumber.parse(compact)
+        : PhoneNumber.parse(
+            compact,
+            destinationCountry: IsoCode.fromJson(countryCode.toUpperCase()),
+          );
     if (!parsed.isValid()) {
       throw const FormatException('The phone number is not valid for the selected country.');
     }
