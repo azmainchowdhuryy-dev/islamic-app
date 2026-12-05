@@ -223,9 +223,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     required Color tint,
     required VoidCallback? onTap,
   }) {
-    final theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.42),
+      color: const Color(0xFF132E2B),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -240,18 +239,25 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: tint.withOpacity(0.14),
+                  color: tint.withOpacity(0.16),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(icon, color: tint, size: 23),
               ),
               const SizedBox(height: 12),
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                )),
               const SizedBox(height: 4),
               Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant, height: 1.25)),
+                style: const TextStyle(
+                  color: Color(0xFFA3B8B5),
+                  fontSize: 11,
+                  height: 1.25,
+                )),
             ],
           ),
         ),
