@@ -50,6 +50,14 @@ workflows:
             exit 15
           fi
 
+      - name: Print SHA fingerprints for Firebase setup
+        script: |
+          set -euo pipefail
+          KEYSTORE_FILE="$CM_BUILD_DIR/android/app/noor-release.keystore"
+          keytool -list -v -storetype JKS -keystore "$KEYSTORE_FILE" \
+            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release |
+            awk '/SHA1:|SHA256:/ { print }'
+
       - name: Get packages
         script: flutter pub get
 
