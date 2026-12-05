@@ -40,9 +40,14 @@ If you grant notification permission and enable reminders, Noor schedules local 
 
 ### Quran reference requests and audio downloads
 
-When the short-surah reader loads localized surah names, Noor requests Arabic and Bengali surah-name data from `quranenc.com`. The request sends ordinary network information, such as your IP address and standard request metadata, to that service. The request does not send your bookmarks, Tasbih counts, prayer logs or Google account password.
+When you browse or open Quran content, Noor connects to these third-party services as needed:
 
-When you choose to download Quran recitation audio, Noor connects to `server8.mp3quran.net` to retrieve the selected audio file. The request necessarily exposes standard network information, such as your IP address and the request's user-agent, to that third-party host. The downloaded audio is stored locally on your device. The third parties' own privacy practices apply to their services.
+- `quranenc.com` provides the Arabic/Bengali Surah names and Quran text with Bengali or English translations and footnotes.
+- `api.quran.com` provides the verse references used to open a selected Juz or page.
+- `verses.quran.foundation` provides streamed ayah recitation audio when you play an individual ayah.
+- `server8.mp3quran.net` provides complete Surah recitation files when you choose to download audio for offline use.
+
+These requests can include the Surah, verse, Juz or page reference needed to retrieve the content, along with ordinary connection information such as your IP address and request metadata. They do not send your bookmarks, Tasbih counts, prayer logs or Google account password. Downloaded Quran text and audio are cached locally on your device. The third parties' own privacy practices apply to their services.
 
 If you are signed in and Noor displays your Google profile picture, the image is loaded from the photo URL provided by Google. This sends a normal image request to Google's image host.
 
