@@ -217,6 +217,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
 
   Widget _dashboardTile({
+    Key? key,
     required IconData icon,
     required String title,
     required String subtitle,
@@ -224,6 +225,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     required VoidCallback? onTap,
   }) {
     return Material(
+      key: key,
       color: const Color(0xFF132E2B),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
@@ -381,6 +383,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
                     .clamp(0, PrayerCalculation.values.length - 1).toInt();
                 return _dashboardTile(
+                  key: const Key('more_ramadan_corner'),
                   icon: Icons.nightlight_round,
                   title: bn ? 'রমজান কর্নার' : 'Ramadan Corner',
                   subtitle: bn ? 'সেহরি, ইফতার ও সময়সূচি' : 'Suhoor, Iftar and timetable',
