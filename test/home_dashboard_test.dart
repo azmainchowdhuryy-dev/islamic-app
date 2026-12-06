@@ -535,7 +535,9 @@ void main() {
     await _pumpMainShell(tester);
     await tester.tap(find.byKey(const Key('home_notification_settings')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     final tabs = tester.widget<NoorNavigationBar>(
       find.byType(NoorNavigationBar),
     );
