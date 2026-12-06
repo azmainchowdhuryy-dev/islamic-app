@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:bangla_utilities/bangla_utilities.dart';
 import 'package:hijri_date_time/hijri_date_time.dart';
 import 'package:islamic_app/core/time/bangladesh_clock.dart';
@@ -80,6 +81,8 @@ Future<SharedPreferences> _pumpMainShell(
 }
 
 void main() {
+  // Do not reuse a cached asset Future started in another fake-async test.
+  setUp(() => rootBundle.evict('assets/data/cities_bd.json'));
   test('Bangladesh city asset parses into valid unique city records', () {
     final raw =
         jsonDecode(File('assets/data/cities_bd.json').readAsStringSync())
