@@ -42,7 +42,9 @@ void main() {
         if (file == 'hadith' && record['verified'] == true) {
           if ((record['id'] as String).startsWith('nawawi-')) {
             expect(
-              (record['verified_by'] as String).contains('https://sunnah.com/nawawi40'),
+              (record['verified_by'] as String).contains(
+                'https://sunnah.com/nawawi40',
+              ),
               isTrue,
               reason: '${record['id']}: direct Hadith source link is missing',
             );
@@ -102,9 +104,9 @@ void main() {
   }
 
   test('Allah names asset contains 99 complete ordered entries', () {
-    final names = jsonDecode(
-      File('assets/data/allah_names.json').readAsStringSync(),
-    ) as List;
+    final names =
+        jsonDecode(File('assets/data/allah_names.json').readAsStringSync())
+            as List;
     expect(names, hasLength(99));
 
     final orders = <int>{};
@@ -114,12 +116,7 @@ void main() {
       final order = raw['order'] as int;
       expect(orders.add(order), isTrue);
       expect(order, inInclusiveRange(1, 99));
-      for (final key in [
-        'arabic',
-        'transliteration',
-        'bangla',
-        'english',
-      ]) {
+      for (final key in ['arabic', 'transliteration', 'bangla', 'english']) {
         expect(
           (raw[key] ?? '').toString().trim(),
           isNotEmpty,
@@ -135,7 +132,29 @@ void main() {
         jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List;
     final duas =
         jsonDecode(File('assets/data/dua.json').readAsStringSync()) as List;
-    expect(hadith.length, 198);
+    expect(hadith.length, 206);
+    final december = hadith.where(
+      (item) => item['collection_batch'] == 'noor-eight-bukhari-2026-12-06',
+    );
+    expect(december.map((item) => item['id']).toSet(), {
+      'bukhari-1403',
+      'bukhari-1410',
+      'bukhari-1411',
+      'bukhari-1418',
+      'bukhari-1419',
+      'bukhari-1422',
+      'bukhari-1425',
+      'bukhari-6005',
+    });
+    for (final item in december) {
+      expect(item['verified'], isTrue);
+      expect(item['verified_by'], contains('https://sunnah.com/bukhari:'));
+    }
+    expect(
+      hadith.any((item) => item['id'] == 'bukhari-1401'),
+      isFalse,
+      reason: 'The same narration already appears as Bukhari 57',
+    );
     expect(duas.length, 110);
 
     final addedQuranAdhkar = {
@@ -151,18 +170,25 @@ void main() {
       isTrue,
     );
     expect(
-      duas.where((item) => addedQuranAdhkar.contains(item['id'])).every(
-        (item) => item['usage_category'] == 'morning_evening',
-      ),
+      duas
+          .where((item) => addedQuranAdhkar.contains(item['id']))
+          .every((item) => item['usage_category'] == 'morning_evening'),
       isTrue,
     );
 
     expect(
-      hadith.where((item) => (item['id'] as String).startsWith('nawawi-')).length,
+      hadith
+          .where((item) => (item['id'] as String).startsWith('nawawi-'))
+          .length,
       25,
     );
-    final newHadith = hadith.where((item) =>
-        item['collection_batch'] == 'expanded-50-hadith-2026-11-21').toList();
+    final newHadith =
+        hadith
+            .where(
+              (item) =>
+                  item['collection_batch'] == 'expanded-50-hadith-2026-11-21',
+            )
+            .toList();
     expect(newHadith, hasLength(50));
     for (final item in newHadith) {
       expect(
@@ -173,15 +199,24 @@ void main() {
       expect(item['grade'], 'সহিহ');
       expect(item['daily_eligible'], isTrue);
     }
-    final newDuas = duas.where((item) =>
-        item['collection_batch'] == 'expanded-50-dua-2026-11-21').toList();
+    final newDuas =
+        duas
+            .where(
+              (item) =>
+                  item['collection_batch'] == 'expanded-50-dua-2026-11-21',
+            )
+            .toList();
     expect(newDuas, hasLength(50));
     expect(
-      newDuas.where((item) => (item['id'] as String).startsWith('quran-')).length,
+      newDuas
+          .where((item) => (item['id'] as String).startsWith('quran-'))
+          .length,
       40,
     );
     expect(
-      newDuas.where((item) => (item['id'] as String).startsWith('bukhari-dua-')).length,
+      newDuas
+          .where((item) => (item['id'] as String).startsWith('bukhari-dua-'))
+          .length,
       10,
     );
     for (final item in newDuas) {
@@ -190,64 +225,160 @@ void main() {
       expect((item['translation_source'] as String).trim(), isNotEmpty);
       expect((item['license_note'] as String).trim(), isNotEmpty);
     }
-    final newHadith100 = hadith.where((item) =>
-        item['collection_batch'] == 'expanded-200-total-hadith-2026-11-28').toList();
+    final newHadith100 =
+        hadith
+            .where(
+              (item) =>
+                  item['collection_batch'] ==
+                  'expanded-200-total-hadith-2026-11-28',
+            )
+            .toList();
     expect(newHadith100, hasLength(100));
     expect(newHadith100.every((item) => item['grade'] == 'সহিহ'), isTrue);
     expect(newHadith100.every((item) => item['verified'] == true), isTrue);
-    expect(newHadith100.every((item) => (item['reference'] as String).isNotEmpty), isTrue);
-    expect(newHadith100.map((item) => item['reference']).toSet(), hasLength(100));
-    expect(newHadith100.every((item) => (item['arabic_text'] as String).isNotEmpty), isTrue);
-    expect(newHadith100.every((item) => (item['verified_by'] as String).contains('https://sunnah.com/bukhari:')), isTrue);
-    expect(newHadith100.every((item) => (item['bangla_translation'] as String).isNotEmpty), isTrue);
-    final additionalBukhari = hadith.where((item) =>
-        item['collection_batch'] == 'verified-sahih-bukhari-2026-11-28').toList();
+    expect(
+      newHadith100.every((item) => (item['reference'] as String).isNotEmpty),
+      isTrue,
+    );
+    expect(
+      newHadith100.map((item) => item['reference']).toSet(),
+      hasLength(100),
+    );
+    expect(
+      newHadith100.every((item) => (item['arabic_text'] as String).isNotEmpty),
+      isTrue,
+    );
+    expect(
+      newHadith100.every(
+        (item) => (item['verified_by'] as String).contains(
+          'https://sunnah.com/bukhari:',
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      newHadith100.every(
+        (item) => (item['bangla_translation'] as String).isNotEmpty,
+      ),
+      isTrue,
+    );
+    final additionalBukhari =
+        hadith
+            .where(
+              (item) =>
+                  item['collection_batch'] ==
+                  'verified-sahih-bukhari-2026-11-28',
+            )
+            .toList();
     expect(additionalBukhari, hasLength(10));
     expect(additionalBukhari.every((item) => item['grade'] == 'সহিহ'), isTrue);
     expect(additionalBukhari.every((item) => item['verified'] == true), isTrue);
-    expect(additionalBukhari.every((item) =>
-        (item['verified_by'] as String).contains('https://sunnah.com/bukhari:')), isTrue);
-    expect(additionalBukhari.map((item) => item['reference']).toSet(), hasLength(10));
+    expect(
+      additionalBukhari.every(
+        (item) => (item['verified_by'] as String).contains(
+          'https://sunnah.com/bukhari:',
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      additionalBukhari.map((item) => item['reference']).toSet(),
+      hasLength(10),
+    );
 
-    final quranDuas = duas
-        .where((item) => item['source'] == 'আল-কুরআন')
-        .toList();
+    final quranDuas =
+        duas.where((item) => item['source'] == 'আল-কুরআন').toList();
     expect(quranDuas, hasLength(79));
-    expect(quranDuas.every((item) =>
-        (item['verified_by'] as String).contains('https://quran.com/')), isTrue);
+    expect(
+      quranDuas.every(
+        (item) =>
+            (item['verified_by'] as String).contains('https://quran.com/'),
+      ),
+      isTrue,
+    );
 
-    final additionalSahihDuas = duas.where((item) =>
-        item['collection_batch'] == 'verified-sahih-dua-2026-11-28').toList();
+    final additionalSahihDuas =
+        duas
+            .where(
+              (item) =>
+                  item['collection_batch'] == 'verified-sahih-dua-2026-11-28',
+            )
+            .toList();
     expect(additionalSahihDuas, hasLength(7));
-    expect(additionalSahihDuas.every((item) => item['verified'] == true), isTrue);
-    expect(additionalSahihDuas.every((item) =>
-        (item['verified_by'] as String).contains('https://sunnah.com/')), isTrue);
-    expect(duas.every((item) => [
-      'আল-কুরআন',
-      'Sahih al-Bukhari',
-      'সহিহ মুসলিম',
-      'সহিহ আল-বুখারি ও সহিহ মুসলিম',
-      'Sunan Abi Dawud',
-      'Sunan Ibn Majah',
-    ].contains(item['source'])), isTrue);
     expect(
-      duas.where((item) => item['source'] == 'আল-কুরআন').every((item) =>
-          (item['verified_by'] as String).contains('https://quran.com/')),
+      additionalSahihDuas.every((item) => item['verified'] == true),
       isTrue,
     );
     expect(
-      duas.where((item) => item['source'] != 'আল-কুরআন').every((item) =>
-          (item['verified_by'] as String).contains('https://sunnah.com/')),
+      additionalSahihDuas.every(
+        (item) =>
+            (item['verified_by'] as String).contains('https://sunnah.com/'),
+      ),
       isTrue,
     );
-    expect(duas.where((item) => item['usage_category'] == 'morning_evening').length, 22);
-    expect(duas.where((item) => item['usage_category'] == 'morning_evening' && !(item['id'] as String).startsWith('quran-')).every((item) => (item['transliteration_bn'] as String? ?? '').trim().isNotEmpty), isTrue);
+    expect(
+      duas.every(
+        (item) => [
+          'আল-কুরআন',
+          'Sahih al-Bukhari',
+          'সহিহ মুসলিম',
+          'সহিহ আল-বুখারি ও সহিহ মুসলিম',
+          'Sunan Abi Dawud',
+          'Sunan Ibn Majah',
+        ].contains(item['source']),
+      ),
+      isTrue,
+    );
+    expect(
+      duas
+          .where((item) => item['source'] == 'আল-কুরআন')
+          .every(
+            (item) =>
+                (item['verified_by'] as String).contains('https://quran.com/'),
+          ),
+      isTrue,
+    );
+    expect(
+      duas
+          .where((item) => item['source'] != 'আল-কুরআন')
+          .every(
+            (item) =>
+                (item['verified_by'] as String).contains('https://sunnah.com/'),
+          ),
+      isTrue,
+    );
+    expect(
+      duas.where((item) => item['usage_category'] == 'morning_evening').length,
+      22,
+    );
+    expect(
+      duas
+          .where(
+            (item) =>
+                item['usage_category'] == 'morning_evening' &&
+                !(item['id'] as String).startsWith('quran-'),
+          )
+          .every(
+            (item) =>
+                (item['transliteration_bn'] as String? ?? '').trim().isNotEmpty,
+          ),
+      isTrue,
+    );
     expect(duas.where((item) => item['usage_category'] == 'daily').length, 84);
-    final afterSalah = duas.where((item) => item['usage_category'] == 'after_salah').toList();
+    final afterSalah =
+        duas.where((item) => item['usage_category'] == 'after_salah').toList();
     expect(afterSalah, hasLength(4));
-    expect(afterSalah.every((item) => item['recitation_count'] != null), isTrue);
-    expect(afterSalah.every((item) => item['reference'] == 'সহিহ মুসলিম, ৫৯৭এ'), isTrue);
-    final morningSubhanallah = duas.singleWhere((item) => item['id'] == 'morning-muslim-2692');
+    expect(
+      afterSalah.every((item) => item['recitation_count'] != null),
+      isTrue,
+    );
+    expect(
+      afterSalah.every((item) => item['reference'] == 'সহিহ মুসলিম, ৫৯৭এ'),
+      isTrue,
+    );
+    final morningSubhanallah = duas.singleWhere(
+      (item) => item['id'] == 'morning-muslim-2692',
+    );
     expect(morningSubhanallah['recitation_count'], 100);
     expect(morningSubhanallah['reference'], 'সহিহ মুসলিম, ২৬৯২');
   });
@@ -281,33 +412,27 @@ void main() {
     final duas =
         jsonDecode(File('assets/data/dua.json').readAsStringSync()) as List;
 
-    expect(
-      hadith.map((item) => item['category']).toSet(),
-      {
-        'ঈমান ও আকিদা',
-        'ইবাদত ও সালাত',
-        'কুরআন ও জ্ঞান',
-        'আদব ও চরিত্র',
-        'পরিবার ও সমাজ',
-        'যিকির ও দোয়া',
-        'পবিত্রতা ও অজু',
-        'হজ্জ ও উমরা',
-      },
-    );
-    expect(
-      duas.map((item) => item['category_bn']).toSet(),
-      {
-        'ক্ষমা ও তাওবা',
-        'হিদায়াত ও ঈমান',
-        'পরিবার ও সন্তান',
-        'রিজিক ও কল্যাণ',
-        'বিপদ ও নিরাপত্তা',
-        'যিকির ও ইবাদত',
-        'সকাল-সন্ধ্যা',
-        'সফর ও ভ্রমণ',
-        'নামাজের পরের যিকির',
-      },
-    );
+    expect(hadith.map((item) => item['category']).toSet(), {
+      'ঈমান ও আকিদা',
+      'ইবাদত ও সালাত',
+      'কুরআন ও জ্ঞান',
+      'আদব ও চরিত্র',
+      'পরিবার ও সমাজ',
+      'যিকির ও দোয়া',
+      'পবিত্রতা ও অজু',
+      'হজ্জ ও উমরা',
+    });
+    expect(duas.map((item) => item['category_bn']).toSet(), {
+      'ক্ষমা ও তাওবা',
+      'হিদায়াত ও ঈমান',
+      'পরিবার ও সন্তান',
+      'রিজিক ও কল্যাণ',
+      'বিপদ ও নিরাপত্তা',
+      'যিকির ও ইবাদত',
+      'সকাল-সন্ধ্যা',
+      'সফর ও ভ্রমণ',
+      'নামাজের পরের যিকির',
+    });
   });
 
   test('new Arabic content has no accidental ellipsis truncation', () {
@@ -316,18 +441,21 @@ void main() {
     final duas =
         jsonDecode(File('assets/data/dua.json').readAsStringSync()) as List;
 
-    for (final item in hadith.where((item) =>
-        item['collection_batch'] == 'expanded-50-hadith-2026-11-21' ||
-        item['collection_batch'] == 'expanded-200-total-hadith-2026-11-28' ||
-        item['collection_batch'] == 'verified-sahih-bukhari-2026-11-28')) {
+    for (final item in hadith.where(
+      (item) =>
+          item['collection_batch'] == 'expanded-50-hadith-2026-11-21' ||
+          item['collection_batch'] == 'expanded-200-total-hadith-2026-11-28' ||
+          item['collection_batch'] == 'verified-sahih-bukhari-2026-11-28',
+    )) {
       expect(
         (item['arabic_text'] as String).contains('...'),
         isFalse,
         reason: '${item['id']}: Arabic text has an unmarked omission',
       );
     }
-    for (final item in duas.where((item) =>
-        item['collection_batch'] == 'expanded-50-dua-2026-11-21')) {
+    for (final item in duas.where(
+      (item) => item['collection_batch'] == 'expanded-50-dua-2026-11-21',
+    )) {
       expect(
         (item['arabic_text'] as String).contains('...'),
         isFalse,
@@ -339,10 +467,13 @@ void main() {
   test('daily hadith collection contains multiple distinct entries', () {
     final list =
         jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List;
-    final eligible = list
-        .where((item) =>
-            item['verified'] == true && item['daily_eligible'] == true)
-        .toList();
+    final eligible =
+        list
+            .where(
+              (item) =>
+                  item['verified'] == true && item['daily_eligible'] == true,
+            )
+            .toList();
     expect(eligible.length, greaterThan(1));
   });
 
