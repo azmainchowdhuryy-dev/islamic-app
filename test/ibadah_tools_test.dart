@@ -31,30 +31,32 @@ Future<void> _pumpSection(
 }
 
 void main() {
-  testWidgets('combined ibadah screen retains all existing sections', (
-    tester,
-  ) async {
+  testWidgets('My Amal overview opens both trackers and names', (tester) async {
     final prefs = await _prefs();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
-        child: const MaterialApp(home: IbadahToolsScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('পাঁচ ওয়াক্ত নামাজের হিসাব'), findsOneWidget);
-    expect(find.text('ফজর'), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('আল্লাহর সুন্দর নামসমূহ'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('আল্লাহর সুন্দর নামসমূহ'), findsOneWidget);
-    expect(_nameSubtitleFinder(), findsNWidgets(99));
+    await _pumpSection(tester, prefs, IbadahToolsSection.all);
+    expect(find.text('আমার আমল'), findsOneWidget);
+    final routes = {
+      'ibadah_overview_prayer': 'prayer_tracker_dashboard',
+      'ibadah_overview_amal': 'amal_tracker_dashboard',
+      'ibadah_overview_names': 'asma_names_library',
+    };
+    for (final route in routes.entries) {
+      final tile = find.byKey(Key(route.key));
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      final page = find.byKey(Key(route.value));
+      expect(page, findsOneWidget);
+      if (route.key == 'ibadah_overview_prayer') {
+        await tester.tap(find.byKey(const Key('prayer_tracker_fajr')));
+        await tester.pumpAndSettle();
+        expect(find.text('১ / ৫'), findsOneWidget);
+      }
+      Navigator.of(tester.element(page)).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('১ / ৫'), findsOneWidget);
+    }
   });
 
   testWidgets('malformed saved tracker and favorite values are ignored', (
@@ -78,32 +80,84 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1 / 5 ওয়াক্ত আদায় হয়েছে'), findsOneWidget);
-    expect(find.text('1 / 6 আমল সম্পন্ন'), findsOneWidget);
+    expect(find.text('১ / ৫'), findsOneWidget);
+    expect(find.text('১ / ৬'), findsOneWidget);
+    final names = find.byKey(const Key('ibadah_overview_names'));
+    await tester.ensureVisible(names);
+    await tester.pumpAndSettle();
+    await tester.tap(names);
+    await tester.pumpAndSettle();
+    expect(find.text('প্রিয় • ১'), findsOneWidget);
   });
 
-  testWidgets('name search filters the list', (tester) async {
+  testWidgets(
+    'name search accepts unaccented Arabic and English without hyphens',
+    (tester) async {
+      final prefs = await _prefs();
+      await _pumpSection(tester, prefs, IbadahToolsSection.names);
+      final search = find.byKey(const Key('asma_name_search'));
+      for (final query in ['ar rahman', 'الرحمن']) {
+        await tester.enterText(search, query);
+        await tester.pumpAndSettle();
+        expect(find.text('Ar-Rahman • পরম করুণাময়'), findsOneWidget);
+        expect(find.text('দেখানো হচ্ছে ১ / ৯৯'), findsOneWidget);
+      }
+      await tester.tap(find.byTooltip('খোঁজ মুছুন'));
+      await tester.pumpAndSettle();
+      expect(find.text('দেখানো হচ্ছে ৯৯ / ৯৯'), findsOneWidget);
+    },
+  );
+
+  testWidgets('names favourites persist and sources remain visible at 320px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final prefs = await _prefs();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
-        child: const MaterialApp(home: IbadahToolsScreen()),
+        child: MaterialApp(
+          builder:
+              (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(1.4)),
+                child: child!,
+              ),
+          home: const IbadahToolsScreen(section: IbadahToolsSection.names),
+        ),
       ),
     );
     await tester.pumpAndSettle();
-
+    final save = find.byKey(const Key('asma_favorite_1'));
     await tester.scrollUntilVisible(
-      find.byType(TextField),
-      400,
+      save,
+      150,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(save);
     await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextField), 'Ar-Rahman');
+    await tester.tap(save);
     await tester.pumpAndSettle();
-
-    expect(find.text('Ar-Rahman • পরম করুণাময়'), findsOneWidget);
-    expect(_nameSubtitleFinder(), findsOneWidget);
+    expect(prefs.getStringList('asma_favorites'), ['1']);
+    Scrollable.of(tester.element(save)).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    final favorites = find.text('প্রিয় • ১');
+    await tester.ensureVisible(favorites);
+    await tester.pumpAndSettle();
+    await tester.tap(favorites);
+    await tester.pumpAndSettle();
+    expect(find.text('দেখানো হচ্ছে ১ / ৯৯'), findsOneWidget);
+    final sources = find.byKey(const Key('asma_source_notes'));
+    await tester.ensureVisible(sources);
+    await tester.pumpAndSettle();
+    await tester.tap(sources);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('সহিহ বুখারি ২৭৩৬'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -228,6 +282,14 @@ void main() {
     expect(find.text('আল্লাহর সুন্দর নামসমূহ'), findsOneWidget);
     expect(find.text('পাঁচ ওয়াক্ত নামাজের হিসাব'), findsNothing);
     expect(find.text('দৈনিক আমল'), findsNothing);
-    expect(_nameSubtitleFinder(), findsNWidgets(99));
+    expect(find.text('দেখানো হচ্ছে ৯৯ / ৯৯'), findsOneWidget);
+    final lastName = find.byKey(const Key('asma_name_99'));
+    await tester.scrollUntilVisible(
+      lastName,
+      500,
+      maxScrolls: 45,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(lastName, findsOneWidget);
   });
 }

@@ -96,6 +96,75 @@ void main() {
     expect(find.text('হাদিসের বিষয়সমূহ'), findsNothing);
   });
 
+  testWidgets('Dedicated Hadith route can search and reopen a bookmark', (
+    tester,
+  ) async {
+    await pumpScreen(tester, HadithDuaSection.hadith);
+    expect(find.byKey(const Key('noor_top_hadith')), findsOneWidget);
+    expect(find.byKey(const Key('noor_library_daily_hadith')), findsOneWidget);
+    expect(find.byKey(const Key('noor_dua_tab')), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('noor_library_search')),
+      'intended',
+    );
+    await tester.pump();
+    expect(find.text('সহিহ আল-বুখারি ১'), findsOneWidget);
+    await tester.tap(find.byTooltip('বুকমার্ক').first);
+    await tester.pump();
+    expect(
+      (await SharedPreferences.getInstance()).getStringList(
+        'noor_saved_hadith_ids',
+      ),
+      contains('bukhari-1'),
+    );
+    await tester.enterText(find.byKey(const Key('noor_library_search')), '');
+    await tester.tap(find.byTooltip('সেভ করা হাদিস'));
+    await tester.pump();
+    final result = find.text('সহিহ আল-বুখারি ১');
+    expect(result, findsOneWidget);
+    await tester.tap(result);
+    await tester.pumpAndSettle();
+    expect(find.text(_hadithFixture.first.arabicText), findsOneWidget);
+    expect(find.textContaining('সহিহ আল-বুখারি ১'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Dedicated Dua route searches, bookmarks and opens sourced detail',
+    (tester) async {
+      await pumpScreen(tester, HadithDuaSection.dua);
+      expect(find.byKey(const Key('noor_top_dua')), findsOneWidget);
+      expect(find.byKey(const Key('noor_top_daily_dua')), findsOneWidget);
+      expect(find.byKey(const Key('noor_hadith_tab')), findsNothing);
+      await tester.enterText(
+        find.byKey(const Key('noor_library_search')),
+        'আয়াতুল কুরসি',
+      );
+      await tester.pump();
+      final ayatulKursi = find.widgetWithText(ListTile, 'আয়াতুল কুরসি').first;
+      await tester.tap(
+        find.descendant(of: ayatulKursi, matching: find.byTooltip('বুকমার্ক')),
+      );
+      await tester.pump();
+      expect(
+        (await SharedPreferences.getInstance()).getStringList(
+          'noor_saved_dua_ids',
+        ),
+        contains('quran-2-255-adhkar'),
+      );
+      await tester.enterText(find.byKey(const Key('noor_library_search')), '');
+      await tester.tap(find.byTooltip('সেভ করা দোয়া'));
+      await tester.pump();
+      expect(find.widgetWithText(ListTile, 'আয়াতুল কুরসি'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ListTile, 'আয়াতুল কুরসি'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(_duaFixture.first['arabic_text'] as String),
+        findsOneWidget,
+      );
+      expect(find.textContaining('সূরা আল-বাকারা, ২:২৫৫'), findsOneWidget);
+    },
+  );
+
   testWidgets('Morning and evening dua section filters the correct records', (
     tester,
   ) async {

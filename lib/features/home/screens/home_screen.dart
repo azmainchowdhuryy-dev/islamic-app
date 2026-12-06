@@ -1167,13 +1167,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                       children: [
                         _HomeCircleFeature(
+                          key: const Key('home_feature_my_amal'),
                           title: lang == 'bn' ? 'আমার আমল' : 'My Amal',
                           icon: Icons.assessment_outlined,
                           onTap:
                               () => _openTool(
                                 context,
                                 const IbadahToolsScreen(
-                                  section: IbadahToolsSection.dailyAmal,
+                                  section: IbadahToolsSection.all,
                                 ),
                               ),
                         ),
@@ -1200,6 +1201,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       .state = 3,
                         ),
                         _HomeCircleFeature(
+                          key: const Key('home_feature_dua'),
                           title: lang == 'bn' ? 'দোয়া' : 'Dua',
                           icon: Icons.volunteer_activism_outlined,
                           onTap:
@@ -1211,6 +1213,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                         ),
                         _HomeCircleFeature(
+                          key: const Key('home_feature_hadith'),
                           title: lang == 'bn' ? 'হাদিস' : 'Hadith',
                           icon: Icons.auto_stories_outlined,
                           onTap:
@@ -1222,6 +1225,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                         ),
                         _HomeCircleFeature(
+                          key: const Key('home_feature_names'),
                           title: lang == 'bn' ? '৯৯ নাম' : '99 Names',
                           icon: Icons.favorite_outline,
                           onTap:
@@ -1233,6 +1237,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                         ),
                         _HomeCircleFeature(
+                          key: const Key('home_feature_calendar'),
                           title: lang == 'bn' ? 'ক্যালেন্ডার' : 'Calendar',
                           icon: Icons.calendar_month_outlined,
                           onTap: () => _openPrayerCalendar(context),
@@ -1661,6 +1666,7 @@ class _HomeTrackerCard extends StatelessWidget {
 
 class _HomeCircleFeature extends StatelessWidget {
   const _HomeCircleFeature({
+    super.key,
     required this.title,
     required this.icon,
     required this.onTap,

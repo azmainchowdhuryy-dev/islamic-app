@@ -12,6 +12,8 @@ import 'package:islamic_app/core/theme/app_colors.dart';
 import 'package:islamic_app/core/localization/bn_digits.dart';
 import 'package:islamic_app/core/services/prefs.dart';
 import 'package:islamic_app/features/hadith/models/hadith.dart';
+import 'package:islamic_app/features/calendar/screens/prayer_calendar_screen.dart';
+import 'package:islamic_app/features/settings/screens/ibadah_tools_screen.dart';
 import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
 import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
@@ -217,6 +219,47 @@ void main() {
     },
   );
 
+  final topFeatureDestinations = <(String, bool Function(Widget))>[
+    (
+      'home_feature_my_amal',
+      (w) => w is IbadahToolsScreen && w.section == IbadahToolsSection.all,
+    ),
+    (
+      'home_feature_names',
+      (w) => w is IbadahToolsScreen && w.section == IbadahToolsSection.names,
+    ),
+    (
+      'home_feature_dua',
+      (w) => w is HadithDuaScreen && w.section == HadithDuaSection.dua,
+    ),
+    (
+      'home_feature_hadith',
+      (w) => w is HadithDuaScreen && w.section == HadithDuaSection.hadith,
+    ),
+    ('home_feature_calendar', (w) => w is PrayerCalendarScreen),
+  ];
+  for (final (key, predicate) in topFeatureDestinations) {
+    testWidgets('Top shortcut opens its dedicated destination: $key', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 866);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pumpMainShell(tester);
+      final home = find.byKey(const Key('home_main_scroll_view'));
+      final shortcut = find.byKey(Key(key));
+      await tester.drag(home, const Offset(0, -240));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(shortcut.hitTestable());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byWidgetPredicate(predicate), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'Home dashboard displays the redesigned prayer header and features',
     (tester) async {
@@ -411,16 +454,16 @@ void main() {
     await _pumpMainShell(tester);
 
     await tester.tap(find.byKey(const Key('home_open_prayer_calendar')));
-    for (
-      var i = 0;
-      i < 30 && find.text('সালাতের সময়').evaluate().isEmpty;
-      i++
-    ) {
+    final calendarScroll = find.byKey(const Key('prayer_calendar_scroll_view'));
+    // The district asset is read asynchronously when this route first opens.
+    for (var i = 0; i < 35 && calendarScroll.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    expect(find.text('ক্যালেন্ডার').last, findsOneWidget);
-    final calendarScroll = find.byKey(const Key('prayer_calendar_scroll_view'));
+    expect(find.byType(PrayerCalendarScreen), findsOneWidget);
     expect(calendarScroll, findsOneWidget);
 
     for (final section in [
@@ -441,7 +484,7 @@ void main() {
       expect(find.text(section), findsOneWidget);
     }
 
-    await tester.tap(find.byTooltip('ফিরে যান'));
+    await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
