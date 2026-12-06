@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The approved Islamic App logo, shared by the in-app brand and launcher.
+/// The approved Noor logo, shared by the in-app brand and launcher.
 class IslamicAppLogo extends StatelessWidget {
   final double size;
 
@@ -18,7 +18,7 @@ class IslamicAppLogo extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: Image.asset(
-            'assets/images/islamic_app_logo.webp',
+            'assets/images/noor_golden_crescent.png',
             fit: BoxFit.contain,
             filterQuality: FilterQuality.high,
           ),

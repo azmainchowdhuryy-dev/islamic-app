@@ -1,0 +1,10 @@
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/noor_brand_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/noor_icon_foreground</item>
+        <item name="android:windowBackground">@color/noor_brand_background</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+    </style>
+</resources>
