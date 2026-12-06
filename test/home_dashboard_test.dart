@@ -16,6 +16,7 @@ import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
 import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:islamic_app/shared/widgets/main_shell.dart';
+import 'package:islamic_app/shared/widgets/noor_navigation_bar.dart';
 import 'package:islamic_app/features/settings/providers/settings_provider.dart';
 import 'package:islamic_app/features/tasbih/screens/tasbih_screen.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
@@ -78,13 +79,12 @@ Future<SharedPreferences> _pumpMainShell(
 
 void main() {
   test('Bangladesh city asset parses into valid unique city records', () {
-    final raw =
-        jsonDecode(File('assets/data/cities_bd.json').readAsStringSync())
-            as List;
-    final cities =
-        raw
-            .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
-            .toList();
+    final raw = jsonDecode(
+      File('assets/data/cities_bd.json').readAsStringSync(),
+    ) as List;
+    final cities = raw
+        .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
+        .toList();
 
     expect(cities, hasLength(64));
     expect(cities.map((city) => city.id).toSet().length, cities.length);
@@ -186,13 +186,12 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_daily_amal_tracker_card')),
         240,
-        scrollable:
-            find
-                .descendant(
-                  of: find.byKey(const Key('home_main_scroll_view')),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('home_main_scroll_view')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
 
       expect(find.text('দৈনিক আমল'), findsOneWidget);
@@ -232,13 +231,9 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_prayer_tracker_card')),
         240,
-        scrollable:
-            find
-                .descendant(
-                  of: homeScrollView,
-                  matching: find.byType(Scrollable),
-                )
-                .first,
+        scrollable: find
+            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
+            .first,
       );
       expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
       expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
@@ -246,14 +241,10 @@ void main() {
 
       await tester.scrollUntilVisible(
         find.text('টপ ফিচার'),
-        300,
-        scrollable:
-            find
-                .descendant(
-                  of: homeScrollView,
-                  matching: find.byType(Scrollable),
-                )
-                .first,
+        -300,
+        scrollable: find
+            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
+            .first,
       );
       await tester.pump();
 
@@ -345,9 +336,9 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
       '${localizeDigits(hijri.day, 'bn')} ${hijriMonthsBn[hijri.month - 1]} ${localizeDigits(hijri.year, 'bn')} হিজরি',
     );
-    ProviderScope.containerOf(
-      tester.element(find.byType(MainShell)),
-    ).read(settingsProvider.notifier).setLang('en');
+    ProviderScope.containerOf(tester.element(find.byType(MainShell)))
+        .read(settingsProvider.notifier)
+        .setLang('en');
     await tester.pump();
     expect(
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
@@ -485,31 +476,21 @@ void main() {
   testWidgets('Five bottom tabs open their matching sections', (tester) async {
     await _pumpMainShell(tester);
 
-    await tester.tap(find.text('আরও'));
+    await tester.tap(find.byKey(const Key('noor-nav-4')));
     await tester.pump();
     expect(find.text('সব ফিচার'), findsOneWidget);
 
-    final bar = find.byType(NavigationBar);
-    final destinations =
-        tester
-            .widget<NavigationBar>(bar)
-            .destinations
-            .cast<NavigationDestination>();
-    expect(destinations.map((d) => d.label).toList(), [
-      'হোম',
-      'আল-কুরআন',
-      'হাদিস ও দোয়া',
-      'তাসবিহ',
-      'আরও',
-    ]);
+    final bar = find.byType(NoorNavigationBar);
+    final destinations = tester.widget<NoorNavigationBar>(bar).labels;
+    expect(destinations, ['হোম', 'আল-কুরআন', 'হাদিস ও দোয়া', 'তাসবিহ', 'আরও']);
     await tester.tap(
-      find.descendant(of: bar, matching: find.text(destinations[1].label)),
+      find.descendant(of: bar, matching: find.text(destinations[1])),
     );
     await tester.pump();
     expect(find.byType(ShortSurahsScreen), findsOneWidget);
 
     await tester.tap(
-      find.descendant(of: bar, matching: find.text(destinations[2].label)),
+      find.descendant(of: bar, matching: find.text(destinations[2])),
     );
     await tester.pump();
     expect(
@@ -518,12 +499,12 @@ void main() {
     );
 
     await tester.tap(
-      find.descendant(of: bar, matching: find.text(destinations[3].label)),
+      find.descendant(of: bar, matching: find.text(destinations[3])),
     );
     await tester.pump();
     expect(find.byType(TasbihScreen), findsOneWidget);
 
-    await tester.tap(find.text('আরও'));
+    await tester.tap(find.byKey(const Key('noor-nav-4')));
     await tester.pump();
     await tester.scrollUntilVisible(
       find.text('ফন্টের আকার'),

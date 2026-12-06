@@ -56,7 +56,10 @@ void main() {
     await pumpScreen(tester, HadithDuaSection.all);
 
     expect(find.text('হাদিসের বিষয়সমূহ'), findsOneWidget);
+    expect(find.byKey(const Key('noor_library_header')), findsOneWidget);
+    expect(find.text('Prayer Times & Dua'), findsOneWidget);
     expect(find.byKey(const Key('noor_library_search')), findsOneWidget);
+    expect(find.byKey(const Key('noor_library_daily_hadith')), findsOneWidget);
     expect(find.text('জনপ্রিয় হাদিস'), findsOneWidget);
     await tester.tap(find.byKey(const Key('noor_dua_tab')));
     await tester.pump();

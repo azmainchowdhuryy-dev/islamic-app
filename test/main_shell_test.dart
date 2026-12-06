@@ -8,6 +8,7 @@ import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
 import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:islamic_app/shared/widgets/main_shell.dart';
+import 'package:islamic_app/shared/widgets/noor_navigation_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -91,26 +92,18 @@ void main() {
     );
     await tester.pump();
 
-    final navigation =
-        tester.widget<NavigationBarTheme>(find.byType(NavigationBarTheme)).data;
-
-    expect(navigation.backgroundColor!.computeLuminance(), lessThan(.18));
-    expect(navigation.indicatorColor!.computeLuminance(), lessThan(.18));
-    expect(
-      navigation.labelTextStyle!.resolve({WidgetState.selected})!.color,
-      const Color(0xFFFFD878),
+    final finder = find.byType(NoorNavigationBar);
+    expect(tester.widget<NoorNavigationBar>(finder).selectedIndex, 0);
+    AnimatedOpacity glow(int n) => tester.widget<AnimatedOpacity>(
+      find.byKey(ValueKey('noor-nav-glow-$n')),
     );
-    expect(
-      navigation.labelTextStyle!.resolve(<WidgetState>{})!.color,
-      const Color(0xFFFFF5DD),
-    );
-    expect(
-      navigation.iconTheme!.resolve({WidgetState.selected})!.color,
-      const Color(0xFFFFD878),
-    );
-    expect(
-      navigation.iconTheme!.resolve(<WidgetState>{})!.color,
-      const Color(0xFFFFF5DD),
-    );
+    expect(glow(0).opacity, 1);
+    expect(glow(3).opacity, 0);
+    await tester.tap(find.byKey(const Key('noor-nav-3')));
+    await tester.pump();
+    expect(tester.widget<NoorNavigationBar>(finder).selectedIndex, 3);
+    expect(glow(0).opacity, 0);
+    expect(glow(3).opacity, 1);
+    expect(tester.takeException(), isNull);
   });
 }

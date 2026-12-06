@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/navigation/navigation_provider.dart';
 
 import 'package:share_plus/share_plus.dart';
 
@@ -12,7 +13,6 @@ import '../../../core/services/prefs.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../home/services/daily_hadith_index.dart';
-import '../../home/widgets/noor_daily_ayah.dart';
 import '../models/hadith.dart';
 import '../providers/hadith_provider.dart';
 
@@ -279,6 +279,211 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     );
   }
 
+  static const _mosqueArt = 'assets/images/noor_emerald_mosque.webp';
+
+  IconData _topicIcon(String category) {
+    final normalized = category.toLowerCase();
+    if (normalized.contains('অজু') || normalized.contains('purification')) {
+      return Icons.water_drop_outlined;
+    }
+    if (normalized.contains('আকিদা') || normalized.contains('faith')) {
+      return Icons.auto_awesome_outlined;
+    }
+    if (normalized.contains('সালাত') || normalized.contains('prayer')) {
+      return Icons.mosque_outlined;
+    }
+    if (normalized.contains('জ্ঞান') || normalized.contains('knowledge')) {
+      return Icons.menu_book_outlined;
+    }
+    if (normalized.contains('পরিবার') || normalized.contains('family')) {
+      return Icons.people_outline;
+    }
+    if (normalized.contains('চরিত্র') || normalized.contains('manners')) {
+      return Icons.volunteer_activism_outlined;
+    }
+    if (normalized.contains('উমরা') || normalized.contains('pilgrimage')) {
+      return Icons.location_on_outlined;
+    }
+    if (normalized.contains('সন্ধ্যা') || normalized.contains('evening')) {
+      return Icons.nights_stay_outlined;
+    }
+    return Icons.favorite_border;
+  }
+
+  PreferredSizeWidget _libraryHeader(String lang) => AppBar(
+    key: const Key('noor_library_header'),
+    automaticallyImplyLeading: false,
+    backgroundColor: noorEmerald,
+    foregroundColor: noorGold,
+    surfaceTintColor: Colors.transparent,
+    toolbarHeight: 58,
+    titleSpacing: 14,
+    flexibleSpace: ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            _mosqueArt,
+            fit: BoxFit.cover,
+            alignment: Alignment.centerRight,
+            excludeFromSemantics: true,
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF062E24), Color(0x22062E24)],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+    title: Row(
+      children: [
+        Image.asset(
+          'assets/images/noor_gold_header_logo.webp',
+          width: 38,
+          height: 38,
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(width: 7),
+        const Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Noor', style: TextStyle(fontSize: 21, color: noorGold)),
+              Text(
+                'Prayer Times & Dua',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10, color: noorIvory),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      IconButton(
+        tooltip: _local(lang, 'নোটিফিকেশন সেটিংস', 'Notification settings'),
+        onPressed: () => ref.read(mainNavigationIndexProvider.notifier).state = 4,
+        icon: const Icon(Icons.notifications_none_outlined),
+      ),
+      IconButton(
+        tooltip: _local(lang, 'সেটিংস', 'Settings'),
+        onPressed: () => ref.read(mainNavigationIndexProvider.notifier).state = 4,
+        icon: const Icon(Icons.settings_outlined),
+      ),
+      const SizedBox(width: 4),
+    ],
+  );
+
+  Widget _libraryHeading(String title, TextStyle style) => Row(
+    children: [
+      const Expanded(child: Divider(color: Color(0x66FFDA81))),
+      Flexible(
+        flex: 5,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          child: Text(title, style: style, textAlign: TextAlign.center),
+        ),
+      ),
+      const Expanded(child: Divider(color: Color(0x66FFDA81))),
+    ],
+  );
+
+  Widget _dailyHadithHero(Hadith item, String lang, String title) => Material(
+    color: noorEmerald,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: Color(0xB3FFDA81)),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Ink(
+      decoration: const BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage(_mosqueArt),
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+        ),
+      ),
+      child: InkWell(
+        key: const Key('noor_library_daily_hadith'),
+        onTap: () => _openHadith(item, lang),
+        child: Ink(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              stops: [0.0, 0.56, 1.0],
+              colors: [Color(0xFF062E24), Color(0xED062E24), Color(0x22062E24)],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: noorGold,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        lang == 'bn'
+                            ? item.banglaTranslation
+                            : item.englishTranslation,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: noorIvory, height: 1.3),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        '${item.source} · ${item.reference}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: noorGold, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                const Icon(Icons.chevron_right, color: noorGold),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _topicThumbnail(String category) => ExcludeSemantics(
+    child: Container(
+      width: 42,
+      height: 42,
+      margin: const EdgeInsets.only(left: 8),
+      decoration: BoxDecoration(
+        color: noorEmerald,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0x70FFDA81)),
+        image: const DecorationImage(
+          image: AssetImage(_mosqueArt),
+          fit: BoxFit.cover,
+          opacity: 0.55,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Icon(_topicIcon(category), size: 22, color: noorGold),
+    ),
+  );
+
   Widget _topicTiles<T extends Object>(
     List<T> topics,
     String Function(T) label,
@@ -302,31 +507,37 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           onTap: () => onOpen(topics[i]),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Icon(
-                  [
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: Icon(
                     Icons.mosque_outlined,
-                    Icons.menu_book_outlined,
-                    Icons.volunteer_activism_outlined,
-                    Icons.favorite_outline,
-                    Icons.nightlight_round,
-                    Icons.people_outline,
-                  ][i % 6],
-                  color: noorGold,
-                  size: 21,
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    label(topics[i]),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: noorIvory,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    size: 36,
+                    color: Color(0x294B9276),
                   ),
+                ),
+                Row(
+                  children: [
+                    Icon(
+                      _topicIcon(topics[i].toString()),
+                      color: noorGold,
+                      size: 21,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        label(topics[i]),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: noorIvory,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -347,6 +558,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         decoration: noorPanel(radius: 15, selected: true),
         child: Row(
           children: [
+            _topicThumbnail(item.category),
             Expanded(
               child: TextButton(
                 style: TextButton.styleFrom(alignment: Alignment.centerLeft),
@@ -356,7 +568,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   children: [
                     Text(
                       meaning,
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: noorIvory,
@@ -415,10 +627,12 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     );
     return Scaffold(
       backgroundColor: noorEmerald,
-      appBar: noorAppBar(title: title),
+      appBar: _libraryHeader(lang),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
+        padding: const EdgeInsets.fromLTRB(12, 5, 12, 18),
         children: [
+          Text(title, style: heading.copyWith(fontSize: 24)),
+          const SizedBox(height: 6),
           TextField(
             key: const Key('noor_library_search'),
             onChanged: (value) => setState(() => _query = value),
@@ -427,6 +641,10 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               hintText: dua
                   ? _local(lang, 'দোয়া খুঁজুন', 'Search duas')
                   : _local(lang, 'হাদিস খুঁজুন', 'Search hadith'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              isDense: true,
+              filled: true,
+              fillColor: const Color(0xFF103E30),
               hintStyle: const TextStyle(color: noorIvory),
               prefixIcon: const Icon(Icons.search, color: noorGold),
               enabledBorder: OutlineInputBorder(
@@ -520,23 +738,15 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!focused && today != null) ...[
-                      NoorDailyCard(
-                        title: strings.t('daily_hadith'),
-                        text: lang == 'bn'
-                            ? today.banglaTranslation
-                            : today.englishTranslation,
-                        source: '${today.source} · ${today.reference}',
-                        action: _local(lang, 'দেখুন', 'View'),
-                        onOpen: () => _openHadith(today, lang),
-                      ),
+                      _dailyHadithHero(today, lang, strings.t('daily_hadith')),
                       const SizedBox(height: 12),
                     ],
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: _libraryHeading(
                             _local(lang, 'হাদিসের বিষয়সমূহ', 'Hadith Topics'),
-                            style: heading,
+                            heading,
                           ),
                         ),
                         IconButton(
@@ -573,7 +783,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         ),
                       ),
                     const SizedBox(height: 8),
-                    Text(
+                    _libraryHeading(
                       focused
                           ? _local(
                               lang,
@@ -581,7 +791,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                               '${displayed.length} hadith',
                             )
                           : _local(lang, 'জনপ্রিয় হাদিস', 'Popular Hadith'),
-                      style: heading,
+                      heading,
                     ),
                     const SizedBox(height: 7),
                     for (final item in focused ? displayed : displayed.take(3))

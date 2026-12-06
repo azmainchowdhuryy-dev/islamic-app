@@ -94,6 +94,12 @@ class NoorDailyCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFAF8A43)),
+        image: const DecorationImage(
+          image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+          colorFilter: ColorFilter.mode(Color(0xB0062E24), BlendMode.srcOver),
+        ),
         gradient: const RadialGradient(
           center: Alignment.bottomRight,
           radius: 1.55,

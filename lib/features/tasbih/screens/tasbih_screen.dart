@@ -257,302 +257,260 @@ class TasbihScreen extends ConsumerWidget {
     final state = ref.watch(tasbihProvider);
     final counter = state.active;
     final notifier = ref.read(tasbihProvider.notifier);
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final preset = tasbihPresetForKey(state.activeKey);
-    final ringSize = math.min(MediaQuery.of(context).size.width - 48, 260.0);
-    final buttonSize = ringSize * 0.79;
-
-    if (state.isLoading) {
-      return Scaffold(
-        appBar: noorAppBar(title: strings.t('tasbih')),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
+    final colors = Theme.of(context).colorScheme.copyWith(
+      primary: noorGold, onPrimary: noorEmerald,
+      secondary: noorGold, onSurface: noorIvory,
+      onSurfaceVariant: noorIvory, outline: const Color(0xFF5B9280),
+    );
 
     return Scaffold(
+      backgroundColor: noorEmerald,
       appBar: noorAppBar(
         title: strings.t('tasbih'),
         actions: [
           IconButton(
             key: const Key('reset_button'),
             tooltip: strings.t('reset'),
-            onPressed: () => _confirmReset(context, ref, strings),
+            onPressed: state.isLoading ? null : () => _confirmReset(context, ref, strings),
             icon: const Icon(Icons.restart_alt),
           ),
           const SizedBox(width: 4),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        child: Column(
-          children: [
-            Material(
-              color: scheme.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: BorderSide(color: scheme.outlineVariant),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('select_tasbih_button'),
-                onTap: () =>
-                    _openTasbihSelector(context, ref, state.activeKey, strings),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _presetIcon(preset.iconName),
-                          color: scheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              strings.t('active_tasbih'),
-                              style: textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              preset.title(strings.lang),
-                              key: const Key('active_tasbih_title'),
-                              style: textTheme.titleMedium?.copyWith(
-                                color: scheme.onSurface,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            if (preset.arabic.isNotEmpty) ...[
-                              const SizedBox(height: 3),
-                              Directionality(
-                                textDirection: TextDirection.rtl,
-                                child: Text(
-                                  preset.arabic,
-                                  style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                    fontSize: 15,
+      body: state.isLoading
+          ? const Center(child: CircularProgressIndicator(color: noorGold))
+          : Theme(
+              data: Theme.of(context).copyWith(colorScheme: colors),
+              child: LayoutBuilder(builder: (context, constraints) {
+                final ringSize = math.min(
+                  constraints.maxWidth - 38,
+                  (constraints.maxHeight * .56).clamp(170.0, 289.0).toDouble(),
+                ).clamp(80.0, 289.0).toDouble();
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        children: [
+                          Align(
+                            alignment: Alignment.center,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 265),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: Ink(
+                                  decoration: noorPanel(radius: 28, selected: true),
+                                  child: InkWell(
+                                    key: const Key('select_tasbih_button'),
+                                    borderRadius: BorderRadius.circular(28),
+                                    onTap: () => _openTasbihSelector(context, ref, state.activeKey, strings),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                      child: Row(
+                                        children: [
+                                          Icon(_presetIcon(preset.iconName), color: noorGold, size: 22),
+                                          const SizedBox(width: 8),
+                                          Expanded(child: Column(children: [
+                                            Text(preset.title(strings.lang),
+                                              key: const Key('active_tasbih_title'),
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(color: noorIvory, fontSize: 18, fontWeight: FontWeight.w800)),
+                                            if (preset.arabic.isNotEmpty)
+                                              Text(preset.arabic, textDirection: TextDirection.rtl,
+                                                textAlign: TextAlign.center,
+                                                style: const TextStyle(color: noorIvory, fontSize: 13)),
+                                          ])),
+                                          const SizedBox(width: 6),
+                                          const Icon(Icons.expand_more, color: noorGold),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: scheme.onSurfaceVariant,
-                        size: 28,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-
-            // Animated circular progress ring and the large increment button.
-            SizedBox(
-              width: ringSize,
-              height: ringSize,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: counter.progress),
-                    duration: const Duration(milliseconds: 320),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, progress, _) => SizedBox(
-                      width: ringSize,
-                      height: ringSize,
-                      child: CircularProgressIndicator(
-                        value: progress,
-                        strokeWidth: 10,
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: scheme.outlineVariant,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          scheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Material(
-                    color: scheme.primaryContainer,
-                    elevation: 3,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      key: const Key('tap_button'),
-                      customBorder: const CircleBorder(),
-                      onTap: () => _onTap(context, ref),
-                      child: SizedBox(
-                        width: buttonSize,
-                        height: buttonSize,
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                strings.digits(counter.session),
-                                key: const Key('session_count'),
-                                style: TextStyle(
-                                  color: scheme.onPrimaryContainer,
-                                  fontSize: ringSize * 0.22,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.1,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '/ ' + strings.digits(counter.target),
-                                key: const Key('session_of_target'),
-                                style: textTheme.titleMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                counter.completed
-                                    ? strings.t('target_done_label')
-                                    : strings.t('tap_to_count'),
-                                textAlign: TextAlign.center,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: counter.completed
-                                      ? scheme.primary
-                                      : scheme.onPrimaryContainer,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 14),
+                          Semantics(
+                            label: '${strings.t('session_count')}: ${strings.digits(counter.session)} / ${strings.digits(counter.target)}',
+                            excludeSemantics: true,
+                            child: SizedBox.square(
+                              key: const Key('tasbih_progress_ring'),
+                              dimension: ringSize,
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween<double>(begin: 0, end: counter.progress),
+                                duration: MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero : const Duration(milliseconds: 280),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, progress, child) =>
+                                    CustomPaint(painter: _NoorTasbihRing(progress), child: child),
+                                child: Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: ringSize * .13),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            strings.digits(counter.session),
+                                            key: const Key('session_count'),
+                                            style: TextStyle(color: noorGold, fontSize: ringSize * .18, fontWeight: FontWeight.w900),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            '/ ${strings.digits(counter.target)}',
+                                            key: const Key('session_of_target'),
+                                            style: TextStyle(color: noorIvory, fontSize: ringSize * .13, fontWeight: FontWeight.w700),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 13),
+                          SizedBox(
+                            width: double.infinity,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(28),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                                  colors: [Color(0xFFFFEA9B), Color(0xFFE7AA32)],
+                                ),
+                                border: Border.all(color: noorGold),
+                                boxShadow: const [BoxShadow(color: Color(0x44F1BB55), blurRadius: 8)],
+                              ),
+                              child: TextButton(
+                                key: const Key('tap_button'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF08261B),
+                                  minimumSize: const Size(44, 48),
+                                  shape: const StadiumBorder(),
+                                  textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                                ),
+                                onPressed: () => _onTap(context, ref),
+                                child: Text(strings.lang == 'bn' ? 'গণনা করুন' : 'Count'),
+                              ),
+                            ),
+                          ),
+                          if (counter.completed)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 7),
+                              child: Text(strings.t('target_done_label'),
+                                style: const TextStyle(color: noorGold, fontWeight: FontWeight.w700)),
+                            ),
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            child: Row(children: [
+                              const Icon(Icons.bar_chart_rounded, color: noorGold),
+                              const SizedBox(width: 9),
+                              Expanded(child: Text(strings.t('total_count'),
+                                style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w600))),
+                              Flexible(child: Text(strings.digits(counter.total),
+                                key: const Key('total_count'),
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(color: noorGold, fontSize: 19, fontWeight: FontWeight.w800))),
+                            ]),
+                          ),
+                          const Divider(height: 1, color: Color(0xFF326B52)),
+                          SwitchListTile(
+                            key: const Key('vibration_switch'),
+                            dense: true,
+                            secondary: const Icon(Icons.vibration, color: noorGold),
+                            title: Text(strings.t('vibration'), style: const TextStyle(color: noorIvory)),
+                            value: state.vibration,
+                            onChanged: notifier.setVibration,
+                          ),
+                          Container(
+                            decoration: noorPanel(),
+                            child: ExpansionTile(
+                              title: Text(strings.t('select_target'), style: const TextStyle(color: noorIvory)),
+                              leading: const Icon(Icons.tune, color: noorGold),
+                              iconColor: noorGold,
+                              collapsedIconColor: noorGold,
+                              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                              children: [
+                                Wrap(
+                                  spacing: 8, runSpacing: 6,
+                                  children: [
+                                    for (final target in tasbihTargets)
+                                      ChoiceChip(
+                                        key: Key('target_$target'),
+                                        label: Text(strings.digits(target),
+                                          style: TextStyle(color: counter.target == target ? noorEmerald : noorIvory)),
+                                        backgroundColor: noorEmerald,
+                                        selectedColor: noorGold,
+                                        checkmarkColor: noorEmerald,
+                                        selected: counter.target == target,
+                                        onSelected: (_) => notifier.setTarget(target),
+                                      ),
+                                  ],
+                                ),
+                                SwitchListTile(
+                                  key: const Key('sound_switch'),
+                                  secondary: const Icon(Icons.volume_up_outlined, color: noorGold),
+                                  title: Text(strings.t('sound'), style: const TextStyle(color: noorIvory)),
+                                  value: state.sound,
+                                  onChanged: notifier.setSound,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ),
+                );
+              }),
             ),
-            const SizedBox(height: 14),
-
-            if (counter.completed)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Text(
-                    strings.t('target_done_label'),
-                    style: textTheme.titleMedium,
-                  ),
-                ],
-              ),
-            const SizedBox(height: 16),
-
-            // Lifetime total remains visible below the main counter.
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: scheme.outlineVariant),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.all_inclusive, color: scheme.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      strings.t('total_count'),
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    strings.digits(counter.total),
-                    key: const Key('total_count'),
-                    style: textTheme.titleLarge?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                strings.t('select_target'),
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final target in tasbihTargets)
-                    ChoiceChip(
-                      key: Key('target_' + target.toString()),
-                      label: Text(strings.digits(target)),
-                      selected: counter.target == target,
-                      onSelected: (_) => notifier.setTarget(target),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            Material(
-              color: scheme.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: BorderSide(color: scheme.outlineVariant),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    key: const Key('vibration_switch'),
-                    secondary: const Icon(Icons.vibration),
-                    title: Text(strings.t('vibration')),
-                    value: state.vibration,
-                    onChanged: notifier.setVibration,
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    key: const Key('sound_switch'),
-                    secondary: const Icon(Icons.volume_up_outlined),
-                    title: Text(strings.t('sound')),
-                    value: state.sound,
-                    onChanged: notifier.setSound,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
+}
+
+class _NoorTasbihRing extends CustomPainter {
+  const _NoorTasbihRing(this.progress);
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide * .465;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final border = Paint()
+      ..color = noorGold.withAlpha(210)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    canvas.drawCircle(center, radius + size.shortestSide * .027, border);
+    canvas.drawCircle(center, radius - size.shortestSide * .027, border);
+    canvas.drawCircle(center, radius, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * .05
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color(0xFF27805C), Color(0xFF0A4331)],
+      ).createShader(rect));
+    if (progress > 0) {
+      const start = -math.pi / 2;
+      final sweep = progress.clamp(0.0, 1.0).toDouble() * math.pi * 2;
+      canvas.drawArc(rect, start, sweep, false, Paint()
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.shortestSide * .055
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE6A2), Color(0xFFCF8A1D)],
+        ).createShader(rect));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NoorTasbihRing oldDelegate) => progress != oldDelegate.progress;
 }

@@ -309,6 +309,23 @@ void main() {
     String textOf(WidgetTester tester, String key) =>
         tester.widget<Text>(find.byKey(Key(key))).data!;
 
+    testWidgets('compact layout keeps the gold count action below the ring', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 600);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await pumpScreen(tester);
+      final ring = find.byKey(const Key('tasbih_progress_ring'));
+      final count = find.byKey(const Key('tap_button'));
+      expect(tester.getBottomRight(ring).dy, lessThan(tester.getTopLeft(count).dy));
+      expect(tester.getSize(count).width, greaterThan(250));
+      expect(find.text('গণনা করুন'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(count);
+      await tester.pump();
+      expect(textOf(tester, 'session_count'), '১');
+    });
+
     testWidgets('tap counts up in Bengali numerals', (tester) async {
       await pumpScreen(tester);
       expect(textOf(tester, 'session_count'), '০');

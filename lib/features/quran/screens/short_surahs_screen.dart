@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:flutter/services.dart';
@@ -617,11 +618,49 @@ String getBengaliSurahName(int number) => _surahInfo(number).displayNameBn;
 String getEnglishSurahName(int number) => _surahInfo(number).displayName;
 String getSurahRevelationLabel(int number) => _surahInfo(number).revelationBn;
 
+const _quranLocationKey = 'noor_quran_last_location';
+final _lastQuranLocation = ValueNotifier<(int, int)?>(null);
+
+Future<void> _restoreQuranLocation() async {
+  try {
+    final initial = _lastQuranLocation.value;
+    final prefs = await SharedPreferences.getInstance();
+    if (_lastQuranLocation.value != initial) return;
+    final parts = (prefs.getString(_quranLocationKey) ?? '').split(':');
+    if (parts.length != 2) {
+      _lastQuranLocation.value = null;
+      return;
+    }
+    final chapter = int.tryParse(parts.first);
+    final ayah = int.tryParse(parts.last);
+    if (chapter == null || chapter < 1 || chapter > 114 ||
+        ayah == null || ayah < 1 || ayah > _surahInfo(chapter).ayahCount) return;
+    _lastQuranLocation.value = (chapter, ayah);
+  } catch (_) {
+    // The reader is still usable when preferences are unavailable.
+  }
+}
+
+Future<void> _saveQuranLocation(int chapter, int ayah) async {
+  if (chapter < 1 || chapter > 114 || ayah < 1 || ayah > _surahInfo(chapter).ayahCount) return;
+  final location = (chapter, ayah);
+  _lastQuranLocation.value = location;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (_lastQuranLocation.value == location) {
+      await prefs.setString(_quranLocationKey, '$chapter:$ayah');
+    }
+  } catch (_) {
+    // Keep the in-memory position even when the disk write fails.
+  }
+}
+
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   @override
   void initState() {
     super.initState();
     _refreshDownloadedAudio();
+    unawaited(_restoreQuranLocation());
   }
 
   Future<void> _refreshDownloadedAudio() async {
@@ -814,14 +853,14 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     }
   }
 
-  Future<void> _openSurah(_SurahInfo info) async {
+  Future<void> _openSurah(_SurahInfo info, {int ayah = 1}) async {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     try {
       var available = await loadSurahByNumber(info.number);
       if (isEnglish) available = await loadEnglishTranslationForSurah(available);
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ShortSurahDetailScreen(surah: available),
+        builder: (_) => ShortSurahDetailScreen(surah: available, initialAyah: ayah),
       ));
     } catch (_) {
       if (!mounted) return;
@@ -831,273 +870,263 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     }
   }
 
+
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  String _number(int n, bool bn) =>
+      bn ? toBengaliDigits(n.toString()) : n.toString();
+
+  bool _matches(_SurahInfo info, String query) =>
+      '${info.name} ${info.displayNameBn} ${info.number} ${_number(info.number, true)}'
+          .toLowerCase().contains(query);
+
   @override
   Widget build(BuildContext context) {
-    const background = Color(0xFF0F3D2E);
-    const mutedGreen = Color(0xFF6F9B83);
-    const activeYellow = Color(0xFFF5B800);
+    final bn = Localizations.localeOf(context).languageCode == 'bn';
+    final query = _query.text.trim().toLowerCase();
+    final isSurah = _selectedTab == _QuranBrowseTab.surah;
+    final count = _selectedTab == _QuranBrowseTab.juz ? 30 : 604;
+    final surahs = isSurah
+        ? _allSurahs.where((info) => _matches(info, query)).toList()
+        : const <_SurahInfo>[];
+    final divisions = isSurah ? const <int>[] : [
+      for (var i = 1; i <= count; i++)
+        if ('$i ${_number(i, true)}'.contains(query)) i,
+    ];
+    final empty = isSurah ? surahs.isEmpty : divisions.isEmpty;
     return Scaffold(
-      backgroundColor: background,
-      appBar: noorAppBar(title: Localizations.localeOf(context).languageCode == 'bn' ? 'আল-কুরআন' : 'Al Quran'),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-              child: Row(children: [
-                _buildTab('Surah', _QuranBrowseTab.surah, activeYellow, mutedGreen),
-                const SizedBox(width: 9),
-                _buildTab('Juz', _QuranBrowseTab.juz, activeYellow, mutedGreen),
-                const SizedBox(width: 9),
-                _buildTab('Page', _QuranBrowseTab.page, activeYellow, mutedGreen),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _downloadingAll ? null : _downloadAllSurahs,
-                      icon: _downloadingAll
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.download_for_offline_outlined),
-                      label: Text(_downloadingAll
-                          ? 'Downloaded $_downloadedSurahs / 114 surahs'
-                          : 'Download all 114 surahs for offline reading'),
-                    ),
+      backgroundColor: const Color(0xFF05291E),
+      appBar: noorAppBar(title: bn ? 'আল-কুরআন' : 'Al Quran', actions: [
+        IconButton(
+          key: const Key('quran_download_all'),
+          tooltip: bn ? '১১৪ সূরা অফলাইনে পড়ার জন্য নামান' : 'Download all 114 surahs for offline reading',
+          onPressed: _downloadingAll ? null : _downloadAllSurahs,
+          icon: const Icon(Icons.download_for_offline_outlined),
+        ),
+      ]),
+      body: SafeArea(top: false, child: CustomScrollView(
+        key: const Key('quran_browse_scroll'),
+        slivers: [
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Column(children: [
+              TextField(
+                key: const Key('quran_browse_search'),
+                controller: _query,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(color: noorIvory),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: switch (_selectedTab) {
+                    _QuranBrowseTab.surah => bn ? 'সূরা খুঁজুন' : 'Search surah',
+                    _QuranBrowseTab.juz => bn ? 'পারা নম্বর' : 'Juz number',
+                    _QuranBrowseTab.page => bn ? 'পৃষ্ঠা নম্বর' : 'Page number',
+                  },
+                  hintStyle: const TextStyle(color: Color(0xFFD5E8DD)),
+                  prefixIcon: const Icon(Icons.search, color: noorGold),
+                  suffixIcon: query.isEmpty ? null : IconButton(
+                    tooltip: bn ? 'খোঁজ মুছুন' : 'Clear search',
+                    color: noorGold,
+                    onPressed: () => setState(_query.clear),
+                    icon: const Icon(Icons.close),
                   ),
-                  if (_downloadingAll)
-                    LinearProgressIndicator(value: _downloadedSurahs / 114),
-                ],
+                  filled: true,
+                  fillColor: const Color(0xFF0B3D2B),
+                  enabledBorder: _searchBorder(noorGold),
+                  focusedBorder: _searchBorder(noorIvory),
+                ),
+              ),
+              const SizedBox(height: 10),
+              DecoratedBox(decoration: noorPanel(radius: 18), child: Row(children: [
+                _buildTab(bn ? 'সূরা' : 'Surah', _QuranBrowseTab.surah),
+                _buildTab(bn ? 'পারা' : 'Juz', _QuranBrowseTab.juz),
+                _buildTab(bn ? 'পৃষ্ঠা' : 'Page', _QuranBrowseTab.page),
+              ])),
+              if (_downloadingAll) ...[
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: _downloadedSurahs / 114, color: noorGold),
+                Text('${_number(_downloadedSurahs, bn)} / ${_number(114, bn)}',
+                  style: const TextStyle(color: noorIvory)),
+              ],
+              if (isSurah && query.isEmpty) ...[
+                const SizedBox(height: 12),
+                ValueListenableBuilder<(int, int)?>(
+                  valueListenable: _lastQuranLocation,
+                  builder: (context, location, child) => _resumeCard(location, bn),
+                ),
+              ],
+            ]),
+          )),
+          if (empty)
+            SliverToBoxAdapter(child: Center(child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(bn ? 'কোনো ফল পাওয়া যায়নি।' : 'No results found.',
+                style: const TextStyle(color: noorIvory)),
+            )))
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 22),
+              sliver: SliverGrid(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  mainAxisExtent: (isSurah ? 92.0 : 65.0) +
+                      48.0 * math.max(0.0, MediaQuery.textScalerOf(context).scale(1) - 1),
+                ),
+                delegate: SliverChildBuilderDelegate((context, index) => isSurah
+                    ? _surahCard(surahs[index], bn)
+                    : _divisionCard(divisions[index], bn),
+                  childCount: isSurah ? surahs.length : divisions.length),
               ),
             ),
-            Expanded(child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: _buildGrid(key: ValueKey(_selectedTab)),
-            )),
-          ],
+        ],
+      )),
+    );
+  }
+
+  OutlineInputBorder _searchBorder(Color color) => OutlineInputBorder(
+    borderSide: BorderSide(color: color),
+    borderRadius: BorderRadius.circular(28),
+  );
+
+  Widget _buildTab(String label, _QuranBrowseTab tab) {
+    final selected = _selectedTab == tab;
+    return Expanded(child: Semantics(selected: selected, button: true, child: InkWell(
+      key: ValueKey('quran_tab_${tab.name}'),
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => setState(() {
+        _selectedTab = tab;
+        _query.clear();
+        FocusScope.of(context).unfocus();
+      }),
+      child: Container(
+        decoration: selected ? noorPanel(radius: 18, selected: true) : null,
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        alignment: Alignment.center,
+        child: Text(label, style: TextStyle(
+          color: selected ? noorGold : noorIvory, fontWeight: FontWeight.w800,
+        )),
+      ),
+    )));
+  }
+
+  Widget _resumeCard((int, int)? location, bool bn) {
+    final info = _surahInfo(location?.$1 ?? 1);
+    return Material(
+      color: noorEmerald,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: noorGold),
+      ),
+      child: InkWell(
+        key: const Key('quran_resume_reading'),
+        onTap: () => _openSurah(info, ayah: location?.$2 ?? 1),
+        child: Ink(
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 13, 10, 13),
+            child: Row(children: [
+              const Icon(Icons.menu_book_rounded, color: noorGold, size: 31),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(location == null
+                    ? (bn ? 'পড়া শুরু করুন' : 'Start reading')
+                    : (bn ? 'পড়া চালিয়ে যান' : 'Continue reading'),
+                  style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('${bn ? info.nameBn : info.name} · ${bn ? 'আয়াত' : 'Ayah'} ${_number(location?.$2 ?? 1, bn)}',
+                  key: const Key('quran_resume_location'),
+                  style: const TextStyle(color: noorIvory)),
+              ])),
+              const Icon(Icons.arrow_circle_right_outlined, color: noorGold),
+            ]),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildTab(String label, _QuranBrowseTab tab, Color active, Color muted) {
-    final selected = _selectedTab == tab;
-    return Expanded(child: Material(
-      color: selected ? active : muted,
-      borderRadius: BorderRadius.circular(28),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(28),
-        onTap: () => setState(() => _selectedTab = tab),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Center(child: Text(label, style: TextStyle(
-            color: selected ? const Color(0xFF18382B) : Colors.white,
-            fontSize: 14, fontWeight: FontWeight.w800,
-          ))),
-        ),
-      ),
-    ));
+  Widget _tile({required Key key, required VoidCallback onTap, required Widget child}) =>
+      Material(color: Colors.transparent, child: Ink(
+        decoration: noorPanel(radius: 14, selected: true),
+        child: InkWell(key: key, borderRadius: BorderRadius.circular(14), onTap: onTap,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: child)),
+      ));
+
+  Widget _divisionCard(int n, bool bn) {
+    final juz = _selectedTab == _QuranBrowseTab.juz;
+    return _tile(
+      key: ValueKey('quran_division_${_selectedTab.name}_$n'),
+      onTap: () => _openDivision(n, isJuz: juz),
+      child: Row(children: [
+        const Icon(Icons.menu_book_outlined, color: noorGold, size: 18),
+        const SizedBox(width: 6),
+        Flexible(child: Text('${juz ? (bn ? 'পারা' : 'Juz') : (bn ? 'পৃষ্ঠা' : 'Page')} ${_number(n, bn)}',
+          style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w800))),
+      ]),
+    );
   }
 
-  Widget _buildGrid({required Key key}) {
-    final count = switch (_selectedTab) {
-      _QuranBrowseTab.surah => 114,
-      _QuranBrowseTab.juz => 30,
-      _QuranBrowseTab.page => 604,
-    };
-    final isBangla = Localizations.localeOf(context).languageCode == 'bn';
-    return GridView.builder(
-      key: key,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      itemCount: count,
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 190,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        mainAxisExtent: 140,
-      ),
-      itemBuilder: (context, index) {
-        final info = _selectedTab == _QuranBrowseTab.surah
-            ? _allSurahs[index]
-            : null;
-        final title = switch (_selectedTab) {
-          _QuranBrowseTab.surah => '',
-          _QuranBrowseTab.juz => 'Juz ${index + 1}',
-          _QuranBrowseTab.page => 'Page ${index + 1}',
-        };
-        final isDownloadingThis = info != null &&
-            _downloadingSingleSurah == info.number;
-        final isDownloaded = info != null &&
-            _downloadedAudioSurahs.contains(info.number);
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () {
-              if (_selectedTab == _QuranBrowseTab.surah) {
-                _openSurah(_allSurahs[index]);
-              } else {
-                _openDivision(
-                  index + 1,
-                  isJuz: _selectedTab == _QuranBrowseTab.juz,
-                );
-              }
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFF6F9B83), width: 1.2),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (info != null)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 32, height: 32, alignment: Alignment.center,
-                          decoration: BoxDecoration(color: const Color(0xFF6F9B83).withOpacity(0.28), borderRadius: BorderRadius.circular(8)),
-                          child: Text(isBangla ? toBengaliDigits(info.number.toString()) : info.number.toString(), textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isBangla ? info.displayNameBn : info.displayName,
-                                maxLines: 2,
-                                textAlign: TextAlign.start,
-                                overflow: TextOverflow.visible,
-                                softWrap: true,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  height: 1.16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                isBangla
-                                    ? '${info.revelationBn} • আয়াত ${toBengaliDigits(info.ayahCount.toString())}'
-                                    : '${info.revelationEn} • ${info.ayahCount} Ayahs',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFFD5E8DD),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                      ],
-                    )
-                  else
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 15,
-                        fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 5),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.menu_book_rounded, color: Colors.white, size: 25),
-                      if (info != null) ...[
-                        const SizedBox(width: 10),
-                        if (isDownloadingThis)
-                          Column(
-                            key: const Key('surah_audio_download_progress'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '${(_singleDownloadProgress * 100).round()}%',
-                                    style: const TextStyle(
-                                      color: Color(0xFFFFE8A3),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    key: const Key('surah_audio_download_pause_resume'),
-                                    tooltip: _singleDownloadPaused ? 'Resume download' : 'Pause download',
-                                    visualDensity: VisualDensity.compact,
-                                    constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-                                    padding: EdgeInsets.zero,
-                                    onPressed: _toggleSingleDownloadPause,
-                                    icon: Icon(
-                                      _singleDownloadPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                                      color: const Color(0xFFFFE8A3),
-                                      size: 20,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(
-                                width: 76,
-                                child: LinearProgressIndicator(
-                                  value: _singleDownloadProgress,
-                                  minHeight: 4,
-                                  backgroundColor: Colors.white24,
-                                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF5B800)),
-                                ),
-                              ),
-                            ],
-                          )
-                        else
-                          IconButton(
-                            key: Key('surah_audio_download_${info.number}'),
-                            tooltip: isDownloaded
-                                ? 'Saved offline'
-                                : 'Download full-surah audio',
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints.tightFor(
-                              width: 34,
-                              height: 34,
-                            ),
-                            padding: EdgeInsets.zero,
-                            onPressed: isDownloaded ||
-                                    _downloadingSingleSurah != null
-                                ? null
-                                : () => _downloadSingleSurah(info),
-                            icon: Icon(
-                              isDownloaded
-                                  ? Icons.download_done_rounded
-                                  : Icons.download_rounded,
-                              color: isDownloaded
-                                  ? const Color(0xFF65D6A3)
-                                  : const Color(0xFFF5B800),
-                              size: 21,
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
+  Widget _surahCard(_SurahInfo info, bool bn) {
+    final downloading = _downloadingSingleSurah == info.number;
+    final downloaded = _downloadedAudioSurahs.contains(info.number);
+    return _tile(
+      key: ValueKey('quran_surah_${info.number}'),
+      onTap: () => _openSurah(info),
+      child: Row(children: [
+        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.menu_book_outlined, color: noorGold, size: 14),
+              const SizedBox(width: 4),
+              Text(_number(info.number, bn),
+                style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800)),
+            ]),
+            Text(bn ? info.displayNameBn : info.displayName, maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w800, height: 1.15)),
+            Text(
+              bn ? '${info.revelationBn} · ${_number(info.ayahCount, bn)} আয়াত'
+                 : '${info.revelationEn} · ${info.ayahCount} ayahs',
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFFD5E8DD), fontSize: 10),
             ),
-          ),
-        );
-      },
+            if (downloading) LinearProgressIndicator(
+              key: const Key('surah_audio_download_progress'),
+              value: _singleDownloadProgress, color: noorGold, minHeight: 2,
+            ),
+          ]),
+        ),
+        SizedBox(width: 38, child: IconButton(
+          key: downloading ? const Key('surah_audio_download_pause_resume')
+              : Key('surah_audio_download_${info.number}'),
+          tooltip: downloading
+              ? (_singleDownloadPaused ? (bn ? 'আবার চালু করুন' : 'Resume download') : (bn ? 'বিরতি' : 'Pause download'))
+              : downloaded ? (bn ? 'অফলাইনে সংরক্ষিত' : 'Saved offline')
+                  : (bn ? 'সূরার অডিও নামান' : 'Download full-surah audio'),
+          onPressed: downloading ? _toggleSingleDownloadPause
+              : downloaded || _downloadingSingleSurah != null ? null : () => _downloadSingleSurah(info),
+          iconSize: 19,
+          padding: EdgeInsets.zero,
+          icon: Icon(downloading
+              ? (_singleDownloadPaused ? Icons.play_arrow_rounded : Icons.pause_rounded)
+              : downloaded ? Icons.download_done_rounded : Icons.download_rounded, color: noorGold),
+        )),
+      ]),
     );
   }
 }
@@ -1169,6 +1198,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen> with Wi
   }
 
   Future<void> _recordAyahAndCheckMilestone(ShortSurahVerse verse) async {
+    unawaited(_saveQuranLocation(verse.sourceSurahNumber ?? widget.surah.number, verse.number));
     await QuranActivityTracker.instance.recordAyah(
       verse.sourceSurahNumber ?? widget.surah.number,
       verse.number,

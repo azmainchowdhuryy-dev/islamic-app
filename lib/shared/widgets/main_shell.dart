@@ -11,7 +11,7 @@ import '../../core/services/noor_notification_service.dart';
 import '../../core/services/prefs.dart';
 import '../../core/services/noor_auth_service.dart';
 import '../../features/auth/screens/account_screen.dart';
-import '../../core/theme/app_colors.dart';
+import 'noor_navigation_bar.dart';
 import '../../features/hadith/screens/hadith_dua_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/settings/screens/more_screen.dart';
@@ -445,10 +445,6 @@ class _MainShellState extends ConsumerState<MainShell>
     final t = ref.watch(stringsProvider).t;
     final index = ref.watch(mainNavigationIndexProvider);
     const destinationOrder = [0, 2, 1, 3, 4];
-    const navigationBackground = AppColors.bottomSurface;
-    const navigationIndicator = Color(0xFF185342);
-    const selectedNavigationColor = Color(0xFFFFD878);
-    const unselectedNavigationColor = Color(0xFFFFF5DD);
     return Scaffold(
       body: IndexedStack(
         index: index,
@@ -460,65 +456,19 @@ class _MainShellState extends ConsumerState<MainShell>
           MoreScreen(),
         ],
       ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: navigationBackground,
-          indicatorColor: navigationIndicator,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          height: 69,
-          labelTextStyle: WidgetStateProperty.resolveWith(
-            (states) => TextStyle(
-              color: states.contains(WidgetState.selected)
-                  ? selectedNavigationColor
-                  : unselectedNavigationColor,
-              fontSize: 11,
-              fontWeight: states.contains(WidgetState.selected)
-                  ? FontWeight.w800
-                  : FontWeight.w700,
-            ),
-          ),
-          iconTheme: WidgetStateProperty.resolveWith(
-            (states) => IconThemeData(
-              color: states.contains(WidgetState.selected)
-                  ? selectedNavigationColor
-                  : unselectedNavigationColor,
-              size: 23,
-            ),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: destinationOrder.indexOf(index),
-          onDestinationSelected: (i) =>
-              ref.read(mainNavigationIndexProvider.notifier).state =
-                  destinationOrder[i],
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: t('home'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.menu_book_outlined),
-              selectedIcon: const Icon(Icons.menu_book_rounded),
-              label: t('al_quran'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.auto_stories_outlined),
-              selectedIcon: const Icon(Icons.auto_stories),
-              label: t('hadith_dua'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.fingerprint),
-              label: t('tasbih'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.grid_view_outlined),
-              selectedIcon: const Icon(Icons.grid_view_rounded),
-              label: t('more'),
-            ),
-          ],
-        ),
+      bottomNavigationBar: NoorNavigationBar(
+        key: const Key('noor-five-tab-bar'),
+        selectedIndex: destinationOrder.indexOf(index),
+        labels: [
+          t('home'),
+          t('al_quran'),
+          t('hadith_dua'),
+          t('tasbih'),
+          t('more'),
+        ],
+        onSelected: (i) =>
+            ref.read(mainNavigationIndexProvider.notifier).state =
+                destinationOrder[i],
       ),
     );
   }

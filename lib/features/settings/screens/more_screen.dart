@@ -129,47 +129,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60;
     return bn ? localizeDigits(h.toString(), 'bn') + ' ঘণ্টা ' + localizeDigits(m.toString(), 'bn') + ' মিনিট' : '$h hr $m min';
   }
-  Widget _activityMetric({
-    required String label,
-    required String value,
-    required IconData icon,
-    required Color tint,
-  }) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withOpacity(0.48),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: tint.withOpacity(0.22)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: tint.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(icon, color: tint, size: 21),
-          ),
-          const SizedBox(height: 13),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800, letterSpacing: -0.4,
-            )),
-          const SizedBox(height: 4),
-          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant, height: 1.25,
-            )),
-        ],
-      ),
-    );
-  }
-
   Future<void> _location(List<HomeCity> cities) async {
     final prefs = ref.read(sharedPrefsProvider);
     final current = prefs.getString('home_city') ?? 'dhaka';
@@ -267,219 +226,201 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   }
 
 
-  Widget _dashboardTile({
-    Key? key,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color tint,
-    required VoidCallback? onTap,
-  }) {
-    return Material(
-      key: key,
-      color: const Color(0xFF132E2B),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: tint.withOpacity(0.16),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: tint, size: 23),
-              ),
-              const SizedBox(height: 12),
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                )),
-              const SizedBox(height: 4),
-              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFFA3B8B5),
-                  fontSize: 11,
-                  height: 1.25,
-                )),
-            ],
-          ),
-        ),
-      ),
+
+  void _openAccount() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
     );
   }
 
-  Widget _accountEntry(bool bn) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
+  Widget _accountEntry(bool bn) => DecoratedBox(
+    decoration: noorPanel(radius: 20, selected: true),
+    child: Padding(
+      padding: const EdgeInsets.all(13),
       child: StreamBuilder<User?>(
         stream: NoorAuthService.instance.authStateChanges,
         builder: (context, snapshot) {
           final user = snapshot.data;
-          final signedIn = user != null;
-          return ListTile(
-            key: const Key('more_login'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-            leading: CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              child: Icon(
-                signedIn ? Icons.verified_user_rounded : Icons.cloud_sync_rounded,
-                color: Theme.of(context).colorScheme.primary,
+          return Row(children: [
+            IconButton(
+              key: const Key('more_logo_preview'),
+              tooltip: bn ? 'Noor লোগো দেখুন' : 'View Noor logo',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const LogoPreviewScreen()),
               ),
+              icon: const IslamicAppLogo(size: 51),
             ),
-            title: Text(signedIn
-                ? (bn ? 'Google অ্যাকাউন্ট যুক্ত' : 'Google account connected')
-                : (bn ? 'ডেটা ব্যাকআপের জন্য লগইন' : 'Sign in to back up your data')),
-            subtitle: Text(signedIn
-                ? (user.email ?? (bn ? 'আপনি লগইন করেছেন' : 'You are signed in'))
-                : (bn ? 'Google দিয়ে নিরাপদে প্রবেশ করুন' : 'Continue securely with Google')),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
-            ),
-          );
+            const SizedBox(width: 9),
+            const SizedBox(height: 54, child: VerticalDivider(width: 1, color: Color(0xFFBE9C56))),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(bn ? 'Noor অ্যাকাউন্ট' : 'Noor account',
+                style: const TextStyle(color: noorIvory, fontSize: 18, fontWeight: FontWeight.w800)),
+              if (user?.email case final email?)
+                Text(email, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: noorIvory, fontSize: 12)),
+              const SizedBox(height: 5),
+              FilledButton.icon(
+                key: const Key('more_login'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: noorIvory, foregroundColor: noorEmerald,
+                ),
+                onPressed: _openAccount,
+                icon: Icon(user == null ? Icons.login : Icons.manage_accounts_outlined, size: 19),
+                label: Text(user == null
+                  ? (bn ? 'Google দিয়ে লগইন' : 'Sign in with Google')
+                  : (bn ? 'অ্যাকাউন্ট পরিচালনা' : 'Manage account')),
+              ),
+            ])),
+          ]);
         },
+      ),
+    ),
+  );
+
+  Widget _metricTile({
+    Key? key,
+    required String label,
+    required String value,
+    required IconData icon,
+    VoidCallback? onTap,
+  }) => Material(
+    key: key,
+    color: Colors.transparent,
+    child: Ink(
+      decoration: noorPanel(radius: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+          child: Column(children: [
+            Icon(icon, color: noorGold, size: 23),
+            const SizedBox(height: 4),
+            Text(label, textAlign: TextAlign.center,
+              style: const TextStyle(color: noorIvory, fontSize: 12, height: 1.2)),
+            const SizedBox(height: 3),
+            Text(value, textAlign: TextAlign.center,
+              style: const TextStyle(color: noorGold, fontSize: 14, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _openBookmarks() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const SavedBookmarksScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Widget _progressDashboard(SettingsState s) {
+    final bn = s.lang == 'bn';
+    return Container(
+      key: const Key('more_progress_dashboard'),
+      padding: const EdgeInsets.all(10),
+      decoration: noorPanel(radius: 19, selected: true),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.bar_chart_rounded, color: noorGold),
+          const SizedBox(width: 7),
+          Expanded(child: Text(bn ? 'আমার ইবাদতের অগ্রগতি' : 'My activity',
+            style: const TextStyle(color: noorGold, fontSize: 19, fontWeight: FontWeight.w900))),
+        ]),
+        const SizedBox(height: 9),
+        FutureBuilder<Map<String, int>>(
+          future: QuranActivityTracker.instance.summary(),
+          builder: (context, snap) {
+            final data = snap.data;
+            return FutureBuilder<int>(
+              future: AppDatabase.instance.bookmarkCount(),
+              builder: (context, count) {
+                final today = data?['todaySeconds'];
+                final streak = data?['currentStreak'];
+                final bookmarks = count.data;
+                return LayoutBuilder(builder: (context, constraints) {
+                  final useRow = constraints.maxWidth >= 260 &&
+                      MediaQuery.textScalerOf(context).scale(12) <= 16;
+                  final width = useRow ? (constraints.maxWidth - 12) / 3 : constraints.maxWidth;
+                  return Wrap(spacing: 6, runSpacing: 6, children: [
+                    SizedBox(width: width, child: _metricTile(
+                      key: const Key('today_quran_reading_card'),
+                      label: bn ? 'আজকের কুরআন পাঠ' : 'Today’s Quran reading',
+                      value: today == null ? '—' : _duration(today, bn),
+                      icon: Icons.menu_book_rounded,
+                      onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
+                    )),
+                    SizedBox(width: width, child: _metricTile(
+                      label: bn ? 'ধারাবাহিক দিন' : 'Current streak',
+                      value: streak == null ? '—' : '${localizeDigits(streak, s.lang)} ${bn ? 'দিন' : 'days'}',
+                      icon: Icons.calendar_month_outlined,
+                    )),
+                    SizedBox(width: width, child: _metricTile(
+                      key: const Key('saved_bookmarks_entry'),
+                      label: bn ? 'বুকমার্ক' : 'Bookmarks',
+                      value: bookmarks == null ? '—' : localizeDigits(bookmarks, s.lang),
+                      icon: Icons.bookmark_outline,
+                      onTap: _openBookmarks,
+                    )),
+                  ]);
+                });
+              },
+            );
+          },
+        ),
+      ]),
+    );
+  }
+
+  Widget _toolRow({Key? key, required String title, required IconData icon, VoidCallback? onTap}) =>
+    Material(
+      key: key,
+      color: Colors.transparent,
+      child: Ink(
+        decoration: noorPanel(radius: 15),
+        child: ListTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          leading: Icon(icon, color: noorGold, size: 26),
+          title: Text(title, style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w800)),
+          trailing: const Icon(Icons.chevron_right, color: noorGold),
+          onTap: onTap,
+        ),
+      ),
+    );
+
+  Widget _ramadanEntry(SettingsState s, SharedPreferences prefs) {
+    final cities = ref.watch(homeCitiesProvider).valueOrNull ?? const <HomeCity>[];
+    final cityId = prefs.getString('home_city') ?? 'dhaka';
+    final city = cities.where((item) => item.id == cityId).firstOrNull ?? cities.firstOrNull;
+    final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
+        .clamp(0, PrayerCalculation.values.length - 1).toInt();
+    return _toolRow(
+      key: const Key('more_ramadan_corner'),
+      icon: Icons.nightlight_round,
+      title: s.lang == 'bn' ? 'রমজান কর্নার' : 'Ramadan Corner',
+      onTap: city == null ? null : () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => RamadanCornerScreen(
+          cityName: city.name(s.lang),
+          latitude: city.lat,
+          longitude: city.lng,
+          calculation: PrayerCalculation.values[methodIndex],
+          hanafi: prefs.getBool('home_hanafi') ?? true,
+          hijriOffset: (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt(),
+          cities: cities,
+          onCityChanged: (selected) async {
+            await prefs.setString('home_city', selected.id);
+            if (!mounted) return;
+            ref.read(homeCityRevisionProvider.notifier).state++;
+            await NoorNotificationService.instance.syncFromPreferences(prefs);
+            if (mounted) setState(() {});
+          },
+        )),
       ),
     );
   }
 
-  Widget _moreDashboard(SettingsState s, SharedPreferences prefs) {
-    final bn = s.lang == 'bn';
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0B3B36), Color(0xFF124D45), Color(0xFF17665A)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0B3B36).withOpacity(0.18),
-            blurRadius: 16,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(Icons.dashboard_customize_rounded,
-                    color: Colors.white, size: 22),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      bn ? 'আপনার Noor Dashboard' : 'Your Noor Dashboard',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      bn ? 'প্রয়োজনীয় ফিচারগুলো এক জায়গায়' : 'Your essential tools in one place',
-                      style: const TextStyle(color: Color(0xFFC4D8D3), fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.24,
-            children: [
-              _dashboardTile(
-                icon: Icons.apps_rounded,
-                title: bn ? 'সব ফিচার' : 'All Features',
-                subtitle: bn ? 'ইবাদত ও ইসলামিক টুল' : 'Worship and Islamic tools',
-                tint: const Color(0xFF26A69A),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const FeaturesScreen()),
-                ),
-              ),
-              Consumer(builder: (context, ref, _) {
-                final cities = ref.watch(homeCitiesProvider);
-                final cityId = prefs.getString('home_city') ?? 'dhaka';
-                final city = cities.valueOrNull?.where((item) => item.id == cityId).firstOrNull;
-                final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
-                    .clamp(0, PrayerCalculation.values.length - 1).toInt();
-                return _dashboardTile(
-                  key: const Key('more_ramadan_corner'),
-                  icon: Icons.nightlight_round,
-                  title: bn ? 'রমজান কর্নার' : 'Ramadan Corner',
-                  subtitle: bn ? 'সেহরি, ইফতার ও সময়সূচি' : 'Suhoor, Iftar and timetable',
-                  tint: const Color(0xFFE0A43A),
-                  onTap: city == null ? null : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => RamadanCornerScreen(
-                      cityName: city.name(s.lang),
-                      latitude: city.lat,
-                      longitude: city.lng,
-                      calculation: PrayerCalculation.values[methodIndex],
-                      hanafi: prefs.getBool('home_hanafi') ?? true,
-                      hijriOffset: (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt(),
-                      cities: cities.valueOrNull ?? const <HomeCity>[],
-                      onCityChanged: (selected) async {
-                        await prefs.setString('home_city', selected.id);
-                        ref.read(homeCityRevisionProvider.notifier).state++;
-                        await NoorNotificationService.instance.syncFromPreferences(prefs);
-                        if (mounted) setState(() {});
-                      },
-                    )),
-                  ),
-                );
-              }),
-              _dashboardTile(
-                icon: Icons.bookmark_added_rounded,
-                title: bn ? 'বুকমার্ক' : 'Bookmarks',
-                subtitle: bn ? 'সংরক্ষিত আয়াত ও দোয়া' : 'Your saved verses and duas',
-                tint: const Color(0xFF6EA9F5),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const SavedBookmarksScreen()),
-                ).then((_) { if (mounted) setState(() {}); }),
-              ),
-              _dashboardTile(
-                icon: Icons.menu_book_rounded,
-                title: bn ? 'কুরআন পড়ুন' : 'Read Quran',
-                subtitle: bn ? 'ছোট সূরা ও তিলাওয়াত' : 'Surahs and recitation',
-                tint: const Color(0xFFC3A0F0),
-                onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  final _settingsKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -490,71 +431,67 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final t = ref.watch(stringsProvider).t;
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
-    final theme = Theme.of(context);
+    final bn = s.lang == 'bn';
+    final inheritedFont = Theme.of(context).textTheme.bodyMedium?.fontFamily;
+    final theme = ThemeData.dark().copyWith(
+      textTheme: ThemeData.dark().textTheme.apply(fontFamily: inheritedFont),
+      colorScheme: ThemeData.dark().colorScheme.copyWith(
+        primary: noorGold, onPrimary: noorEmerald, surface: const Color(0xFF103F31),
+        onSurface: noorIvory, onSurfaceVariant: noorIvory,
+      ),
+      cardTheme: const CardThemeData(color: Color(0xFF103F31), elevation: 0),
+    );
     return Scaffold(
+      backgroundColor: noorEmerald,
       appBar: noorAppBar(title: t('more')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [noorEmerald, Color(0xFF175B44), Color(0xFF0B4632)],
-            ),
-            borderRadius: BorderRadius.circular(26),
-            boxShadow: [BoxShadow(color: const Color(0xFF0B3B36).withOpacity(0.22),
-              blurRadius: 18, offset: const Offset(0, 8))],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: const Key('more_logo_preview'),
-              borderRadius: BorderRadius.circular(26),
+      body: Theme(
+        data: theme,
+        child: ListView(
+          key: const Key('more_scroll'),
+          cacheExtent: 1200,
+          padding: const EdgeInsets.fromLTRB(12, 11, 12, 24),
+          children: [
+            _accountEntry(bn),
+            const SizedBox(height: 9),
+            _progressDashboard(s),
+            const SizedBox(height: 9),
+            _ramadanEntry(s, prefs),
+            const SizedBox(height: 7),
+            _toolRow(title: bn ? 'সেটিংস' : 'Settings', icon: Icons.settings_outlined,
+              onTap: () {
+                final target = _settingsKey.currentContext;
+                if (target != null) Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250));
+              }),
+            const SizedBox(height: 7),
+            _toolRow(key: const Key('more_donate'), title: bn ? 'দান করুন' : 'Donate',
+              icon: Icons.volunteer_activism_outlined, onTap: _donate),
+            const SizedBox(height: 7),
+            _toolRow(title: bn ? 'সব ফিচার' : 'All Features', icon: Icons.apps_rounded,
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const LogoPreviewScreen()),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.13),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const IslamicAppLogo(size: 58),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Noor', style: TextStyle(color: noorGold,
-                            fontSize: 24, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 4),
-                          Text(s.lang == 'bn'
-                            ? 'ইসলামিক শিক্ষা ও ইবাদতের সঙ্গী'
-                            : 'Your companion for Islamic learning and worship',
-                            style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white70),
-                  ],
-                ),
-              ),
-            ),
-          ),
+                MaterialPageRoute<void>(builder: (_) => const FeaturesScreen()),
+              )),
+            const SizedBox(height: 15),
+            Text(bn ? 'অ্যাপের সেটিংস' : 'App settings', key: _settingsKey,
+              style: const TextStyle(color: noorGold, fontSize: 18, fontWeight: FontWeight.w800)),
+        Card(child: Column(children: [
+          Consumer(builder: (context, ref, _) {
+            final cities = ref.watch(homeCitiesProvider); final id = prefs.getString('home_city') ?? 'dhaka';
+            final name = cities.valueOrNull?.where((x) => x.id == id).firstOrNull?.name(s.lang) ?? 'Dhaka';
+            return ListTile(leading: const Icon(Icons.location_on), title: Text(s.lang == 'bn' ? 'অবস্থান / জেলা' : 'Location / District'), subtitle: Text(name), onTap: cities.valueOrNull == null ? null : () => _location(cities.valueOrNull!));
+          }),
+          ListTile(leading: const Icon(Icons.language), title: Text(t('language')), trailing: SegmentedButton<String>(showSelectedIcon: false, segments: const [ButtonSegment(value: 'bn', label: Text('বাংলা')), ButtonSegment(value: 'en', label: Text('EN'))], selected: {s.lang}, onSelectionChanged: (v) => n.setLang(v.first))),
+          ListTile(leading: const Icon(Icons.dark_mode), title: Text(t('theme')), trailing: DropdownButton<ThemeMode>(value: s.themeMode, underline: const SizedBox.shrink(), items: [DropdownMenuItem(value: ThemeMode.system, child: Text(t('theme_system'))), DropdownMenuItem(value: ThemeMode.light, child: Text(t('theme_light'))), DropdownMenuItem(value: ThemeMode.dark, child: Text(t('theme_dark')))], onChanged: (v) { if (v != null) n.setThemeMode(v); })),
+        ])),
+        const SizedBox(height: 8),
+        Text(t('font_size'), style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w700)),
+        Slider(
+          value: s.fontScale, min: 0.85, max: 1.4, divisions: 11,
+          onChanged: n.setFontScale,
         ),
         const SizedBox(height: 12),
-        _accountEntry(s.lang == 'bn'),
-        const SizedBox(height: 14),
-        _moreDashboard(s, prefs),
-        const SizedBox(height: 16),
         Text(
           s.lang == 'bn' ? 'নোটিফিকেশন' : 'Notifications',
-          style: theme.textTheme.titleMedium,
+          style: const TextStyle(color: noorGold, fontSize: 18, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         Card(
@@ -605,170 +542,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ],
           ),
         ),
-
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(child: Text(s.lang == 'bn' ? 'আমার ইবাদতের অগ্রগতি' : 'My activity',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-            Icon(Icons.auto_awesome_rounded, color: theme.colorScheme.primary),
-          ],
-        ),
-        const SizedBox(height: 10),
-        FutureBuilder<Map<String, int>>(
-          future: QuranActivityTracker.instance.summary(),
-          builder: (context, snap) {
-            final d = snap.data ?? const <String, int>{};
-            final bn = s.lang == 'bn';
-            final loading = snap.connectionState == ConnectionState.waiting;
-            final today = d['todaySeconds'] ?? 0;
-            final lifetime = d['lifetimeSeconds'] ?? 0;
-            final streak = d['currentStreak'] ?? 0;
-            final longest = d['longestStreak'] ?? 0;
-            final ayahs = d['ayahCount'] ?? 0;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GestureDetector(
-                  key: const Key('today_quran_reading_card'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
-                  child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        theme.colorScheme.primary.withOpacity(0.96),
-                        theme.colorScheme.tertiary.withOpacity(0.88),
-                        const Color(0xFF0B3B36),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(color: theme.colorScheme.primary.withOpacity(0.18),
-                        blurRadius: 18, offset: const Offset(0, 8)),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 54, height: 54,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.16),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 29),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(bn ? 'আজকের কুরআন পাঠ' : 'Today’s Quran reading',
-                              style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                            const SizedBox(height: 5),
-                            Text(loading ? '...' : _duration(today, bn),
-                              style: const TextStyle(color: Colors.white, fontSize: 25,
-                                fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 3),
-                            Text(bn ? 'প্রতিদিন অল্প হলেও নিয়মিত পড়ুন' : 'A little every day makes a habit',
-                              style: const TextStyle(color: Colors.white70, fontSize: 11)),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.auto_awesome, color: Color(0xFFFFD98A), size: 25),
-                    ],
-                  ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1.38,
-                  children: [
-                    _activityMetric(label: bn ? 'মোট কুরআন পাঠের সময়' : 'Total Quran reading time',
-                      value: loading ? '...' : _duration(lifetime, bn),
-                      icon: Icons.hourglass_bottom_rounded, tint: const Color(0xFF26A69A)),
-                    _activityMetric(label: bn ? 'বর্তমান ধারাবাহিকতা' : 'Current streak',
-                      value: loading ? '...' : '${localizeDigits(streak, s.lang)} ${bn ? 'দিন' : 'days'}',
-                      icon: Icons.local_fire_department_rounded, tint: const Color(0xFFE67E22)),
-                    _activityMetric(label: bn ? 'মোট পড়া আয়াত' : 'Verses read',
-                      value: loading ? '...' : localizeDigits(ayahs, s.lang),
-                      icon: Icons.menu_book_rounded, tint: const Color(0xFF4F8FEA)),
-                    _activityMetric(label: bn ? 'সর্বোচ্চ ধারাবাহিকতা' : 'Longest streak',
-                      value: loading ? '...' : '${localizeDigits(longest, s.lang)} ${bn ? 'দিন' : 'days'}',
-                      icon: Icons.emoji_events_rounded, tint: const Color(0xFFB58AE8)),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                FutureBuilder<int>(
-                  future: AppDatabase.instance.bookmarkCount().catchError((_) => 0),
-                  builder: (context, count) => Material(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      key: const Key('saved_bookmarks_entry'),
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SavedBookmarksScreen(),
-                          ),
-                        );
-                        if (mounted) setState(() {});
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.55)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.bookmark_added_rounded, color: Color(0xFFE0A43A)),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved bookmarks',
-                              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                            Text(count.connectionState == ConnectionState.waiting ? '...' : localizeDigits(count.data ?? 0, s.lang),
-                              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                            const SizedBox(width: 4),
-                            Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(bn
-                  ? 'সময় ও পড়ার হিসাব কুরআন রিডার ব্যবহারের ভিত্তিতে গণনা করা হয়।'
-                  : 'Time and reading totals are based on Quran reader activity.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 16),
-        Text(s.lang == 'bn' ? 'সেটিংস' : 'Settings', style: theme.textTheme.titleMedium),
-        Card(child: Column(children: [
-          Consumer(builder: (context, ref, _) {
-            final cities = ref.watch(homeCitiesProvider); final id = prefs.getString('home_city') ?? 'dhaka';
-            final name = cities.valueOrNull?.where((x) => x.id == id).firstOrNull?.name(s.lang) ?? 'Dhaka';
-            return ListTile(leading: const Icon(Icons.location_on), title: Text(s.lang == 'bn' ? 'অবস্থান / জেলা' : 'Location / District'), subtitle: Text(name), onTap: cities.valueOrNull == null ? null : () => _location(cities.valueOrNull!));
-          }),
-          ListTile(leading: const Icon(Icons.language), title: Text(t('language')), trailing: SegmentedButton<String>(showSelectedIcon: false, segments: const [ButtonSegment(value: 'bn', label: Text('বাংলা')), ButtonSegment(value: 'en', label: Text('EN'))], selected: {s.lang}, onSelectionChanged: (v) => n.setLang(v.first))),
-          ListTile(leading: const Icon(Icons.dark_mode), title: Text(t('theme')), trailing: DropdownButton<ThemeMode>(value: s.themeMode, underline: const SizedBox.shrink(), items: [DropdownMenuItem(value: ThemeMode.system, child: Text(t('theme_system'))), DropdownMenuItem(value: ThemeMode.light, child: Text(t('theme_light'))), DropdownMenuItem(value: ThemeMode.dark, child: Text(t('theme_dark')))], onChanged: (v) { if (v != null) n.setThemeMode(v); })),
-        ])),
-
-        const SizedBox(height: 16),
-        Text(s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 12),
+        Text(s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support', style: const TextStyle(color: noorGold, fontSize: 18, fontWeight: FontWeight.w800)),
         Card(child: Column(children: [
           ListTile(leading: const Icon(Icons.support_agent), title: Text(s.lang == 'bn' ? 'যোগাযোগ করুন' : 'Contact Us'), onTap: _contact),
           ListTile(
@@ -783,18 +558,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             title: Text(s.lang == 'bn' ? 'অ্যাকাউন্ট মুছে ফেলা' : 'Delete Account'),
             onTap: _openAccountDeletionPage,
           ),
-          ListTile(key: const Key('more_donate'), leading: const Icon(Icons.volunteer_activism), title: Text(s.lang == 'bn' ? 'অনুদান / Donate' : 'Donate'), onTap: _donate),
         ])),
-        const SizedBox(height: 24),
-        Text(t('font_size'), style: theme.textTheme.titleMedium),
-        Slider(
-          value: s.fontScale,
-          min: 0.85,
-          max: 1.4,
-          divisions: 11,
-          onChanged: n.setFontScale,
+
+          ],
         ),
-      ]),
+      ),
     );
   }
 }

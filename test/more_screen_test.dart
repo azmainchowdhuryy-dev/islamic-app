@@ -54,14 +54,17 @@ void main() {
 
     expect(find.text('আরও'), findsOneWidget);
     expect(find.byKey(const Key('more_ramadan_corner')), findsOneWidget);
-    expect(find.text('ডেটা ব্যাকআপের জন্য লগইন'), findsOneWidget);
+    expect(find.text('Google দিয়ে লগইন'), findsOneWidget);
 
-    // Verify the approved order: Noor brand, login, then dashboard.
+    // Account and logo occupy one top panel; real progress comes next.
     final logoY = tester.getTopLeft(find.byKey(const Key('more_logo_preview'))).dy;
     final loginY = tester.getTopLeft(find.byKey(const Key('more_login'))).dy;
-    final dashboardY = tester.getTopLeft(find.text('আপনার Noor Dashboard')).dy;
-    expect(loginY, greaterThan(logoY));
+    final dashboardY = tester.getTopLeft(find.byKey(const Key('more_progress_dashboard'))).dy;
+    expect((loginY - logoY).abs(), lessThan(75));
     expect(dashboardY, greaterThan(loginY));
+    expect(find.byKey(const Key('today_quran_reading_card')), findsOneWidget);
+    expect(find.byKey(const Key('saved_bookmarks_entry')), findsOneWidget);
+    expect(find.text('Noor Pro'), findsNothing);
 
     await tester.tap(find.byKey(const Key('more_login')));
     await tester.pumpAndSettle();
