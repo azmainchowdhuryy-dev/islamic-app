@@ -16,6 +16,9 @@ import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
 import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:islamic_app/shared/widgets/main_shell.dart';
+import 'package:islamic_app/features/settings/providers/settings_provider.dart';
+import 'package:islamic_app/features/tasbih/screens/tasbih_screen.dart';
+import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<SharedPreferences> _pumpMainShell(
@@ -26,45 +29,47 @@ Future<SharedPreferences> _pumpMainShell(
 }) async {
   SharedPreferences.setMockInitialValues(initialPreferences);
   final prefs = await SharedPreferences.getInstance();
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      sharedPrefsProvider.overrideWithValue(prefs),
-      appClockProvider.overrideWithValue(clock ?? DateTime.now),
-      homeCitiesProvider.overrideWith(
-        (ref) => const [
-          HomeCity(
-            id: 'dhaka',
-            nameBn: 'ঢাকা',
-            nameEn: 'Dhaka',
-            lat: 23.8103,
-            lng: 90.4125,
-          ),
-          HomeCity(
-            id: 'tangail',
-            nameBn: 'টাঙ্গাইল',
-            nameEn: 'Tangail',
-            lat: 24.2513,
-            lng: 89.9167,
-          ),
-        ],
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        appClockProvider.overrideWithValue(clock ?? DateTime.now),
+        homeCitiesProvider.overrideWith(
+          (ref) => const [
+            HomeCity(
+              id: 'dhaka',
+              nameBn: 'ঢাকা',
+              nameEn: 'Dhaka',
+              lat: 23.8103,
+              lng: 90.4125,
+            ),
+            HomeCity(
+              id: 'tangail',
+              nameBn: 'টাঙ্গাইল',
+              nameEn: 'Tangail',
+              lat: 24.2513,
+              lng: 89.9167,
+            ),
+          ],
+        ),
+        hadithListProvider.overrideWith((ref) => <Hadith>[]),
+        verifiedDuasProvider.overrideWith((ref) => <Map<String, dynamic>>[]),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: themeMode,
+        home: const MainShell(),
       ),
-      hadithListProvider.overrideWith((ref) => <Hadith>[]),
-      verifiedDuasProvider.overrideWith(
-        (ref) => <Map<String, dynamic>>[],
-      ),
-    ],
-    child: MaterialApp(
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: themeMode,
-      home: const MainShell(),
     ),
-  ));
+  );
 
   // Home has a live countdown timer, so never use pumpAndSettle here.
-  for (var i = 0;
-      i < 20 && find.text('নামাজের সময়সূচি').evaluate().isEmpty;
-      i++) {
+  for (
+    var i = 0;
+    i < 20 && find.text('নামাজের সময়সূচি').evaluate().isEmpty;
+    i++
+  ) {
     await tester.pump(const Duration(milliseconds: 50));
   }
   expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
@@ -88,11 +93,7 @@ void main() {
       expect(city.lng, inInclusiveRange(-180, 180));
     }
   });
-  for (final themeMode in [
-    ThemeMode.light,
-    ThemeMode.system,
-    ThemeMode.dark,
-  ]) {
+  for (final themeMode in [ThemeMode.light, ThemeMode.system, ThemeMode.dark]) {
     testWidgets(
       'Home location dropdown remains readable in ${themeMode.name} theme',
       (tester) async {
@@ -106,37 +107,39 @@ void main() {
 
         await _pumpMainShell(tester, themeMode: themeMode);
 
-        final dropdownFinder =
-            find.byKey(const Key('home_location_dropdown'));
-        final dropdown =
-            tester.widget<PopupMenuButton<String>>(dropdownFinder);
+        final dropdownFinder = find.byKey(const Key('home_location_dropdown'));
+        final dropdown = tester.widget<PopupMenuButton<String>>(dropdownFinder);
         final scheme = Theme.of(tester.element(dropdownFinder)).colorScheme;
 
         expect(dropdown.color, scheme.surface);
         expect(dropdown.surfaceTintColor, Colors.transparent);
         expect(
-          tester.widget<Text>(
-            find.byKey(const Key('home_location_name')),
-          ).style?.color,
+          tester
+              .widget<Text>(find.byKey(const Key('home_location_name')))
+              .style
+              ?.color,
           AppColors.primaryText,
         );
-        final locationDecoration =
-            tester.widget<Container>(find.byKey(const Key('home_location_chip')));
+        final locationDecoration = tester.widget<Container>(
+          find.byKey(const Key('home_location_chip')),
+        );
         expect(
-          (locationDecoration.decoration as BoxDecoration).color,
-          AppColors.activeSurface,
+          (locationDecoration.decoration as BoxDecoration).border,
+          isNotNull,
         );
         expect(
           tester.getSize(find.byKey(const Key('home_location_chip'))).width,
           lessThan(180),
         );
-        for (final chipKey in [
-          'home_sunrise_chip',
-          'home_sunset_chip',
-        ]) {
+        for (final chipKey in ['home_sunrise_chip', 'home_sunset_chip']) {
           expect(
             tester.getSize(find.byKey(Key(chipKey))).width,
-            lessThan(150),
+            lessThan(
+              tester
+                      .getSize(find.byKey(const Key('home_main_scroll_view')))
+                      .width /
+                  2,
+            ),
           );
         }
         expect(
@@ -165,95 +168,117 @@ void main() {
     );
   }
 
-  testWidgets('Home daily Amal tracker reads saved progress and opens its checklist', (tester) async {
-    final today = bangladeshCalendarDate(DateTime.now());
-    final dateKey =
-        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    await _pumpMainShell(
-      tester,
-      clock: DateTime.now,
-      initialPreferences: {
-        'daily_amal_$dateKey': ['quran', 'morning'],
-      },
-    );
+  testWidgets(
+    'Home daily Amal tracker reads saved progress and opens its checklist',
+    (tester) async {
+      final today = bangladeshCalendarDate(DateTime.now());
+      final dateKey =
+          '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+      await _pumpMainShell(
+        tester,
+        clock: DateTime.now,
+        initialPreferences: {
+          'daily_amal_$dateKey': ['quran', 'morning'],
+        },
+      );
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('home_daily_amal_tracker_card')),
-      240,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('home_main_scroll_view')),
-        matching: find.byType(Scrollable),
-      ).first,
-    );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('home_daily_amal_tracker_card')),
+        240,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('home_main_scroll_view')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
 
-    expect(find.text('দৈনিক আমল'), findsOneWidget);
-    expect(find.text('২ / ৬ সম্পন্ন'), findsOneWidget);
-    expect(
-      tester.getSize(find.byKey(const Key('home_daily_amal_tracker_card'))).width,
-      greaterThan(0),
-    );
+      expect(find.text('দৈনিক আমল'), findsOneWidget);
+      expect(find.text('২ / ৬ সম্পন্ন'), findsOneWidget);
+      expect(
+        tester
+            .getSize(find.byKey(const Key('home_daily_amal_tracker_card')))
+            .width,
+        greaterThan(0),
+      );
 
-    await tester.tap(find.byKey(const Key('home_daily_amal_tracker_card')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byKey(const Key('home_daily_amal_tracker_card')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
-    expect(find.text('আজকের আমলের তালিকা'), findsOneWidget);
-    expect(find.text('2 / 6 আমল সম্পন্ন'), findsOneWidget);
-  });
+      expect(find.text('আজকের আমলের তালিকা'), findsOneWidget);
+      expect(find.text('2 / 6 আমল সম্পন্ন'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Home dashboard displays the redesigned prayer header and features', (tester) async {
-    await _pumpMainShell(tester);
+  testWidgets(
+    'Home dashboard displays the redesigned prayer header and features',
+    (tester) async {
+      await _pumpMainShell(tester);
 
-    expect(find.text('বাংলা'), findsOneWidget);
-    expect(find.text('EN'), findsOneWidget);
-    expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
 
-    final homeScrollView = find.byKey(const Key('home_main_scroll_view'));
-    expect(find.byKey(const Key('home_ramadan_calendar_card')), findsNothing);
-    expect(find.byKey(const Key('home_ramadan_card')), findsNothing);
-    expect(find.text('রমজানের ক্যালেন্ডার'), findsNothing);
+      final homeScrollView = find.byKey(const Key('home_main_scroll_view'));
+      expect(find.byKey(const Key('home_ramadan_calendar_card')), findsNothing);
+      expect(find.byKey(const Key('home_ramadan_card')), findsNothing);
+      expect(find.text('রমজানের ক্যালেন্ডার'), findsNothing);
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('home_prayer_tracker_card')),
-      240,
-      scrollable: find.descendant(
-        of: homeScrollView,
-        matching: find.byType(Scrollable),
-      ).first,
-    );
-    expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
-    expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
-    expect(find.text('দৈনিক আমল'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('home_prayer_tracker_card')),
+        240,
+        scrollable: find
+            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
+            .first,
+      );
+      expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
+      expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
+      expect(find.text('দৈনিক আমল'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('টপ ফিচার'),
-      300,
-      scrollable: find.descendant(
-        of: homeScrollView,
-        matching: find.byType(Scrollable),
-      ).first,
-    );
-    await tester.pump();
+      await tester.scrollUntilVisible(
+        find.text('টপ ফিচার'),
+        300,
+        scrollable: find
+            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pump();
 
-    expect(find.text('টপ ফিচার'), findsOneWidget);
-    expect(find.text('কিবলা'), findsNothing);
+      expect(find.text('টপ ফিচার'), findsOneWidget);
+      expect(find.text('কিবলা'), findsNothing);
 
-    // Top feature items keep their three-column arrangement without tracker tiles.
-    final namesCenter = tester.getCenter(find.text('আল্লাহর ৯৯ নাম'));
-    final firstRowY = namesCenter.dy;
-    expect(tester.getCenter(find.text('আল-কুরআন').first).dy, closeTo(firstRowY, 1));
-    expect(tester.getCenter(find.text('হাদিস').first).dy, closeTo(firstRowY, 1));
-    final secondRowY = tester.getCenter(find.text('রুকইয়াহ')).dy;
-    expect(secondRowY, greaterThan(firstRowY + 40));
-    expect(tester.getCenter(find.text('তাসবিহ')).dy, closeTo(secondRowY, 1));
-    expect(tester.getCenter(find.text('সকাল-সন্ধ্যা')).dy, closeTo(secondRowY, 1));
-    final thirdRowY = tester.getCenter(find.text('দৈনন্দিন ব্যবহার')).dy;
-    expect(thirdRowY, greaterThan(secondRowY + 40));
-  });
+      // Top feature items keep their three-column arrangement without tracker tiles.
+      final grid = find.byKey(const Key('home_feature_grid'));
+      expect(grid, findsOneWidget);
+      final labels = [
+        'আমার আমল',
+        'কুরআন',
+        'তাসবিহ',
+        'দোয়া',
+        'হাদিস',
+        '৯৯ নাম',
+        'ক্যালেন্ডার',
+        'তাহাজ্জুদ',
+        'বুকমার্ক',
+      ];
+      final items = [
+        for (final label in labels)
+          find.descendant(of: grid, matching: find.text(label)),
+      ];
+      for (final item in items) {
+        expect(item, findsOneWidget);
+      }
+      for (var row = 0; row < 3; row++) {
+        final y = tester.getCenter(items[row * 3]).dy;
+        expect(tester.getCenter(items[row * 3 + 1]).dy, closeTo(y, 1));
+        expect(tester.getCenter(items[row * 3 + 2]).dy, closeTo(y, 1));
+      }
+    },
+  );
 
-
-  testWidgets('Home shows all three full dates for the Bangladesh calendar day', (tester) async {
+  testWidgets('Home shows all three full dates for the Bangladesh calendar day', (
+    tester,
+  ) async {
     // 18:30 UTC is already 00:30 on the following day in Bangladesh.
     final instant = DateTime.utc(2026, 11, 21, 18, 30);
     await _pumpMainShell(tester, clock: () => instant);
@@ -276,20 +301,40 @@ void main() {
 
     final hijri = HijriDateTime.fromGregorian(date);
     const hijriMonthsAr = [
-      'مُحَرَّم', 'صَفَر', 'رَبِيعُ الأَوَّل', 'رَبِيعُ الآخِر',
-      'جُمَادَى الأُولَى', 'جُمَادَى الآخِرَة', 'رَجَب', 'شَعْبَان',
-      'رَمَضَان', 'شَوَّال', 'ذُو القَعْدَة', 'ذُو الحِجَّة',
+      'مُحَرَّم',
+      'صَفَر',
+      'رَبِيعُ الأَوَّل',
+      'رَبِيعُ الآخِر',
+      'جُمَادَى الأُولَى',
+      'جُمَادَى الآخِرَة',
+      'رَجَب',
+      'شَعْبَان',
+      'رَمَضَان',
+      'شَوَّال',
+      'ذُو القَعْدَة',
+      'ذُو الحِجَّة',
     ];
     const hijriMonthsBn = [
-      'মহররম', 'সফর', 'রবিউল আউয়াল', 'রবিউস সানি',
-      'জমাদিউল আউয়াল', 'জমাদিউস সানি', 'রজব', 'শাবান',
-      'রমজান', 'শাওয়াল', 'জিলকদ', 'জিলহজ',
+      'মহররম',
+      'সফর',
+      'রবিউল আউয়াল',
+      'রবিউস সানি',
+      'জমাদিউল আউয়াল',
+      'জমাদিউস সানি',
+      'রজব',
+      'শাবান',
+      'রমজান',
+      'শাওয়াল',
+      'জিলকদ',
+      'জিলহজ',
     ];
     expect(
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
       '${localizeDigits(hijri.day, 'bn')} ${hijriMonthsBn[hijri.month - 1]} ${localizeDigits(hijri.year, 'bn')} হিজরি',
     );
-    await tester.tap(find.text('EN'));
+    ProviderScope.containerOf(tester.element(find.byType(MainShell)))
+        .read(settingsProvider.notifier)
+        .setLang('en');
     await tester.pump();
     expect(
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
@@ -301,48 +346,59 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('home_bangla_date'))).data,
-      '${bangla.dayInt} ${[
-        'Boishakh', 'Joishtho', 'Asharh', 'Shrabon', 'Bhadro', 'Ashwin',
-        'Kartik', 'Ogrohayon', 'Poush', 'Magh', 'Falgun', 'Choitro',
-      ][bangla.monthInt - 1]} ${bangla.yearInt}',
+      '${bangla.dayInt} ${['Boishakh', 'Joishtho', 'Asharh', 'Shrabon', 'Bhadro', 'Ashwin', 'Kartik', 'Ogrohayon', 'Poush', 'Magh', 'Falgun', 'Choitro'][bangla.monthInt - 1]} ${bangla.yearInt}',
     );
-
   });
 
-  testWidgets('Home keeps all three full date labels visible on narrow screens', (tester) async {
-    tester.view.physicalSize = const Size(320, 740);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'Home keeps all three full date labels visible on narrow screens',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final instant = DateTime.utc(2026, 11, 21, 18, 30);
-    await _pumpMainShell(tester, clock: () => instant);
+      final instant = DateTime.utc(2026, 11, 21, 18, 30);
+      await _pumpMainShell(tester, clock: () => instant);
 
-    for (final key in [
-      'home_hijri_date',
-      'home_gregorian_date',
-      'home_bangla_date',
-    ]) {
-      final dateText = tester.widget<Text>(find.byKey(Key(key)));
-      expect(dateText.maxLines, isNull, reason: '$key must not truncate the date');
-      expect(dateText.overflow, isNull, reason: '$key must wrap instead of using ellipsis');
-      expect(dateText.data, isNotEmpty);
-    }
-    final layoutException = tester.takeException();
-    if (layoutException != null) {
-      debugPrint(layoutException.toString());
-      debugDumpRenderTree();
-    }
-    expect(layoutException, isNull);
-  });
+      for (final key in [
+        'home_hijri_date',
+        'home_gregorian_date',
+        'home_bangla_date',
+      ]) {
+        final dateText = tester.widget<Text>(find.byKey(Key(key)));
+        expect(
+          dateText.maxLines,
+          isNull,
+          reason: '$key must not truncate the date',
+        );
+        expect(
+          dateText.overflow,
+          isNull,
+          reason: '$key must wrap instead of using ellipsis',
+        );
+        expect(dateText.data, isNotEmpty);
+      }
+      final layoutException = tester.takeException();
+      if (layoutException != null) {
+        debugPrint(layoutException.toString());
+        debugDumpRenderTree();
+      }
+      expect(layoutException, isNull);
+    },
+  );
 
-  testWidgets('Home calendar icon opens the separate prayer calendar screen', (tester) async {
+  testWidgets('Home calendar icon opens the separate prayer calendar screen', (
+    tester,
+  ) async {
     await _pumpMainShell(tester);
 
     await tester.tap(find.byKey(const Key('home_open_prayer_calendar')));
-    for (var i = 0;
-        i < 30 && find.text('সালাতের সময়').evaluate().isEmpty;
-        i++) {
+    for (
+      var i = 0;
+      i < 30 && find.text('সালাতের সময়').evaluate().isEmpty;
+      i++
+    ) {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
@@ -374,72 +430,44 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
   });
 
-  testWidgets('Home prayer countdown text sits inside the upper arch and panels are compact', (tester) async {
-    await _pumpMainShell(tester);
+  testWidgets(
+    'The prayer hero contains its title, live countdown and compact schedule',
+    (tester) async {
+      await _pumpMainShell(tester);
+      final hero = find.byKey(const Key('next_prayer_arc'));
+      final bounds = tester.getRect(hero);
+      for (final key in [
+        'next_prayer_name',
+        'next_prayer_remaining_label',
+        'next_prayer_countdown',
+      ]) {
+        final part = tester.getRect(find.byKey(Key(key)));
+        expect(part.top, greaterThanOrEqualTo(bounds.top));
+        expect(part.bottom, lessThanOrEqualTo(bounds.bottom));
+      }
+      expect(
+        tester.getSize(find.byKey(const Key('home_prayer_times_card'))).height,
+        lessThan(130),
+      );
+    },
+  );
 
-    final header = find.byKey(const Key('home_header_panel'));
-    final arc = find.byKey(const Key('next_prayer_arc'));
-    expect(header, findsOneWidget);
-    expect(arc, findsOneWidget);
-    expect(tester.getSize(header).height, lessThan(300));
+  testWidgets(
+    'Home prayer countdown slides to the second item every five seconds',
+    (tester) async {
+      await _pumpMainShell(tester);
 
-    final arcRect = tester.getRect(arc);
-    final curveSize = tester.getSize(
-      find.byKey(const Key('next_prayer_curve')),
-    );
-    expect(curveSize.width, lessThan(arcRect.width * 0.75));
-    expect(curveSize.width, lessThanOrEqualTo(260));
-    for (final key in [
-      'next_prayer_name',
-      'next_prayer_remaining_label',
-      'next_prayer_countdown',
-    ]) {
-      final textRect = tester.getRect(find.byKey(Key(key)));
-      expect(textRect.top, greaterThan(arcRect.top + 14), reason: '$key should be below the curve');
-      expect(textRect.bottom, lessThan(arcRect.bottom), reason: '$key should remain inside the arch area');
-    }
+      final countdownName = find.byKey(const Key('next_prayer_name'));
+      final firstName = tester.widget<Text>(countdownName).data;
 
-    expect(
-      tester.widget<Text>(find.byKey(const Key('next_prayer_name'))).style?.fontSize,
-      21,
-    );
-    expect(
-      tester.widget<Text>(find.byKey(const Key('next_prayer_remaining_label'))).style?.fontSize,
-      13,
-    );
-    expect(
-      tester.widget<Text>(find.byKey(const Key('next_prayer_countdown'))).style?.fontSize,
-      24,
-    );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('home_prayer_times_card')),
-      250,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('home_main_scroll_view')),
-        matching: find.byType(Scrollable),
-      ).first,
-    );
-    await tester.pump();
-    expect(
-      tester.getSize(find.byKey(const Key('home_prayer_times_card'))).height,
-      lessThan(275),
-    );
-  });
-
-  testWidgets('Home prayer countdown slides to the second item every five seconds', (tester) async {
-    await _pumpMainShell(tester);
-
-    final countdownName = find.byKey(const Key('next_prayer_name'));
-    final firstName = tester.widget<Text>(countdownName).data;
-
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(countdownName, findsOneWidget);
-    final secondName = tester.widget<Text>(countdownName).data;
-    expect(secondName, isNot(firstName));
-  });
+      expect(countdownName, findsOneWidget);
+      final secondName = tester.widget<Text>(countdownName).data;
+      expect(secondName, isNot(firstName));
+    },
+  );
 
   testWidgets('Five bottom tabs open their matching sections', (tester) async {
     await _pumpMainShell(tester);
@@ -448,17 +476,38 @@ void main() {
     await tester.pump();
     expect(find.text('সব ফিচার'), findsOneWidget);
 
-    await tester.tap(find.text('হাদিস'));
+    final bar = find.byType(NavigationBar);
+    final destinations = tester
+        .widget<NavigationBar>(bar)
+        .destinations
+        .cast<NavigationDestination>();
+    expect(destinations.map((d) => d.label).toList(), [
+      'হোম',
+      'আল-কুরআন',
+      'হাদিস ও দোয়া',
+      'তাসবিহ',
+      'আরও',
+    ]);
+    await tester.tap(
+      find.descendant(of: bar, matching: find.text(destinations[1].label)),
+    );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('হাদিসের বিষয়সমূহ'), findsOneWidget);
-    expect(find.text('দৈনন্দিন ব্যবহার'), findsNothing);
+    expect(find.byType(ShortSurahsScreen), findsOneWidget);
 
-    await tester.tap(find.text('দোয়া'));
+    await tester.tap(
+      find.descendant(of: bar, matching: find.text(destinations[2].label)),
+    );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('দোয়ার বিষয়সমূহ'), findsOneWidget);
-    expect(find.text('হাদিসের বিষয়সমূহ'), findsNothing);
+    expect(
+      tester.widget<HadithDuaScreen>(find.byType(HadithDuaScreen)).section,
+      HadithDuaSection.all,
+    );
+
+    await tester.tap(
+      find.descendant(of: bar, matching: find.text(destinations[3].label)),
+    );
+    await tester.pump();
+    expect(find.byType(TasbihScreen), findsOneWidget);
 
     await tester.tap(find.text('আরও'));
     await tester.pump();
@@ -474,7 +523,9 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
   });
 
-  testWidgets('rapid prayer taps toggle from the latest optimistic state', (tester) async {
+  testWidgets('rapid prayer taps toggle from the latest optimistic state', (
+    tester,
+  ) async {
     final prefs = await _pumpMainShell(tester);
 
     final now = bangladeshWallClock(DateTime.now());
@@ -495,23 +546,22 @@ void main() {
     );
   });
 
-  testWidgets('Prayer status circle updates the daily saved tracker', (tester) async {
+  testWidgets('Prayer status circle updates the daily saved tracker', (
+    tester,
+  ) async {
     final prefs = await _pumpMainShell(tester);
 
     final now = bangladeshWallClock(DateTime.now());
     final dateKey =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
-    await tester.tap(find.byIcon(Icons.radio_button_unchecked).first);
+    await tester.tap(find.byKey(const Key('home_prayer_toggle_fajr')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 10));
 
-    expect(
-      prefs.getStringList('prayer_tracker_$dateKey'),
-      contains('fajr'),
-    );
+    expect(prefs.getStringList('prayer_tracker_$dateKey'), contains('fajr'));
 
-    await tester.tap(find.byIcon(Icons.check_circle).first);
+    await tester.tap(find.byKey(const Key('home_prayer_toggle_fajr')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 10));
 

@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - redesign/approved-noor-home
       - feature/home-dashboard
       - fix/launcher-icon-and-ci
       - feature/noor-home-dates-top-features
@@ -39,6 +40,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Configure persistent Android signing key
+        if: ${{ (github.ref_name != 'redesign/approved-noor-home' && github.head_ref != 'redesign/approved-noor-home') || (github.event_name == 'push' && contains(github.event.head_commit.message || '', '[noor-apk-approved]')) }}
         shell: bash
         env:
           NOOR_RELEASE_KEYSTORE_BASE64: ${{ secrets.NOOR_RELEASE_KEYSTORE_BASE64 }}
@@ -117,6 +119,7 @@ jobs:
         run: flutter test --reporter expanded
 
       - name: Build signed release APKs and AAB
+        if: ${{ (github.ref_name != 'redesign/approved-noor-home' && github.head_ref != 'redesign/approved-noor-home') || (github.event_name == 'push' && contains(github.event.head_commit.message || '', '[noor-apk-approved]')) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -135,6 +138,7 @@ jobs:
           exit 1
 
       - name: Verify APK package, target API and release signatures
+        if: ${{ (github.ref_name != 'redesign/approved-noor-home' && github.head_ref != 'redesign/approved-noor-home') || (github.event_name == 'push' && contains(github.event.head_commit.message || '', '[noor-apk-approved]')) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -186,6 +190,7 @@ jobs:
           done
 
       - name: Verify signed Android App Bundle
+        if: ${{ (github.ref_name != 'redesign/approved-noor-home' && github.head_ref != 'redesign/approved-noor-home') || (github.event_name == 'push' && contains(github.event.head_commit.message || '', '[noor-apk-approved]')) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -209,6 +214,7 @@ jobs:
           echo "PASS: AAB signature and release certificate fingerprints verified."
 
       - name: Upload signed APK and AAB artifacts
+        if: ${{ (github.ref_name != 'redesign/approved-noor-home' && github.head_ref != 'redesign/approved-noor-home') || (github.event_name == 'push' && contains(github.event.head_commit.message || '', '[noor-apk-approved]')) }}
         uses: actions/upload-artifact@v4
         with:
           name: noor-play-release-apk-aab
