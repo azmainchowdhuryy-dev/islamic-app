@@ -248,7 +248,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const LogoPreviewScreen()),
               ),
-              icon: const IslamicAppLogo(size: 51),
+              icon: const ClipOval(child: IslamicAppLogo(size: 51)),
             ),
             const SizedBox(width: 9),
             const SizedBox(height: 54, child: VerticalDivider(width: 1, color: Color(0xFFBE9C56))),
@@ -421,10 +421,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   }
 
   final _settingsKey = GlobalKey();
+  final _notificationKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     ref.watch(notificationSettingsRevisionProvider);
+    ref.listen<int>(moreNotificationJumpProvider, (previous, next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _notificationKey.currentContext;
+        if (mounted && target != null) {
+          Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 260));
+        }
+      });
+    });
     final prefs = ref.read(sharedPrefsProvider);
     final prayerEnabled = prefs.getBool('notifications_prayer_enabled') ?? false;
     final adhkarEnabled = prefs.getBool('notifications_adhkar_enabled') ?? false;
@@ -432,9 +441,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
     final bn = s.lang == 'bn';
-    final inheritedFont = Theme.of(context).textTheme.bodyMedium?.fontFamily;
+    final inheritedText = Theme.of(context).textTheme.bodyMedium;
     final theme = ThemeData.dark().copyWith(
-      textTheme: ThemeData.dark().textTheme.apply(fontFamily: inheritedFont),
+      textTheme: ThemeData.dark().textTheme.apply(
+        fontFamily: inheritedText?.fontFamily,
+        fontFamilyFallback: inheritedText?.fontFamilyFallback,
+      ),
       colorScheme: ThemeData.dark().colorScheme.copyWith(
         primary: noorGold, onPrimary: noorEmerald, surface: const Color(0xFF103F31),
         onSurface: noorIvory, onSurfaceVariant: noorIvory,
@@ -491,6 +503,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         const SizedBox(height: 12),
         Text(
           s.lang == 'bn' ? 'নোটিফিকেশন' : 'Notifications',
+          key: _notificationKey,
           style: const TextStyle(color: noorGold, fontSize: 18, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),

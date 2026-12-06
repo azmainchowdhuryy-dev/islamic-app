@@ -367,7 +367,10 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     actions: [
       IconButton(
         tooltip: _local(lang, 'নোটিফিকেশন সেটিংস', 'Notification settings'),
-        onPressed: () => ref.read(mainNavigationIndexProvider.notifier).state = 4,
+        onPressed: () {
+          ref.read(mainNavigationIndexProvider.notifier).state = 4;
+          ref.read(moreNotificationJumpProvider.notifier).state++;
+        },
         icon: const Icon(Icons.notifications_none_outlined),
       ),
       IconButton(

@@ -392,7 +392,7 @@ class TasbihScreen extends ConsumerWidget {
                                   foregroundColor: const Color(0xFF08261B),
                                   minimumSize: const Size(44, 48),
                                   shape: const StadiumBorder(),
-                                  textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                                  textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w900),
                                 ),
                                 onPressed: () => _onTap(context, ref),
                                 child: Text(strings.lang == 'bn' ? 'গণনা করুন' : 'Count'),

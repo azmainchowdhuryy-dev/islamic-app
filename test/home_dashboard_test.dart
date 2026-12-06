@@ -79,12 +79,13 @@ Future<SharedPreferences> _pumpMainShell(
 
 void main() {
   test('Bangladesh city asset parses into valid unique city records', () {
-    final raw = jsonDecode(
-      File('assets/data/cities_bd.json').readAsStringSync(),
-    ) as List;
-    final cities = raw
-        .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
-        .toList();
+    final raw =
+        jsonDecode(File('assets/data/cities_bd.json').readAsStringSync())
+            as List;
+    final cities =
+        raw
+            .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
+            .toList();
 
     expect(cities, hasLength(64));
     expect(cities.map((city) => city.id).toSet().length, cities.length);
@@ -186,12 +187,13 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_daily_amal_tracker_card')),
         240,
-        scrollable: find
-            .descendant(
-              of: find.byKey(const Key('home_main_scroll_view')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable:
+            find
+                .descendant(
+                  of: find.byKey(const Key('home_main_scroll_view')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
       );
 
       expect(find.text('দৈনিক আমল'), findsOneWidget);
@@ -221,7 +223,10 @@ void main() {
       await _pumpMainShell(tester);
 
       expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
-      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(
+        tester.widget<NoorNavigationBar>(find.byType(NoorNavigationBar)).labels,
+        hasLength(5),
+      );
 
       final homeScrollView = find.byKey(const Key('home_main_scroll_view'));
       expect(find.byKey(const Key('home_ramadan_calendar_card')), findsNothing);
@@ -231,9 +236,13 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_prayer_tracker_card')),
         240,
-        scrollable: find
-            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
-            .first,
+        scrollable:
+            find
+                .descendant(
+                  of: homeScrollView,
+                  matching: find.byType(Scrollable),
+                )
+                .first,
       );
       expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
       expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
@@ -242,9 +251,13 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('টপ ফিচার'),
         -300,
-        scrollable: find
-            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
-            .first,
+        scrollable:
+            find
+                .descendant(
+                  of: homeScrollView,
+                  matching: find.byType(Scrollable),
+                )
+                .first,
       );
       await tester.pump();
 
@@ -336,9 +349,9 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
       '${localizeDigits(hijri.day, 'bn')} ${hijriMonthsBn[hijri.month - 1]} ${localizeDigits(hijri.year, 'bn')} হিজরি',
     );
-    ProviderScope.containerOf(tester.element(find.byType(MainShell)))
-        .read(settingsProvider.notifier)
-        .setLang('en');
+    ProviderScope.containerOf(
+      tester.element(find.byType(MainShell)),
+    ).read(settingsProvider.notifier).setLang('en');
     await tester.pump();
     expect(
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
@@ -478,7 +491,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('noor-nav-4')));
     await tester.pump();
-    expect(find.text('সব ফিচার'), findsOneWidget);
+    expect(find.byKey(const Key('more_scroll')), findsOneWidget);
 
     final bar = find.byType(NoorNavigationBar);
     final destinations = tester.widget<NoorNavigationBar>(bar).labels;
@@ -516,6 +529,21 @@ void main() {
     await tester.tap(find.text('হোম'));
     await tester.pump();
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
+  });
+
+  testWidgets('Home bell opens the More notification controls', (tester) async {
+    await _pumpMainShell(tester);
+    await tester.tap(find.byKey(const Key('home_notification_settings')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final tabs = tester.widget<NoorNavigationBar>(
+      find.byType(NoorNavigationBar),
+    );
+    expect(tabs.selectedIndex, 4);
+    expect(
+      find.byKey(const Key('prayer_notifications_switch')).hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets('rapid prayer taps toggle from the latest optimistic state', (

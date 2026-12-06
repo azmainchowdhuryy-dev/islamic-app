@@ -22,7 +22,46 @@ PreferredSizeWidget noorAppBar({
   backgroundColor: noorEmerald,
   foregroundColor: noorGold,
   surfaceTintColor: Colors.transparent,
-  title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+  toolbarHeight: 68,
+  title: Row(
+    children: [
+      ClipOval(
+        child: Image.asset(
+          'assets/images/noor_gold_header_logo.webp',
+          width: 41,
+          height: 41,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+        ),
+      ),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Noor',
+              style: TextStyle(
+                color: noorGold,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              title,
+              style: const TextStyle(
+                color: noorIvory,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    ],
+  ),
   flexibleSpace: ClipRect(
     child: Image.asset(
       'assets/images/noor_emerald_mosque.webp',
