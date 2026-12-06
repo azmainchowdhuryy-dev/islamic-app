@@ -4,10 +4,7 @@ import 'package:material_ui/material_ui.dart';
 class IslamicAppLogo extends StatelessWidget {
   final double size;
 
-  const IslamicAppLogo({
-    super.key,
-    this.size = 220,
-  }) : assert(size > 0);
+  const IslamicAppLogo({super.key, this.size = 220}) : assert(size > 0);
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +15,7 @@ class IslamicAppLogo extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: Image.asset(
-            'assets/images/islamic_app_logo.webp',
+            'assets/images/noor_mosque_roundel.webp',
             fit: BoxFit.contain,
             filterQuality: FilterQuality.high,
           ),

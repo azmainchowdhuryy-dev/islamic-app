@@ -58,12 +58,12 @@ class NoorDailyAyah extends StatelessWidget {
         final citation = localizeDigits('$surah:$ayah', language);
         return NoorDailyCard(
           key: const Key('home_daily_ayah'),
+          showLantern: true,
           title: bn ? 'আজকের আয়াত' : 'Daily Ayah',
           text: bn ? verse['translation'] as String : meaning,
           arabic: verse['arabic'] as String,
-          source: bn
-              ? '${chapter['name_bn']} · $citation'
-              : 'Quran · $citation',
+          source:
+              bn ? '${chapter['name_bn']} · $citation' : 'Quran · $citation',
           action: bn ? 'দেখুন' : 'View',
           onOpen: onOpen,
         );
@@ -81,9 +81,11 @@ class NoorDailyCard extends StatelessWidget {
     required this.action,
     required this.onOpen,
     this.arabic,
+    this.showLantern = false,
   });
   final String title, text, source, action;
   final String? arabic;
+  final bool showLantern;
   final VoidCallback onOpen;
 
   @override
@@ -106,54 +108,103 @@ class NoorDailyCard extends StatelessWidget {
           colors: [Color(0xFF187553), Color(0xFF083A2A), Color(0xFF082E24)],
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.menu_book_outlined, color: gold, size: 21),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      color: gold,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final illustrated = showLantern && constraints.maxWidth >= 285;
+          return Stack(
+            children: [
+              if (illustrated)
+                Positioned(
+                  bottom: 2,
+                  left: 2,
+                  child: Image.asset(
+                    'assets/images/noor_hadith_lantern.webp',
+                    width: 64,
+                    height: 75,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
                   ),
                 ),
-                TextButton(
-                  onPressed: onOpen,
-                  child: Text('$action →', style: const TextStyle(color: gold)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(illustrated ? 45 : 12, 1, 12, 8),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.menu_book_outlined,
+                          color: gold,
+                          size: 21,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: gold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: onOpen,
+                          child: Text(
+                            '$action →',
+                            style: const TextStyle(color: gold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (arabic case final String line)
+                      Text(
+                        line,
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: ivory,
+                          fontSize: 22,
+                          height: 1.6,
+                        ),
+                      ),
+                    Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: ivory,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xAAFFD878)),
+                        borderRadius: BorderRadius.circular(14),
+                        color: const Color(0xFF063324),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          source,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: gold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            if (arabic case final String line)
-              Text(
-                line,
-                textDirection: TextDirection.rtl,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: ivory, fontSize: 22, height: 1.6),
               ),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: ivory, fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              source,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: gold,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }

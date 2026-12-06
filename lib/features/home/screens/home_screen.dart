@@ -23,6 +23,7 @@ import '../../bookmarks/screens/saved_bookmarks_screen.dart';
 import '../services/daily_hadith_index.dart';
 import '../models/home_city.dart';
 import '../widgets/ramadan_home_card.dart';
+import '../../../shared/widgets/noor_emerald_style.dart' show NoorBrandLockup;
 import '../../../shared/widgets/noor_navigation_bar.dart' show NoorArchPainter;
 import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
@@ -535,37 +536,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         Row(
                           children: [
-                            ClipOval(
-                              child: Image.asset(
-                                'assets/images/noor_gold_header_logo.webp',
-                                width: 43,
-                                height: 43,
-                              ),
-                            ),
-                            const SizedBox(width: 9),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Noor',
-                                    style: TextStyle(
-                                      color: Color(0xFFFFD878),
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 27,
-                                      height: 1,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Prayer Times & Dua',
-                                    style: TextStyle(
-                                      color: AppColors.primaryText,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            const Expanded(child: NoorBrandLockup()),
                             IconButton(
                               key: const Key('home_notification_settings'),
                               tooltip:
@@ -717,7 +688,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 5, 12, 8),
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 3),
                     child: Container(
                       key: const Key('next_prayer_arc'),
                       decoration: _goldFrame(radius: 18),
@@ -751,7 +722,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(13, 12, 14, 12),
+                            padding: const EdgeInsets.fromLTRB(13, 9, 14, 9),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -822,7 +793,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
 
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 16, 4),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
                     child: Row(
                       children: [
                         Expanded(
@@ -894,7 +865,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       horizontal: 3,
                       vertical: 5,
                     ),
-                    decoration: _goldFrame(radius: 17),
                     child: Row(
                       children: [
                         for (final entry in todayEntries)
@@ -915,8 +885,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   _ => Icons.nightlight_round,
                                 };
                                 return Container(
-                                  decoration:
-                                      next ? _goldFrame(radius: 11) : null,
+                                  decoration: next ? _highlightPrayer() : null,
                                   child: Column(
                                     children: [
                                       IconButton(
@@ -936,13 +905,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                 : (lang == 'bn'
                                                     ? 'নামাজ আদায় হয়েছে চিহ্নিত করুন'
                                                     : 'Mark prayer complete'),
-                                        icon: Icon(
-                                          done ? Icons.check_circle : icon,
-                                          size: 21,
-                                          color:
-                                              done
-                                                  ? AppColors.primaryAccent
-                                                  : const Color(0xFFFFD878),
+                                        icon: DecoratedBox(
+                                          decoration: const BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            gradient: RadialGradient(
+                                              center: Alignment(-.2, -.4),
+                                              colors: [
+                                                Color(0xFF247653),
+                                                Color(0xFF074532),
+                                              ],
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Color(0x50000000),
+                                                blurRadius: 3,
+                                                offset: Offset(0, 2),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(5),
+                                            child: Icon(
+                                              done ? Icons.check_circle : icon,
+                                              size: 21,
+                                              color:
+                                                  done
+                                                      ? AppColors.primaryAccent
+                                                      : const Color(0xFFFFD878),
+                                            ),
+                                          ),
                                         ),
                                         onPressed:
                                             () => _togglePrayerFromHome(
@@ -1143,7 +1134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ],
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                     child: Row(
                       children: [
                         const Expanded(
@@ -1171,7 +1162,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 3,
-                            mainAxisExtent: 50,
+                            mainAxisExtent: 43,
                             mainAxisSpacing: 6,
                             crossAxisSpacing: 6,
                           ),
@@ -1329,6 +1320,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             daily[dailyHadithIndex(_now, daily.length)];
                         return NoorDailyCard(
                           key: const Key('home_daily_hadith'),
+                          showLantern: true,
                           title: s.t('daily_hadith'),
                           text:
                               lang == 'bn'
@@ -1437,6 +1429,16 @@ BoxDecoration _goldFrame({required double radius}) => BoxDecoration(
   ),
 );
 
+BoxDecoration _highlightPrayer() => _goldFrame(radius: 12).copyWith(
+  border: Border.all(color: const Color(0xFFFFD56B), width: 1.2),
+  gradient: const LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF207757), Color(0xFF093627), Color(0xFF196445)],
+  ),
+  boxShadow: const [BoxShadow(color: Color(0x60FFCB43), blurRadius: 6)],
+);
+
 class _HomeInfoChip extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1456,14 +1458,18 @@ class _HomeInfoChip extends StatelessWidget {
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 9),
       decoration: BoxDecoration(
-        color: AppColors.activeSurface,
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF176047), Color(0xFF073927)],
+        ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 17, color: AppColors.primaryAccent),
+          Icon(icon, size: 23, color: const Color(0xFFFFD878)),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
@@ -1479,14 +1485,16 @@ class _HomeInfoChip extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.primaryText,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: const TextStyle(
+                  color: AppColors.primaryText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),

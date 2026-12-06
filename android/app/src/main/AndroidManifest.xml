@@ -6,8 +6,8 @@
     <application
         android:label="Noor: Prayer Times &amp; Dua"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher_v3"
-        android:roundIcon="@mipmap/ic_launcher_v3_round">
+        android:icon="@mipmap/ic_launcher_v4"
+        android:roundIcon="@mipmap/ic_launcher_v4_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"

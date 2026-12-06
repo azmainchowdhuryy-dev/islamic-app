@@ -32,7 +32,7 @@ class NoorNotificationService {
     tz_data.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('Asia/Dhaka'));
     const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher_v3'),
+      android: AndroidInitializationSettings('@mipmap/ic_launcher_v4'),
     );
     try {
       await _plugin.initialize(

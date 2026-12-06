@@ -94,16 +94,26 @@ void main() {
 
     final finder = find.byType(NoorNavigationBar);
     expect(tester.widget<NoorNavigationBar>(finder).selectedIndex, 0);
-    AnimatedOpacity glow(int n) => tester.widget<AnimatedOpacity>(
-      find.byKey(ValueKey('noor-nav-glow-$n')),
+    expect(tester.getSize(finder).height, lessThan(125));
+    expect(find.byKey(const Key('next_prayer_arc')), findsOneWidget);
+    final indicator = find.byKey(const ValueKey('noor-nav-indicator'));
+    final starting = tester.getCenter(
+      find.descendant(
+        of: indicator,
+        matching: find.byType(FractionallySizedBox),
+      ),
     );
-    expect(glow(0).opacity, 1);
-    expect(glow(3).opacity, 0);
     await tester.tap(find.byKey(const Key('noor-nav-3')));
     await tester.pump();
     expect(tester.widget<NoorNavigationBar>(finder).selectedIndex, 3);
-    expect(glow(0).opacity, 0);
-    expect(glow(3).opacity, 1);
+    await tester.pump(const Duration(milliseconds: 260));
+    final ending = tester.getCenter(
+      find.descendant(
+        of: indicator,
+        matching: find.byType(FractionallySizedBox),
+      ),
+    );
+    expect(ending.dx, greaterThan(starting.dx));
     expect(tester.takeException(), isNull);
   });
 }

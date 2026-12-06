@@ -294,7 +294,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-          child: Column(children: [
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, color: noorGold, size: 23),
             const SizedBox(height: 4),
             Text(label, textAlign: TextAlign.center,
@@ -342,28 +342,41 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 return LayoutBuilder(builder: (context, constraints) {
                   final useRow = constraints.maxWidth >= 260 &&
                       MediaQuery.textScalerOf(context).scale(12) <= 16;
-                  final width = useRow ? (constraints.maxWidth - 12) / 3 : constraints.maxWidth;
-                  return Wrap(spacing: 6, runSpacing: 6, children: [
-                    SizedBox(width: width, child: _metricTile(
+                  final tiles = <Widget>[
+                    _metricTile(
                       key: const Key('today_quran_reading_card'),
                       label: bn ? 'আজকের কুরআন পাঠ' : 'Today’s Quran reading',
                       value: today == null ? '—' : _duration(today, bn),
                       icon: Icons.menu_book_rounded,
                       onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
-                    )),
-                    SizedBox(width: width, child: _metricTile(
+                    ),
+                    _metricTile(
                       label: bn ? 'ধারাবাহিক দিন' : 'Current streak',
                       value: streak == null ? '—' : '${localizeDigits(streak, s.lang)} ${bn ? 'দিন' : 'days'}',
                       icon: Icons.calendar_month_outlined,
-                    )),
-                    SizedBox(width: width, child: _metricTile(
+                    ),
+                    _metricTile(
                       key: const Key('saved_bookmarks_entry'),
                       label: bn ? 'বুকমার্ক' : 'Bookmarks',
                       value: bookmarks == null ? '—' : localizeDigits(bookmarks, s.lang),
                       icon: Icons.bookmark_outline,
                       onTap: _openBookmarks,
-                    )),
-                  ]);
+                    ),
+                  ];
+                  if (useRow) {
+                    return IntrinsicHeight(
+                      child: Row(
+                        spacing: 6,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [for (final tile in tiles) Expanded(child: tile)],
+                      ),
+                    );
+                  }
+                  return Column(
+                    spacing: 6,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: tiles,
+                  );
                 });
               },
             );
@@ -373,21 +386,71 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  Widget _toolRow({Key? key, required String title, required IconData icon, VoidCallback? onTap}) =>
-    Material(
-      key: key,
-      color: Colors.transparent,
-      child: Ink(
-        decoration: noorPanel(radius: 15),
-        child: ListTile(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-          leading: Icon(icon, color: noorGold, size: 26),
-          title: Text(title, style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w800)),
-          trailing: const Icon(Icons.chevron_right, color: noorGold),
-          onTap: onTap,
+  Widget _toolRow({
+    Key? key,
+    required String title,
+    required IconData icon,
+    VoidCallback? onTap,
+    bool illustrated = false,
+  }) => Material(
+    key: key,
+    color: Colors.transparent,
+    borderRadius: BorderRadius.circular(15),
+    clipBehavior: Clip.antiAlias,
+    child: Ink(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF519978)),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF205F46), Color(0xFF0B4230), Color(0xFF062C21)],
         ),
       ),
-    );
+      child: Stack(
+        children: [
+          if (illustrated)
+            Positioned(
+              right: 2,
+              bottom: 1,
+              top: 1,
+              width: 153,
+              child: ExcludeSemantics(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => const LinearGradient(
+                    colors: [Colors.transparent, Colors.white],
+                    stops: [0, .66],
+                  ).createShader(bounds),
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+                        fit: BoxFit.cover,
+                        alignment: Alignment.centerRight,
+                        opacity: .57,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ListTile(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            leading: Icon(icon, color: noorGold, size: 28),
+            title: Text(title, style: const TextStyle(
+              color: noorIvory,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              shadows: [Shadow(color: Color(0xFF00281E), blurRadius: 4)],
+            )),
+            trailing: const Icon(Icons.chevron_right, color: noorGold),
+            onTap: onTap,
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _ramadanEntry(SettingsState s, SharedPreferences prefs) {
     final cities = ref.watch(homeCitiesProvider).valueOrNull ?? const <HomeCity>[];
@@ -398,6 +461,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     return _toolRow(
       key: const Key('more_ramadan_corner'),
       icon: Icons.nightlight_round,
+      illustrated: true,
       title: s.lang == 'bn' ? 'রমজান কর্নার' : 'Ramadan Corner',
       onTap: city == null ? null : () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => RamadanCornerScreen(
@@ -422,6 +486,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
   final _settingsKey = GlobalKey();
   final _notificationKey = GlobalKey();
+
+  void _scrollToSettings() {
+    final target = _settingsKey.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -455,7 +526,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
     return Scaffold(
       backgroundColor: noorEmerald,
-      appBar: noorAppBar(title: t('more')),
+      appBar: noorAppBar(title: t('more'), onSettings: _scrollToSettings),
       body: Theme(
         data: theme,
         child: ListView(
@@ -469,11 +540,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             const SizedBox(height: 9),
             _ramadanEntry(s, prefs),
             const SizedBox(height: 7),
-            _toolRow(title: bn ? 'সেটিংস' : 'Settings', icon: Icons.settings_outlined,
-              onTap: () {
-                final target = _settingsKey.currentContext;
-                if (target != null) Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250));
-              }),
+            _toolRow(title: bn ? 'সেটিংস' : 'Settings', icon: Icons.settings_outlined, illustrated: true,
+              onTap: _scrollToSettings),
             const SizedBox(height: 7),
             _toolRow(key: const Key('more_donate'), title: bn ? 'দান করুন' : 'Donate',
               icon: Icons.volunteer_activism_outlined, onTap: _donate),

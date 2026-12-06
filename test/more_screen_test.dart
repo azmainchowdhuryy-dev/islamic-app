@@ -20,17 +20,21 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.byType(IslamicAppLogo), findsOneWidget);
+    final accountLogo = find.descendant(
+      of: find.byKey(const Key('more_logo_preview')),
+      matching: find.byType(IslamicAppLogo),
+    );
+    expect(accountLogo, findsOneWidget);
     final logoImage = tester.widget<Image>(
       find.descendant(
-        of: find.byType(IslamicAppLogo),
+        of: accountLogo,
         matching: find.byType(Image),
       ),
     );
     expect(logoImage.image, isA<AssetImage>());
     expect(
       (logoImage.image as AssetImage).assetName,
-      'assets/images/islamic_app_logo.webp',
+      'assets/images/noor_mosque_roundel.webp',
     );
 
     await tester.tap(find.byKey(const Key('more_logo_preview')));
@@ -43,7 +47,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(IslamicAppLogo),
+        of: find.byType(LogoPreviewScreen),
         matching: find.byType(Image),
       ),
       findsNWidgets(1),

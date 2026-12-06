@@ -1,4 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/navigation/navigation_provider.dart';
+import 'islamic_logo_widget.dart';
 
 const noorEmerald = Color(0xFF062E24);
 const noorGold = Color(0xFFFFDA81);
@@ -15,60 +19,228 @@ BoxDecoration noorPanel({double radius = 16, bool selected = false}) =>
       ),
     );
 
+class NoorBrandLockup extends StatelessWidget {
+  const NoorBrandLockup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        IslamicAppLogo(size: 45),
+        SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Noor',
+                style: TextStyle(
+                  color: noorGold,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Prayer Times & Dua',
+                  maxLines: 1,
+                  style: TextStyle(color: noorIvory, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+PreferredSizeWidget noorMasthead({
+  Key? key,
+  List<Widget>? actions,
+  String? title,
+  List<Widget>? titleActions,
+}) {
+  return AppBar(
+    key: key,
+    backgroundColor: const Color(0xFF052A20),
+    foregroundColor: noorIvory,
+    titleSpacing: 12,
+    surfaceTintColor: Colors.transparent,
+    toolbarHeight: 59,
+    title: const NoorBrandLockup(),
+    flexibleSpace: const DecoratedBox(
+      decoration: BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+        ),
+      ),
+      child: SizedBox.expand(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xEA05281F), Color(0x0905281F), Color(0xA005281F)],
+              stops: [0, .65, 1],
+            ),
+          ),
+        ),
+      ),
+    ),
+    actions: actions,
+    bottom:
+        title == null
+            ? null
+            : PreferredSize(
+              preferredSize: const Size.fromHeight(56),
+              child: Row(
+                children: [
+                  if (titleActions != null)
+                    SizedBox(width: 36.0 * titleActions.length),
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(2, 2, 2, 7),
+                        child: CustomPaint(
+                          painter: const _NoorTitlePlaque(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 33,
+                              vertical: 9,
+                            ),
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: noorGold,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (titleActions != null)
+                    IconTheme(
+                      data: const IconThemeData(color: noorGold),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: titleActions,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+  );
+}
+
 PreferredSizeWidget noorAppBar({
   required String title,
   List<Widget>? actions,
-}) => AppBar(
-  backgroundColor: noorEmerald,
-  foregroundColor: noorGold,
-  surfaceTintColor: Colors.transparent,
-  toolbarHeight: 68,
-  title: Row(
-    children: [
-      ClipOval(
-        child: Image.asset(
-          'assets/images/noor_gold_header_logo.webp',
-          width: 41,
-          height: 41,
-          fit: BoxFit.cover,
-          excludeFromSemantics: true,
-        ),
-      ),
-      const SizedBox(width: 9),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Noor',
-              style: TextStyle(
-                color: noorGold,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              title,
-              style: const TextStyle(
-                color: noorIvory,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+  VoidCallback? onSettings,
+}) {
+  return noorMasthead(
+    title: title,
+    titleActions: actions,
+    actions: [
+      Builder(
+        builder: (context) {
+          final scope =
+              context
+                  .dependOnInheritedWidgetOfExactType<
+                    UncontrolledProviderScope
+                  >();
+          if (scope == null) return const SizedBox.shrink();
+          return Consumer(
+            builder: (context, ref, _) {
+              final bn = Localizations.localeOf(context).languageCode == 'bn';
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: bn ? 'নোটিফিকেশন' : 'Notifications',
+                    icon: const Icon(Icons.notifications_none_rounded),
+                    onPressed: () {
+                      ref.read(mainNavigationIndexProvider.notifier).state = 4;
+                      ref.read(moreNotificationJumpProvider.notifier).state++;
+                    },
+                  ),
+                  if (onSettings != null ||
+                      ref.watch(mainNavigationIndexProvider) != 4)
+                    IconButton(
+                      tooltip: bn ? 'সেটিংস' : 'Settings',
+                      icon: const Icon(Icons.settings_outlined),
+                      onPressed:
+                          onSettings ??
+                          () =>
+                              ref
+                                  .read(mainNavigationIndexProvider.notifier)
+                                  .state = 4,
+                    ),
+                ],
+              );
+            },
+          );
+        },
       ),
     ],
-  ),
-  flexibleSpace: ClipRect(
-    child: Image.asset(
-      'assets/images/noor_emerald_mosque.webp',
-      fit: BoxFit.cover,
-      alignment: Alignment.centerRight,
-      excludeFromSemantics: true,
-    ),
-  ),
-  actions: actions,
-);
+  );
+}
+
+class _NoorTitlePlaque extends CustomPainter {
+  const _NoorTitlePlaque();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path =
+        Path()
+          ..moveTo(29, 2)
+          ..lineTo(w - 29, 2)
+          ..quadraticBezierTo(w - 15, 2, w - 15, h * .26)
+          ..quadraticBezierTo(w - 15, h * .38, w - 2, h * .5)
+          ..quadraticBezierTo(w - 15, h * .62, w - 15, h * .74)
+          ..quadraticBezierTo(w - 15, h - 2, w - 29, h - 2)
+          ..lineTo(29, h - 2)
+          ..quadraticBezierTo(15, h - 2, 15, h * .74)
+          ..quadraticBezierTo(15, h * .62, 2, h * .5)
+          ..quadraticBezierTo(15, h * .38, 15, h * .26)
+          ..quadraticBezierTo(15, 2, 29, 2)
+          ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xAAFFC84A)
+        ..strokeWidth = 4
+        ..style = PaintingStyle.stroke
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF146345), Color(0xFF062C20), Color(0xFF136845)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..color = noorGold,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NoorTitlePlaque oldDelegate) => false;
+}

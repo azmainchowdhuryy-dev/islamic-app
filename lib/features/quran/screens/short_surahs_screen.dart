@@ -1007,7 +1007,17 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         FocusScope.of(context).unfocus();
       }),
       child: Container(
-        decoration: selected ? noorPanel(radius: 18, selected: true) : null,
+        decoration: selected
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: noorGold, width: 1.5),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF49762F), Color(0xFF0A4326), Color(0xFF416213)],
+                ),
+              )
+            : null,
         padding: const EdgeInsets.symmetric(vertical: 10),
         alignment: Alignment.center,
         child: Text(label, style: TextStyle(
@@ -1031,22 +1041,33 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         onTap: () => _openSurah(info, ayah: location?.$2 ?? 1),
         child: Ink(
           decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/images/noor_emerald_mosque.webp'),
-              fit: BoxFit.cover,
-              alignment: Alignment.centerRight,
+            gradient: LinearGradient(
+              colors: [Color(0xFF13513C), Color(0xFF052D20)],
             ),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 13, 10, 13),
             child: Row(children: [
-              const Icon(Icons.menu_book_rounded, color: noorGold, size: 31),
-              const SizedBox(width: 10),
+              const ExcludeSemantics(
+                child: CustomPaint(
+                  size: Size(102, 58),
+                  painter: _QuranResumeArt(),
+                ),
+              ),
+              const SizedBox(
+                height: 43,
+                width: 12,
+                child: VerticalDivider(
+                  width: 12,
+                  color: Color(0xFFB39548),
+                  thickness: 1,
+                ),
+              ),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(location == null
                     ? (bn ? 'পড়া শুরু করুন' : 'Start reading')
                     : (bn ? 'পড়া চালিয়ে যান' : 'Continue reading'),
-                  style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(color: noorGold, fontSize: 16, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text('${bn ? info.nameBn : info.name} · ${bn ? 'আয়াত' : 'Ayah'} ${_number(location?.$2 ?? 1, bn)}',
                   key: const Key('quran_resume_location'),
@@ -2164,4 +2185,133 @@ class _SourceAttribution extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Decorative cover illustration only, independent of the reading position.
+class _QuranResumeArt extends CustomPainter {
+  const _QuranResumeArt();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.scale(size.width / 102, size.height / 58);
+    final glow = Paint()
+      ..shader = const RadialGradient(
+        colors: [Color(0xCCFFCF53), Color(0x554B9657), Color(0x00000000)],
+        stops: [0, .48, 1],
+      ).createShader(Rect.fromCircle(center: const Offset(36, 29), radius: 44));
+    canvas.drawCircle(const Offset(36, 29), 44, glow);
+    for (final point in const [
+      Offset(10, 18),
+      Offset(48, 12),
+      Offset(77, 10),
+    ]) {
+      canvas.drawCircle(point, 1, Paint()..color = const Color(0xFFE6DCA0));
+    }
+    final amber = Paint()..color = const Color(0xFF6C350B);
+    final gold = Paint()..color = const Color(0xFFE7A438);
+    final light = Paint()..color = const Color(0xFFFFD86C);
+    canvas.drawCircle(
+      const Offset(27, 9),
+      3.4,
+      Paint()
+        ..color = const Color(0xFFA7681B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(27, 11)
+        ..lineTo(12, 25)
+        ..lineTo(42, 25)
+        ..close(),
+      amber,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(28, 13)
+        ..lineTo(22, 24)
+        ..lineTo(38, 24)
+        ..close(),
+      gold,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(15, 24, 39, 52),
+        const Radius.circular(4),
+      ),
+      amber,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(18, 27, 36, 47),
+        const Radius.circular(2),
+      ),
+      gold,
+    );
+    canvas.drawOval(const Rect.fromLTRB(21, 29, 33, 46), light);
+    canvas.drawOval(
+      const Rect.fromLTRB(25, 31, 29, 45),
+      Paint()..color = const Color(0xFFFFF0B0),
+    );
+    canvas.drawRect(const Rect.fromLTRB(25.8, 25, 27.2, 48), amber);
+    canvas.drawRect(const Rect.fromLTRB(12, 49, 42, 53), amber);
+    final stand = Paint()
+      ..color = const Color(0xFF783E16)
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(58, 45), const Offset(86, 55), stand);
+    canvas.drawLine(const Offset(88, 42), const Offset(56, 55), stand);
+    canvas.drawPath(
+      Path()
+        ..moveTo(43, 37)
+        ..quadraticBezierTo(53, 28, 71, 40)
+        ..quadraticBezierTo(86, 27, 97, 34)
+        ..lineTo(94, 45)
+        ..quadraticBezierTo(84, 43, 72, 49)
+        ..quadraticBezierTo(56, 41, 45, 45)
+        ..close(),
+      amber,
+    );
+    final pages = Path()
+      ..moveTo(44, 34)
+      ..quadraticBezierTo(55, 28, 71, 39)
+      ..quadraticBezierTo(85, 27, 96, 32)
+      ..lineTo(92, 42)
+      ..quadraticBezierTo(83, 40, 72, 46)
+      ..quadraticBezierTo(59, 39, 47, 42)
+      ..close();
+    canvas.drawPath(pages, Paint()..color = const Color(0xFFFFDC85));
+    canvas.drawPath(
+      pages,
+      Paint()
+        ..color = const Color(0xFFFFEDAB)
+        ..style = PaintingStyle.stroke,
+    );
+    final line = Paint()
+      ..color = const Color(0xFF986335)
+      ..strokeWidth = .75
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(const Offset(71, 39), const Offset(72, 46), line);
+    for (var i = 0; i < 3; i++) {
+      final y = i * 1.7;
+      canvas.drawPath(
+        Path()
+          ..moveTo(49, 34 + y)
+          ..quadraticBezierTo(59, 32 + y, 68, 40 + y),
+        line,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(75, 39 + y)
+          ..quadraticBezierTo(84, 33 + y, 91, 33 + y),
+        line,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuranResumeArt oldDelegate) => false;
 }

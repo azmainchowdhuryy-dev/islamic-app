@@ -357,13 +357,19 @@ class TasbihScreen extends ConsumerWidget {
                                           Text(
                                             strings.digits(counter.session),
                                             key: const Key('session_count'),
-                                            style: TextStyle(color: noorGold, fontSize: ringSize * .18, fontWeight: FontWeight.w900),
+                                            style: TextStyle(color: const Color(0xFFFFE4A4), fontSize: ringSize * .151,
+                                              fontWeight: FontWeight.w900, shadows: const [
+                                                Shadow(color: Color(0x8C041E12), offset: Offset(0, 3), blurRadius: 6),
+                                              ]),
                                           ),
                                           const SizedBox(width: 7),
                                           Text(
                                             '/ ${strings.digits(counter.target)}',
                                             key: const Key('session_of_target'),
-                                            style: TextStyle(color: noorIvory, fontSize: ringSize * .13, fontWeight: FontWeight.w700),
+                                            style: TextStyle(color: const Color(0xFFFFE4A4), fontSize: ringSize * .14,
+                                              fontWeight: FontWeight.w800, shadows: const [
+                                                Shadow(color: Color(0x8C041E12), offset: Offset(0, 3), blurRadius: 6),
+                                              ]),
                                           ),
                                         ],
                                       ),
@@ -381,7 +387,8 @@ class TasbihScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(28),
                                 gradient: const LinearGradient(
                                   begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                                  colors: [Color(0xFFFFEA9B), Color(0xFFE7AA32)],
+                                  colors: [Color(0xFFFFF2B5), Color(0xFFFFCC48), Color(0xFFDA8E0C)],
+                                  stops: [0, .45, 1],
                                 ),
                                 border: Border.all(color: noorGold),
                                 boxShadow: const [BoxShadow(color: Color(0x44F1BB55), blurRadius: 8)],
@@ -390,7 +397,7 @@ class TasbihScreen extends ConsumerWidget {
                                 key: const Key('tap_button'),
                                 style: TextButton.styleFrom(
                                   foregroundColor: const Color(0xFF08261B),
-                                  minimumSize: const Size(44, 48),
+                                  minimumSize: const Size(44, 50),
                                   shape: const StadiumBorder(),
                                   textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w900),
                                 ),
@@ -482,32 +489,60 @@ class _NoorTasbihRing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final radius = size.shortestSide * .465;
+    final unit = size.shortestSide;
+    final radius = unit * .451;
     final rect = Rect.fromCircle(center: center, radius: radius);
-    final border = Paint()
-      ..color = noorGold.withAlpha(210)
+    final outerRadius = radius + unit * .035;
+    final edgeRect = Rect.fromCircle(center: center, radius: outerRadius);
+    canvas.drawCircle(center, radius - unit * .025, Paint()
+      ..shader = const RadialGradient(
+        colors: [Color(0xFF0C4330), Color(0xFF032D20), Color(0xFF001B13)],
+        stops: [0, .73, 1],
+      ).createShader(rect));
+    canvas.drawCircle(center, outerRadius - 1, Paint()
+      ..color = const Color(0x86E7B13C)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    canvas.drawCircle(center, radius + size.shortestSide * .027, border);
-    canvas.drawCircle(center, radius - size.shortestSide * .027, border);
+      ..strokeWidth = 2.5
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
     canvas.drawCircle(center, radius, Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = size.shortestSide * .05
+      ..strokeWidth = unit * .068
       ..shader = const LinearGradient(
         begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xFF27805C), Color(0xFF0A4331)],
+        colors: [Color(0xFF3C9E6F), Color(0xFF135037), Color(0xFF3C9829)],
+        stops: [0, .6, 1],
       ).createShader(rect));
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.25
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0xFFEFD38A), Color(0xFFB58228), Color(0xFFFFDE63)],
+        stops: [0, .58, 1],
+      ).createShader(edgeRect);
+    canvas.drawCircle(center, outerRadius, edge);
+    canvas.drawCircle(center, radius - unit * .034, edge);
     if (progress > 0) {
       const start = -math.pi / 2;
       final sweep = progress.clamp(0.0, 1.0).toDouble() * math.pi * 2;
+      final width = unit * .065;
       canvas.drawArc(rect, start, sweep, false, Paint()
         ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke
-        ..strokeWidth = size.shortestSide * .055
+        ..strokeWidth = width + 1
+        ..color = const Color(0xC9FFBD29)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+      canvas.drawArc(rect, start, sweep, false, Paint()
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
         ..shader = const LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFE6A2), Color(0xFFCF8A1D)],
+          colors: [Color(0xFFFFE5A0), Color(0xFFFFBC38), Color(0xFFE7A220)],
         ).createShader(rect));
+      final end = start + sweep;
+      final tip = center + Offset(math.cos(end), math.sin(end)) * radius;
+      canvas.drawCircle(tip, width * .37, Paint()..color = const Color(0xFFFFEDB6));
     }
   }
 
