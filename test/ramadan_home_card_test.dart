@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../lib/features/home/widgets/ramadan_home_card.dart';
 
 void main() {
-  testWidgets('Ramadan home card shows Bengali details and responds to tap',
-      (tester) async {
+  testWidgets('Ramadan home card shows Bengali details and responds to tap', (
+    tester,
+  ) async {
     var tapped = false;
 
     await tester.pumpWidget(
@@ -33,13 +34,26 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Ramadan home card shows preparation mode and location picker', (tester) async {
+  testWidgets('Ramadan home card shows preparation mode and location picker', (
+    tester,
+  ) async {
     var locationTapped = false;
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: RamadanHomeCard(
-      day: 0, isRamadan: false, cityName: 'Tangail',
-      onLocationTap: () => locationTapped = true, language: 'bn',
-      suhoorTime: '৪:৪৮', iftarTime: '৫:৪২', onTap: () {},
-    ))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RamadanHomeCard(
+            day: 0,
+            isRamadan: false,
+            cityName: 'Tangail',
+            onLocationTap: () => locationTapped = true,
+            language: 'bn',
+            suhoorTime: '৪:৪৮',
+            iftarTime: '৫:৪২',
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
     expect(find.text('রমজানের প্রস্তুতি ও আমল'), findsOneWidget);
     expect(find.text('Tangail'), findsOneWidget);
     await tester.tap(find.byKey(const Key('ramadan_card_location_picker')));
@@ -65,6 +79,35 @@ void main() {
     expect(find.text('RAMADAN MUBARAK'), findsOneWidget);
     expect(find.text('Ramadan deeds'), findsOneWidget);
     expect(find.text('Day 12 of Ramadan'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('Ramadan countdown and fasting action fit on a small handset', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 680);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    var marked = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RamadanHomeCard(
+            day: 9,
+            language: 'en',
+            suhoorTime: '04:40 AM',
+            iftarTime: '06:15 PM',
+            onTap: () {},
+            countdownText: 'Until iftar · 01:19:03',
+            onFastingChanged: () => marked++,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Until iftar · 01:19:03'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_fasting_toggle')));
+    expect(marked, 1);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
