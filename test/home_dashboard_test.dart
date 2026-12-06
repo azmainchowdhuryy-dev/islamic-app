@@ -78,12 +78,13 @@ Future<SharedPreferences> _pumpMainShell(
 
 void main() {
   test('Bangladesh city asset parses into valid unique city records', () {
-    final raw = jsonDecode(
-      File('assets/data/cities_bd.json').readAsStringSync(),
-    ) as List;
-    final cities = raw
-        .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
-        .toList();
+    final raw =
+        jsonDecode(File('assets/data/cities_bd.json').readAsStringSync())
+            as List;
+    final cities =
+        raw
+            .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
+            .toList();
 
     expect(cities, hasLength(64));
     expect(cities.map((city) => city.id).toSet().length, cities.length);
@@ -185,12 +186,13 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_daily_amal_tracker_card')),
         240,
-        scrollable: find
-            .descendant(
-              of: find.byKey(const Key('home_main_scroll_view')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable:
+            find
+                .descendant(
+                  of: find.byKey(const Key('home_main_scroll_view')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
       );
 
       expect(find.text('দৈনিক আমল'), findsOneWidget);
@@ -202,7 +204,10 @@ void main() {
         greaterThan(0),
       );
 
-      await tester.tap(find.byKey(const Key('home_daily_amal_tracker_card')));
+      final dailyAmal = find.byKey(const Key('home_daily_amal_tracker_card'));
+      await tester.ensureVisible(dailyAmal);
+      await tester.pump();
+      await tester.tap(dailyAmal.hitTestable());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
@@ -227,9 +232,13 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_prayer_tracker_card')),
         240,
-        scrollable: find
-            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
-            .first,
+        scrollable:
+            find
+                .descendant(
+                  of: homeScrollView,
+                  matching: find.byType(Scrollable),
+                )
+                .first,
       );
       expect(find.text('আজকের ট্র্যাকার'), findsOneWidget);
       expect(find.text('নামাজ ট্র্যাকার'), findsOneWidget);
@@ -238,9 +247,13 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('টপ ফিচার'),
         300,
-        scrollable: find
-            .descendant(of: homeScrollView, matching: find.byType(Scrollable))
-            .first,
+        scrollable:
+            find
+                .descendant(
+                  of: homeScrollView,
+                  matching: find.byType(Scrollable),
+                )
+                .first,
       );
       await tester.pump();
 
@@ -332,9 +345,9 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
       '${localizeDigits(hijri.day, 'bn')} ${hijriMonthsBn[hijri.month - 1]} ${localizeDigits(hijri.year, 'bn')} হিজরি',
     );
-    ProviderScope.containerOf(tester.element(find.byType(MainShell)))
-        .read(settingsProvider.notifier)
-        .setLang('en');
+    ProviderScope.containerOf(
+      tester.element(find.byType(MainShell)),
+    ).read(settingsProvider.notifier).setLang('en');
     await tester.pump();
     expect(
       tester.widget<Text>(find.byKey(const Key('home_hijri_date'))).data,
@@ -455,7 +468,7 @@ void main() {
   testWidgets(
     'Home prayer countdown slides to the second item every five seconds',
     (tester) async {
-      await _pumpMainShell(tester);
+      await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 6, 7));
 
       final countdownName = find.byKey(const Key('next_prayer_name'));
       final firstName = tester.widget<Text>(countdownName).data;
@@ -477,10 +490,11 @@ void main() {
     expect(find.text('সব ফিচার'), findsOneWidget);
 
     final bar = find.byType(NavigationBar);
-    final destinations = tester
-        .widget<NavigationBar>(bar)
-        .destinations
-        .cast<NavigationDestination>();
+    final destinations =
+        tester
+            .widget<NavigationBar>(bar)
+            .destinations
+            .cast<NavigationDestination>();
     expect(destinations.map((d) => d.label).toList(), [
       'হোম',
       'আল-কুরআন',

@@ -15,59 +15,56 @@ late List<Map<String, dynamic>> _duaFixture;
 
 void main() {
   setUpAll(() {
-    _hadithFixture = (jsonDecode(
-      File('assets/data/hadith.json').readAsStringSync(),
-    ) as List)
-        .map((item) => Hadith.fromJson(item as Map<String, dynamic>))
-        .where((item) => item.verified)
-        .toList();
+    _hadithFixture =
+        (jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List)
+            .map((item) => Hadith.fromJson(item as Map<String, dynamic>))
+            .where((item) => item.verified)
+            .toList();
 
-    _duaFixture = (jsonDecode(
-      File('assets/data/dua.json').readAsStringSync(),
-    ) as List)
-        .cast<Map<String, dynamic>>()
-        .where((item) => item['verified'] == true)
-        .toList();
+    _duaFixture =
+        (jsonDecode(File('assets/data/dua.json').readAsStringSync()) as List)
+            .cast<Map<String, dynamic>>()
+            .where((item) => item['verified'] == true)
+            .toList();
   });
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Future<void> pumpScreen(
-    WidgetTester tester,
-    HadithDuaSection section,
-  ) async {
+  Future<void> pumpScreen(WidgetTester tester, HadithDuaSection section) async {
     final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sharedPrefsProvider.overrideWithValue(prefs),
-        hadithListProvider.overrideWith((ref) => _hadithFixture),
-        verifiedDuasProvider.overrideWith((ref) => _duaFixture),
-      ],
-      child: MaterialApp(home: HadithDuaScreen(section: section)),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(prefs),
+          hadithListProvider.overrideWith((ref) => _hadithFixture),
+          verifiedDuasProvider.overrideWith((ref) => _duaFixture),
+        ],
+        child: MaterialApp(home: HadithDuaScreen(section: section)),
+      ),
+    );
     // Both providers are overridden with fixtures, so two bounded frames
     // are enough to render their data without waiting for an animation to settle.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('Combined Hadith and Dua view keeps both collections', (tester) async {
+  testWidgets('Combined Hadith and Dua view keeps both collections', (
+    tester,
+  ) async {
     await pumpScreen(tester, HadithDuaSection.all);
 
     expect(find.text('হাদিসের বিষয়সমূহ'), findsOneWidget);
-    expect(find.text('198টি হাদিস'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(ChoiceChip),
-        matching: find.text('আদব ও চরিত্র'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('noor_library_search')), findsOneWidget);
+    expect(find.text('জনপ্রিয় হাদিস'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('noor_dua_tab')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('দোয়ার বিষয়সমূহ'), findsOneWidget);
+    expect(find.text('হাদিসের বিষয়সমূহ'), findsNothing);
 
-    // Render the Dua collection in its own tab instead of relying on a
-    // lazy ListView child that may be outside the current viewport.
+    await tester.pumpWidget(const SizedBox.shrink());
     await pumpScreen(tester, HadithDuaSection.dua);
     expect(find.text('দোয়ার বিষয়সমূহ'), findsOneWidget);
     expect(find.text('110টি দোয়া'), findsOneWidget);
@@ -96,7 +93,9 @@ void main() {
     expect(find.text('হাদিসের বিষয়সমূহ'), findsNothing);
   });
 
-  testWidgets('Morning and evening dua section filters the correct records', (tester) async {
+  testWidgets('Morning and evening dua section filters the correct records', (
+    tester,
+  ) async {
     await pumpScreen(tester, HadithDuaSection.morningEveningDua);
     expect(find.text('সকাল-সন্ধ্যার দোয়া'), findsOneWidget);
     expect(find.text('সকাল-সন্ধ্যা'), findsOneWidget);
@@ -104,7 +103,9 @@ void main() {
     expect(find.text('84টি দোয়া'), findsNothing);
   });
 
-  testWidgets('Daily dua section shows only relevant topic folders', (tester) async {
+  testWidgets('Daily dua section shows only relevant topic folders', (
+    tester,
+  ) async {
     await pumpScreen(tester, HadithDuaSection.dailyDua);
     expect(find.text('দৈনন্দিন ব্যবহার'), findsOneWidget);
     expect(find.text('দোয়ার বিষয়সমূহ'), findsOneWidget);

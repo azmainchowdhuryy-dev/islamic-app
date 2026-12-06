@@ -20,7 +20,51 @@ void main() {
       });
       final prefs = await SharedPreferences.getInstance();
 
-      await tester.pumpWidget(ProviderScope(
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPrefsProvider.overrideWithValue(prefs),
+            homeCitiesProvider.overrideWith(
+              (ref) => const [
+                HomeCity(
+                  id: 'dhaka',
+                  nameBn: 'ঢাকা',
+                  nameEn: 'Dhaka',
+                  lat: 23.8103,
+                  lng: 90.4125,
+                ),
+              ],
+            ),
+            hadithListProvider.overrideWith((ref) => <Hadith>[]),
+            verifiedDuasProvider.overrideWith(
+              (ref) => <Map<String, dynamic>>[],
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            home: const MainShell(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(
+        find.byKey(const Key('prayer_notification_prompt_agree')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('bottom navigation has readable Light-theme colors', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
         overrides: [
           sharedPrefsProvider.overrideWithValue(prefs),
           homeCitiesProvider.overrideWith(
@@ -35,81 +79,38 @@ void main() {
             ],
           ),
           hadithListProvider.overrideWith((ref) => <Hadith>[]),
-          verifiedDuasProvider.overrideWith(
-            (ref) => <Map<String, dynamic>>[],
-          ),
+          verifiedDuasProvider.overrideWith((ref) => <Map<String, dynamic>>[]),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.light,
           home: const MainShell(),
         ),
-      ));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(
-        find.byKey(const Key('prayer_notification_prompt_agree')),
-        findsOneWidget,
-      );
-    },
-  );
-
-
-  testWidgets('bottom navigation has readable Light-theme colors', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sharedPrefsProvider.overrideWithValue(prefs),
-        homeCitiesProvider.overrideWith(
-          (ref) => const [
-            HomeCity(
-              id: 'dhaka',
-              nameBn: 'ঢাকা',
-              nameEn: 'Dhaka',
-              lat: 23.8103,
-              lng: 90.4125,
-            ),
-          ],
-        ),
-        hadithListProvider.overrideWith((ref) => <Hadith>[]),
-        verifiedDuasProvider.overrideWith(
-          (ref) => <Map<String, dynamic>>[],
-        ),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.light,
-        home: const MainShell(),
       ),
-    ));
+    );
     await tester.pump();
 
-    final scheme = AppTheme.light.colorScheme;
-    final navigation = tester.widget<NavigationBarTheme>(
-      find.byType(NavigationBarTheme),
-    ).data;
+    final navigation =
+        tester.widget<NavigationBarTheme>(find.byType(NavigationBarTheme)).data;
 
-    expect(navigation.backgroundColor, scheme.surface);
-    expect(navigation.indicatorColor, scheme.primaryContainer);
+    expect(navigation.backgroundColor!.computeLuminance(), lessThan(.18));
+    expect(navigation.indicatorColor!.computeLuminance(), lessThan(.18));
     expect(
       navigation.labelTextStyle!.resolve({WidgetState.selected})!.color,
-      scheme.primary,
+      const Color(0xFFFFD878),
     );
     expect(
       navigation.labelTextStyle!.resolve(<WidgetState>{})!.color,
-      scheme.onSurfaceVariant,
+      const Color(0xFFFFF5DD),
     );
     expect(
       navigation.iconTheme!.resolve({WidgetState.selected})!.color,
-      scheme.primary,
+      const Color(0xFFFFD878),
     );
     expect(
       navigation.iconTheme!.resolve(<WidgetState>{})!.color,
-      scheme.onSurfaceVariant,
+      const Color(0xFFFFF5DD),
     );
   });
 }

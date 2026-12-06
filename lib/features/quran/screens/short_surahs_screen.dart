@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
@@ -836,14 +838,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     const activeYellow = Color(0xFFF5B800);
     return Scaffold(
       backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: background,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('Al Quran', style: TextStyle(
-          color: Colors.white, fontWeight: FontWeight.w700,
-        )),
-      ),
+      appBar: noorAppBar(title: Localizations.localeOf(context).languageCode == 'bn' ? 'আল-কুরআন' : 'Al Quran'),
       body: SafeArea(
         top: false,
         child: Column(

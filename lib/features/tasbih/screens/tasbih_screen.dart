@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/services/feedback_service.dart';
 import '../models/tasbih_preset.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
 import '../models/tasbih_state.dart';
 import '../providers/tasbih_provider.dart';
 
@@ -27,9 +28,7 @@ class TasbihScreen extends ConsumerWidget {
     if (reached) {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(content: Text(strings.t('target_completed'))),
-        );
+        ..showSnackBar(SnackBar(content: Text(strings.t('target_completed'))));
     }
   }
 
@@ -52,22 +51,6 @@ class TasbihScreen extends ConsumerWidget {
               Navigator.pop(dialogContext);
             },
             child: Text(strings.t('reset')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showPremiumNotice(BuildContext context, AppStrings strings) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(strings.t('premium_title')),
-        content: Text(strings.t('premium_coming_soon')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(strings.t('close')),
           ),
         ],
       ),
@@ -147,11 +130,6 @@ class TasbihScreen extends ConsumerWidget {
                         child: InkWell(
                           key: Key('tasbih_option_' + preset.key),
                           onTap: () {
-                            if (preset.requiresPremium) {
-                              Navigator.pop(sheetContext);
-                              _showPremiumNotice(context, strings);
-                              return;
-                            }
                             ref
                                 .read(tasbihProvider.notifier)
                                 .selectDhikr(preset.key);
@@ -180,7 +158,8 @@ class TasbihScreen extends ConsumerWidget {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         preset.title(strings.lang),
@@ -222,15 +201,6 @@ class TasbihScreen extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                if (preset.requiresPremium)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: Icon(
-                                      Icons.workspace_premium,
-                                      color: scheme.tertiary,
-                                      size: 20,
-                                    ),
-                                  ),
                                 Icon(
                                   selected
                                       ? Icons.check_circle
@@ -295,36 +265,15 @@ class TasbihScreen extends ConsumerWidget {
 
     if (state.isLoading) {
       return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back),
-          ),
-          title: Text(strings.t('tasbih')),
-        ),
+        appBar: noorAppBar(title: strings.t('tasbih')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: strings.t('back'),
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Text(strings.t('tasbih')),
-        centerTitle: true,
+      appBar: noorAppBar(
+        title: strings.t('tasbih'),
         actions: [
-          IconButton(
-            key: const Key('premium_button'),
-            tooltip: strings.t('premium_title'),
-            onPressed: () => _showPremiumNotice(context, strings),
-            icon: Icon(
-              Icons.workspace_premium_outlined,
-              color: scheme.tertiary,
-            ),
-          ),
           IconButton(
             key: const Key('reset_button'),
             tooltip: strings.t('reset'),
@@ -347,12 +296,8 @@ class TasbihScreen extends ConsumerWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 key: const Key('select_tasbih_button'),
-                onTap: () => _openTasbihSelector(
-                  context,
-                  ref,
-                  state.activeKey,
-                  strings,
-                ),
+                onTap: () =>
+                    _openTasbihSelector(context, ref, state.activeKey, strings),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -439,7 +384,9 @@ class TasbihScreen extends ConsumerWidget {
                         strokeWidth: 10,
                         strokeCap: StrokeCap.round,
                         backgroundColor: scheme.outlineVariant,
-                        valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          scheme.primary,
+                        ),
                       ),
                     ),
                   ),
@@ -504,10 +451,7 @@ class TasbihScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.check_circle,
-                    color: scheme.primary,
-                  ),
+                  Icon(Icons.check_circle, color: scheme.primary),
                   const SizedBox(width: 8),
                   Text(
                     strings.t('target_done_label'),
@@ -520,10 +464,7 @@ class TasbihScreen extends ConsumerWidget {
             // Lifetime total remains visible below the main counter.
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(16),
@@ -531,10 +472,7 @@ class TasbihScreen extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.all_inclusive,
-                    color: scheme.primary,
-                  ),
+                  Icon(Icons.all_inclusive, color: scheme.primary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

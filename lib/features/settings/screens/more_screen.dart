@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
@@ -490,14 +492,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final n = ref.read(settingsProvider.notifier);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t('more'))),
+      appBar: noorAppBar(title: t('more')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF0B3B36), Color(0xFF17665A), Color(0xFF19816E)],
+              colors: [noorEmerald, Color(0xFF175B44), Color(0xFF0B4632)],
             ),
             borderRadius: BorderRadius.circular(26),
             boxShadow: [BoxShadow(color: const Color(0xFF0B3B36).withOpacity(0.22),
@@ -528,7 +530,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Noor', style: TextStyle(color: Colors.white,
+                          const Text('Noor', style: TextStyle(color: noorGold,
                             fontSize: 24, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
                           Text(s.lang == 'bn'
