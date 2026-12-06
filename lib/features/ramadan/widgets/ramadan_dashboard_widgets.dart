@@ -1,0 +1,254 @@
+import 'package:hijri_date_time/hijri_date_time.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/localization/app_strings.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
+
+HijriDateTime ramadanHijri(DateTime date, int offset) =>
+    HijriDateTime.fromGregorian(
+      DateTime(date.year, date.month, date.day),
+    ).add(Duration(days: offset));
+
+/// Current Ramadan's first day, or the next calculated first day.
+DateTime? ramadanStart(DateTime now, int offset) {
+  final day = DateTime.utc(now.year, now.month, now.day);
+  final hijri = ramadanHijri(day, offset);
+  if (hijri.month == 9) {
+    return day.subtract(Duration(days: hijri.day - 1));
+  }
+  for (var delta = 1; delta <= 370; delta++) {
+    final date = day.add(Duration(days: delta));
+    final candidate = ramadanHijri(date, offset);
+    if (candidate.month == 9 && candidate.day == 1) return date;
+  }
+  return null;
+}
+
+String ramadanDate(DateTime date, AppStrings strings) {
+  const bn = [
+    'জানুয়ারি',
+    'ফেব্রুয়ারি',
+    'মার্চ',
+    'এপ্রিল',
+    'মে',
+    'জুন',
+    'জুলাই',
+    'আগস্ট',
+    'সেপ্টেম্বর',
+    'অক্টোবর',
+    'নভেম্বর',
+    'ডিসেম্বর',
+  ];
+  const en = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final month = (strings.lang == 'bn' ? bn : en)[date.month - 1];
+  return '${strings.digits(date.day)} $month';
+}
+
+class RamadanArtwork extends StatelessWidget {
+  const RamadanArtwork({super.key});
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      image: DecorationImage(
+        image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+        fit: BoxFit.cover,
+        alignment: Alignment.centerRight,
+      ),
+    ),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFA0D3E2E), Color(0xE508392A), Color(0x42052A21)],
+          stops: [0, .47, 1],
+        ),
+      ),
+      child: SizedBox.expand(),
+    ),
+  );
+}
+
+class RamadanCornerTeaser extends StatelessWidget {
+  const RamadanCornerTeaser({
+    super.key,
+    required this.strings,
+    required this.now,
+    required this.hijriOffset,
+    required this.district,
+    required this.onOpen,
+  });
+  final AppStrings strings;
+  final DateTime now;
+  final int hijriOffset;
+  final String? district;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final bn = strings.lang == 'bn';
+    final hijri = ramadanHijri(now, hijriOffset);
+    final inSeason = hijri.month == 9;
+    final start = inSeason ? null : ramadanStart(now, hijriOffset);
+    final caption =
+        inSeason
+            ? (bn ? 'চলতি রমজান' : 'Current Ramadan')
+            : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start');
+    final date =
+        inSeason
+            ? (bn
+                ? '${strings.digits(hijri.day)} রমজান'
+                : 'Ramadan ${hijri.day}')
+            : start != null
+            ? ramadanDate(start, strings)
+            : '–';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(19),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: RamadanArtwork()),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFAA945A)),
+                  borderRadius: BorderRadius.circular(19),
+                ),
+              ),
+            ),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.nightlight_round,
+                          color: noorGold,
+                          size: 25,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            bn ? 'রমজান কর্নার' : 'Ramadan Corner',
+                            style: const TextStyle(
+                              color: noorGold,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, color: noorGold),
+                      ],
+                    ),
+                    const SizedBox(height: 11),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _TeaserTile(
+                            label: caption,
+                            value: date,
+                            icon: Icons.calendar_month_outlined,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: _TeaserTile(
+                            label: bn ? 'জেলা' : 'District',
+                            value: district ?? (bn ? 'লোড হচ্ছে' : 'Loading'),
+                            icon: Icons.location_on_outlined,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      bn
+                          ? 'সেহরি ও ইফতারের সময়সূচি দেখুন'
+                          : 'View the Suhoor and Iftar timetable',
+                      style: const TextStyle(
+                        color: noorIvory,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TeaserTile extends StatelessWidget {
+  const _TeaserTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0xDA0A2E23),
+      border: Border.all(color: const Color(0xFF4B806C)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: noorGold),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFFD2E4D7),
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              color: noorIvory,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

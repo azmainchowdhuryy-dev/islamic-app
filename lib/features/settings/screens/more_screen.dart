@@ -13,6 +13,7 @@ import '../../home/models/home_city.dart';
 import '../services/quran_activity_tracker.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/time/bangladesh_clock.dart';
 import '../../../core/localization/bn_digits.dart';
 import '../../../core/services/noor_notification_service.dart';
 import '../../../core/services/prefs.dart';
@@ -23,6 +24,7 @@ import 'logo_preview_screen.dart';
 import '../../tools/screens/features_screen.dart';
 import '../../home/services/prayer_calculator.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
+import '../../ramadan/widgets/ramadan_dashboard_widgets.dart';
 import '../../bookmarks/screens/saved_bookmarks_screen.dart';
 import '../../auth/screens/account_screen.dart';
 import '../../../core/services/noor_auth_service.dart';
@@ -68,7 +70,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('নোটিফিকেশন অনুমতি না দিলে রিমাইন্ডার চালু হবে না।'),
+              content: Text(
+                'নোটিফিকেশন অনুমতি না দিলে রিমাইন্ডার চালু হবে না।',
+              ),
             ),
           );
         }
@@ -90,7 +94,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final selected = await showTimePicker(
       context: context,
       initialTime: initial,
-      helpText: morning ? 'সকালের রিমাইন্ডারের সময়' : 'সন্ধ্যার রিমাইন্ডারের সময়',
+      helpText:
+          morning ? 'সকালের রিমাইন্ডারের সময়' : 'সন্ধ্যার রিমাইন্ডারের সময়',
     );
     if (selected == null) return;
 
@@ -120,25 +125,54 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   String _timeLabel(int hour, int minute) {
     final period = hour >= 12 ? 'PM' : 'AM';
     final shownHour = hour % 12 == 0 ? 12 : hour % 12;
-    final time = '${shownHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+    final time =
+        '${shownHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
     return '${localizeDigits(time, ref.read(settingsProvider).lang)} $period';
   }
 
-
   String _duration(int seconds, bool bn) {
     final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60;
-    return bn ? localizeDigits(h.toString(), 'bn') + ' ঘণ্টা ' + localizeDigits(m.toString(), 'bn') + ' মিনিট' : '$h hr $m min';
+    return bn
+        ? localizeDigits(h.toString(), 'bn') +
+            ' ঘণ্টা ' +
+            localizeDigits(m.toString(), 'bn') +
+            ' মিনিট'
+        : '$h hr $m min';
   }
+
   Future<void> _location(List<HomeCity> cities) async {
     final prefs = ref.read(sharedPrefsProvider);
     final current = prefs.getString('home_city') ?? 'dhaka';
-    final picked = await showDialog<HomeCity>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(ref.read(settingsProvider).lang == 'bn' ? 'জেলা নির্বাচন' : 'Choose location'),
-      content: SizedBox(height: 420, width: double.maxFinite, child: ListView(children: cities.map((city) => RadioListTile<String>(
-        value: city.id, groupValue: current, title: Text(city.name(ref.read(settingsProvider).lang)),
-        onChanged: (_) => Navigator.pop(ctx, city),
-      )).toList())),
-    ));
+    final picked = await showDialog<HomeCity>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(
+              ref.read(settingsProvider).lang == 'bn'
+                  ? 'জেলা নির্বাচন'
+                  : 'Choose location',
+            ),
+            content: SizedBox(
+              height: 420,
+              width: double.maxFinite,
+              child: ListView(
+                children:
+                    cities
+                        .map(
+                          (city) => RadioListTile<String>(
+                            value: city.id,
+                            groupValue: current,
+                            title: Text(
+                              city.name(ref.read(settingsProvider).lang),
+                            ),
+                            onChanged: (_) => Navigator.pop(ctx, city),
+                          ),
+                        )
+                        .toList(),
+              ),
+            ),
+          ),
+    );
     if (picked != null) {
       await prefs.setString('home_city', picked.id);
       ref.read(homeCityRevisionProvider.notifier).state++;
@@ -149,23 +183,81 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
   Future<void> _donate() async {
     final bn = ref.read(settingsProvider).lang == 'bn';
-    const accounts = {'bKash': '01750888880', 'Nagad': '01750888880', 'Rocket': '017508888803'};
+    const accounts = {
+      'bKash': '01750888880',
+      'Nagad': '01750888880',
+      'Rocket': '017508888803',
+    };
     String? choice;
-    await showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (ctx) => StatefulBuilder(builder: (ctx, update) => SafeArea(
-      child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(bn ? 'অনুদানের মাধ্যম নির্বাচন করুন' : 'Choose donation provider', style: Theme.of(context).textTheme.titleLarge),
-        for (final name in accounts.keys) RadioListTile<String>(value: name, groupValue: choice, title: Text(name), onChanged: (v) => update(() => choice = v)),
-        if (choice != null) Row(children: [
-          Expanded(child: SelectableText(accounts[choice]!, style: Theme.of(context).textTheme.titleLarge)),
-          IconButton(icon: const Icon(Icons.copy), onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: accounts[choice]!));
-            if (ctx.mounted) Navigator.pop(ctx);
-            if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content: Text(bn ? 'নম্বর কপি হয়েছে' : 'Number copied')));
-          }),
-        ]),
-        if (choice != null) Text(bn ? 'পেমেন্টের আগে নম্বর যাচাই করুন।' : 'Verify the number before payment.'),
-      ])),
-    )));
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (ctx, update) => SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          bn
+                              ? 'অনুদানের মাধ্যম নির্বাচন করুন'
+                              : 'Choose donation provider',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        for (final name in accounts.keys)
+                          RadioListTile<String>(
+                            value: name,
+                            groupValue: choice,
+                            title: Text(name),
+                            onChanged: (v) => update(() => choice = v),
+                          ),
+                        if (choice != null)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SelectableText(
+                                  accounts[choice]!,
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.copy),
+                                onPressed: () async {
+                                  await Clipboard.setData(
+                                    ClipboardData(text: accounts[choice]!),
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (mounted)
+                                    ScaffoldMessenger.of(
+                                      this.context,
+                                    ).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          bn
+                                              ? 'নম্বর কপি হয়েছে'
+                                              : 'Number copied',
+                                        ),
+                                      ),
+                                    );
+                                },
+                              ),
+                            ],
+                          ),
+                        if (choice != null)
+                          Text(
+                            bn
+                                ? 'পেমেন্টের আগে নম্বর যাচাই করুন।'
+                                : 'Verify the number before payment.',
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+          ),
+    );
   }
 
   Future<void> _openPrivacyPolicy() async {
@@ -175,19 +267,27 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(ref.read(settingsProvider).lang == 'bn'
-              ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
-              : 'Unable to open the Privacy Policy.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ref.read(settingsProvider).lang == 'bn'
+                  ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
+                  : 'Unable to open the Privacy Policy.',
+            ),
+          ),
+        );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(ref.read(settingsProvider).lang == 'bn'
-              ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
-              : 'Unable to open the Privacy Policy.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ref.read(settingsProvider).lang == 'bn'
+                  ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
+                  : 'Unable to open the Privacy Policy.',
+            ),
+          ),
+        );
       }
     }
   }
@@ -199,38 +299,79 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(ref.read(settingsProvider).lang == 'bn'
-              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
-              : 'Unable to open account deletion instructions.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ref.read(settingsProvider).lang == 'bn'
+                  ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+                  : 'Unable to open account deletion instructions.',
+            ),
+          ),
+        );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(ref.read(settingsProvider).lang == 'bn'
-              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
-              : 'Unable to open account deletion instructions.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ref.read(settingsProvider).lang == 'bn'
+                  ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+                  : 'Unable to open account deletion instructions.',
+            ),
+          ),
+        );
       }
     }
   }
 
   Future<void> _contact() async {
     final bn = ref.read(settingsProvider).lang == 'bn';
-    await showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      ListTile(title: Text(bn ? 'যোগাযোগ করুন' : 'Contact Us'), subtitle: Text(bn ? 'সমস্যা ও মতামত জানান' : 'Problems and feedback')),
-      ListTile(leading: const Icon(Icons.email), title: const Text('azmain93@gmail.com'), trailing: const Icon(Icons.copy), onTap: () async { await Clipboard.setData(const ClipboardData(text: 'azmain93@gmail.com')); if (ctx.mounted) Navigator.pop(ctx); }),
-      ListTile(leading: const Icon(Icons.phone), title: const Text('+8801750888880'), trailing: const Icon(Icons.copy), onTap: () async { await Clipboard.setData(const ClipboardData(text: '+8801750888880')); if (ctx.mounted) Navigator.pop(ctx); }),
-    ])));
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder:
+          (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text(bn ? 'যোগাযোগ করুন' : 'Contact Us'),
+                  subtitle: Text(
+                    bn ? 'সমস্যা ও মতামত জানান' : 'Problems and feedback',
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.email),
+                  title: const Text('azmain93@gmail.com'),
+                  trailing: const Icon(Icons.copy),
+                  onTap: () async {
+                    await Clipboard.setData(
+                      const ClipboardData(text: 'azmain93@gmail.com'),
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.phone),
+                  title: const Text('+8801750888880'),
+                  trailing: const Icon(Icons.copy),
+                  onTap: () async {
+                    await Clipboard.setData(
+                      const ClipboardData(text: '+8801750888880'),
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                ),
+              ],
+            ),
+          ),
+    );
   }
 
-
-
   void _openAccount() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
   }
 
   Widget _accountEntry(bool bn) => DecoratedBox(
@@ -241,38 +382,69 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         stream: NoorAuthService.instance.authStateChanges,
         builder: (context, snapshot) {
           final user = snapshot.data;
-          return Row(children: [
-            IconButton(
-              key: const Key('more_logo_preview'),
-              tooltip: bn ? 'Noor লোগো দেখুন' : 'View Noor logo',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const LogoPreviewScreen()),
+          return Row(
+            children: [
+              IconButton(
+                key: const Key('more_logo_preview'),
+                tooltip: bn ? 'Noor লোগো দেখুন' : 'View Noor logo',
+                onPressed:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LogoPreviewScreen(),
+                      ),
+                    ),
+                icon: const ClipOval(child: IslamicAppLogo(size: 51)),
               ),
-              icon: const ClipOval(child: IslamicAppLogo(size: 51)),
-            ),
-            const SizedBox(width: 9),
-            const SizedBox(height: 54, child: VerticalDivider(width: 1, color: Color(0xFFBE9C56))),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(bn ? 'Noor অ্যাকাউন্ট' : 'Noor account',
-                style: const TextStyle(color: noorIvory, fontSize: 18, fontWeight: FontWeight.w800)),
-              if (user?.email case final email?)
-                Text(email, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: noorIvory, fontSize: 12)),
-              const SizedBox(height: 5),
-              FilledButton.icon(
-                key: const Key('more_login'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: noorIvory, foregroundColor: noorEmerald,
+              const SizedBox(width: 9),
+              const SizedBox(
+                height: 54,
+                child: VerticalDivider(width: 1, color: Color(0xFFBE9C56)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      bn ? 'Noor অ্যাকাউন্ট' : 'Noor account',
+                      style: const TextStyle(
+                        color: noorIvory,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (user?.email case final email?)
+                      Text(
+                        email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: noorIvory, fontSize: 12),
+                      ),
+                    const SizedBox(height: 5),
+                    FilledButton.icon(
+                      key: const Key('more_login'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: noorIvory,
+                        foregroundColor: noorEmerald,
+                      ),
+                      onPressed: _openAccount,
+                      icon: Icon(
+                        user == null
+                            ? Icons.login
+                            : Icons.manage_accounts_outlined,
+                        size: 19,
+                      ),
+                      label: Text(
+                        user == null
+                            ? (bn ? 'Google দিয়ে লগইন' : 'Sign in with Google')
+                            : (bn ? 'অ্যাকাউন্ট পরিচালনা' : 'Manage account'),
+                      ),
+                    ),
+                  ],
                 ),
-                onPressed: _openAccount,
-                icon: Icon(user == null ? Icons.login : Icons.manage_accounts_outlined, size: 19),
-                label: Text(user == null
-                  ? (bn ? 'Google দিয়ে লগইন' : 'Sign in with Google')
-                  : (bn ? 'অ্যাকাউন্ট পরিচালনা' : 'Manage account')),
               ),
-            ])),
-          ]);
+            ],
+          );
         },
       ),
     ),
@@ -294,15 +466,32 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, color: noorGold, size: 23),
-            const SizedBox(height: 4),
-            Text(label, textAlign: TextAlign.center,
-              style: const TextStyle(color: noorIvory, fontSize: 12, height: 1.2)),
-            const SizedBox(height: 3),
-            Text(value, textAlign: TextAlign.center,
-              style: const TextStyle(color: noorGold, fontSize: 14, fontWeight: FontWeight.w800)),
-          ]),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: noorGold, size: 23),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: noorIvory,
+                  fontSize: 12,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                value,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: noorGold,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -321,68 +510,99 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       key: const Key('more_progress_dashboard'),
       padding: const EdgeInsets.all(10),
       decoration: noorPanel(radius: 19, selected: true),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const Icon(Icons.bar_chart_rounded, color: noorGold),
-          const SizedBox(width: 7),
-          Expanded(child: Text(bn ? 'আমার ইবাদতের অগ্রগতি' : 'My activity',
-            style: const TextStyle(color: noorGold, fontSize: 19, fontWeight: FontWeight.w900))),
-        ]),
-        const SizedBox(height: 9),
-        FutureBuilder<Map<String, int>>(
-          future: QuranActivityTracker.instance.summary(),
-          builder: (context, snap) {
-            final data = snap.data;
-            return FutureBuilder<int>(
-              future: AppDatabase.instance.bookmarkCount(),
-              builder: (context, count) {
-                final today = data?['todaySeconds'];
-                final streak = data?['currentStreak'];
-                final bookmarks = count.data;
-                return LayoutBuilder(builder: (context, constraints) {
-                  final useRow = constraints.maxWidth >= 260 &&
-                      MediaQuery.textScalerOf(context).scale(12) <= 16;
-                  final tiles = <Widget>[
-                    _metricTile(
-                      key: const Key('today_quran_reading_card'),
-                      label: bn ? 'আজকের কুরআন পাঠ' : 'Today’s Quran reading',
-                      value: today == null ? '—' : _duration(today, bn),
-                      icon: Icons.menu_book_rounded,
-                      onTap: () => ref.read(mainNavigationIndexProvider.notifier).state = 2,
-                    ),
-                    _metricTile(
-                      label: bn ? 'ধারাবাহিক দিন' : 'Current streak',
-                      value: streak == null ? '—' : '${localizeDigits(streak, s.lang)} ${bn ? 'দিন' : 'days'}',
-                      icon: Icons.calendar_month_outlined,
-                    ),
-                    _metricTile(
-                      key: const Key('saved_bookmarks_entry'),
-                      label: bn ? 'বুকমার্ক' : 'Bookmarks',
-                      value: bookmarks == null ? '—' : localizeDigits(bookmarks, s.lang),
-                      icon: Icons.bookmark_outline,
-                      onTap: _openBookmarks,
-                    ),
-                  ];
-                  if (useRow) {
-                    return IntrinsicHeight(
-                      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.bar_chart_rounded, color: noorGold),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  bn ? 'আমার ইবাদতের অগ্রগতি' : 'My activity',
+                  style: const TextStyle(
+                    color: noorGold,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          FutureBuilder<Map<String, int>>(
+            future: QuranActivityTracker.instance.summary(),
+            builder: (context, snap) {
+              final data = snap.data;
+              return FutureBuilder<int>(
+                future: AppDatabase.instance.bookmarkCount(),
+                builder: (context, count) {
+                  final today = data?['todaySeconds'];
+                  final streak = data?['currentStreak'];
+                  final bookmarks = count.data;
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final useRow =
+                          constraints.maxWidth >= 260 &&
+                          MediaQuery.textScalerOf(context).scale(12) <= 16;
+                      final tiles = <Widget>[
+                        _metricTile(
+                          key: const Key('today_quran_reading_card'),
+                          label:
+                              bn ? 'আজকের কুরআন পাঠ' : 'Today’s Quran reading',
+                          value: today == null ? '—' : _duration(today, bn),
+                          icon: Icons.menu_book_rounded,
+                          onTap:
+                              () =>
+                                  ref
+                                      .read(
+                                        mainNavigationIndexProvider.notifier,
+                                      )
+                                      .state = 2,
+                        ),
+                        _metricTile(
+                          label: bn ? 'ধারাবাহিক দিন' : 'Current streak',
+                          value:
+                              streak == null
+                                  ? '—'
+                                  : '${localizeDigits(streak, s.lang)} ${bn ? 'দিন' : 'days'}',
+                          icon: Icons.calendar_month_outlined,
+                        ),
+                        _metricTile(
+                          key: const Key('saved_bookmarks_entry'),
+                          label: bn ? 'বুকমার্ক' : 'Bookmarks',
+                          value:
+                              bookmarks == null
+                                  ? '—'
+                                  : localizeDigits(bookmarks, s.lang),
+                          icon: Icons.bookmark_outline,
+                          onTap: _openBookmarks,
+                        ),
+                      ];
+                      if (useRow) {
+                        return IntrinsicHeight(
+                          child: Row(
+                            spacing: 6,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final tile in tiles) Expanded(child: tile),
+                            ],
+                          ),
+                        );
+                      }
+                      return Column(
                         spacing: 6,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [for (final tile in tiles) Expanded(child: tile)],
-                      ),
-                    );
-                  }
-                  return Column(
-                    spacing: 6,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: tiles,
+                        children: tiles,
+                      );
+                    },
                   );
-                });
-              },
-            );
-          },
-        ),
-      ]),
+                },
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -418,14 +638,17 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               child: ExcludeSemantics(
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => const LinearGradient(
-                    colors: [Colors.transparent, Colors.white],
-                    stops: [0, .66],
-                  ).createShader(bounds),
+                  shaderCallback:
+                      (bounds) => const LinearGradient(
+                        colors: [Colors.transparent, Colors.white],
+                        stops: [0, .66],
+                      ).createShader(bounds),
                   child: const DecoratedBox(
                     decoration: BoxDecoration(
                       image: DecorationImage(
-                        image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+                        image: AssetImage(
+                          'assets/images/noor_emerald_mosque.webp',
+                        ),
                         fit: BoxFit.cover,
                         alignment: Alignment.centerRight,
                         opacity: .57,
@@ -436,14 +659,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
             ),
           ListTile(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
             leading: Icon(icon, color: noorGold, size: 28),
-            title: Text(title, style: const TextStyle(
-              color: noorIvory,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              shadows: [Shadow(color: Color(0xFF00281E), blurRadius: 4)],
-            )),
+            title: Text(
+              title,
+              style: const TextStyle(
+                color: noorIvory,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                shadows: [Shadow(color: Color(0xFF00281E), blurRadius: 4)],
+              ),
+            ),
             trailing: const Icon(Icons.chevron_right, color: noorGold),
             onTap: onTap,
           ),
@@ -453,34 +681,49 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   );
 
   Widget _ramadanEntry(SettingsState s, SharedPreferences prefs) {
-    final cities = ref.watch(homeCitiesProvider).valueOrNull ?? const <HomeCity>[];
+    final cities =
+        ref.watch(homeCitiesProvider).valueOrNull ?? const <HomeCity>[];
     final cityId = prefs.getString('home_city') ?? 'dhaka';
-    final city = cities.where((item) => item.id == cityId).firstOrNull ?? cities.firstOrNull;
-    final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
-        .clamp(0, PrayerCalculation.values.length - 1).toInt();
-    return _toolRow(
+    final city =
+        cities.where((item) => item.id == cityId).firstOrNull ??
+        cities.firstOrNull;
+    final methodIndex =
+        (prefs.getInt('home_calc_method') ?? 0)
+            .clamp(0, PrayerCalculation.values.length - 1)
+            .toInt();
+    final hijriOffset =
+        (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
+    return RamadanCornerTeaser(
       key: const Key('more_ramadan_corner'),
-      icon: Icons.nightlight_round,
-      illustrated: true,
-      title: s.lang == 'bn' ? 'রমজান কর্নার' : 'Ramadan Corner',
-      onTap: city == null ? null : () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => RamadanCornerScreen(
-          cityName: city.name(s.lang),
-          latitude: city.lat,
-          longitude: city.lng,
-          calculation: PrayerCalculation.values[methodIndex],
-          hanafi: prefs.getBool('home_hanafi') ?? true,
-          hijriOffset: (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt(),
-          cities: cities,
-          onCityChanged: (selected) async {
-            await prefs.setString('home_city', selected.id);
-            if (!mounted) return;
-            ref.read(homeCityRevisionProvider.notifier).state++;
-            await NoorNotificationService.instance.syncFromPreferences(prefs);
-            if (mounted) setState(() {});
-          },
-        )),
-      ),
+      strings: ref.watch(stringsProvider),
+      now: bangladeshWallClock(ref.watch(appClockProvider)()),
+      hijriOffset: hijriOffset,
+      district: city?.name(s.lang),
+      onOpen:
+          city == null
+              ? null
+              : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder:
+                      (_) => RamadanCornerScreen(
+                        cityName: city.name(s.lang),
+                        latitude: city.lat,
+                        longitude: city.lng,
+                        calculation: PrayerCalculation.values[methodIndex],
+                        hanafi: prefs.getBool('home_hanafi') ?? true,
+                        hijriOffset: hijriOffset,
+                        cities: cities,
+                        onCityChanged: (selected) async {
+                          await prefs.setString('home_city', selected.id);
+                          if (!mounted) return;
+                          ref.read(homeCityRevisionProvider.notifier).state++;
+                          await NoorNotificationService.instance
+                              .syncFromPreferences(prefs);
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                ),
+              ),
     );
   }
 
@@ -490,7 +733,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   void _scrollToSettings() {
     final target = _settingsKey.currentContext;
     if (target != null) {
-      Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250));
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+      );
     }
   }
 
@@ -501,13 +747,18 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = _notificationKey.currentContext;
         if (mounted && target != null) {
-          Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 260));
+          Scrollable.ensureVisible(
+            target,
+            duration: const Duration(milliseconds: 260),
+          );
         }
       });
     });
     final prefs = ref.read(sharedPrefsProvider);
-    final prayerEnabled = prefs.getBool('notifications_prayer_enabled') ?? false;
-    final adhkarEnabled = prefs.getBool('notifications_adhkar_enabled') ?? false;
+    final prayerEnabled =
+        prefs.getBool('notifications_prayer_enabled') ?? false;
+    final adhkarEnabled =
+        prefs.getBool('notifications_adhkar_enabled') ?? false;
     final t = ref.watch(stringsProvider).t;
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
@@ -519,8 +770,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         fontFamilyFallback: inheritedText?.fontFamilyFallback,
       ),
       colorScheme: ThemeData.dark().colorScheme.copyWith(
-        primary: noorGold, onPrimary: noorEmerald, surface: const Color(0xFF103F31),
-        onSurface: noorIvory, onSurfaceVariant: noorIvory,
+        primary: noorGold,
+        onPrimary: noorEmerald,
+        surface: const Color(0xFF103F31),
+        onSurface: noorIvory,
+        onSurfaceVariant: noorIvory,
       ),
       cardTheme: const CardThemeData(color: Color(0xFF103F31), elevation: 0),
     );
@@ -540,107 +794,239 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             const SizedBox(height: 9),
             _ramadanEntry(s, prefs),
             const SizedBox(height: 7),
-            _toolRow(title: bn ? 'সেটিংস' : 'Settings', icon: Icons.settings_outlined, illustrated: true,
-              onTap: _scrollToSettings),
+            _toolRow(
+              title: bn ? 'সেটিংস' : 'Settings',
+              icon: Icons.settings_outlined,
+              illustrated: true,
+              onTap: _scrollToSettings,
+            ),
             const SizedBox(height: 7),
-            _toolRow(key: const Key('more_donate'), title: bn ? 'দান করুন' : 'Donate',
-              icon: Icons.volunteer_activism_outlined, onTap: _donate),
+            _toolRow(
+              key: const Key('more_donate'),
+              title: bn ? 'দান করুন' : 'Donate',
+              icon: Icons.volunteer_activism_outlined,
+              onTap: _donate,
+            ),
             const SizedBox(height: 7),
-            _toolRow(title: bn ? 'সব ফিচার' : 'All Features', icon: Icons.apps_rounded,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const FeaturesScreen()),
-              )),
+            _toolRow(
+              title: bn ? 'সব ফিচার' : 'All Features',
+              icon: Icons.apps_rounded,
+              onTap:
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const FeaturesScreen(),
+                    ),
+                  ),
+            ),
             const SizedBox(height: 15),
-            Text(bn ? 'অ্যাপের সেটিংস' : 'App settings', key: _settingsKey,
-              style: const TextStyle(color: noorGold, fontSize: 18, fontWeight: FontWeight.w800)),
-        Card(child: Column(children: [
-          Consumer(builder: (context, ref, _) {
-            final cities = ref.watch(homeCitiesProvider); final id = prefs.getString('home_city') ?? 'dhaka';
-            final name = cities.valueOrNull?.where((x) => x.id == id).firstOrNull?.name(s.lang) ?? 'Dhaka';
-            return ListTile(leading: const Icon(Icons.location_on), title: Text(s.lang == 'bn' ? 'অবস্থান / জেলা' : 'Location / District'), subtitle: Text(name), onTap: cities.valueOrNull == null ? null : () => _location(cities.valueOrNull!));
-          }),
-          ListTile(leading: const Icon(Icons.language), title: Text(t('language')), trailing: SegmentedButton<String>(showSelectedIcon: false, segments: const [ButtonSegment(value: 'bn', label: Text('বাংলা')), ButtonSegment(value: 'en', label: Text('EN'))], selected: {s.lang}, onSelectionChanged: (v) => n.setLang(v.first))),
-          ListTile(leading: const Icon(Icons.dark_mode), title: Text(t('theme')), trailing: DropdownButton<ThemeMode>(value: s.themeMode, underline: const SizedBox.shrink(), items: [DropdownMenuItem(value: ThemeMode.system, child: Text(t('theme_system'))), DropdownMenuItem(value: ThemeMode.light, child: Text(t('theme_light'))), DropdownMenuItem(value: ThemeMode.dark, child: Text(t('theme_dark')))], onChanged: (v) { if (v != null) n.setThemeMode(v); })),
-        ])),
-        const SizedBox(height: 8),
-        Text(t('font_size'), style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w700)),
-        Slider(
-          value: s.fontScale, min: 0.85, max: 1.4, divisions: 11,
-          onChanged: n.setFontScale,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          s.lang == 'bn' ? 'নোটিফিকেশন' : 'Notifications',
-          key: _notificationKey,
-          style: const TextStyle(color: noorGold, fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: Column(
-            children: [
-              SwitchListTile(
-                key: const Key('prayer_notifications_switch'),
-                title: Text(s.lang == 'bn'
-                    ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
-                    : 'Five daily prayer notifications'),
-                subtitle: Text(s.lang == 'bn'
-                    ? 'প্রতিটি ওয়াক্ত শুরু হলে জানাবে'
-                    : 'Alert when each prayer time begins'),
-                value: prayerEnabled,
-                onChanged: (value) =>
-                    _setNotification('notifications_prayer_enabled', value),
+            Text(
+              bn ? 'অ্যাপের সেটিংস' : 'App settings',
+              key: _settingsKey,
+              style: const TextStyle(
+                color: noorGold,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
               ),
-              const Divider(height: 1),
-              SwitchListTile(
-                key: const Key('adhkar_notifications_switch'),
-                title: Text(s.lang == 'bn'
-                    ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
-                    : 'Morning and evening adhkar reminders'),
-                subtitle: Text(s.lang == 'bn'
-                    ? 'প্রতিদিন দুই সময়ে মনে করিয়ে দেবে'
-                    : 'A daily reminder at two selected times'),
-                value: adhkarEnabled,
-                onChanged: (value) =>
-                    _setNotification('notifications_adhkar_enabled', value),
+            ),
+            Card(
+              child: Column(
+                children: [
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final cities = ref.watch(homeCitiesProvider);
+                      final id = prefs.getString('home_city') ?? 'dhaka';
+                      final name =
+                          cities.valueOrNull
+                              ?.where((x) => x.id == id)
+                              .firstOrNull
+                              ?.name(s.lang) ??
+                          'Dhaka';
+                      return ListTile(
+                        leading: const Icon(Icons.location_on),
+                        title: Text(
+                          s.lang == 'bn'
+                              ? 'অবস্থান / জেলা'
+                              : 'Location / District',
+                        ),
+                        subtitle: Text(name),
+                        onTap:
+                            cities.valueOrNull == null
+                                ? null
+                                : () => _location(cities.valueOrNull!),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.language),
+                    title: Text(t('language')),
+                    trailing: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 'bn', label: Text('বাংলা')),
+                        ButtonSegment(value: 'en', label: Text('EN')),
+                      ],
+                      selected: {s.lang},
+                      onSelectionChanged: (v) => n.setLang(v.first),
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.dark_mode),
+                    title: Text(t('theme')),
+                    trailing: DropdownButton<ThemeMode>(
+                      value: s.themeMode,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        DropdownMenuItem(
+                          value: ThemeMode.system,
+                          child: Text(t('theme_system')),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.light,
+                          child: Text(t('theme_light')),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.dark,
+                          child: Text(t('theme_dark')),
+                        ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) n.setThemeMode(v);
+                      },
+                    ),
+                  ),
+                ],
               ),
-              if (adhkarEnabled) ...[
-                const Divider(height: 1),
-                ListTile(
-                  key: const Key('morning_adhkar_time'),
-                  leading: const Icon(Icons.wb_sunny_outlined),
-                  title: Text(s.lang == 'bn' ? 'সকালের সময়' : 'Morning time'),
-                  trailing: Text(_timeLabel(_morningHour, _morningMinute)),
-                  onTap: () => _chooseReminderTime(morning: true),
-                ),
-                ListTile(
-                  key: const Key('evening_adhkar_time'),
-                  leading: const Icon(Icons.nights_stay_outlined),
-                  title: Text(s.lang == 'bn' ? 'সন্ধ্যার সময়' : 'Evening time'),
-                  trailing: Text(_timeLabel(_eveningHour, _eveningMinute)),
-                  onTap: () => _chooseReminderTime(morning: false),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support', style: const TextStyle(color: noorGold, fontSize: 18, fontWeight: FontWeight.w800)),
-        Card(child: Column(children: [
-          ListTile(leading: const Icon(Icons.support_agent), title: Text(s.lang == 'bn' ? 'যোগাযোগ করুন' : 'Contact Us'), onTap: _contact),
-          ListTile(
-            key: const Key('more_privacy_policy'),
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(s.lang == 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'),
-            onTap: _openPrivacyPolicy,
-          ),
-          ListTile(
-            key: const Key('more_account_deletion'),
-            leading: const Icon(Icons.delete_outline),
-            title: Text(s.lang == 'bn' ? 'অ্যাকাউন্ট মুছে ফেলা' : 'Delete Account'),
-            onTap: _openAccountDeletionPage,
-          ),
-        ])),
-
+            ),
+            const SizedBox(height: 8),
+            Text(
+              t('font_size'),
+              style: const TextStyle(
+                color: noorIvory,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Slider(
+              value: s.fontScale,
+              min: 0.85,
+              max: 1.4,
+              divisions: 11,
+              onChanged: n.setFontScale,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              s.lang == 'bn' ? 'নোটিফিকেশন' : 'Notifications',
+              key: _notificationKey,
+              style: const TextStyle(
+                color: noorGold,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    key: const Key('prayer_notifications_switch'),
+                    title: Text(
+                      s.lang == 'bn'
+                          ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
+                          : 'Five daily prayer notifications',
+                    ),
+                    subtitle: Text(
+                      s.lang == 'bn'
+                          ? 'প্রতিটি ওয়াক্ত শুরু হলে জানাবে'
+                          : 'Alert when each prayer time begins',
+                    ),
+                    value: prayerEnabled,
+                    onChanged:
+                        (value) => _setNotification(
+                          'notifications_prayer_enabled',
+                          value,
+                        ),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    key: const Key('adhkar_notifications_switch'),
+                    title: Text(
+                      s.lang == 'bn'
+                          ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
+                          : 'Morning and evening adhkar reminders',
+                    ),
+                    subtitle: Text(
+                      s.lang == 'bn'
+                          ? 'প্রতিদিন দুই সময়ে মনে করিয়ে দেবে'
+                          : 'A daily reminder at two selected times',
+                    ),
+                    value: adhkarEnabled,
+                    onChanged:
+                        (value) => _setNotification(
+                          'notifications_adhkar_enabled',
+                          value,
+                        ),
+                  ),
+                  if (adhkarEnabled) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const Key('morning_adhkar_time'),
+                      leading: const Icon(Icons.wb_sunny_outlined),
+                      title: Text(
+                        s.lang == 'bn' ? 'সকালের সময়' : 'Morning time',
+                      ),
+                      trailing: Text(_timeLabel(_morningHour, _morningMinute)),
+                      onTap: () => _chooseReminderTime(morning: true),
+                    ),
+                    ListTile(
+                      key: const Key('evening_adhkar_time'),
+                      leading: const Icon(Icons.nights_stay_outlined),
+                      title: Text(
+                        s.lang == 'bn' ? 'সন্ধ্যার সময়' : 'Evening time',
+                      ),
+                      trailing: Text(_timeLabel(_eveningHour, _eveningMinute)),
+                      onTap: () => _chooseReminderTime(morning: false),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support',
+              style: const TextStyle(
+                color: noorGold,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.support_agent),
+                    title: Text(s.lang == 'bn' ? 'যোগাযোগ করুন' : 'Contact Us'),
+                    onTap: _contact,
+                  ),
+                  ListTile(
+                    key: const Key('more_privacy_policy'),
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: Text(
+                      s.lang == 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy',
+                    ),
+                    onTap: _openPrivacyPolicy,
+                  ),
+                  ListTile(
+                    key: const Key('more_account_deletion'),
+                    leading: const Icon(Icons.delete_outline),
+                    title: Text(
+                      s.lang == 'bn'
+                          ? 'অ্যাকাউন্ট মুছে ফেলা'
+                          : 'Delete Account',
+                    ),
+                    onTap: _openAccountDeletionPage,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
