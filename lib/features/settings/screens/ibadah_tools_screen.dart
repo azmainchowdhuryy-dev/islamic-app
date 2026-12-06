@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/services/prefs.dart';
 import '../../../core/time/bangladesh_clock.dart';
+import '../widgets/ibadah_tracker_dashboard.dart';
 
 class _Name {
   final int number;
@@ -149,6 +150,7 @@ class IbadahToolsScreen extends ConsumerStatefulWidget {
 class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
   String _query = '';
   String _dateKey = '';
+  late DateTime _today;
   Timer? _dayWatcher;
   Future<void> _preferenceWriteQueue = Future<void>.value();
   Set<String> _donePrayers = {};
@@ -158,7 +160,8 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
   @override
   void initState() {
     super.initState();
-    _dateKey = _makeDateKey(bangladeshCalendarDate(DateTime.now()));
+    _today = bangladeshCalendarDate(ref.read(appClockProvider)());
+    _dateKey = _makeDateKey(_today);
     _load();
     _dayWatcher = Timer.periodic(
       const Duration(minutes: 1),
@@ -171,9 +174,11 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
 
   void _refreshForNewDay() {
     if (!mounted) return;
-    final nextDateKey = _makeDateKey(bangladeshCalendarDate(DateTime.now()));
+    final nextToday = bangladeshCalendarDate(ref.read(appClockProvider)());
+    final nextDateKey = _makeDateKey(nextToday);
     if (nextDateKey == _dateKey) return;
     setState(() {
+      _today = nextToday;
       _dateKey = nextDateKey;
       _donePrayers = {};
       _doneAmal = {};
@@ -255,7 +260,8 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final lang = ref.watch(stringsProvider).lang;
+    final strings = ref.watch(stringsProvider);
+    final lang = strings.lang;
     final theme = Theme.of(context);
     final showPrayers = widget.section == IbadahToolsSection.all ||
         widget.section == IbadahToolsSection.prayers;
@@ -270,6 +276,20 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
             : widget.section == IbadahToolsSection.names
                 ? (lang == 'bn' ? 'আল্লাহর ৯৯ নাম' : '99 Names of Allah')
                 : (lang == 'bn' ? 'ইবাদত ও আল্লাহর নাম' : 'Worship & Names of Allah');
+    if (widget.section == IbadahToolsSection.prayers ||
+        widget.section == IbadahToolsSection.dailyAmal) {
+      final prayer = widget.section == IbadahToolsSection.prayers;
+      return IbadahTrackerDashboard(
+        kind: prayer ? IbadahTrackerKind.prayers : IbadahTrackerKind.dailyAmal,
+        screenTitle: screenTitle,
+        strings: strings,
+        date: _today,
+        items: prayer ? _prayers : _dailyAmal,
+        completed: prayer ? _donePrayers : _doneAmal,
+        onToggle: (key) =>
+            _toggle(key, prayer ? 'prayer_tracker_$_dateKey' : 'daily_amal_$_dateKey'),
+      );
+    }
     final visible = _names.where((n) {
       final q = _query.toLowerCase();
       return q.isEmpty || n.transliteration.toLowerCase().contains(q) ||

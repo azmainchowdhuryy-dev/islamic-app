@@ -12,7 +12,6 @@ import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/services/prefs.dart';
 import '../../../core/services/noor_notification_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_surface_styles.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../calendar/screens/prayer_calendar_screen.dart';
 import '../../hadith/providers/hadith_provider.dart';
@@ -1341,22 +1340,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                    child: Text(
-                      lang == 'bn' ? 'আজকের ট্র্যাকার' : "Today's Trackers",
-                      style: const TextStyle(
-                        color: AppColors.primaryText,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.insights_rounded,
+                          color: Color(0xFFFFD878),
+                          size: 21,
+                        ),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            lang == 'bn'
+                                ? 'আজকের ট্র্যাকার'
+                                : "Today's Trackers",
+                            style: _goldText.copyWith(fontSize: 17),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Divider(color: Color(0xFF95743B)),
+                        ),
+                      ],
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _HomeTrackerCard(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cards = <Widget>[
+                          _HomeTrackerCard(
                             key: const Key('home_prayer_tracker_card'),
                             title:
                                 lang == 'bn'
@@ -1366,8 +1379,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 lang == 'bn'
                                     ? '${s.digits('$prayerDone / 5')} সম্পন্ন'
                                     : '$prayerDone / 5 completed',
-                            icon: Icons.access_time_rounded,
-                            progress: prayerDone / 5,
+                            done: prayerDone,
+                            total: 5,
+                            icon: Icons.mosque_rounded,
+                            accent: const Color(0xFFFFD878),
                             onTap:
                                 () => _openTool(
                                   context,
@@ -1376,18 +1391,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _HomeTrackerCard(
+                          _HomeTrackerCard(
                             key: const Key('home_daily_amal_tracker_card'),
                             title: lang == 'bn' ? 'দৈনিক আমল' : 'Daily Amal',
                             detail:
                                 lang == 'bn'
                                     ? '${s.digits('$dailyAmalDone / 6')} সম্পন্ন'
                                     : '$dailyAmalDone / 6 completed',
+                            done: dailyAmalDone,
+                            total: 6,
                             icon: Icons.checklist_rounded,
-                            progress: dailyAmalDone / 6,
+                            accent: const Color(0xFF87E8C3),
                             onTap:
                                 () => _openTool(
                                   context,
@@ -1396,8 +1410,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                           ),
-                        ),
-                      ],
+                        ];
+                        if (constraints.maxWidth < 292 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 19) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              cards.first,
+                              const SizedBox(height: 8),
+                              cards.last,
+                            ],
+                          );
+                        }
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: cards.first),
+                              const SizedBox(width: 8),
+                              Expanded(child: cards.last),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -1505,10 +1540,10 @@ class _HomeInfoChip extends StatelessWidget {
 }
 
 class _HomeTrackerCard extends StatelessWidget {
-  final String title;
-  final String detail;
+  final String title, detail;
   final IconData icon;
-  final double progress;
+  final Color accent;
+  final int done, total;
   final VoidCallback onTap;
 
   const _HomeTrackerCard({
@@ -1516,65 +1551,107 @@ class _HomeTrackerCard extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.icon,
-    required this.progress,
+    required this.accent,
+    required this.done,
+    required this.total,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(17);
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 82),
-          padding: const EdgeInsets.all(9),
-          decoration: AppSurfaceStyles.middleCard(radius: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 18, color: AppColors.primaryAccent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.primaryText,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: accent.withValues(alpha: .45)),
+          gradient: RadialGradient(
+            center: Alignment.topRight,
+            radius: 1.6,
+            colors: [
+              accent.withValues(alpha: .21),
+              const Color(0xFF0C3A2D),
+              const Color(0xFF052B21),
+            ],
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.all(11),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 35,
+                      height: 35,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .13),
+                        border: Border.all(
+                          color: accent.withValues(alpha: .36),
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, color: accent, size: 21),
+                    ),
+                    const Spacer(),
+                    Icon(Icons.arrow_forward_rounded, color: accent, size: 16),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Color(0xFFFFF6DF),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  detail,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                ExcludeSemantics(
+                  child: Row(
+                    children: List.generate(
+                      total,
+                      (index) => Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: index == total - 1 ? 0 : 3,
+                          ),
+                          child: AnimatedContainer(
+                            duration:
+                                MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 200),
+                            height: 5,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              color:
+                                  index < done
+                                      ? accent
+                                      : accent.withValues(alpha: .19),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Text(
-                detail,
-                style: const TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
                 ),
-              ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress.clamp(0.0, 1.0).toDouble(),
-                  minHeight: 4,
-                  backgroundColor: AppColors.subtleBorder,
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.primaryAccent,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
