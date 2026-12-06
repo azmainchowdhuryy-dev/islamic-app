@@ -12,28 +12,45 @@ void main() {
         method: PrayerCalculation.karachi,
       );
 
-      expect(result.entries().map((entry) => entry.key).toList(),
-          ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']);
+      expect(result.entries().map((entry) => entry.key).toList(), [
+        'fajr',
+        'dhuhr',
+        'asr',
+        'maghrib',
+        'isha',
+      ]);
       final times = result.entries().map((entry) => entry.value).toList();
-      expect(times.every((time) => time.isAfter(DateTime(2026, 11, 18))), isTrue);
-      expect(times.every((time) => time.isBefore(DateTime(2026, 11, 21))), isTrue);
+      expect(
+        times.every((time) => time.isAfter(DateTime.utc(2026, 11, 18))),
+        isTrue,
+      );
+      expect(
+        times.every((time) => time.isBefore(DateTime.utc(2026, 11, 21))),
+        isTrue,
+      );
       expect(result.sunrise.isAfter(result.fajr), isTrue);
       expect(result.sunrise.isBefore(result.dhuhr), isTrue);
       for (var i = 1; i < times.length; i++) {
-        expect(times[i].isAfter(times[i - 1]), isTrue,
-            reason: 'Prayer times should be in chronological order');
+        expect(
+          times[i].isAfter(times[i - 1]),
+          isTrue,
+          reason: 'Prayer times should be in chronological order',
+        );
       }
     });
 
-    test('Isha deadline is the exact midpoint between Maghrib and next Fajr', () {
-      final maghrib = DateTime(2026, 11, 22, 17, 45);
-      final nextFajr = DateTime(2026, 11, 23, 5);
-      final deadline = DailyPrayerTimes.ishaEndTime(maghrib, nextFajr);
+    test(
+      'Isha deadline is the exact midpoint between Maghrib and next Fajr',
+      () {
+        final maghrib = DateTime(2026, 11, 22, 17, 45);
+        final nextFajr = DateTime(2026, 11, 23, 5);
+        final deadline = DailyPrayerTimes.ishaEndTime(maghrib, nextFajr);
 
-      expect(deadline, DateTime(2026, 11, 22, 23, 22, 30));
-      expect(deadline.isBefore(nextFajr), isTrue);
-      expect(deadline.isBefore(DateTime(2026, 11, 23, 0)), isTrue);
-    });
+        expect(deadline, DateTime(2026, 11, 22, 23, 22, 30));
+        expect(deadline.isBefore(nextFajr), isTrue);
+        expect(deadline.isBefore(DateTime(2026, 11, 23, 0)), isTrue);
+      },
+    );
 
     test('Fajr ends exactly at sunrise in the Home prayer schedule', () {
       final sunrise = DateTime(2026, 11, 23, 6, 12);
@@ -107,13 +124,13 @@ void main() {
   group('PrayerCountdownPlan', () {
     final day = DateTime(2026, 11, 22);
     DailyPrayerTimes times(DateTime date) => DailyPrayerTimes(
-          fajr: DateTime(date.year, date.month, date.day, 5),
-          sunrise: DateTime(date.year, date.month, date.day, 6, 15),
-          dhuhr: DateTime(date.year, date.month, date.day, 12),
-          asr: DateTime(date.year, date.month, date.day, 15, 30),
-          maghrib: DateTime(date.year, date.month, date.day, 17, 45),
-          isha: DateTime(date.year, date.month, date.day, 19),
-        );
+      fajr: DateTime(date.year, date.month, date.day, 5),
+      sunrise: DateTime(date.year, date.month, date.day, 6, 15),
+      dhuhr: DateTime(date.year, date.month, date.day, 12),
+      asr: DateTime(date.year, date.month, date.day, 15, 30),
+      maghrib: DateTime(date.year, date.month, date.day, 17, 45),
+      isha: DateTime(date.year, date.month, date.day, 19),
+    );
 
     late final yesterday = times(day.subtract(const Duration(days: 1)));
     late final today = times(day);
@@ -179,9 +196,11 @@ void main() {
       expect(plan.items.first.nameKey, 'fajr');
       expect(plan.items.first.target, today.sunrise);
       expect(plan.items[1].nameKey, 'duha');
-      expect(plan.items[1].target, today.sunrise.add(const Duration(minutes: 15)));
+      expect(
+        plan.items[1].target,
+        today.sunrise.add(const Duration(minutes: 15)),
+      );
     });
-
 
     test('warns shortly before the sunrise prohibited window', () {
       final plan = planAt(6, 12);
@@ -213,7 +232,10 @@ void main() {
       expect(plan.items.first.isProhibited, isTrue);
       expect(plan.items.first.nameKey, 'prohibited_time');
       expect(plan.items.first.detailKey, 'sunrise_window');
-      expect(plan.items.first.target, today.sunrise.add(const Duration(minutes: 15)));
+      expect(
+        plan.items.first.target,
+        today.sunrise.add(const Duration(minutes: 15)),
+      );
       expect(plan.items[1].nameKey, 'duha');
     });
 
@@ -222,7 +244,10 @@ void main() {
 
       expect(plan.items.first.nameKey, 'duha');
       expect(plan.items.first.statusKey, 'ends_in');
-      expect(plan.items.first.target, today.dhuhr.subtract(const Duration(minutes: 10)));
+      expect(
+        plan.items.first.target,
+        today.dhuhr.subtract(const Duration(minutes: 10)),
+      );
       expect(plan.items[1].nameKey, 'dhuhr');
     });
 
@@ -261,17 +286,29 @@ void main() {
       expect(plan.items[1].nameKey, 'isha');
     });
 
-    test('after Islamic midnight, shows Tahajjud start instead of extending Isha', () {
-      final plan = planAt(23, 30);
-      final midpoint = DailyPrayerTimes.ishaEndTime(today.maghrib, tomorrow.fajr);
+    test(
+      'after Islamic midnight, shows Tahajjud start instead of extending Isha',
+      () {
+        final plan = planAt(23, 30);
+        final midpoint = DailyPrayerTimes.ishaEndTime(
+          today.maghrib,
+          tomorrow.fajr,
+        );
 
-      expect(DateTime(day.year, day.month, day.day, 23, 30).isAfter(midpoint), isTrue);
-      expect(plan.items.first.nameKey, 'tahajjud');
-      expect(plan.items.first.statusKey, 'starts_in');
-      expect(plan.items.first.target, DailyPrayerTimes.tahajjudStart(today.maghrib, tomorrow.fajr));
-      expect(plan.items[1].nameKey, 'tahajjud');
-      expect(plan.items[2].nameKey, 'fajr');
-    });
+        expect(
+          DateTime(day.year, day.month, day.day, 23, 30).isAfter(midpoint),
+          isTrue,
+        );
+        expect(plan.items.first.nameKey, 'tahajjud');
+        expect(plan.items.first.statusKey, 'starts_in');
+        expect(
+          plan.items.first.target,
+          DailyPrayerTimes.tahajjudStart(today.maghrib, tomorrow.fajr),
+        );
+        expect(plan.items[1].nameKey, 'tahajjud');
+        expect(plan.items[2].nameKey, 'fajr');
+      },
+    );
 
     test('shows Isha end and next Tahajjud start during Isha', () {
       final plan = planAt(20);
@@ -288,5 +325,4 @@ void main() {
       );
     });
   });
-
 }

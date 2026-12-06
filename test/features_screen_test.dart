@@ -11,10 +11,7 @@ import 'package:islamic_app/features/settings/screens/ibadah_tools_screen.dart';
 import 'package:islamic_app/features/tools/screens/features_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _openFeature(
-  WidgetTester tester,
-  String label,
-) async {
+Future<void> _openFeature(WidgetTester tester, String label) async {
   await tester.ensureVisible(find.text(label));
   await tester.tap(find.text(label));
   await tester.pump(const Duration(milliseconds: 350));
@@ -31,28 +28,32 @@ void main() {
     ThemeMode themeMode = ThemeMode.light,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sharedPrefsProvider.overrideWithValue(prefs),
-        hadithListProvider.overrideWith((ref) => <Hadith>[]),
-        verifiedDuasProvider.overrideWith(
-          (ref) => <Map<String, dynamic>>[],
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(prefs),
+          hadithListProvider.overrideWith((ref) => <Hadith>[]),
+          verifiedDuasProvider.overrideWith((ref) => <Map<String, dynamic>>[]),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          home: const FeaturesScreen(),
         ),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: themeMode,
-        home: const FeaturesScreen(),
       ),
-    ));
+    );
     await tester.pump();
   }
 
-
-  testWidgets('Feature icons remain visible in Light and System themes', (tester) async {
-    tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.light;
-    addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
+  testWidgets('Feature icons remain visible in Light and System themes', (
+    tester,
+  ) async {
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.light;
+    addTearDown(
+      tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
+    );
 
     for (final mode in [ThemeMode.light, ThemeMode.system]) {
       await pumpFeatures(tester, themeMode: mode);
@@ -61,7 +62,10 @@ void main() {
 
       for (var i = 0; i < avatars.evaluate().length; i++) {
         final avatar = tester.widget<CircleAvatar>(avatars.at(i));
-        expect(avatar.backgroundColor, AppTheme.light.colorScheme.primaryContainer);
+        expect(
+          avatar.backgroundColor,
+          AppTheme.light.colorScheme.primaryContainer,
+        );
         final icon = tester.widget<Icon>(
           find.descendant(of: avatars.at(i), matching: find.byType(Icon)),
         );
@@ -71,10 +75,13 @@ void main() {
 
     // Recreate the app after changing the platform brightness so the System
     // theme is resolved from the updated test device brightness.
-    tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.dark;
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpFeatures(tester, themeMode: ThemeMode.system);
-    final darkAvatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar).first);
+    final darkAvatar = tester.widget<CircleAvatar>(
+      find.byType(CircleAvatar).first,
+    );
     expect(darkAvatar.backgroundColor, AppColors.iconBadge);
     final darkIcon = tester.widget<Icon>(
       find.descendant(
@@ -85,9 +92,14 @@ void main() {
     expect(darkIcon.color, AppColors.primaryAccent);
   });
 
-  testWidgets('Featured banner keeps readable theme-aware contrast', (tester) async {
-    tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.light;
-    addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
+  testWidgets('Featured banner keeps readable theme-aware contrast', (
+    tester,
+  ) async {
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.light;
+    addTearDown(
+      tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
+    );
 
     Future<void> expectBannerColors({
       required Color background,
@@ -126,7 +138,8 @@ void main() {
       iconColor: AppTheme.light.colorScheme.primary,
     );
 
-    tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.dark;
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpFeatures(tester, themeMode: ThemeMode.dark);
     await expectBannerColors(
@@ -144,7 +157,9 @@ void main() {
     );
   });
 
-  testWidgets('Features screen exposes the remaining supported tools', (tester) async {
+  testWidgets('Features screen exposes the remaining supported tools', (
+    tester,
+  ) async {
     await pumpFeatures(tester);
 
     expect(find.text('সব ফিচার'), findsOneWidget);
@@ -179,14 +194,19 @@ void main() {
     expect(find.text('হাদিস ও দোয়া'), findsOneWidget);
   });
 
-  testWidgets('Prayer tracker feature opens only the prayer checklist', (tester) async {
+  testWidgets('Prayer tracker feature opens only the prayer checklist', (
+    tester,
+  ) async {
     await pumpFeatures(tester);
     await _openFeature(tester, 'আজকের নামাজ');
 
     final trackerScreen = find.byType(IbadahToolsScreen);
     expect(trackerScreen, findsOneWidget);
     expect(
-      find.descendant(of: trackerScreen, matching: find.text('ইবাদত ট্র্যাকার')),
+      find.descendant(
+        of: trackerScreen,
+        matching: find.text('ইবাদত ট্র্যাকার'),
+      ),
       findsOneWidget,
     );
     expect(
@@ -197,7 +217,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: trackerScreen, matching: find.text('আজকের আমলের তালিকা')),
+      find.descendant(
+        of: trackerScreen,
+        matching: find.text('আজকের আমলের তালিকা'),
+      ),
       findsNothing,
     );
     expect(
@@ -242,7 +265,9 @@ void main() {
     );
   });
 
-  testWidgets('Allah names feature opens only the 99 names list', (tester) async {
+  testWidgets('Allah names feature opens only the 99 names list', (
+    tester,
+  ) async {
     await pumpFeatures(tester);
     await tester.scrollUntilVisible(
       find.text('আল্লাহর ৯৯ নাম'),
@@ -274,7 +299,9 @@ void main() {
     );
   });
 
-  testWidgets('Hadith and Dua feature opens the combined library', (tester) async {
+  testWidgets('Hadith and Dua feature opens the combined library', (
+    tester,
+  ) async {
     await pumpFeatures(tester);
     await tester.scrollUntilVisible(
       find.text('হাদিস ও দোয়া'),
@@ -293,11 +320,10 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.tap(find.byKey(const Key('noor_dua_tab')));
+    await tester.pumpAndSettle();
     expect(
-      find.descendant(
-        of: libraryScreen,
-        matching: find.text('দোয়ার বিষয়সমূহ'),
-      ),
+      find.descendant(of: libraryScreen, matching: find.text('দোয়ার বিষয়সমূহ')),
       findsOneWidget,
     );
   });

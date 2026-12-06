@@ -57,18 +57,18 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
         child: InkWell(
           key: const Key('home_ramadan_card'),
           onTap: widget.onTap,
-          child: SizedBox(
-            height:
-                widget.isRamadan && widget.countdownText != null ? 252 : 188,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 188),
             child: AnimatedBuilder(
               animation: _controller,
               builder:
                   (context, child) => Stack(
-                    fit: StackFit.expand,
                     children: [
-                      CustomPaint(
-                        painter: _RamadanBackdropPainter(
-                          glow: _controller.value,
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _RamadanBackdropPainter(
+                            glow: _controller.value,
+                          ),
                         ),
                       ),
                       child!,
@@ -78,6 +78,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                 padding: const EdgeInsets.fromLTRB(17, 15, 15, 13),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
@@ -186,7 +187,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                         ),
                       ),
                     ],
-                    const Spacer(),
+                    const SizedBox(height: 10),
                     if (widget.isRamadan && widget.onFastingChanged != null)
                       Align(
                         alignment: Alignment.centerLeft,
