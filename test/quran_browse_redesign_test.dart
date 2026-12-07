@@ -10,6 +10,8 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'noor_quran_last_location': '1:3',
+        'noor_quran_read_surahs': ['1'], // old false completion
+        'quran_activity_ayahs': ['1:1', '1:2', '1:3'],
       });
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(320, 720);
@@ -25,6 +27,7 @@ void main() {
       expect(resume.data, contains('Ayah 3'));
       final first = find.byKey(const Key('quran_surah_1'));
       final second = find.byKey(const Key('quran_surah_2'));
+      expect(find.byKey(const Key('quran_surah_read_1')), findsNothing);
       expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
       expect(tester.getTopLeft(first).dx, isNot(tester.getTopLeft(second).dx));
 

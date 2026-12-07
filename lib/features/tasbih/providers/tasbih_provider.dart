@@ -119,6 +119,14 @@ class TasbihNotifier extends Notifier<TasbihState> {
     state = state.copyWith(activeKey: key);
   }
 
+  /// Continue to the next named preset without changing any counter.
+  void selectNextDhikr() {
+    if (state.isLoading || !state.active.completed) return;
+    final index = dhikrKeys.indexOf(state.activeKey);
+    final next = dhikrKeys[(index + 1) % dhikrKeys.length];
+    selectDhikr(next == 'general' ? dhikrKeys[1] : next);
+  }
+
   void setVibration(bool on) {
     _prefs.setVibration(on);
     state = state.copyWith(vibration: on);

@@ -409,8 +409,33 @@ class TasbihScreen extends ConsumerWidget {
                           if (counter.completed)
                             Padding(
                               padding: const EdgeInsets.only(top: 7),
-                              child: Text(strings.t('target_done_label'),
-                                style: const TextStyle(color: noorGold, fontWeight: FontWeight.w700)),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 10,
+                                runSpacing: 4,
+                                children: [
+                                  Text(
+                                    strings.t('target_done_label'),
+                                    style: const TextStyle(color: noorGold, fontWeight: FontWeight.w700),
+                                  ),
+                                  OutlinedButton.icon(
+                                    key: const Key('tasbih_next_dhikr'),
+                                    onPressed: notifier.selectNextDhikr,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: noorGold,
+                                      backgroundColor: const Color(0xFF164635),
+                                      minimumSize: const Size(48, 44),
+                                      tapTargetSize: MaterialTapTargetSize.padded,
+                                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                                      side: const BorderSide(color: Color(0xCFE6C777)),
+                                    ),
+                                    icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                                    iconAlignment: IconAlignment.end,
+                                    label: Text(strings.lang == 'bn' ? 'পরবর্তী' : 'Next'),
+                                  ),
+                                ],
+                              ),
                             ),
                           const SizedBox(height: 10),
                           Container(

@@ -1,20 +1,66 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class QuranStreakNotice {
+  const QuranStreakNotice({required this.streak, required this.isMilestone});
+
+  final int streak;
+  final bool isMilestone;
+}
 
 /// Local-first Quran reading metrics. A day qualifies after 10 distinct ayahs.
 class QuranActivityTracker {
   QuranActivityTracker._();
-  static final instance = QuranActivityTracker._();
 
+  static final instance = QuranActivityTracker._();
   static const int ayahsRequiredForStreak = 10;
+  static const milestoneDays = {7, 30, 50, 100, 150, 200, 300, 365};
+
+  static const _qualifiedDaysKey = 'quran_activity_qualified_days';
+  static const _shownMilestonesKey = 'quran_streak_milestones_shown';
+  static const _lastNoticeDateKey = 'quran_streak_last_notice_date';
 
   Timer? _flushTimer;
   DateTime? _lastTick;
   bool _reading = false;
+  final progressRevision = ValueNotifier<int>(0);
+  SharedPreferences? _queuedPreferences;
+  Future<void>? _readingWrites;
 
   String _dateKey(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  // Use local calendar dates while avoiding 23/25-hour days in DST zones.
+  DateTime _day(DateTime instant) =>
+      DateTime.utc(instant.year, instant.month, instant.day);
+
+  Future<T> _serialize<T>(
+    Future<T> Function(SharedPreferences) operation,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!identical(_queuedPreferences, prefs)) {
+      _queuedPreferences = prefs;
+      _readingWrites = null;
+    }
+    final previous = _readingWrites;
+    final task =
+        previous == null
+            ? Future<T>.sync(() => operation(prefs))
+            : previous.then((_) => operation(prefs));
+    final finished = task.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace __) {},
+    );
+    _readingWrites = finished;
+    unawaited(
+      finished.whenComplete(() {
+        if (identical(_readingWrites, finished)) _readingWrites = null;
+      }),
+    );
+    return task;
+  }
 
   Future<void> startReading() async {
     if (_reading) return;
@@ -33,49 +79,68 @@ class QuranActivityTracker {
     _lastTick = null;
   }
 
-  Future<void> recordAyah(int surah, int ayah) async {
+  Future<void> recordAyah(int surah, int ayah, {DateTime? now}) {
     if (surah < 1 || surah > 114 || ayah < 1) {
       throw RangeError('Invalid Quran surah or ayah number.');
     }
-    final prefs = await SharedPreferences.getInstance();
-    final id = '$surah:$ayah';
-
-    final all = (prefs.getStringList('quran_activity_ayahs') ?? <String>[]).toSet();
-    if (all.add(id)) {
-      await prefs.setStringList('quran_activity_ayahs', all.toList()..sort());
-    }
-
-    final today = _dateKey(DateTime.now());
-    final dailyKey = 'quran_activity_ayahs_$today';
-    final dailyAyahs = (prefs.getStringList(dailyKey) ?? <String>[]).toSet();
-    dailyAyahs.add(id);
-    await prefs.setStringList(dailyKey, dailyAyahs.toList()..sort());
-
-    if (dailyAyahs.length >= ayahsRequiredForStreak) {
-      final qualifiedDays = (prefs.getStringList('quran_activity_qualified_days') ??
-              <String>[])
-          .toSet();
-      if (qualifiedDays.add(today)) {
-        await prefs.setStringList(
-          'quran_activity_qualified_days',
-          qualifiedDays.toList()..sort(),
-        );
+    final today = _dateKey(now ?? DateTime.now());
+    return _serialize((prefs) async {
+      final id = '$surah:$ayah';
+      final all =
+          (prefs.getStringList('quran_activity_ayahs') ?? <String>[]).toSet();
+      if (all.add(id)) {
+        await prefs.setStringList('quran_activity_ayahs', all.toList()..sort());
+        progressRevision.value++;
       }
-    }
+
+      final dailyKey = 'quran_activity_ayahs_$today';
+      final dailyAyahs = (prefs.getStringList(dailyKey) ?? <String>[]).toSet();
+      if (dailyAyahs.add(id)) {
+        await prefs.setStringList(dailyKey, dailyAyahs.toList()..sort());
+      }
+
+      if (dailyAyahs.length >= ayahsRequiredForStreak) {
+        final days =
+            (prefs.getStringList(_qualifiedDaysKey) ?? <String>[]).toSet();
+        if (days.add(today)) {
+          await prefs.setStringList(_qualifiedDaysKey, days.toList()..sort());
+        }
+      }
+    });
   }
 
-  /// Returns a newly reached milestone once, then records that it was shown.
-  Future<int?> consumePendingStreakMilestone() async {
-    const milestones = <int>[3, 7, 30, 50, 100, 200];
-    final current = (await summary())['currentStreak'] ?? 0;
-    if (!milestones.contains(current)) return null;
-    final prefs = await SharedPreferences.getInstance();
-    final shown = (prefs.getStringList('quran_streak_milestones_shown') ?? <String>[]).toSet();
-    final key = current.toString();
-    if (shown.contains(key)) return null;
-    shown.add(key);
-    await prefs.setStringList('quran_streak_milestones_shown', shown.toList()..sort((a, b) => int.parse(a).compareTo(int.parse(b))));
-    return current;
+  int _streakEndingAt(DateTime day, Set<String> days) {
+    var length = 0;
+    while (days.contains(_dateKey(day.subtract(Duration(days: length))))) {
+      length++;
+    }
+    return length;
+  }
+
+  /// A daily confirmation is consumed once per qualified local day.
+  /// The celebratory design for each milestone appears only once per install,
+  /// honoring the milestone keys saved by earlier releases.
+  Future<QuranStreakNotice?> consumeTodayStreakNotice({DateTime? now}) {
+    final day = _day(now ?? DateTime.now());
+    final today = _dateKey(day);
+    return _serialize((prefs) async {
+      final days =
+          (prefs.getStringList(_qualifiedDaysKey) ?? <String>[]).toSet();
+      if (!days.contains(today) ||
+          prefs.getString(_lastNoticeDateKey) == today) {
+        return null;
+      }
+      final streak = _streakEndingAt(day, days);
+      final shown =
+          (prefs.getStringList(_shownMilestonesKey) ?? <String>[]).toSet();
+      final isMilestone =
+          milestoneDays.contains(streak) && shown.add('$streak');
+      await prefs.setString(_lastNoticeDateKey, today);
+      if (isMilestone) {
+        await prefs.setStringList(_shownMilestonesKey, shown.toList()..sort());
+      }
+      return QuranStreakNotice(streak: streak, isMilestone: isMilestone);
+    });
   }
 
   Future<void> _flush() async {
@@ -88,8 +153,7 @@ class QuranActivityTracker {
     final seconds = now.difference(previous).inSeconds.clamp(0, 20);
     if (seconds <= 0) return;
     final prefs = await SharedPreferences.getInstance();
-    final today = _dateKey(previous);
-    final dailyKey = 'quran_activity_seconds_$today';
+    final dailyKey = 'quran_activity_seconds_${_dateKey(previous)}';
     await prefs.setInt(dailyKey, (prefs.getInt(dailyKey) ?? 0) + seconds);
     await prefs.setInt(
       'quran_activity_lifetime_seconds',
@@ -97,53 +161,58 @@ class QuranActivityTracker {
     );
   }
 
-  Future<Map<String, int>> summary() async {
+  Future<Map<int, Set<int>>> readAyahsBySurah() async {
     final prefs = await SharedPreferences.getInstance();
-    final today = _dateKey(DateTime.now());
+    if (identical(_queuedPreferences, prefs)) await _readingWrites;
+    final result = <int, Set<int>>{};
+    for (final id
+        in prefs.getStringList('quran_activity_ayahs') ?? const <String>[]) {
+      final parts = id.split(':');
+      if (parts.length != 2) continue;
+      final chapter = int.tryParse(parts[0]);
+      final ayah = int.tryParse(parts[1]);
+      if (chapter == null ||
+          chapter < 1 ||
+          chapter > 114 ||
+          ayah == null ||
+          ayah < 1)
+        continue;
+      result.putIfAbsent(chapter, () => <int>{}).add(ayah);
+    }
+    return result;
+  }
+
+  Future<Map<String, int>> summary({DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (identical(_queuedPreferences, prefs)) await _readingWrites;
+    final day = _day(now ?? DateTime.now());
+    final today = _dateKey(day);
     final todaySeconds = prefs.getInt('quran_activity_seconds_$today') ?? 0;
     final lifetime = prefs.getInt('quran_activity_lifetime_seconds') ?? 0;
     final ayahs = prefs.getStringList('quran_activity_ayahs') ?? <String>[];
-    final days = (prefs.getStringList('quran_activity_qualified_days') ??
-            <String>[])
-        .toSet();
+    final days = (prefs.getStringList(_qualifiedDaysKey) ?? <String>[]).toSet();
     final sorted = days.toList()..sort();
 
-    var current = 0;
     var longest = 0;
     var run = 0;
     DateTime? previous;
     for (final key in sorted) {
-      final parts = key.split('-').map(int.parse).toList();
-      final date = DateTime(parts[0], parts[1], parts[2]);
-      run = previous != null && date.difference(previous).inDays == 1
-          ? run + 1
-          : 1;
+      final date = DateTime.tryParse('${key}T00:00:00Z');
+      if (date == null || _dateKey(date) != key) continue;
+      run =
+          previous != null && date.difference(previous).inDays == 1
+              ? run + 1
+              : 1;
       if (run > longest) longest = run;
       previous = date;
     }
 
-    final now = DateTime.now();
-    final yesterday = _dateKey(now.subtract(const Duration(days: 1)));
-    if (days.contains(today)) {
-      current = 1;
-      while (days.contains(_dateKey(now.subtract(Duration(days: current))))) {
-        current++;
-      }
-    } else if (days.contains(yesterday)) {
-      current = 1;
-      final yesterdayDate = DateTime(now.year, now.month, now.day)
-          .subtract(const Duration(days: 1));
-      while (days.contains(
-        _dateKey(yesterdayDate.subtract(Duration(days: current))),
-      )) {
-        current++;
-      }
-    }
-
+    final end =
+        days.contains(today) ? day : day.subtract(const Duration(days: 1));
     return {
       'todaySeconds': todaySeconds,
       'lifetimeSeconds': lifetime,
-      'currentStreak': current,
+      'currentStreak': _streakEndingAt(end, days),
       'longestStreak': longest,
       'ayahCount': ayahs.length,
       'todayAyahCount':

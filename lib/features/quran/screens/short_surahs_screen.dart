@@ -7,6 +7,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/quran_streak_dialog.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -696,26 +697,35 @@ Future<void> _saveQuranLocation(int chapter, int ayah) async {
   }
 }
 
+int _readAyahCount(Map<int, Set<int>> read, int chapter) =>
+    read[chapter]?.where((ayah) => ayah <= _surahInfo(chapter).ayahCount).length ?? 0;
+
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
-  Set<String> _readSurahs = const {};
+  Set<int> _readSurahs = const {};
 
   Future<void> _loadReadSurahs() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final read = await QuranActivityTracker.instance.readAyahsBySurah();
       if (!mounted) return;
-      final saved = prefs.getStringList(_quranReadSurahsKey) ?? const <String>[];
-      setState(() => _readSurahs = saved.toSet());
+      // Ignore legacy chapter flags that may have been set after a partial read.
+      setState(() => _readSurahs = {
+        for (final surah in _allSurahs)
+          if (_readAyahCount(read, surah.number) == surah.ayahCount) surah.number,
+      });
     } catch (_) {
       // Read markers are optional, not a prerequisite for browsing Quran.
     }
   }
 
+  void _refreshReadSurahs() => unawaited(_loadReadSurahs());
+
   void _returnToCatalog(int? markedSurah) {
-    if (!mounted || markedSurah == null) return;
+    if (!mounted) return;
+    _refreshReadSurahs();
+    if (markedSurah == null) return;
     setState(() {
       _selectedTab = _QuranBrowseTab.surah;
       _query.clear();
-      _readSurahs = {..._readSurahs, '$markedSurah'};
     });
   }
 
@@ -724,7 +734,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     super.initState();
     _refreshDownloadedAudio();
     unawaited(_restoreQuranLocation());
-    unawaited(_loadReadSurahs());
+    _refreshReadSurahs();
+    QuranActivityTracker.instance.progressRevision.addListener(_refreshReadSurahs);
   }
 
   Future<void> _refreshDownloadedAudio() async {
@@ -958,6 +969,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   @override
   void dispose() {
+    QuranActivityTracker.instance.progressRevision.removeListener(_refreshReadSurahs);
     _query.dispose();
     super.dispose();
   }
@@ -1217,7 +1229,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
               const SizedBox(width: 4),
               Text(_number(info.number, bn),
                 style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800)),
-              if (_readSurahs.contains('${info.number}')) ...[
+              if (_readSurahs.contains(info.number)) ...[
                 const SizedBox(width: 5),
                 Tooltip(
                   key: ValueKey('quran_surah_read_${info.number}'),
@@ -1285,6 +1297,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   late final PageController _pageController;
   int _currentIndex = 0;
   bool _markingRead = false;
+  Map<int, Set<int>> _readAyahs = const {};
   bool _isBookmarked = false;
   bool _bookmarkLoading = false;
   bool _audioLoading = false;
@@ -1351,127 +1364,38 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         verse.number,
       ),
     );
-    await QuranActivityTracker.instance.recordAyah(
-      verse.sourceSurahNumber ?? widget.surah.number,
-      verse.number,
-    );
-    if (!mounted || _streakDialogVisible) return;
-    final milestone = await QuranActivityTracker.instance
-        .consumePendingStreakMilestone();
-    if (!mounted || milestone == null || _streakDialogVisible) return;
+    final tracker = QuranActivityTracker.instance;
+    QuranStreakNotice? notice;
+    try {
+      await tracker.recordAyah(
+        verse.sourceSurahNumber ?? widget.surah.number,
+        verse.number,
+      );
+      final progress = await tracker.readAyahsBySurah();
+      if (!mounted) return;
+      setState(() => _readAyahs = progress);
+      if (_streakDialogVisible || ModalRoute.of(context)?.isCurrent == false) return;
+      notice = await tracker.consumeTodayStreakNotice();
+    } catch (_) {
+      // A storage error must not interrupt reading.
+      return;
+    }
+    if (!mounted || notice == null || _streakDialogVisible) return;
+    final celebration = notice;
+    final bengali = Localizations.localeOf(context).languageCode == 'bn';
     _streakDialogVisible = true;
-    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF0B3B36), Color(0xFF17665A), Color(0xFF0A2925)],
-            ),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: const Color(0x99F4D58D), width: 1.2),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x55000000),
-                blurRadius: 28,
-                offset: Offset(0, 14),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Icon(Icons.auto_awesome, color: Color(0xFFFFE8B0), size: 20),
-                  Icon(
-                    Icons.nightlight_round,
-                    color: Color(0xFFFFD98A),
-                    size: 30,
-                  ),
-                  Icon(Icons.auto_awesome, color: Color(0xFFFFE8B0), size: 20),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                width: 92,
-                height: 92,
-                decoration: BoxDecoration(
-                  color: const Color(0x33F4D58D),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xCCF4D58D), width: 2),
-                ),
-                child: const Icon(
-                  Icons.emoji_events_rounded,
-                  color: Color(0xFFFFD98A),
-                  size: 52,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                isEnglish ? 'Congratulations!' : 'অভিনন্দন!',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isEnglish
-                    ? '$milestone days of Quran reading'
-                    : '${toBengaliDigits(milestone.toString())} দিনের কুরআন পাঠের ধারাবাহিকতা',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFFFFE8B0),
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 9),
-              Text(
-                isEnglish
-                    ? 'May Allah keep the Quran close to your heart and make you steadfast.'
-                    : 'আল্লাহ আপনার কুরআন পাঠের এই অভ্যাস কবুল করুন এবং নিয়মিত থাকার তাওফিক দিন।',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFFD6E8DF),
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFF4D58D),
-                    foregroundColor: const Color(0xFF0B3B36),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(
-                    isEnglish ? 'Continue reading' : 'পড়া চালিয়ে যান',
-                  ),
-                ),
-              ),
-            ],
-          ),
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => QuranStreakDialog(
+          streak: celebration.streak,
+          isMilestone: celebration.isMilestone,
+          bengali: bengali,
         ),
-      ),
-    );
-    _streakDialogVisible = false;
+      );
+    } finally {
+      _streakDialogVisible = false;
+    }
   }
 
   Future<void> _loadOfflineSurahAudio() async {
@@ -1664,17 +1588,33 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     final ayah = _currentVerse.number;
     setState(() => _markingRead = true);
     try {
+      final tracker = QuranActivityTracker.instance;
+      final readAyahs = await tracker.readAyahsBySurah();
+      final total = _surahInfo(chapter).ayahCount;
+      final completed = _readAyahCount(readAyahs, chapter);
+      await _saveQuranLocation(chapter, ayah);
+      if (!mounted) return;
+      if (completed < total) {
+        final bn = Localizations.localeOf(context).languageCode == 'bn';
+        final progress = bn
+            ? toBengaliDigits('$completed/$total')
+            : '$completed/$total';
+        setState(() {
+          _markingRead = false;
+          _readAyahs = readAyahs;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(bn
+              ? 'অগ্রগতি সেভ হয়েছে: $progress আয়াত। সব আয়াত পড়লে সূরা সম্পন্ন হবে।'
+              : 'Progress saved: $progress ayahs. Read all ayahs to complete this Surah.'),
+        ));
+        return;
+      }
       final prefs = await SharedPreferences.getInstance();
-      final read =
-          (prefs.getStringList(_quranReadSurahsKey) ?? <String>[]).toSet()
-            ..add('$chapter');
-      if (!await prefs.setStringList(
-        _quranReadSurahsKey,
-        read.toList()..sort(),
-      )) {
+      final read = (prefs.getStringList(_quranReadSurahsKey) ?? <String>[]).toSet()..add('$chapter');
+      if (!await prefs.setStringList(_quranReadSurahsKey, read.toList()..sort())) {
         throw StateError('Could not save read status');
       }
-      await _saveQuranLocation(chapter, ayah);
       if (!mounted) return;
       final navigator = Navigator.of(context);
       if (widget.openedFromCatalog && navigator.canPop()) {
@@ -1855,6 +1795,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     final accent = dark ? const Color(0xFFC0CF9D) : const Color(0xFF345947);
     final onAccent = dark ? const Color(0xFF162A20) : const Color(0xFFFFF1D5);
     final total = widget.surah.verses.length;
+    final chapterTotal = _surahInfo(_currentSurahNumber).ayahCount;
+    final chapterRead = _readAyahCount(_readAyahs, _currentSurahNumber);
+    final chapterComplete = chapterRead == chapterTotal;
     final canDownload = widget.surah.verses.every(
       (verse) => verse.sourceSurahNumber == null,
     );
@@ -2103,7 +2046,37 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('quran_reader_mark_read'),
+                    onPressed: _markingRead ? null : _markAsRead,
+                    icon: Icon(chapterComplete ? Icons.check_circle_outline : Icons.bookmark_outline, size: 22),
+                    label: Text(
+                      chapterComplete
+                          ? (english ? 'Mark as read' : 'পড়া হয়েছে')
+                          : (english
+                              ? 'Save progress · $chapterRead/$chapterTotal'
+                              : 'অগ্রগতি সেভ · ${toBengaliDigits('$chapterRead/$chapterTotal')}'),
+                      textAlign: TextAlign.center,
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: panel,
+                      foregroundColor: ink,
+                      side: BorderSide(color: stroke),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 13,
+                        horizontal: 8,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 Padding(
+                  key: const Key('quran_reader_player_bar'),
                   padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -2217,37 +2190,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                         ],
                       ),
                     ],
-                  ),
-                ),
-                SizedBox(
-                  height: MediaQuery.textScalerOf(context).scale(16) > 20
-                      ? 8
-                      : ((MediaQuery.sizeOf(context).height - 590) * .48)
-                          .clamp(8.0, 132.0)
-                          .toDouble(),
-                ),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    key: const Key('quran_reader_mark_read'),
-                    onPressed: _markingRead ? null : _markAsRead,
-                    icon: const Icon(Icons.check_circle_outline, size: 22),
-                    label: Text(
-                      english ? 'Mark as read' : 'পড়া হয়েছে',
-                      textAlign: TextAlign.center,
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: panel,
-                      foregroundColor: ink,
-                      side: BorderSide(color: stroke),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 13,
-                        horizontal: 8,
-                      ),
-                    ),
                   ),
                 ),
               ],

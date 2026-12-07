@@ -115,9 +115,93 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Opening the tenth distinct ayah shows the daily streak exactly once',
+    (tester) async {
+      final day = DateTime.now();
+      final key =
+          '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+      SharedPreferences.setMockInitialValues({
+        'quran_activity_ayahs_$key': [
+          '112:2',
+          '112:3',
+          '112:4',
+          '113:1',
+          '113:2',
+          '113:3',
+          '113:4',
+          '113:5',
+          '114:1',
+        ],
+      });
+      await _open(tester);
+      for (
+        var i = 0;
+        i < 8 &&
+            find.byKey(const Key('quran_streak_dialog')).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getStringList('quran_activity_qualified_days'),
+        contains(key),
+      );
+      expect(prefs.getString('quran_streak_last_notice_date'), key);
+      final popup = find.byKey(const Key('quran_streak_dialog'));
+      expect(popup, findsOneWidget);
+      await tester.tap(find.byKey(const Key('quran_streak_continue')));
+      await tester.pumpAndSettle();
+      expect(popup, findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open test Surah'));
+      await tester.pumpAndSettle();
+      expect(popup, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Player is at the bottom with Previous, Play, Next in order', (
+    tester,
+  ) async {
+    await _open(tester);
+    final progress = find.byKey(const Key('quran_reader_mark_read'));
+    final prev = tester.getCenter(
+      find.byKey(const Key('quran_reader_previous')),
+    );
+    final play = tester.getCenter(find.byKey(const Key('quran_reader_play')));
+    final next = tester.getCenter(find.byKey(const Key('quran_reader_next')));
+    expect(play.dy, greaterThan(tester.getBottomLeft(progress).dy));
+    expect(prev.dy, play.dy);
+    expect(next.dy, play.dy);
+    expect(prev.dx, lessThan(play.dx));
+    expect(play.dx, lessThan(next.dx));
+  });
+
+  testWidgets('Saving a partial Surah never marks it complete', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'quran_activity_ayahs': ['112:2', '112:4'],
+    });
+    await _open(tester);
+    final action = find.byKey(const Key('quran_reader_mark_read'));
+    expect(find.text('Save progress · 3/4'), findsOneWidget);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.byType(ShortSurahDetailScreen), findsOneWidget);
+    expect(find.textContaining('Progress saved: 3/4 ayahs'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('noor_quran_read_surahs'), isNull);
+    expect(prefs.getString('noor_quran_last_location'), '112:1');
+  });
+
   testWidgets('Mark as read persists and opens the Surah catalog', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({
+      'quran_activity_ayahs': ['112:2', '112:3', '112:4'],
+    });
     await _open(tester, dark: true);
     final scaffold = tester.widget<Scaffold>(
       find.byKey(const Key('quran_reader_scaffold')),

@@ -115,6 +115,28 @@ void main() {
       expect(container.read(tasbihProvider).active.total, 23);
     });
 
+    test('Next wraps the named presets and never clears previous counters', () async {
+      store.data['durood'] = const TasbihCounter(key: 'durood', session: 100, total: 130);
+      store.data['subhanallah'] = const TasbihCounter(key: 'subhanallah', session: 7, total: 40, target: 33);
+      await prefs.setString('tasbih_active', 'durood');
+      final c = makeContainer(store, prefs);
+      final n = c.read(tasbihProvider.notifier);
+      await n.ready;
+
+      n.selectNextDhikr();
+      final st = c.read(tasbihProvider);
+      expect(st.activeKey, 'subhanallah');
+      expect(st.active.session, 7);
+      expect(st.active.total, 40);
+      expect(st.counters['durood']!.session, 100);
+      expect(st.counters['durood']!.total, 130);
+      expect(prefs.getString('tasbih_active'), 'subhanallah');
+
+      n.selectNextDhikr();
+      expect(c.read(tasbihProvider).activeKey, 'subhanallah',
+          reason: 'Next requires a completed target');
+    });
+
     test('rapid increments persist in order without stale overwrite', () async {
       final delayedStore = DelayedFirstSaveStore();
       final container = makeContainer(delayedStore, prefs);
@@ -342,6 +364,28 @@ void main() {
       await tester.tap(sound);
       await tester.pump();
       expect(prefs.getBool('tasbih_sound'), isFalse);
+    });
+
+    testWidgets('Next sits by completed status and opens the next saved preset', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 600);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      store.data['subhanallah'] = const TasbihCounter(key: 'subhanallah', session: 33, total: 70, target: 33);
+      store.data['alhamdulillah'] = const TasbihCounter(key: 'alhamdulillah', session: 8, total: 42, target: 33);
+      await pumpScreen(tester);
+
+      final next = find.byKey(const Key('tasbih_next_dhikr'));
+      expect(find.text('লক্ষ্য পূর্ণ হয়েছে'), findsOneWidget);
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(textOf(tester, 'active_tasbih_title'), 'আলহামদুলিল্লাহ');
+      expect(textOf(tester, 'session_count'), '৮');
+      expect(textOf(tester, 'total_count'), '৪২');
+      expect(next, findsNothing);
+      expect(store.data['subhanallah']!.total, 70);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('tap counts up in Bengali numerals', (tester) async {
