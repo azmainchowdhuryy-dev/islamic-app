@@ -111,6 +111,37 @@ void main() {
       expect(city.lng, inInclusiveRange(-180, 180));
     }
   });
+  testWidgets(
+    'Home hides Fajr until Bangladesh midnight and shows only the active Tahajjud phase',
+    (tester) async {
+      var instant = DateTime.utc(2026, 12, 7, 14);
+      await _pumpMainShell(
+        tester,
+        clock: () => instant,
+        initialPreferences: const {'lang': 'en'},
+      );
+      final name = find.byKey(const Key('next_prayer_name'));
+      final label = find.byKey(const Key('next_prayer_remaining_label'));
+      expect(tester.widget<Text>(name).data, 'Isha');
+      expect(tester.widget<Text>(label).data, 'Ends in');
+      await tester.pump(const Duration(seconds: 5));
+      expect(tester.widget<Text>(name).data, 'Tahajjud');
+      expect(tester.widget<Text>(label).data, 'Starts in');
+      instant = DateTime.utc(2026, 12, 7, 17, 59, 59);
+      await tester.pump(const Duration(seconds: 5));
+      expect(tester.widget<Text>(name).data, 'Tahajjud');
+      expect(tester.widget<Text>(label).data, 'Starts in');
+      instant = DateTime.utc(2026, 12, 7, 18);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.widget<Text>(name).data, 'Fajr');
+      expect(tester.widget<Text>(label).data, 'Next prayer:');
+      instant = DateTime.utc(2026, 12, 7, 21);
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.widget<Text>(name).data, 'Tahajjud');
+      expect(tester.widget<Text>(label).data, 'Ends in');
+    },
+  );
+
   testWidgets('Home switches from Duha to Dhuhr at 9 AM Bangladesh time', (
     tester,
   ) async {

@@ -101,12 +101,12 @@ class DailyPrayerTimes {
   }
 
   List<MapEntry<String, DateTime>> entries() => [
-        MapEntry('fajr', fajr),
-        MapEntry('dhuhr', dhuhr),
-        MapEntry('asr', asr),
-        MapEntry('maghrib', maghrib),
-        MapEntry('isha', isha),
-      ];
+    MapEntry('fajr', fajr),
+    MapEntry('dhuhr', dhuhr),
+    MapEntry('asr', asr),
+    MapEntry('maghrib', maghrib),
+    MapEntry('isha', isha),
+  ];
 }
 
 /// A single live countdown shown in the Home prayer card.
@@ -128,7 +128,7 @@ class PrayerCountdownItem {
   });
 }
 
-/// Selects the two most relevant prayer milestones for the current time.
+/// Selects the relevant Home countdown milestones for the current time.
 class PrayerCountdownPlan {
   final List<PrayerCountdownItem> items;
 
@@ -150,21 +150,19 @@ class PrayerCountdownPlan {
       bool prohibited = false,
       bool imminent = false,
       String? detail,
-    }) =>
-        PrayerCountdownItem(
-          nameKey: name,
-          statusKey: status,
-          target: target,
-          isProhibited: prohibited,
-          isImminent: imminent,
-          detailKey: detail,
-        );
+    }) => PrayerCountdownItem(
+      nameKey: name,
+      statusKey: status,
+      target: target,
+      isProhibited: prohibited,
+      isImminent: imminent,
+      detailKey: detail,
+    );
 
     PrayerCountdownPlan pair(
       PrayerCountdownItem first,
       PrayerCountdownItem second,
-    ) =>
-        PrayerCountdownPlan([first, second]);
+    ) => PrayerCountdownPlan([first, second]);
 
     final beforeTodayFajr = now.isBefore(today.fajr);
     final nightMaghrib = beforeTodayFajr ? yesterday.maghrib : today.maghrib;
@@ -212,10 +210,12 @@ class PrayerCountdownPlan {
           'fajr',
           'ends_in',
           today.sunrise,
-          imminent: !now.isBefore(today.sunrise.subtract(const Duration(minutes: 5))),
-          detail: !now.isBefore(today.sunrise.subtract(const Duration(minutes: 5)))
-              ? 'sunrise_window'
-              : null,
+          imminent:
+              !now.isBefore(today.sunrise.subtract(const Duration(minutes: 5))),
+          detail:
+              !now.isBefore(today.sunrise.subtract(const Duration(minutes: 5)))
+                  ? 'sunrise_window'
+                  : null,
         ),
         showDuha ? item('duha', 'starts_in', duhaStart) : dhuhrStart,
       );
@@ -260,10 +260,12 @@ class PrayerCountdownPlan {
           'duha',
           'ends_in',
           zenithStart,
-          imminent: !now.isBefore(zenithStart.subtract(const Duration(minutes: 5))),
-          detail: !now.isBefore(zenithStart.subtract(const Duration(minutes: 5)))
-              ? 'zenith_window'
-              : null,
+          imminent:
+              !now.isBefore(zenithStart.subtract(const Duration(minutes: 5))),
+          detail:
+              !now.isBefore(zenithStart.subtract(const Duration(minutes: 5)))
+                  ? 'zenith_window'
+                  : null,
         ),
         item('dhuhr', 'starts_in', today.dhuhr),
       );
@@ -295,10 +297,12 @@ class PrayerCountdownPlan {
           'asr',
           'ends_in',
           today.maghrib,
-          imminent: !now.isBefore(sunsetStart.subtract(const Duration(minutes: 5))),
-          detail: !now.isBefore(sunsetStart.subtract(const Duration(minutes: 5)))
-              ? 'sunset_window'
-              : null,
+          imminent:
+              !now.isBefore(sunsetStart.subtract(const Duration(minutes: 5))),
+          detail:
+              !now.isBefore(sunsetStart.subtract(const Duration(minutes: 5)))
+                  ? 'sunset_window'
+                  : null,
         ),
         item('maghrib', 'starts_in', today.maghrib),
       );
@@ -324,26 +328,14 @@ class PrayerCountdownPlan {
       );
     }
 
-    if (now.isBefore(ishaEndTime)) {
-      return PrayerCountdownPlan([
-        item('isha', 'ends_in', ishaEndTime),
-        item('tahajjud', 'starts_in', tahajjudStart),
+    // Before civil midnight, tomorrow's Fajr stays in the schedule only.
+    // Countdown cards show exactly one Tahajjud milestone at a time.
+    return PrayerCountdownPlan([
+      if (now.isBefore(ishaEndTime)) item('isha', 'ends_in', ishaEndTime),
+      if (now.isBefore(tahajjudStart))
+        item('tahajjud', 'starts_in', tahajjudStart)
+      else
         item('tahajjud', 'ends_in', nextFajr),
-        item('fajr', 'starts_in', nextFajr),
-      ]);
-    }
-
-    if (now.isBefore(tahajjudStart)) {
-      return PrayerCountdownPlan([
-        item('tahajjud', 'starts_in', tahajjudStart),
-        item('tahajjud', 'ends_in', nextFajr),
-        item('fajr', 'starts_in', nextFajr),
-      ]);
-    }
-
-    return pair(
-      item('tahajjud', 'ends_in', tomorrow.fajr),
-      item('fajr', 'starts_in', tomorrow.fajr),
-    );
+    ]);
   }
 }

@@ -157,28 +157,53 @@ void main() {
       expect(plan.items[1].target, today.fajr);
     });
 
-    test('shows four night countdown milestones before Islamic midnight', () {
-      final plan = planAt(20);
-
-      expect(plan.items, hasLength(4));
-      expect(plan.items[0].nameKey, 'isha');
-      expect(plan.items[0].statusKey, 'ends_in');
-      expect(plan.items[1].nameKey, 'tahajjud');
-      expect(plan.items[1].statusKey, 'starts_in');
-      expect(plan.items[2].nameKey, 'tahajjud');
-      expect(plan.items[2].statusKey, 'ends_in');
-      expect(plan.items[3].nameKey, 'fajr');
-      expect(plan.items[3].statusKey, 'starts_in');
-      expect(plan.items[2].target, tomorrow.fajr);
-      expect(plan.items[3].target, tomorrow.fajr);
+    test('during Isha no Fajr or premature Tahajjud end is shown', () {
+      expect(planAt(20).items.map((item) => (item.nameKey, item.statusKey)), [
+        ('isha', 'ends_in'),
+        ('tahajjud', 'starts_in'),
+      ]);
     });
 
-    test('removes the Isha deadline after Islamic midnight', () {
-      final plan = planAt(23, 30);
+    test('Fajr appears at civil midnight, not the Isha deadline', () {
+      final before = planAt(23, 59);
+      expect(before.items.map((item) => (item.nameKey, item.statusKey)), [
+        ('tahajjud', 'starts_in'),
+      ]);
+      final at = planAt(0);
+      expect(at.items.map((item) => (item.nameKey, item.statusKey)), [
+        ('tahajjud', 'starts_in'),
+        ('fajr', 'starts_in'),
+      ]);
+      expect(at.items.last.target, today.fajr);
+    });
 
-      expect(plan.items, hasLength(3));
-      expect(plan.items.first.nameKey, 'tahajjud');
-      expect(plan.items.first.statusKey, 'starts_in');
+    test('only the Tahajjud start milestone changes at its exact start', () {
+      final start = DailyPrayerTimes.tahajjudStart(
+        yesterday.maghrib,
+        today.fajr,
+      );
+      PrayerCountdownPlan at(DateTime now) => PrayerCountdownPlan.calculate(
+        now: now,
+        yesterday: yesterday,
+        today: today,
+        tomorrow: tomorrow,
+      );
+      expect(
+        at(start.subtract(const Duration(seconds: 1))).items.first.statusKey,
+        'starts_in',
+      );
+      expect(at(start).items.map((item) => (item.nameKey, item.statusKey)), [
+        ('tahajjud', 'ends_in'),
+        ('fajr', 'starts_in'),
+      ]);
+      expect(at(start).items.first.target, today.fajr);
+    });
+
+    test('Fajr countdown switches to ends at its start; Tahajjud is gone', () {
+      expect(planAt(4, 59).items.last.statusKey, 'starts_in');
+      final plan = planAt(5);
+      expect(plan.items.map((item) => item.nameKey), ['fajr', 'duha']);
+      expect(plan.items.first.statusKey, 'ends_in');
     });
 
     test('shows Tahajjud ending countdown during the last third', () {
@@ -215,7 +240,10 @@ void main() {
 
       expect(plan.items.first.nameKey, 'prohibited_time');
       expect(plan.items.first.statusKey, 'starts_in');
-      expect(plan.items.first.target, today.dhuhr.subtract(const Duration(minutes: 10)));
+      expect(
+        plan.items.first.target,
+        today.dhuhr.subtract(const Duration(minutes: 10)),
+      );
       expect(plan.items.first.isImminent, isTrue);
       expect(plan.items.first.detailKey, 'zenith_window');
     });
@@ -253,13 +281,19 @@ void main() {
       expect(plan.items[1].nameKey, 'dhuhr');
     });
 
-    test('hides the Duha countdown exactly at 9 AM without changing prayer times', () {
-      expect(planAt(8, 59).items.map((item) => item.nameKey), ['duha', 'dhuhr']);
-      for (final plan in [planAt(9), planAt(10, 30)]) {
-        expect(plan.items.map((item) => item.nameKey), ['dhuhr']);
-        expect(plan.items.single.target, today.dhuhr);
-      }
-    });
+    test(
+      'hides the Duha countdown exactly at 9 AM without changing prayer times',
+      () {
+        expect(planAt(8, 59).items.map((item) => item.nameKey), [
+          'duha',
+          'dhuhr',
+        ]);
+        for (final plan in [planAt(9), planAt(10, 30)]) {
+          expect(plan.items.map((item) => item.nameKey), ['dhuhr']);
+          expect(plan.items.single.target, today.dhuhr);
+        }
+      },
+    );
 
     test('marks the ten-minute zenith window as prohibited', () {
       final plan = planAt(11, 55);
@@ -315,8 +349,7 @@ void main() {
           plan.items.first.target,
           DailyPrayerTimes.tahajjudStart(today.maghrib, tomorrow.fajr),
         );
-        expect(plan.items[1].nameKey, 'tahajjud');
-        expect(plan.items[2].nameKey, 'fajr');
+        expect(plan.items, hasLength(1));
       },
     );
 
