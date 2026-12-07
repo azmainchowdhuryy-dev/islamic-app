@@ -169,7 +169,7 @@ void main() {
 
     expect(find.text('All praise is due to Allah'), findsOneWidget);
     expect(find.text('In the name of Allah'), findsNothing);
-    expect(find.text('Now · Ayah 2 / 7'), findsOneWidget);
+    expect(find.text('Ayah 2 / 7'), findsOneWidget);
 
     final translation = tester.widget<Text>(find.text('All praise is due to Allah'));
     expect(translation.textAlign, TextAlign.center);

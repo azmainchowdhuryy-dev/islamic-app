@@ -1931,10 +1931,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                       ? (verse.translationEn ?? summary ??
                             'English translation unavailable. Connect to the internet and reopen this surah.')
                       : verse.translation;
-                  final readCount = _readAyahCount(_readAyahs, chapter);
-                  final countText = english
-                      ? '$readCount / ${info.ayahCount}'
-                      : toBengaliDigits('$readCount / ${info.ayahCount}');
                   final positionText = english
                       ? 'Ayah ${verse.number} / ${info.ayahCount}'
                       : 'আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
@@ -1981,9 +1977,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                   ),
                                   _ReaderStatusPill(
                                     key: const Key('quran_reader_position'),
-                                    text: english ? 'Now · $positionText' : 'এখন · $positionText',
+                                    text: positionText,
                                     fill: panel,
-                                    ink: ink,
+                                    ink: accent,
                                     border: stroke,
                                   ),
                                 ],
@@ -1997,56 +1993,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                         child: Row(
                           children: [
                             Expanded(
-                              child: Container(
-                                key: const Key('quran_reader_progress_card'),
-                                padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
-                                decoration: BoxDecoration(
-                                  color: panel,
-                                  borderRadius: BorderRadius.circular(15),
-                                  border: Border.all(color: stroke),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          readCount == info.ayahCount
-                                              ? Icons.check_circle_outline_rounded
-                                              : Icons.auto_stories_outlined,
-                                          size: 17,
-                                          color: accent,
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Expanded(
-                                          child: Text(
-                                            english ? 'Ayahs read' : 'আয়াত পড়া হয়েছে',
-                                            style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 13),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            countText,
-                                            key: const Key('quran_reader_read_count'),
-                                            textAlign: TextAlign.end,
-                                            style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 15),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 7),
-                                    LinearProgressIndicator(
-                                      key: const Key('quran_reader_progress'),
-                                      value: readCount / info.ayahCount,
-                                      semanticsLabel: english ? 'Ayahs read' : 'পড়া আয়াত',
-                                      minHeight: 5,
-                                      borderRadius: BorderRadius.circular(8),
-                                      backgroundColor: stroke,
-                                      color: accent,
-                                    ),
-                                  ],
+                              child: ExcludeSemantics(
+                                child: LinearProgressIndicator(
+                                  key: const Key('quran_reader_progress'),
+                                  value: verse.number / info.ayahCount,
+                                  minHeight: 4,
+                                  borderRadius: BorderRadius.circular(8),
+                                  backgroundColor: stroke,
+                                  color: accent,
                                 ),
                               ),
                             ),

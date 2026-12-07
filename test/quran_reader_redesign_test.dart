@@ -82,7 +82,7 @@ void main() {
         _size(tester, 'quran_reader_translation'),
         greaterThan(initialTranslation),
       );
-      expect(find.text('Now · Ayah 1 / 4'), findsOneWidget);
+      expect(find.text('Ayah 1 / 4'), findsOneWidget);
       expect(
         tester.widget<PageView>(find.byType(PageView)).physics,
         isA<NeverScrollableScrollPhysics>(),
@@ -109,7 +109,7 @@ void main() {
       expect(_size(tester, 'quran_reader_arabic'), initialArabic);
       await tester.drag(region, const Offset(-230, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Now · Ayah 2 / 4'), findsOneWidget);
+      expect(find.text('Ayah 2 / 4'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -190,13 +190,12 @@ void main() {
     await _open(tester);
     final action = find.byKey(const Key('quran_reader_mark_read'));
     expect(find.text('Save progress'), findsOneWidget);
-    final progressCount = find.byKey(const Key('quran_reader_read_count'));
-    expect(tester.widget<Text>(progressCount).data, '3 / 4');
+    expect(find.text('Ayahs read'), findsNothing);
     final bar = tester.widget<LinearProgressIndicator>(
       find.byKey(const Key('quran_reader_progress')),
     );
-    expect(bar.value, .75);
-    expect(find.text('Now · Ayah 1 / 4'), findsOneWidget);
+    expect(bar.value, .25);
+    expect(find.text('Ayah 1 / 4'), findsOneWidget);
     await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byType(ShortSurahDetailScreen), findsOneWidget);
@@ -279,13 +278,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Now · Ayah 4 / 8'), findsOneWidget);
+      expect(find.text('Ayah 4 / 8'), findsOneWidget);
       expect(find.byKey(const Key('quran_reader_title')), findsOneWidget);
       expect(find.text('50%'), findsNothing);
       final bar = tester.widget<LinearProgressIndicator>(
         find.byKey(const Key('quran_reader_progress')),
       );
-      expect(bar.value, .125);
+      expect(bar.value, .5);
       final tafsir = find.byKey(const ValueKey('quran_reader_tafsir_94-4'));
       final readerScroll = find.descendant(
         of: find.byKey(const ValueKey('quran-reader-94-4-0')),

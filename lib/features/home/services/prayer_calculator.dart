@@ -181,6 +181,10 @@ class PrayerCountdownPlan {
       Duration(minutes: sunriseProhibitedMinutes),
     );
     final duhaStart = DailyPrayerTimes.duhaStart(today.sunrise);
+    // Home uses Bangladesh wall-clock time. This is a display cutoff only;
+    // Duha still ends at the calculated zenith window, not at 9 AM.
+    final showDuha = now.hour < 9;
+    final dhuhrStart = item('dhuhr', 'starts_in', today.dhuhr);
     final zenithStart = today.dhuhr.subtract(
       Duration(minutes: zenithProhibitedMinutes),
     );
@@ -213,7 +217,7 @@ class PrayerCountdownPlan {
               ? 'sunrise_window'
               : null,
         ),
-        item('duha', 'starts_in', duhaStart),
+        showDuha ? item('duha', 'starts_in', duhaStart) : dhuhrStart,
       );
     }
 
@@ -226,18 +230,31 @@ class PrayerCountdownPlan {
           prohibited: true,
           detail: 'sunrise_window',
         ),
-        item('duha', 'starts_in', duhaStart),
+        showDuha ? item('duha', 'starts_in', duhaStart) : dhuhrStart,
       );
     }
 
     if (now.isBefore(duhaStart)) {
-      return pair(
-        item('duha', 'starts_in', duhaStart),
-        item('dhuhr', 'starts_in', today.dhuhr),
-      );
+      return PrayerCountdownPlan([
+        if (showDuha) item('duha', 'starts_in', duhaStart),
+        dhuhrStart,
+      ]);
     }
 
     if (now.isBefore(zenithStart)) {
+      if (!showDuha) {
+        return PrayerCountdownPlan([
+          if (!now.isBefore(zenithStart.subtract(const Duration(minutes: 5))))
+            item(
+              'prohibited_time',
+              'starts_in',
+              zenithStart,
+              imminent: true,
+              detail: 'zenith_window',
+            ),
+          dhuhrStart,
+        ]);
+      }
       return pair(
         item(
           'duha',

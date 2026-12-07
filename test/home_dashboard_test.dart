@@ -111,6 +111,28 @@ void main() {
       expect(city.lng, inInclusiveRange(-180, 180));
     }
   });
+  testWidgets('Home switches from Duha to Dhuhr at 9 AM Bangladesh time', (
+    tester,
+  ) async {
+    var instant = DateTime.utc(2026, 12, 7, 2, 59, 59);
+    await _pumpMainShell(
+      tester,
+      clock: () => instant,
+      initialPreferences: const {'lang': 'en'},
+    );
+    final prayerName = find.byKey(const Key('next_prayer_name'));
+
+    await tester.pump(const Duration(seconds: 5));
+    expect(tester.widget<Text>(prayerName).data, 'Duha');
+
+    instant = DateTime.utc(2026, 12, 7, 3);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<Text>(prayerName).data, 'Dhuhr');
+    expect(find.text('Duha'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final themeMode in [ThemeMode.light, ThemeMode.system, ThemeMode.dark]) {
     testWidgets(
       'Home location dropdown remains readable in ${themeMode.name} theme',

@@ -213,7 +213,9 @@ void main() {
     test('warns shortly before the zenith prohibited window', () {
       final plan = planAt(11, 47);
 
-      expect(plan.items.first.nameKey, 'duha');
+      expect(plan.items.first.nameKey, 'prohibited_time');
+      expect(plan.items.first.statusKey, 'starts_in');
+      expect(plan.items.first.target, today.dhuhr.subtract(const Duration(minutes: 10)));
       expect(plan.items.first.isImminent, isTrue);
       expect(plan.items.first.detailKey, 'zenith_window');
     });
@@ -249,6 +251,14 @@ void main() {
         today.dhuhr.subtract(const Duration(minutes: 10)),
       );
       expect(plan.items[1].nameKey, 'dhuhr');
+    });
+
+    test('hides the Duha countdown exactly at 9 AM without changing prayer times', () {
+      expect(planAt(8, 59).items.map((item) => item.nameKey), ['duha', 'dhuhr']);
+      for (final plan in [planAt(9), planAt(10, 30)]) {
+        expect(plan.items.map((item) => item.nameKey), ['dhuhr']);
+        expect(plan.items.single.target, today.dhuhr);
+      }
     });
 
     test('marks the ten-minute zenith window as prohibited', () {
