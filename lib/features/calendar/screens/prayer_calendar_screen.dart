@@ -559,50 +559,64 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     Color thirdColor = _muted,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xFF1B5743),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(7),
-              child: Icon(icon, color: noorGold, size: 17),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1B5743),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF40876D)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: Icon(icon, color: noorGold, size: 17),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
                   title,
                   style: const TextStyle(
                     color: noorIvory,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (firstDetail != null) _detailLine(firstDetail, firstColor),
-                if (secondDetail != null)
-                  _detailLine(secondDetail, secondColor),
-                if (thirdDetail != null) _detailLine(thirdDetail, thirdColor),
-              ],
-            ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _time(time),
+                key: timeKey,
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                  color: noorGold,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Text(
-            _time(time),
-            key: timeKey,
-            style: const TextStyle(
-              color: noorGold,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              fontFeatures: [FontFeature.tabularFigures()],
+          if (firstDetail != null ||
+              secondDetail != null ||
+              thirdDetail != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 42),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (firstDetail != null) _detailLine(firstDetail, firstColor),
+                  if (secondDetail != null)
+                    _detailLine(secondDetail, secondColor),
+                  if (thirdDetail != null) _detailLine(thirdDetail, thirdColor),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -728,27 +742,89 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(13, 10, 10, 10),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 7,
-              runSpacing: 3,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                OutlinedButton.icon(
-                  key: const Key('calendar_select_district'),
-                  onPressed: _openDistrictPicker,
-                  icon: const Icon(Icons.location_on_outlined, size: 16),
-                  label: Text(_districtName(district)),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: noorGold,
-                    side: const BorderSide(color: Color(0xFF97804D)),
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
-                    minimumSize: const Size(44, 42),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: const Icon(
+                    Icons.calendar_today_outlined,
+                    color: noorGold,
+                    size: 18,
                   ),
                 ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _s('নির্বাচিত তারিখ', 'Selected date'),
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        _gregorianLabel(date),
+                        key: const Key('calendar_selected_date_label'),
+                        style: const TextStyle(
+                          color: noorGold,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 11,
+              runSpacing: 3,
+              children: [
+                Text(
+                  banglaLabel,
+                  style: const TextStyle(color: noorIvory, fontSize: 12),
+                ),
+                Text(
+                  hijriLabel,
+                  style: const TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Divider(height: 1, color: _divider),
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const Key('calendar_select_district'),
+                      onPressed: _openDistrictPicker,
+                      icon: const Icon(Icons.location_on_outlined, size: 16),
+                      label: Text(
+                        _districtName(district),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: noorGold,
+                        side: const BorderSide(color: Color(0xFF97804D)),
+                        padding: const EdgeInsets.symmetric(horizontal: 9),
+                        minimumSize: const Size(44, 44),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 TextButton.icon(
                   key: const Key('calendar_today'),
                   onPressed:
@@ -758,10 +834,11 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                               DateTime.now(),
                             ),
                       ),
-                  icon: const Icon(Icons.today_outlined, size: 17),
+                  icon: const Icon(Icons.today_outlined, size: 16),
                   style: TextButton.styleFrom(
                     foregroundColor: noorIvory,
-                    minimumSize: const Size(44, 42),
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    minimumSize: const Size(44, 44),
                   ),
                   label: Text(_todayLabel),
                 ),
@@ -774,31 +851,6 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                     color: noorGold,
                     size: 20,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              _gregorianLabel(date),
-              key: const Key('calendar_selected_date_label'),
-              style: const TextStyle(
-                color: noorGold,
-                fontSize: 21,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Wrap(
-              spacing: 14,
-              runSpacing: 3,
-              children: [
-                Text(
-                  banglaLabel,
-                  style: const TextStyle(color: noorIvory, fontSize: 12),
-                ),
-                Text(
-                  hijriLabel,
-                  style: const TextStyle(color: _muted, fontSize: 12),
                 ),
               ],
             ),
@@ -816,7 +868,10 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     );
     final dayKey = 'calendar_weekday_${day.year}_${day.month}_${day.day}';
     return Semantics(
-      label: _gregorianLabel(day),
+      label:
+          today
+              ? '${_gregorianLabel(day)}, $_todayLabel'
+              : _gregorianLabel(day),
       selected: selected,
       button: true,
       excludeSemantics: true,
@@ -827,25 +882,45 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         onTap: () => setState(() => _selectedDate = _dateOnly(day)),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
-          margin: const EdgeInsets.all(2),
+          padding: const EdgeInsets.only(bottom: 2),
+          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             color: selected ? noorGold : Colors.transparent,
-            border: today && !selected ? Border.all(color: noorGold) : null,
+            border:
+                today && !selected
+                    ? Border.all(color: const Color(0xFF84C9AF))
+                    : null,
           ),
-          child: Text(
-            _digits(day.day),
-            style: TextStyle(
-              color:
-                  selected
-                      ? noorEmerald
-                      : inMonth
-                      ? noorIvory
-                      : _muted,
-              fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
-              fontSize: 14,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _digits(day.day),
+                style: TextStyle(
+                  color:
+                      selected
+                          ? noorEmerald
+                          : inMonth
+                          ? noorIvory
+                          : _muted,
+                  fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 2),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color:
+                      today
+                          ? (selected ? noorEmerald : const Color(0xFF9EE9CB))
+                          : Colors.transparent,
+                ),
+                child: const SizedBox.square(dimension: 4),
+              ),
+            ],
           ),
         ),
       ),
@@ -911,17 +986,29 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                 ),
               ],
             ),
-            Row(
-              children: [
-                for (var index = 0; index < 7; index++)
-                  Expanded(
-                    child: Text(
-                      (_bn ? _weekdays : _enDays)[(index + 4) % 7],
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: _muted, fontSize: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1B5743),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  for (var index = 0; index < 7; index++)
+                    Expanded(
+                      key: ValueKey('calendar_weekday_heading_$index'),
+                      child: Text(
+                        (_bn ? _weekdays : _enDays)[(index + 4) % 7],
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: noorIvory,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             for (var row = 0; row < rowCount; row++)
               Row(
@@ -972,9 +1059,11 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     final sunriseEnd = prayers.sunrise.add(const Duration(minutes: 15));
     final sunsetStart = prayers.maghrib.subtract(const Duration(minutes: 15));
 
+    final horizontalPadding = ((MediaQuery.sizeOf(context).width - 680) / 2)
+        .clamp(16.0, double.infinity);
     return ListView(
       key: const Key('prayer_calendar_scroll_view'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 8, horizontalPadding, 28),
       children: [
         _dateHeader(district, date),
         const SizedBox(height: 7),
@@ -998,6 +1087,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               _prayerRow(
                 _s('ফজর', 'Fajr'),
                 prayers.fajr,
+                timeKey: const Key('calendar_fajr_time'),
                 icon: Icons.wb_twilight,
                 firstDetail:
                     _s('ফজরের শেষ সময় (সূর্যোদয়): ', 'Fajr ends (sunrise): ') +
@@ -1008,6 +1098,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               _prayerRow(
                 _s('যুহর', 'Dhuhr'),
                 prayers.dhuhr,
+                timeKey: const Key('calendar_dhuhr_time'),
                 icon: Icons.wb_sunny_rounded,
               ),
               const Divider(height: 1, color: _divider),
@@ -1024,12 +1115,14 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               _prayerRow(
                 _s('মাগরিব', 'Maghrib'),
                 prayers.maghrib,
+                timeKey: const Key('calendar_maghrib_time'),
                 icon: Icons.wb_twilight,
               ),
               const Divider(height: 1, color: _divider),
               _prayerRow(
                 _s('ইশা', 'Isha'),
                 prayers.isha,
+                timeKey: const Key('calendar_isha_time'),
                 icon: Icons.nights_stay_rounded,
                 firstDetail:
                     _s('উত্তম সময়ের শেষ: ', 'Preferred time ends: ') +
@@ -1510,6 +1603,26 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
               ],
             ),
             const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final label in [
+                  _s('মাস', 'Month'),
+                  _s('দিন', 'Day'),
+                  _s('বছর', 'Year'),
+                ])
+                  Expanded(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: _muted,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             SizedBox(
               height: 176,
               child: Row(
@@ -1553,14 +1666,16 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
+              overflowSpacing: 4,
               children: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: TextButton.styleFrom(foregroundColor: _muted),
                   child: Text(_s('বাতিল', 'Cancel')),
                 ),
-                const Spacer(),
                 FilledButton(
                   onPressed:
                       () => Navigator.of(
@@ -1570,7 +1685,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                     backgroundColor: _accent,
                     foregroundColor: _background,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
+                      horizontal: 16,
                       vertical: 11,
                     ),
                     shape: RoundedRectangleBorder(

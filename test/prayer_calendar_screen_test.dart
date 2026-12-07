@@ -185,4 +185,80 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final (screen, scale, lang) in [
+    (const Size(320, 760), 1.4, 'bn'),
+    (const Size(430, 900), 1.2, 'en'),
+  ]) {
+    testWidgets(
+      'Calendar grid and clock alignment at ${screen.width}px ($lang)',
+      (tester) async {
+        tester.view.physicalSize = screen;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({
+          'home_city': 'dhaka',
+          'lang': lang,
+        });
+        await SharedPreferences.getInstance();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData.light(),
+            builder:
+                (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+            home: const PrayerCalendarScreen(),
+          ),
+        );
+        await _waitForCalendar(tester);
+        expect(tester.takeException(), isNull, reason: 'initial calendar');
+
+        final today = bangladeshCalendarDate(DateTime.now());
+        final friday = today.subtract(Duration(days: (today.weekday + 2) % 7));
+        for (var index = 0; index < 7; index++) {
+          final day = friday.add(Duration(days: index));
+          final heading = find.byKey(
+            ValueKey('calendar_weekday_heading_$index'),
+          );
+          final cell = find.byKey(
+            Key('calendar_weekday_${day.year}_${day.month}_${day.day}'),
+          );
+          expect(
+            tester.getCenter(heading).dx,
+            closeTo(tester.getCenter(cell).dx, .2),
+          );
+          expect(tester.getSize(cell).height, greaterThanOrEqualTo(44));
+        }
+        final scroll = find.descendant(
+          of: find.byKey(const Key('prayer_calendar_scroll_view')),
+          matching: find.byType(Scrollable),
+        );
+        final fajr = find.byKey(const Key('calendar_fajr_time'));
+        final asr = find.byKey(const Key('calendar_asr_time'));
+        await tester.scrollUntilVisible(asr, 60, scrollable: scroll);
+        expect(tester.takeException(), isNull, reason: 'scrolled calendar');
+        expect(
+          tester.getRect(fajr).right,
+          closeTo(tester.getRect(asr).right, .2),
+        );
+        tester.state<ScrollableState>(scroll).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('calendar_open_date_picker')));
+        await tester.pumpAndSettle();
+        final columns =
+            lang == 'bn' ? ['মাস', 'দিন', 'বছর'] : ['Month', 'Day', 'Year'];
+        final x =
+            columns
+                .map((label) => tester.getCenter(find.text(label)).dx)
+                .toList();
+        expect(x[1] - x[0], closeTo(x[2] - x[1], .2));
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

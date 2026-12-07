@@ -99,7 +99,8 @@ void main() {
       for (final query in ['ar rahman', 'الرحمن']) {
         await tester.enterText(search, query);
         await tester.pumpAndSettle();
-        expect(find.text('Ar-Rahman • পরম করুণাময়'), findsOneWidget);
+        expect(find.text('Ar-Rahman'), findsOneWidget);
+        expect(find.text('পরম করুণাময়'), findsOneWidget);
         expect(find.text('দেখানো হচ্ছে ১ / ৯৯'), findsOneWidget);
       }
       await tester.tap(find.byTooltip('খোঁজ মুছুন'));
@@ -159,6 +160,77 @@ void main() {
     expect(find.textContaining('সহিহ বুখারি ২৭৩৬'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (width, scale) in [(400.0, 1.0), (320.0, 1.5)]) {
+    testWidgets(
+      'Names keeps aligned index and favourite rails at ${width}px × ${scale}',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final prefs = await _prefs();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+            child: MaterialApp(
+              builder:
+                  (context, child) => MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(textScaler: TextScaler.linear(scale)),
+                    child: child!,
+                  ),
+              home: const IbadahToolsScreen(section: IbadahToolsSection.names),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        double rail(String kind, int index) =>
+            tester.getCenter(find.byKey(Key('asma_${kind}_$index'))).dx;
+        final firstIndex = rail('index', 1);
+        final firstFavorite = rail('favorite', 1);
+        final search = find.byKey(const Key('asma_name_search'));
+        final first = find.byKey(const Key('asma_name_1'));
+        expect(
+          tester.getTopLeft(search).dx,
+          closeTo(tester.getTopLeft(first).dx, 0.01),
+        );
+        expect(
+          tester.getTopRight(search).dx,
+          closeTo(tester.getTopRight(first).dx, 0.01),
+        );
+        final second = find.byKey(const Key('asma_name_2'));
+        await tester.scrollUntilVisible(
+          second,
+          140,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(second);
+        await tester.pumpAndSettle();
+        expect(rail('index', 2), closeTo(firstIndex, 0.01));
+        expect(rail('favorite', 2), closeTo(firstFavorite, 0.01));
+        Scrollable.of(tester.element(second)).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.enterText(search, '85');
+        await tester.pumpAndSettle();
+        final longArabic = find.byKey(const Key('asma_arabic_85'));
+        final pronunciation = find.byKey(const Key('asma_pronunciation_85'));
+        final meaning = find.byKey(const Key('asma_meaning_85'));
+        final arabicWidget = tester.widget<Text>(longArabic);
+        expect(arabicWidget.data, 'ذُو الْجَلَالِ وَالْإِكْرَامِ');
+        expect(arabicWidget.textDirection, TextDirection.rtl);
+        expect(arabicWidget.textAlign, TextAlign.right);
+        expect(arabicWidget.maxLines, isNull);
+        expect(arabicWidget.overflow, isNot(TextOverflow.ellipsis));
+        expect(
+          tester.getTopLeft(meaning).dy,
+          greaterThan(tester.getTopLeft(pronunciation).dy),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'prayer tracker screen shows prayer tracking without daily amal',

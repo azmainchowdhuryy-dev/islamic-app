@@ -544,162 +544,239 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       appBar: noorMasthead(title: bn ? 'আল্লাহর ৯৯ নাম' : '99 Names of Allah'),
       body: SafeArea(
         top: false,
-        child: CustomScrollView(
-          key: const Key('asma_names_library'),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(13, 8, 13, 9),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _OverviewHero(
-                      icon: Icons.auto_stories_outlined,
-                      headline:
-                          bn
-                              ? 'আল্লাহর সুন্দর নামসমূহ'
-                              : 'The beautiful names of Allah',
-                      description:
-                          bn
-                              ? 'আরবি, বাংলা অর্থ ও উচ্চারণ'
-                              : 'Arabic text, transliteration and meaning',
-                      badge: bn ? 'অফলাইনেও পড়ুন' : 'Available offline',
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('asma_name_search'),
-                      controller: _searchController,
-                      style: const TextStyle(color: noorIvory),
-                      cursorColor: noorGold,
-                      onChanged: (text) => setState(() => _query = text),
-                      decoration: InputDecoration(
-                        hintText:
-                            bn
-                                ? 'নাম বা অর্থ খুঁজুন'
-                                : 'Search name or meaning',
-                        hintStyle: const TextStyle(color: Color(0xFFBDD7C8)),
-                        filled: true,
-                        fillColor: const Color(0xFF0E3D30),
-                        prefixIcon: const Icon(Icons.search, color: noorGold),
-                        suffixIcon:
-                            _query.isEmpty
-                                ? null
-                                : IconButton(
-                                  tooltip: bn ? 'খোঁজ মুছুন' : 'Clear search',
-                                  icon: const Icon(
-                                    Icons.close,
-                                    color: noorIvory,
-                                  ),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() => _query = '');
-                                  },
-                                ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0xFFA78F56),
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: noorGold,
-                            width: 1.6,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Wrap(
-                      spacing: 6,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: CustomScrollView(
+              key: const Key('asma_names_library'),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(13, 8, 13, 9),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _nameFilter(
-                          context,
-                          label: bn ? 'সব নাম' : 'All names',
-                          selected: !_favoritesOnly,
-                          onSelected:
-                              () => setState(() => _favoritesOnly = false),
-                        ),
-                        _nameFilter(
-                          context,
-                          label:
+                        _AsmaLibraryHero(
+                          title:
                               bn
-                                  ? 'প্রিয় • ${strings.digits(_favorites.length)}'
-                                  : 'Favourites • ${_favorites.length}',
-                          selected: _favoritesOnly,
-                          onSelected:
-                              () => setState(() => _favoritesOnly = true),
+                                  ? 'আল্লাহর সুন্দর নামসমূহ'
+                                  : 'The beautiful names of Allah',
+                          subtitle:
+                              bn
+                                  ? 'আরবি নাম • উচ্চারণ • বাংলা অর্থ'
+                                  : 'Arabic text • transliteration • meaning',
+                          offlineLabel:
+                              bn ? 'অফলাইনেও পড়ুন' : 'Available offline',
+                          number: strings.digits(_names.length),
                         ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          key: const Key('asma_name_search'),
+                          controller: _searchController,
+                          style: const TextStyle(color: noorIvory),
+                          cursorColor: noorGold,
+                          onChanged: (text) => setState(() => _query = text),
+                          decoration: InputDecoration(
+                            hintText:
+                                bn
+                                    ? 'নাম বা অর্থ খুঁজুন'
+                                    : 'Search name or meaning',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFFBDD7C8),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                              horizontal: 12,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFF0E3D30),
+                            prefixIcon: const Icon(
+                              Icons.search,
+                              color: noorGold,
+                            ),
+                            suffixIcon:
+                                _query.isEmpty
+                                    ? null
+                                    : IconButton(
+                                      tooltip:
+                                          bn ? 'খোঁজ মুছুন' : 'Clear search',
+                                      icon: const Icon(
+                                        Icons.close,
+                                        color: noorIvory,
+                                      ),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _query = '');
+                                      },
+                                    ),
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: const BorderSide(
+                                color: Color(0xFFA78F56),
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderSide: const BorderSide(
+                                color: noorGold,
+                                width: 1.6,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF062B21),
+                            border: Border.all(color: const Color(0xFF416B59)),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _nameFilter(
+                                    icon: Icons.format_list_bulleted_rounded,
+                                    label: bn ? 'সব নাম' : 'All names',
+                                    selected: !_favoritesOnly,
+                                    onSelected:
+                                        () => setState(
+                                          () => _favoritesOnly = false,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: _nameFilter(
+                                    icon: Icons.favorite_border_rounded,
+                                    label:
+                                        bn
+                                            ? 'প্রিয় • ${strings.digits(_favorites.length)}'
+                                            : 'Favourites • ${_favorites.length}',
+                                    selected: _favoritesOnly,
+                                    onSelected:
+                                        () => setState(
+                                          () => _favoritesOnly = true,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          bn
+                              ? 'দেখানো হচ্ছে ${strings.digits(visible.length)} / ${strings.digits(_names.length)}'
+                              : 'Showing ${visible.length} / ${_names.length}',
+                          key: const Key('asma_names_count'),
+                          style: const TextStyle(
+                            color: Color(0xFFCFE3D6),
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        _namesSources(context, bn),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      bn
-                          ? 'দেখানো হচ্ছে ${strings.digits(visible.length)} / ${strings.digits(_names.length)}'
-                          : 'Showing ${visible.length} / ${_names.length}',
-                      key: const Key('asma_names_count'),
-                      style: const TextStyle(
-                        color: Color(0xFFCFE3D6),
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    _namesSources(context, bn),
-                  ],
-                ),
-              ),
-            ),
-            if (visible.isEmpty)
-              SliverPadding(
-                padding: const EdgeInsets.all(15),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    _favoritesOnly && _favorites.isEmpty
-                        ? (bn
-                            ? 'এখনো কোনো নাম প্রিয় তালিকায় নেই।'
-                            : 'No saved favourite names yet.')
-                        : (bn
-                            ? 'মিল আছে এমন নাম পাওয়া যায়নি।'
-                            : 'No matching names.'),
-                    style: const TextStyle(color: noorIvory, fontSize: 15),
                   ),
                 ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(13, 0, 13, 22),
-                sliver: SliverList.builder(
-                  itemCount: visible.length,
-                  itemBuilder:
-                      (context, index) => _nameTile(visible[index], strings),
-                ),
-              ),
-          ],
+                if (visible.isEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.all(15),
+                    sliver: SliverToBoxAdapter(
+                      child: Text(
+                        _favoritesOnly && _favorites.isEmpty
+                            ? (bn
+                                ? 'এখনো কোনো নাম প্রিয় তালিকায় নেই।'
+                                : 'No saved favourite names yet.')
+                            : (bn
+                                ? 'মিল আছে এমন নাম পাওয়া যায়নি।'
+                                : 'No matching names.'),
+                        style: const TextStyle(color: noorIvory, fontSize: 15),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(13, 0, 13, 22),
+                    sliver: SliverList.builder(
+                      itemCount: visible.length,
+                      itemBuilder:
+                          (context, index) =>
+                              _nameTile(visible[index], strings),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _nameFilter(
-    BuildContext context, {
+  Widget _nameFilter({
+    required IconData icon,
     required String label,
     required bool selected,
     required VoidCallback onSelected,
-  }) => ChoiceChip(
-    label: Text(label),
-    labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-      color: selected ? noorGold : noorIvory,
-      fontWeight: FontWeight.w700,
-    ),
-    checkmarkColor: noorGold,
-    selectedColor: const Color(0xFF1B5D46),
-    backgroundColor: const Color(0xFF102F27),
-    side: BorderSide(color: selected ? noorGold : const Color(0xFF5C9A80)),
-    selected: selected,
-    onSelected: (_) => onSelected(),
-  );
+  }) {
+    final color = selected ? noorGold : noorIvory;
+    final border = BorderRadius.circular(10);
+    return Semantics(
+      label: label,
+      selected: selected,
+      button: true,
+      onTap: onSelected,
+      child: ExcludeSemantics(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Ink(
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFF235440) : Colors.transparent,
+              border: Border.all(
+                color: selected ? const Color(0xFFB89A54) : Colors.transparent,
+              ),
+              borderRadius: border,
+            ),
+            child: InkWell(
+              onTap: onSelected,
+              borderRadius: border,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, color: color, size: 17),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _namesSources(BuildContext context, bool bn) => Theme(
     data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -742,57 +819,112 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
     final favorite = _favorites.contains(name.number);
     return Container(
       key: Key('asma_name_${name.number}'),
-      margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.fromLTRB(8, 7, 4, 7),
-      decoration: noorPanel(radius: 15, selected: favorite),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 10, 7, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: favorite ? const Color(0xFF164737) : const Color(0xFF0E3C2F),
+        border: Border.all(
+          color: favorite ? const Color(0xFFC3A65F) : const Color(0xFF3F725D),
+        ),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DecoratedBox(
+            key: Key('asma_index_${name.number}'),
             decoration: BoxDecoration(
-              color: const Color(0xFF103A2D),
-              border: Border.all(color: const Color(0xFF887C4D)),
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFF092F25),
+              border: Border.all(color: const Color(0xFF807449)),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: SizedBox(
-              width: 37,
-              height: 37,
+            child: SizedBox.square(
+              dimension: 35,
               child: Center(
                 child: Text(
                   strings.digits(name.number),
                   style: const TextStyle(
                     color: noorGold,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final arabic = Text(
                   name.arabic,
+                  key: Key('asma_arabic_${name.number}'),
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.right,
                   style: const TextStyle(
                     color: noorGold,
                     fontSize: 24,
-                    height: 1.35,
+                    height: 1.45,
                   ),
-                ),
-                Text(
-                  '${name.transliteration} • ${bn ? name.bn : name.en}',
-                  style: const TextStyle(
-                    color: noorIvory,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-              ],
+                );
+                final explanation = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name.transliteration,
+                      key: Key('asma_pronunciation_${name.number}'),
+                      textAlign: TextAlign.start,
+                      style: const TextStyle(
+                        color: noorIvory,
+                        fontSize: 14,
+                        height: 1.35,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      bn ? name.bn : name.en,
+                      key: Key('asma_meaning_${name.number}'),
+                      textAlign: TextAlign.start,
+                      style: const TextStyle(
+                        color: Color(0xFFCFE3D7),
+                        fontSize: 13,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                );
+                final paired =
+                    constraints.maxWidth >= 242 &&
+                    MediaQuery.textScalerOf(context).scale(16) <= 20;
+                return paired
+                    ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 6, child: explanation),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          flex: 5,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: arabic,
+                          ),
+                        ),
+                      ],
+                    )
+                    : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        arabic,
+                        const SizedBox(height: 5),
+                        explanation,
+                      ],
+                    );
+              },
             ),
           ),
+          const SizedBox(width: 5),
           IconButton(
             key: Key('asma_favorite_${name.number}'),
             tooltip:
@@ -800,8 +932,9 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                     ? (bn ? 'প্রিয় তালিকা থেকে সরান' : 'Remove favourite')
                     : (bn ? 'প্রিয় তালিকায় রাখুন' : 'Save favourite'),
             icon: Icon(
-              favorite ? Icons.favorite : Icons.favorite_border,
-              color: noorGold,
+              favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: favorite ? noorGold : const Color(0xFFDAEADF),
+              size: 21,
             ),
             onPressed: () => _toggleFavorite(name.number),
           ),
@@ -809,6 +942,109 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       ),
     );
   }
+}
+
+class _AsmaLibraryHero extends StatelessWidget {
+  const _AsmaLibraryHero({
+    required this.title,
+    required this.subtitle,
+    required this.offlineLabel,
+    required this.number,
+  });
+
+  final String title, subtitle, offlineLabel, number;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFAD935C)),
+        borderRadius: BorderRadius.circular(20),
+        image: const DecorationImage(
+          image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+        ),
+      ),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xF90B3F2F), Color(0xE9063225), Color(0x70052A20)],
+            stops: [0, .46, 1],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: noorGold,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: noorIvory,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      offlineLabel,
+                      style: const TextStyle(
+                        color: Color(0xFFD3E6DA),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (MediaQuery.sizeOf(context).width >= 350 &&
+                  MediaQuery.textScalerOf(context).scale(16) <= 20) ...[
+                const SizedBox(width: 8),
+                ExcludeSemantics(
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: Color(0xC00A3426),
+                      shape: BoxShape.circle,
+                      border: Border.fromBorderSide(
+                        BorderSide(color: Color(0xFFCBAA60)),
+                      ),
+                    ),
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: Center(
+                        child: Text(
+                          number,
+                          style: const TextStyle(
+                            color: noorGold,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _OverviewHero extends StatelessWidget {
