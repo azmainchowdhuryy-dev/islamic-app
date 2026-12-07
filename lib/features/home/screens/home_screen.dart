@@ -28,6 +28,7 @@ import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
 import '../services/prayer_calculator.dart';
+import 'tahajjud_guide_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -1339,34 +1340,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           onTap: () => _openPrayerCalendar(context),
                         ),
                         _HomeCircleFeature(
+                          key: const Key('home_feature_tahajjud'),
                           title: lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
                           icon: Icons.nights_stay_rounded,
-                          onTap:
-                              () => showDialog<void>(
-                                context: context,
-                                builder:
-                                    (context) => AlertDialog(
-                                      title: Text(
-                                        lang == 'bn'
-                                            ? 'তাহাজ্জুদের সময়'
-                                            : 'Tahajjud time',
-                                      ),
-                                      content: Text(
-                                        '${_withPeriod(DailyPrayerTimes.tahajjudStart(prayers.maghrib, tomorrow.fajr), s)} – ${_withPeriod(tomorrow.fajr, s)}',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed:
-                                              () => Navigator.pop(context),
-                                          child: Text(
-                                            lang == 'bn'
-                                                ? 'বন্ধ করুন'
-                                                : 'Close',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                          onTap: () {
+                            final beforeFajr = _now.isBefore(prayers.fajr);
+                            final evening = beforeFajr ? yesterday : prayers;
+                            final dawn = beforeFajr ? prayers.fajr : tomorrow.fajr;
+                            final lastThird = DailyPrayerTimes.tahajjudStart(
+                              evening.maghrib,
+                              dawn,
+                            );
+                            _openTool(
+                              context,
+                              TahajjudGuideScreen(
+                                bengali: lang == 'bn',
+                                city: city.name(lang),
+                                isha: _withPeriod(evening.isha, s),
+                                lastThird: _withPeriod(lastThird, s),
+                                fajr: _withPeriod(dawn, s),
                               ),
+                            );
+                          },
                         ),
                         _HomeCircleFeature(
                           title: lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',

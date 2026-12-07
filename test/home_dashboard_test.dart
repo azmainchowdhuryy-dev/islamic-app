@@ -18,6 +18,8 @@ import 'package:islamic_app/features/settings/screens/ibadah_tools_screen.dart';
 import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
 import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
+import 'package:islamic_app/features/home/screens/tahajjud_guide_screen.dart';
+import 'package:islamic_app/features/home/services/prayer_calculator.dart';
 import 'package:islamic_app/shared/widgets/main_shell.dart';
 import 'package:islamic_app/shared/widgets/noor_navigation_bar.dart';
 import 'package:islamic_app/features/settings/providers/settings_provider.dart';
@@ -221,6 +223,54 @@ void main() {
       expect(find.text('২ / ৬'), findsOneWidget);
     },
   );
+
+  testWidgets('Home opens the Tahajjud guide with the current pre-Fajr night', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 866);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    // 03:00 on 7 December in Bangladesh.
+    final instant = DateTime.utc(2026, 12, 6, 21);
+    await _pumpMainShell(tester, clock: () => instant);
+    final home = find.byKey(const Key('home_main_scroll_view'));
+    final shortcut = find.byKey(const Key('home_feature_tahajjud'));
+    await tester.scrollUntilVisible(
+      shortcut,
+      180,
+      scrollable: find.descendant(of: home, matching: find.byType(Scrollable)).first,
+    );
+    await tester.ensureVisible(shortcut);
+    await tester.pump();
+    await tester.tap(shortcut);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final guide = tester.widget<TahajjudGuideScreen>(find.byType(TahajjudGuideScreen));
+    final today = DailyPrayerTimes.calculate(
+      latitude: 23.8103, longitude: 90.4125, date: DateTime(2026, 12, 7),
+      hanafi: true, method: PrayerCalculation.karachi,
+    );
+    final yesterday = DailyPrayerTimes.calculate(
+      latitude: 23.8103, longitude: 90.4125, date: DateTime(2026, 12, 6),
+      hanafi: true, method: PrayerCalculation.karachi,
+    );
+    String format(DateTime t) {
+      final h = (t.hour % 12 == 0 ? 12 : t.hour % 12).toString().padLeft(2, '0');
+      final m = t.minute.toString().padLeft(2, '0');
+      return '${localizeDigits('$h:$m', 'bn')} ${t.hour < 12 ? 'AM' : 'PM'}';
+    }
+    expect(guide.fajr, format(today.fajr));
+    expect(guide.lastThird, format(DailyPrayerTimes.tahajjudStart(yesterday.maghrib, today.fajr)));
+    expect(guide.city, 'ঢাকা');
+    expect(find.text('সহিহ বুখারি ১১৪৫'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(home, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   final topFeatureDestinations = <(String, bool Function(Widget))>[
     (
