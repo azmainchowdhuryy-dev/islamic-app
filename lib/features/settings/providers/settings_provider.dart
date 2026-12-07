@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/prefs.dart';
+import '../../../core/services/first_run_language.dart';
 
 class SettingsState {
   final String lang; // 'bn' | 'en'
@@ -33,13 +34,13 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final savedLang = p.getString('lang');
     final lang = savedLang == 'en' ? 'en' : 'bn';
     final savedThemeIndex = p.getInt('theme') ?? ThemeMode.dark.index;
-    final safeThemeIndex = savedThemeIndex
-        .clamp(0, ThemeMode.values.length - 1)
-        .toInt();
+    final safeThemeIndex =
+        savedThemeIndex.clamp(0, ThemeMode.values.length - 1).toInt();
     final savedFontScale = p.getDouble('font_scale') ?? 1.0;
-    final fontScale = savedFontScale.isFinite
-        ? savedFontScale.clamp(0.85, 1.4).toDouble()
-        : 1.0;
+    final fontScale =
+        savedFontScale.isFinite
+            ? savedFontScale.clamp(0.85, 1.4).toDouble()
+            : 1.0;
 
     return SettingsState(
       lang: lang,
@@ -54,9 +55,12 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(lang: safeLang);
   }
 
-  Future<bool> saveFirstRunLanguage(String lang) async {
-    if (lang != 'bn' && lang != 'en') return false;
-    final saved = await ref.read(sharedPrefsProvider).setString('lang', lang);
+  Future<bool> finishFirstRun(String lang, String city) async {
+    final saved = await saveFirstRunSetup(
+      ref.read(sharedPrefsProvider),
+      lang,
+      city,
+    );
     if (saved) state = state.copyWith(lang: lang);
     return saved;
   }

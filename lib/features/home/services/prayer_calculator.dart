@@ -1,6 +1,37 @@
 import 'package:adhan/adhan.dart';
 
-enum PrayerCalculation { karachi, muslimWorldLeague, egyptian, dubai }
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../../core/time/prayer_clock.dart';
+
+enum PrayerCalculation {
+  karachi,
+  muslimWorldLeague,
+  egyptian,
+  dubai,
+  ummAlQura,
+  northAmerica,
+  singapore,
+  qatar,
+}
+
+PrayerCalculation suggestedPrayerCalculation(String country) =>
+    switch (country) {
+      'BD' || 'IN' || 'PK' || 'LK' || 'NP' => PrayerCalculation.karachi,
+      'SA' => PrayerCalculation.ummAlQura,
+      'AE' => PrayerCalculation.dubai,
+      'QA' => PrayerCalculation.qatar,
+      'EG' || 'SD' => PrayerCalculation.egyptian,
+      'SG' => PrayerCalculation.singapore,
+      'US' || 'CA' => PrayerCalculation.northAmerica,
+      _ => PrayerCalculation.muslimWorldLeague,
+    };
+
+String prayerPreferenceKey(String base, String country) =>
+    country == 'BD' ? base : '${base}_$country';
+
+bool suggestedHanafi(String country) =>
+    const {'BD', 'IN', 'PK', 'NP'}.contains(country);
 
 class DailyPrayerTimes {
   final DateTime fajr;
@@ -25,24 +56,31 @@ class DailyPrayerTimes {
     required DateTime date,
     required bool hanafi,
     required PrayerCalculation method,
+    String? timeZone,
   }) {
     final coordinates = Coordinates(latitude, longitude);
     final components = DateComponents(date.year, date.month, date.day);
     final params = _parameters(method);
     params.madhab = hanafi ? Madhab.hanafi : Madhab.shafi;
+    if (timeZone != null && latitude.abs() > 48) {
+      params.highLatitudeRule = HighLatitudeRule.seventh_of_the_night;
+    }
+    final zone = timeZone == null ? null : prayerZone(timeZone);
+    DateTime display(DateTime value) =>
+        zone == null ? value : tz.TZDateTime.from(value, zone);
     final times = PrayerTimes(
       coordinates,
       components,
       params,
-      utcOffset: const Duration(hours: 6),
+      utcOffset: zone == null ? const Duration(hours: 6) : Duration.zero,
     );
     return DailyPrayerTimes(
-      fajr: times.fajr,
-      sunrise: times.sunrise,
-      dhuhr: times.dhuhr,
-      asr: times.asr,
-      maghrib: times.maghrib,
-      isha: times.isha,
+      fajr: display(times.fajr),
+      sunrise: display(times.sunrise),
+      dhuhr: display(times.dhuhr),
+      asr: display(times.asr),
+      maghrib: display(times.maghrib),
+      isha: display(times.isha),
     );
   }
 
@@ -95,6 +133,14 @@ class DailyPrayerTimes {
         return CalculationMethod.muslim_world_league.getParameters();
       case PrayerCalculation.egyptian:
         return CalculationMethod.egyptian.getParameters();
+      case PrayerCalculation.ummAlQura:
+        return CalculationMethod.umm_al_qura.getParameters();
+      case PrayerCalculation.northAmerica:
+        return CalculationMethod.north_america.getParameters();
+      case PrayerCalculation.singapore:
+        return CalculationMethod.singapore.getParameters();
+      case PrayerCalculation.qatar:
+        return CalculationMethod.qatar.getParameters();
       case PrayerCalculation.dubai:
         return CalculationMethod.dubai.getParameters();
     }

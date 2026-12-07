@@ -1,3 +1,6 @@
+import '../models/prayer_location_preferences.dart';
+import '../widgets/prayer_location_screen.dart';
+import '../../../core/time/prayer_clock.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -18,7 +21,6 @@ import '../../calendar/screens/prayer_calendar_screen.dart';
 import '../../hadith/providers/hadith_provider.dart';
 import '../../hadith/screens/hadith_detail_screen.dart';
 import '../../hadith/screens/hadith_dua_screen.dart';
-import '../../settings/providers/settings_provider.dart';
 import '../../settings/screens/ibadah_tools_screen.dart';
 import '../../bookmarks/screens/saved_bookmarks_screen.dart';
 import '../services/daily_hadith_index.dart';
@@ -41,10 +43,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _cityId = 'dhaka';
-  bool _hanafi = true;
-  PrayerCalculation _method = PrayerCalculation.karachi;
   int _hijriOffset = 0;
-  late DateTime _now;
+  late DateTime _instant;
   Timer? _clock;
   Timer? _prayerSlideTimer;
   Timer? _eidGreetingTimer;
@@ -58,18 +58,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     final clock = ref.read(appClockProvider);
-    _now = bangladeshWallClock(clock());
+    _instant = clock();
     final prefs = ref.read(sharedPrefsProvider);
     _cityId = prefs.getString('home_city') ?? 'dhaka';
-    _hanafi = prefs.getBool('home_hanafi') ?? true;
-    final methodIndex =
-        (prefs.getInt('home_calc_method') ?? 0)
-            .clamp(0, PrayerCalculation.values.length - 1)
-            .toInt();
-    _method = PrayerCalculation.values[methodIndex];
     _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = bangladeshWallClock(clock()));
+      if (mounted) setState(() => _instant = clock());
     });
     _prayerSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
@@ -108,58 +102,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _saveCity(String value) async {
-    setState(() => _cityId = value);
     final prefs = ref.read(sharedPrefsProvider);
-    await prefs.setString('home_city', value);
-    await NoorNotificationService.instance.syncFromPreferences(prefs);
+    if (await prefs.setString('home_city', value) && mounted) {
+      setState(() => _cityId = value);
+      ref.read(homeCityRevisionProvider.notifier).state++;
+      await NoorNotificationService.instance.syncFromPreferences(prefs);
+    }
   }
 
-  Future<void> _showRamadanLocationPicker(
-    List<HomeCity> cities,
-    HomeCity current,
-  ) async {
-    final selected = await showDialog<String>(
-      context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(
-              ref.read(settingsProvider).lang == 'bn'
-                  ? 'জেলা পরিবর্তন করুন'
-                  : 'Change location',
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              height: 420,
-              child: ListView.builder(
-                itemCount: cities.length,
-                itemBuilder: (context, index) {
-                  final item = cities[index];
-                  return RadioListTile<String>(
-                    value: item.id,
-                    groupValue: current.id,
-                    title: Text(item.name(ref.read(settingsProvider).lang)),
-                    onChanged:
-                        (value) => Navigator.of(dialogContext).pop(value),
-                  );
-                },
-              ),
-            ),
-          ),
+  Future<void> _choosePrayerLocation(String language) async {
+    final selected = await pickPrayerLocation(
+      context,
+      language: language,
+      selectedCityId: _cityId,
     );
-    if (selected != null && selected != _cityId) await _saveCity(selected);
+    if (mounted && selected != null && selected.id != _cityId) {
+      await _saveCity(selected.id);
+    }
   }
 
-  Future<void> _saveAsr(bool value) async {
-    setState(() => _hanafi = value);
+  Future<void> _saveAsr(bool value, HomeCity city) async {
     final prefs = ref.read(sharedPrefsProvider);
-    await prefs.setBool('home_hanafi', value);
+    await prefs.setBool(
+      prayerPreferenceKey('home_hanafi', city.countryCode),
+      value,
+    );
+    if (mounted) setState(() {});
     await NoorNotificationService.instance.syncFromPreferences(prefs);
   }
 
-  Future<void> _saveMethod(PrayerCalculation value) async {
-    setState(() => _method = value);
+  Future<void> _saveMethod(PrayerCalculation value, HomeCity city) async {
     final prefs = ref.read(sharedPrefsProvider);
-    await prefs.setInt('home_calc_method', value.index);
+    await prefs.setInt(
+      prayerPreferenceKey('home_calc_method', city.countryCode),
+      value.index,
+    );
+    if (mounted) setState(() {});
     await NoorNotificationService.instance.syncFromPreferences(prefs);
   }
 
@@ -244,24 +222,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (!mounted) return;
     final prefs = ref.read(sharedPrefsProvider);
     final savedCity = prefs.getString('home_city') ?? 'dhaka';
-    final savedHanafi = prefs.getBool('home_hanafi') ?? true;
-    final savedMethodIndex =
-        (prefs.getInt('home_calc_method') ?? 0)
-            .clamp(0, PrayerCalculation.values.length - 1)
-            .toInt();
-    final savedHijriOffset =
-        (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
-    if (savedCity != _cityId ||
-        savedHanafi != _hanafi ||
-        PrayerCalculation.values[savedMethodIndex] != _method ||
-        savedHijriOffset != _hijriOffset) {
-      setState(() {
-        _cityId = savedCity;
-        _hanafi = savedHanafi;
-        _method = PrayerCalculation.values[savedMethodIndex];
-        _hijriOffset = savedHijriOffset;
-      });
-    }
+    setState(() {
+      _cityId = savedCity;
+      _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
+    });
   }
 
   Future<void> _openTool(BuildContext context, Widget screen) async {
@@ -299,35 +263,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
           data: (cities) {
-            final colorScheme = Theme.of(context).colorScheme;
             final city = cities.firstWhere(
               (item) => item.id == _cityId,
               orElse: () => cities.first,
             );
+            final now = prayerClock(_instant, city.timeZone);
+            final options = prayerSettingsFor(
+              ref.read(sharedPrefsProvider),
+              city,
+            );
             final prayers = DailyPrayerTimes.calculate(
               latitude: city.lat,
               longitude: city.lng,
-              date: _now,
-              hanafi: _hanafi,
-              method: _method,
+              date: now,
+              hanafi: options.hanafi,
+              method: options.method,
+              timeZone: city.timeZone,
             );
             final todayEntries = prayers.entries();
             final tomorrow = DailyPrayerTimes.calculate(
               latitude: city.lat,
               longitude: city.lng,
-              date: _now.add(const Duration(days: 1)),
-              hanafi: _hanafi,
-              method: _method,
+              date: prayerDate(now, 1),
+              hanafi: options.hanafi,
+              method: options.method,
+              timeZone: city.timeZone,
             );
             final yesterday = DailyPrayerTimes.calculate(
               latitude: city.lat,
               longitude: city.lng,
-              date: _now.subtract(const Duration(days: 1)),
-              hanafi: _hanafi,
-              method: _method,
+              date: prayerDate(now, -1),
+              hanafi: options.hanafi,
+              method: options.method,
+              timeZone: city.timeZone,
             );
             final countdownPlan = PrayerCountdownPlan.calculate(
-              now: _now,
+              now: now,
               yesterday: yesterday,
               today: prayers,
               tomorrow: tomorrow,
@@ -364,8 +335,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               'noor_prayer_horizon.webp' => const Color(0xFFFFDB85),
               _ => const Color(0xFF94BAE2),
             };
-            final remaining = displayedCountdown.target.difference(_now);
-            final bangladeshDate = DateTime(_now.year, _now.month, _now.day);
+            final remaining = displayedCountdown.target.difference(now);
+            final bangladeshDate = DateTime(now.year, now.month, now.day);
             final banglaDate = BanglaDate.fromDateTime(bangladeshDate);
             const banglaMonthsEn = [
               'Boishakh',
@@ -430,8 +401,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ];
             final weekdayLabel =
                 lang == 'bn'
-                    ? weekdaysBn[_now.weekday - 1]
-                    : weekdaysEn[_now.weekday - 1];
+                    ? weekdaysBn[now.weekday - 1]
+                    : weekdaysEn[now.weekday - 1];
             const hijriMonthsAr = [
               'مُحَرَّم',
               'صَفَر',
@@ -473,8 +444,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final eidAlAdha = hijriDate.month == 12 && hijriDate.day == 10;
             final isEid = eidAlFitr || eidAlAdha;
             if (isEid) _scheduleEidGreeting(lang, bangladeshDate);
-            final beforeSuhoor = _now.isBefore(prayers.fajr);
-            final beforeIftar = _now.isBefore(prayers.maghrib);
+            final beforeSuhoor = now.isBefore(prayers.fajr);
+            final beforeIftar = now.isBefore(prayers.maghrib);
             final ramadanTarget =
                 beforeSuhoor
                     ? prayers.fajr
@@ -493,15 +464,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     : '${hijriDate.day} ${hijriMonthsAr[hijriDate.month - 1]} ${hijriDate.year} هـ';
             final gregorianDateLabel =
                 lang == 'bn'
-                    ? '${localizeDigits(_now.day, 'bn')} ${gregorianMonthsBn[_now.month - 1]} ${localizeDigits(_now.year, 'bn')}'
-                    : '${_now.day} ${gregorianMonthsEn[_now.month - 1]} ${_now.year}';
+                    ? '${localizeDigits(now.day, 'bn')} ${gregorianMonthsBn[now.month - 1]} ${localizeDigits(now.year, 'bn')}'
+                    : '${now.day} ${gregorianMonthsEn[now.month - 1]} ${now.year}';
             final banglaDateLabel =
                 lang == 'bn'
                     ? '${s.digits(banglaDate.dayInt)} ${banglaDate.monthName} ${s.digits(banglaDate.yearInt)}'
                     : '${banglaDate.dayInt} ${banglaMonthsEn[banglaDate.monthInt - 1]} ${banglaDate.yearInt}';
 
             final todayKey =
-                '${_now.year}-${_now.month.toString().padLeft(2, '0')}-${_now.day.toString().padLeft(2, '0')}';
+                '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
             final todayPrefs = ref.read(sharedPrefsProvider);
             final fastingKey = 'ramadan_fast_completed_$todayKey';
             const validPrayerKeys = {'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'};
@@ -678,28 +649,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        PopupMenuButton<String>(
+                        InkWell(
                           key: const Key('home_location_dropdown'),
-                          tooltip:
-                              lang == 'bn'
-                                  ? 'জেলা পরিবর্তন করুন'
-                                  : 'Change location',
-                          color: colorScheme.surface,
-                          surfaceTintColor: Colors.transparent,
-                          onSelected: _saveCity,
-                          itemBuilder:
-                              (_) => [
-                                for (final item in cities)
-                                  PopupMenuItem(
-                                    value: item.id,
-                                    child: Text(
-                                      item.name(lang),
-                                      style: TextStyle(
-                                        color: colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                          onTap: () => _choosePrayerLocation(lang),
                           child: SizedBox(
                             height: 48,
                             width: 97,
@@ -742,6 +694,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
+                  if (city.timeZone != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: Text(
+                        lang == 'bn'
+                            ? 'স্থানীয় সময়ে গণনা করা। স্থানীয় প্রকাশিত ওয়াক্তের সঙ্গে মিলিয়ে নিন।'
+                            : 'Calculated in local time. Check against your local prayer timetable.',
+                        style: const TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 3),
                     child: Container(
@@ -921,8 +886,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             Icons.tune,
                             color: AppColors.secondaryText,
                           ),
-                          initialValue: _method,
-                          onSelected: _saveMethod,
+                          initialValue: options.method,
+                          onSelected: (method) => _saveMethod(method, city),
                           itemBuilder:
                               (context) => [
                                 PopupMenuItem(
@@ -941,6 +906,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   value: PrayerCalculation.dubai,
                                   child: Text(s.t('dubai')),
                                 ),
+                                if (city.countryCode != 'BD') ...[
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.ummAlQura,
+                                    child: Text('Umm al-Qura'),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.northAmerica,
+                                    child: Text('North America'),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.singapore,
+                                    child: Text('Singapore'),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.qatar,
+                                    child: Text('Qatar'),
+                                  ),
+                                ],
                               ],
                         ),
                         PopupMenuButton<bool>(
@@ -949,8 +932,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             Icons.access_time,
                             color: AppColors.secondaryText,
                           ),
-                          initialValue: _hanafi,
-                          onSelected: _saveAsr,
+                          initialValue: options.hanafi,
+                          onSelected: (hanafi) => _saveAsr(hanafi, city),
                           itemBuilder:
                               (context) => [
                                 PopupMenuItem(
@@ -1140,12 +1123,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         day: hijriDate.month == 9 ? hijriDate.day : 0,
                         isRamadan: hijriDate.month == 9,
                         cityName: city.name(lang),
-                        onLocationTap:
-                            () => _showRamadanLocationPicker(cities, city),
+                        onLocationTap: () => _choosePrayerLocation(lang),
                         language: lang,
                         countdownText:
                             hijriDate.month == 9
-                                ? '$ramadanCountdownLabel · ${_countdown(ramadanTarget.difference(_now), s)}'
+                                ? '$ramadanCountdownLabel · ${_countdown(ramadanTarget.difference(now), s)}'
                                 : null,
                         fastingDone: todayPrefs.getBool(fastingKey) ?? false,
                         onFastingChanged: () async {
@@ -1181,10 +1163,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   cityName: city.name(lang),
                                   latitude: city.lat,
                                   longitude: city.lng,
-                                  calculation: _method,
-                                  hanafi: _hanafi,
+                                  calculation: options.method,
+                                  hanafi: options.hanafi,
                                   hijriOffset: _hijriOffset,
                                   cities: cities,
+                                  selectedCity: city,
                                   onCityChanged:
                                       (selected) => _saveCity(selected.id),
                                 ),
@@ -1379,9 +1362,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 title: lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
                                 icon: Icons.nights_stay_rounded,
                                 onTap: () {
-                                  final beforeFajr = _now.isBefore(
-                                    prayers.fajr,
-                                  );
+                                  final beforeFajr = now.isBefore(prayers.fajr);
                                   final evening =
                                       beforeFajr ? yesterday : prayers;
                                   final dawn =
@@ -1446,8 +1427,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 .toList();
                         final daily = short.isNotEmpty ? short : eligible;
                         if (daily.isEmpty) return const SizedBox.shrink();
-                        final item =
-                            daily[dailyHadithIndex(_now, daily.length)];
+                        final item = daily[dailyHadithIndex(now, daily.length)];
                         return NoorDailyCard(
                           key: const Key('home_daily_hadith'),
                           illustration:

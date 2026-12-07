@@ -1,0 +1,694 @@
+[
+  {
+    "code": "IN",
+    "name_bn": "ভারত",
+    "name_en": "India",
+    "cities": [
+      {
+        "id": "in_new_delhi",
+        "name_bn": "নয়াদিল্লি",
+        "name_en": "New Delhi",
+        "lat": 28.6139,
+        "lng": 77.209,
+        "timezone": "Asia/Kolkata"
+      },
+      {
+        "id": "in_kolkata",
+        "name_bn": "কলকাতা",
+        "name_en": "Kolkata",
+        "lat": 22.5726,
+        "lng": 88.3639,
+        "timezone": "Asia/Kolkata"
+      },
+      {
+        "id": "in_mumbai",
+        "name_bn": "মুম্বাই",
+        "name_en": "Mumbai",
+        "lat": 19.076,
+        "lng": 72.8777,
+        "timezone": "Asia/Kolkata"
+      },
+      {
+        "id": "in_hyderabad",
+        "name_bn": "হায়দরাবাদ",
+        "name_en": "Hyderabad",
+        "lat": 17.385,
+        "lng": 78.4867,
+        "timezone": "Asia/Kolkata"
+      },
+      {
+        "id": "in_bengaluru",
+        "name_bn": "বেঙ্গালুরু",
+        "name_en": "Bengaluru",
+        "lat": 12.9716,
+        "lng": 77.5946,
+        "timezone": "Asia/Kolkata"
+      }
+    ]
+  },
+  {
+    "code": "PK",
+    "name_bn": "পাকিস্তান",
+    "name_en": "Pakistan",
+    "cities": [
+      {
+        "id": "pk_karachi",
+        "name_bn": "করাচি",
+        "name_en": "Karachi",
+        "lat": 24.8607,
+        "lng": 67.0011,
+        "timezone": "Asia/Karachi"
+      },
+      {
+        "id": "pk_lahore",
+        "name_bn": "লাহোর",
+        "name_en": "Lahore",
+        "lat": 31.5204,
+        "lng": 74.3587,
+        "timezone": "Asia/Karachi"
+      },
+      {
+        "id": "pk_islamabad",
+        "name_bn": "ইসলামাবাদ",
+        "name_en": "Islamabad",
+        "lat": 33.6844,
+        "lng": 73.0479,
+        "timezone": "Asia/Karachi"
+      },
+      {
+        "id": "pk_peshawar",
+        "name_bn": "পেশোয়ার",
+        "name_en": "Peshawar",
+        "lat": 34.0151,
+        "lng": 71.5249,
+        "timezone": "Asia/Karachi"
+      }
+    ]
+  },
+  {
+    "code": "SA",
+    "name_bn": "সৌদি আরব",
+    "name_en": "Saudi Arabia",
+    "cities": [
+      {
+        "id": "sa_makkah",
+        "name_bn": "মক্কা",
+        "name_en": "Makkah",
+        "lat": 21.3891,
+        "lng": 39.8579,
+        "timezone": "Asia/Riyadh"
+      },
+      {
+        "id": "sa_madinah",
+        "name_bn": "মদিনা",
+        "name_en": "Madinah",
+        "lat": 24.5247,
+        "lng": 39.5692,
+        "timezone": "Asia/Riyadh"
+      },
+      {
+        "id": "sa_riyadh",
+        "name_bn": "রিয়াদ",
+        "name_en": "Riyadh",
+        "lat": 24.7136,
+        "lng": 46.6753,
+        "timezone": "Asia/Riyadh"
+      },
+      {
+        "id": "sa_jeddah",
+        "name_bn": "জেদ্দা",
+        "name_en": "Jeddah",
+        "lat": 21.4858,
+        "lng": 39.1925,
+        "timezone": "Asia/Riyadh"
+      },
+      {
+        "id": "sa_dammam",
+        "name_bn": "দাম্মাম",
+        "name_en": "Dammam",
+        "lat": 26.4207,
+        "lng": 50.0888,
+        "timezone": "Asia/Riyadh"
+      }
+    ]
+  },
+  {
+    "code": "MY",
+    "name_bn": "মালয়েশিয়া",
+    "name_en": "Malaysia",
+    "cities": [
+      {
+        "id": "my_kuala_lumpur",
+        "name_bn": "কুয়ালালামপুর",
+        "name_en": "Kuala Lumpur",
+        "lat": 3.139,
+        "lng": 101.6869,
+        "timezone": "Asia/Kuala_Lumpur"
+      },
+      {
+        "id": "my_johor_bahru",
+        "name_bn": "জোহর বাহরু",
+        "name_en": "Johor Bahru",
+        "lat": 1.4927,
+        "lng": 103.7414,
+        "timezone": "Asia/Kuala_Lumpur"
+      },
+      {
+        "id": "my_george_town",
+        "name_bn": "জর্জ টাউন",
+        "name_en": "George Town",
+        "lat": 5.4141,
+        "lng": 100.3288,
+        "timezone": "Asia/Kuala_Lumpur"
+      },
+      {
+        "id": "my_kota_kinabalu",
+        "name_bn": "কোটা কিনাবালু",
+        "name_en": "Kota Kinabalu",
+        "lat": 5.9804,
+        "lng": 116.0735,
+        "timezone": "Asia/Kuching"
+      }
+    ]
+  },
+  {
+    "code": "ID",
+    "name_bn": "ইন্দোনেশিয়া",
+    "name_en": "Indonesia",
+    "cities": [
+      {
+        "id": "id_jakarta",
+        "name_bn": "জাকার্তা",
+        "name_en": "Jakarta",
+        "lat": -6.2088,
+        "lng": 106.8456,
+        "timezone": "Asia/Jakarta"
+      },
+      {
+        "id": "id_surabaya",
+        "name_bn": "সুরাবায়া",
+        "name_en": "Surabaya",
+        "lat": -7.2575,
+        "lng": 112.7521,
+        "timezone": "Asia/Jakarta"
+      },
+      {
+        "id": "id_bandung",
+        "name_bn": "বান্দুং",
+        "name_en": "Bandung",
+        "lat": -6.9175,
+        "lng": 107.6191,
+        "timezone": "Asia/Jakarta"
+      },
+      {
+        "id": "id_makassar",
+        "name_bn": "মাকাসার",
+        "name_en": "Makassar",
+        "lat": -5.1477,
+        "lng": 119.4327,
+        "timezone": "Asia/Makassar"
+      },
+      {
+        "id": "id_jayapura",
+        "name_bn": "জায়াপুরা",
+        "name_en": "Jayapura",
+        "lat": -2.5916,
+        "lng": 140.669,
+        "timezone": "Asia/Jayapura"
+      }
+    ]
+  },
+  {
+    "code": "SG",
+    "name_bn": "সিঙ্গাপুর",
+    "name_en": "Singapore",
+    "cities": [
+      {
+        "id": "sg_singapore",
+        "name_bn": "সিঙ্গাপুর",
+        "name_en": "Singapore",
+        "lat": 1.3521,
+        "lng": 103.8198,
+        "timezone": "Asia/Singapore"
+      }
+    ]
+  },
+  {
+    "code": "LK",
+    "name_bn": "শ্রীলঙ্কা",
+    "name_en": "Sri Lanka",
+    "cities": [
+      {
+        "id": "lk_colombo",
+        "name_bn": "কলম্বো",
+        "name_en": "Colombo",
+        "lat": 6.9271,
+        "lng": 79.8612,
+        "timezone": "Asia/Colombo"
+      },
+      {
+        "id": "lk_kandy",
+        "name_bn": "ক্যান্ডি",
+        "name_en": "Kandy",
+        "lat": 7.2906,
+        "lng": 80.6337,
+        "timezone": "Asia/Colombo"
+      }
+    ]
+  },
+  {
+    "code": "NP",
+    "name_bn": "নেপাল",
+    "name_en": "Nepal",
+    "cities": [
+      {
+        "id": "np_kathmandu",
+        "name_bn": "কাঠমান্ডু",
+        "name_en": "Kathmandu",
+        "lat": 27.7172,
+        "lng": 85.324,
+        "timezone": "Asia/Kathmandu"
+      },
+      {
+        "id": "np_pokhara",
+        "name_bn": "পোখরা",
+        "name_en": "Pokhara",
+        "lat": 28.2096,
+        "lng": 83.9856,
+        "timezone": "Asia/Kathmandu"
+      }
+    ]
+  },
+  {
+    "code": "GB",
+    "name_bn": "যুক্তরাজ্য",
+    "name_en": "United Kingdom",
+    "cities": [
+      {
+        "id": "gb_london",
+        "name_bn": "লন্ডন",
+        "name_en": "London",
+        "lat": 51.5074,
+        "lng": -0.1278,
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "gb_birmingham",
+        "name_bn": "বার্মিংহাম",
+        "name_en": "Birmingham",
+        "lat": 52.4862,
+        "lng": -1.8904,
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "gb_manchester",
+        "name_bn": "ম্যানচেস্টার",
+        "name_en": "Manchester",
+        "lat": 53.4808,
+        "lng": -2.2426,
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "gb_edinburgh",
+        "name_bn": "এডিনবরো",
+        "name_en": "Edinburgh",
+        "lat": 55.9533,
+        "lng": -3.1883,
+        "timezone": "Europe/London"
+      }
+    ]
+  },
+  {
+    "code": "US",
+    "name_bn": "যুক্তরাষ্ট্র",
+    "name_en": "United States",
+    "cities": [
+      {
+        "id": "us_new_york",
+        "name_bn": "নিউ ইয়র্ক",
+        "name_en": "New York",
+        "lat": 40.7128,
+        "lng": -74.006,
+        "timezone": "America/New_York"
+      },
+      {
+        "id": "us_chicago",
+        "name_bn": "শিকাগো",
+        "name_en": "Chicago",
+        "lat": 41.8781,
+        "lng": -87.6298,
+        "timezone": "America/Chicago"
+      },
+      {
+        "id": "us_houston",
+        "name_bn": "হিউস্টন",
+        "name_en": "Houston",
+        "lat": 29.7604,
+        "lng": -95.3698,
+        "timezone": "America/Chicago"
+      },
+      {
+        "id": "us_los_angeles",
+        "name_bn": "লস অ্যাঞ্জেলেস",
+        "name_en": "Los Angeles",
+        "lat": 34.0522,
+        "lng": -118.2437,
+        "timezone": "America/Los_Angeles"
+      },
+      {
+        "id": "us_detroit",
+        "name_bn": "ডেট্রয়েট",
+        "name_en": "Detroit",
+        "lat": 42.3314,
+        "lng": -83.0458,
+        "timezone": "America/Detroit"
+      }
+    ]
+  },
+  {
+    "code": "EG",
+    "name_bn": "মিশর",
+    "name_en": "Egypt",
+    "cities": [
+      {
+        "id": "eg_cairo",
+        "name_bn": "কায়রো",
+        "name_en": "Cairo",
+        "lat": 30.0444,
+        "lng": 31.2357,
+        "timezone": "Africa/Cairo"
+      },
+      {
+        "id": "eg_alexandria",
+        "name_bn": "আলেকজান্দ্রিয়া",
+        "name_en": "Alexandria",
+        "lat": 31.2001,
+        "lng": 29.9187,
+        "timezone": "Africa/Cairo"
+      },
+      {
+        "id": "eg_giza",
+        "name_bn": "গিজা",
+        "name_en": "Giza",
+        "lat": 30.0131,
+        "lng": 31.2089,
+        "timezone": "Africa/Cairo"
+      }
+    ]
+  },
+  {
+    "code": "SD",
+    "name_bn": "সুদান",
+    "name_en": "Sudan",
+    "cities": [
+      {
+        "id": "sd_khartoum",
+        "name_bn": "খার্তুম",
+        "name_en": "Khartoum",
+        "lat": 15.5007,
+        "lng": 32.5599,
+        "timezone": "Africa/Khartoum"
+      },
+      {
+        "id": "sd_port_sudan",
+        "name_bn": "পোর্ট সুদান",
+        "name_en": "Port Sudan",
+        "lat": 19.6158,
+        "lng": 37.2164,
+        "timezone": "Africa/Khartoum"
+      }
+    ]
+  },
+  {
+    "code": "CD",
+    "name_bn": "ডিআর কঙ্গো",
+    "name_en": "DR Congo",
+    "cities": [
+      {
+        "id": "cd_kinshasa",
+        "name_bn": "কিনশাসা",
+        "name_en": "Kinshasa",
+        "lat": -4.4419,
+        "lng": 15.2663,
+        "timezone": "Africa/Kinshasa"
+      },
+      {
+        "id": "cd_lubumbashi",
+        "name_bn": "লুবুম্বাশি",
+        "name_en": "Lubumbashi",
+        "lat": -11.6876,
+        "lng": 27.5026,
+        "timezone": "Africa/Lubumbashi"
+      }
+    ]
+  },
+  {
+    "code": "CG",
+    "name_bn": "কঙ্গো প্রজাতন্ত্র",
+    "name_en": "Republic of the Congo",
+    "cities": [
+      {
+        "id": "cg_brazzaville",
+        "name_bn": "ব্রাজাভিল",
+        "name_en": "Brazzaville",
+        "lat": -4.2634,
+        "lng": 15.2429,
+        "timezone": "Africa/Brazzaville"
+      },
+      {
+        "id": "cg_pointe_noire",
+        "name_bn": "পয়েন্ট-নোয়ার",
+        "name_en": "Pointe-Noire",
+        "lat": -4.7692,
+        "lng": 11.8664,
+        "timezone": "Africa/Brazzaville"
+      }
+    ]
+  },
+  {
+    "code": "JP",
+    "name_bn": "জাপান",
+    "name_en": "Japan",
+    "cities": [
+      {
+        "id": "jp_tokyo",
+        "name_bn": "টোকিও",
+        "name_en": "Tokyo",
+        "lat": 35.6762,
+        "lng": 139.6503,
+        "timezone": "Asia/Tokyo"
+      },
+      {
+        "id": "jp_osaka",
+        "name_bn": "ওসাকা",
+        "name_en": "Osaka",
+        "lat": 34.6937,
+        "lng": 135.5023,
+        "timezone": "Asia/Tokyo"
+      },
+      {
+        "id": "jp_nagoya",
+        "name_bn": "নাগোয়া",
+        "name_en": "Nagoya",
+        "lat": 35.1815,
+        "lng": 136.9066,
+        "timezone": "Asia/Tokyo"
+      }
+    ]
+  },
+  {
+    "code": "CN",
+    "name_bn": "চীন",
+    "name_en": "China",
+    "cities": [
+      {
+        "id": "cn_beijing",
+        "name_bn": "বেইজিং",
+        "name_en": "Beijing",
+        "lat": 39.9042,
+        "lng": 116.4074,
+        "timezone": "Asia/Shanghai"
+      },
+      {
+        "id": "cn_shanghai",
+        "name_bn": "সাংহাই",
+        "name_en": "Shanghai",
+        "lat": 31.2304,
+        "lng": 121.4737,
+        "timezone": "Asia/Shanghai"
+      },
+      {
+        "id": "cn_guangzhou",
+        "name_bn": "গুয়াংজু",
+        "name_en": "Guangzhou",
+        "lat": 23.1291,
+        "lng": 113.2644,
+        "timezone": "Asia/Shanghai"
+      },
+      {
+        "id": "cn_urumqi_beijing_time",
+        "name_bn": "উরুমচি (বেইজিং সময়)",
+        "name_en": "Urumqi (Beijing time)",
+        "lat": 43.8256,
+        "lng": 87.6168,
+        "timezone": "Asia/Shanghai"
+      }
+    ]
+  },
+  {
+    "code": "CA",
+    "name_bn": "কানাডা",
+    "name_en": "Canada",
+    "cities": [
+      {
+        "id": "ca_toronto",
+        "name_bn": "টরন্টো",
+        "name_en": "Toronto",
+        "lat": 43.6532,
+        "lng": -79.3832,
+        "timezone": "America/Toronto"
+      },
+      {
+        "id": "ca_montreal",
+        "name_bn": "মন্ট্রিয়ল",
+        "name_en": "Montreal",
+        "lat": 45.5019,
+        "lng": -73.5674,
+        "timezone": "America/Toronto"
+      },
+      {
+        "id": "ca_calgary",
+        "name_bn": "ক্যালগেরি",
+        "name_en": "Calgary",
+        "lat": 51.0447,
+        "lng": -114.0719,
+        "timezone": "America/Edmonton"
+      },
+      {
+        "id": "ca_vancouver",
+        "name_bn": "ভ্যাঙ্কুভার",
+        "name_en": "Vancouver",
+        "lat": 49.2827,
+        "lng": -123.1207,
+        "timezone": "America/Vancouver"
+      },
+      {
+        "id": "ca_ottawa",
+        "name_bn": "অটোয়া",
+        "name_en": "Ottawa",
+        "lat": 45.4215,
+        "lng": -75.6972,
+        "timezone": "America/Toronto"
+      }
+    ]
+  },
+  {
+    "code": "AE",
+    "name_bn": "সংযুক্ত আরব আমিরাত",
+    "name_en": "United Arab Emirates",
+    "cities": [
+      {
+        "id": "ae_dubai",
+        "name_bn": "দুবাই",
+        "name_en": "Dubai",
+        "lat": 25.2048,
+        "lng": 55.2708,
+        "timezone": "Asia/Dubai"
+      },
+      {
+        "id": "ae_abu_dhabi",
+        "name_bn": "আবুধাবি",
+        "name_en": "Abu Dhabi",
+        "lat": 24.4539,
+        "lng": 54.3773,
+        "timezone": "Asia/Dubai"
+      },
+      {
+        "id": "ae_sharjah",
+        "name_bn": "শারজাহ",
+        "name_en": "Sharjah",
+        "lat": 25.3463,
+        "lng": 55.4209,
+        "timezone": "Asia/Dubai"
+      },
+      {
+        "id": "ae_ajman",
+        "name_bn": "আজমান",
+        "name_en": "Ajman",
+        "lat": 25.4052,
+        "lng": 55.5136,
+        "timezone": "Asia/Dubai"
+      },
+      {
+        "id": "ae_al_ain",
+        "name_bn": "আল আইন",
+        "name_en": "Al Ain",
+        "lat": 24.2075,
+        "lng": 55.7447,
+        "timezone": "Asia/Dubai"
+      }
+    ]
+  },
+  {
+    "code": "QA",
+    "name_bn": "কাতার",
+    "name_en": "Qatar",
+    "cities": [
+      {
+        "id": "qa_doha",
+        "name_bn": "দোহা",
+        "name_en": "Doha",
+        "lat": 25.2854,
+        "lng": 51.531,
+        "timezone": "Asia/Qatar"
+      },
+      {
+        "id": "qa_al_wakrah",
+        "name_bn": "আল ওয়াকরা",
+        "name_en": "Al Wakrah",
+        "lat": 25.1659,
+        "lng": 51.5976,
+        "timezone": "Asia/Qatar"
+      },
+      {
+        "id": "qa_al_khor",
+        "name_bn": "আল খোর",
+        "name_en": "Al Khor",
+        "lat": 25.6804,
+        "lng": 51.4969,
+        "timezone": "Asia/Qatar"
+      }
+    ]
+  },
+  {
+    "code": "OM",
+    "name_bn": "ওমান",
+    "name_en": "Oman",
+    "cities": [
+      {
+        "id": "om_muscat",
+        "name_bn": "মাস্কাট",
+        "name_en": "Muscat",
+        "lat": 23.588,
+        "lng": 58.3829,
+        "timezone": "Asia/Muscat"
+      },
+      {
+        "id": "om_salalah",
+        "name_bn": "সালালাহ",
+        "name_en": "Salalah",
+        "lat": 17.0197,
+        "lng": 54.0897,
+        "timezone": "Asia/Muscat"
+      },
+      {
+        "id": "om_sohar",
+        "name_bn": "সোহর",
+        "name_en": "Sohar",
+        "lat": 24.342,
+        "lng": 56.707,
+        "timezone": "Asia/Muscat"
+      }
+    ]
+  }
+]

@@ -1,6 +1,8 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:islamic_app/features/home/models/home_city.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:islamic_app/core/time/bangladesh_clock.dart';
 import 'package:islamic_app/features/calendar/screens/prayer_calendar_screen.dart';
@@ -18,7 +20,10 @@ Future<void> _waitForCalendar(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => rootBundle.evict('assets/data/cities_bd.json'));
+  setUp(() async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    await loadPrayerCountries();
+  });
 
   test('English digits are converted to Bengali digits', () {
     expect(toBanglaDigits('22-11-2026 05:07'), '২২-১১-২০২৬ ০৫:০৭');
@@ -27,6 +32,40 @@ void main() {
   test('non-digit characters remain unchanged', () {
     expect(toBanglaDigits('12:30 PM'), '১২:৩০ PM');
   });
+
+  testWidgets(
+    'International calendar labels the selected city, not Bangladesh time',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'home_city': 'gb_london',
+        'lang': 'en',
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: PrayerCalendarScreen(
+              clock: () => DateTime.utc(2026, 10, 25, 12),
+            ),
+          ),
+        ),
+      );
+      await _waitForCalendar(tester);
+      expect(find.textContaining('25 October'), findsOneWidget);
+      final note = find.byKey(const Key('calendar_calculation_method_note'));
+      await tester.scrollUntilVisible(
+        note,
+        240,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('prayer_calendar_scroll_view')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      final value = tester.widget<Text>(note).data!;
+      expect(value, contains('London local time'));
+      expect(value, isNot(contains('Bangladesh time')));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('calendar uses saved calculation method and Shafi Asr setting', (
     tester,
@@ -38,11 +77,15 @@ void main() {
     });
     await SharedPreferences.getInstance();
 
-    await tester.pumpWidget(const MaterialApp(home: PrayerCalendarScreen()));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: PrayerCalendarScreen())),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('calendar_hijri_adjustment')), findsOneWidget);
-    expect(find.text('স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'),
-        findsOneWidget);
+    expect(
+      find.text('স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'),
+      findsOneWidget,
+    );
     expect(find.textContaining('ইশার শেষ সময় (রাতের অর্ধেক)'), findsOneWidget);
     expect(find.textContaining('ফজরের শেষ সময় (সূর্যোদয়)'), findsOneWidget);
 
@@ -153,17 +196,20 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({'home_city': 'dhaka'});
       final prefs = await SharedPreferences.getInstance();
-      await tester.pumpWidget(const MaterialApp(home: PrayerCalendarScreen()));
+      await tester.pumpWidget(
+        const ProviderScope(child: MaterialApp(home: PrayerCalendarScreen())),
+      );
       await _waitForCalendar(tester);
       await tester.tap(find.byKey(const Key('calendar_select_district')));
       await tester.pumpAndSettle();
-      final option = find.text('টাঙ্গাইল');
-      await tester.scrollUntilVisible(
-        option,
-        220,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.tap(option);
+      await tester.tap(find.byKey(const Key('prayer_country_BD')));
+      await tester.pumpAndSettle();
+      final search = find.byKey(const Key('prayer_location_search'));
+      await tester.enterText(search, 'Tangail');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('prayer_city_tangail')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('prayer_location_confirm')));
       await tester.pumpAndSettle();
       expect(prefs.getString('home_city'), 'tangail');
       final expected = DailyPrayerTimes.calculate(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/islamic_logo_widget.dart';
+import '../../home/widgets/prayer_location_screen.dart';
 import '../providers/settings_provider.dart';
 
 class FirstRunLanguageGate extends ConsumerStatefulWidget {
@@ -31,11 +32,17 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
       _saving = true;
       _showError = false;
     });
+    final location = await pickPrayerLocation(context, language: lang);
+    if (!mounted) return;
+    if (location == null) {
+      setState(() => _saving = false);
+      return;
+    }
     var saved = false;
     try {
       saved = await ref
           .read(settingsProvider.notifier)
-          .saveFirstRunLanguage(lang);
+          .finishFirstRun(lang, location.id);
     } on Exception {
       // Still allow choosing again if local storage is temporarily unavailable.
     }
@@ -66,109 +73,111 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
           child: SafeArea(
             child: SizedBox.expand(
               child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-                  child: Align(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: 360,
-                        minHeight: (constraints.maxHeight - 48)
-                            .clamp(0.0, double.infinity)
-                            .toDouble(),
-                      ),
-                      child: CustomPaint(
-                        painter: const _LanguageArch(),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 24),
-                            const Center(child: IslamicAppLogo(size: 72)),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Noor',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xfff1d294),
-                              ),
+                builder:
+                    (context, constraints) => SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                      child: Align(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: 360,
+                            minHeight:
+                                (constraints.maxHeight - 48)
+                                    .clamp(0.0, double.infinity)
+                                    .toDouble(),
+                          ),
+                          child: CustomPaint(
+                            painter: const _LanguageArch(),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 24),
+                                const Center(child: IslamicAppLogo(size: 72)),
+                                const SizedBox(height: 10),
+                                const Text(
+                                  'Noor',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xfff1d294),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  '◆',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: Color(0xffc0984d)),
+                                ),
+                                const SizedBox(height: 24),
+                                const Text(
+                                  'ভাষা বেছে নাও',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 29,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xfff8ebcb),
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                const Text(
+                                  'Choose your language',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    color: Color(0xffc8d9ca),
+                                  ),
+                                ),
+                                const SizedBox(height: 26),
+                                _LanguageCard(
+                                  key: const Key('first_run_bn'),
+                                  glyph: 'অ',
+                                  label: 'বাংলা',
+                                  subtitle: 'Bangla',
+                                  onTap: _saving ? null : () => _choose('bn'),
+                                ),
+                                const SizedBox(height: 12),
+                                _LanguageCard(
+                                  key: const Key('first_run_en'),
+                                  glyph: 'A',
+                                  label: 'English',
+                                  subtitle: 'ইংরেজি',
+                                  onTap: _saving ? null : () => _choose('en'),
+                                ),
+                                const SizedBox(height: 24),
+                                if (_showError) ...[
+                                  const Text(
+                                    'ভাষা সেভ হয়নি। আবার চেষ্টা করো।\n'
+                                    'Language not saved. Please try again.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: Color(0xffffbe9f)),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                const Text(
+                                  'পরে সেটিংস থেকে বদলানো যাবে।',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: Color(0xffdae6d9),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'You can change this later in Settings.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xffacc7b9),
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              '◆',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xffc0984d)),
-                            ),
-                            const SizedBox(height: 24),
-                            const Text(
-                              'ভাষা বেছে নাও',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 29,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xfff8ebcb),
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            const Text(
-                              'Choose your language',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 17,
-                                color: Color(0xffc8d9ca),
-                              ),
-                            ),
-                            const SizedBox(height: 26),
-                            _LanguageCard(
-                              key: const Key('first_run_bn'),
-                              glyph: 'অ',
-                              label: 'বাংলা',
-                              subtitle: 'Bangla',
-                              onTap: _saving ? null : () => _choose('bn'),
-                            ),
-                            const SizedBox(height: 12),
-                            _LanguageCard(
-                              key: const Key('first_run_en'),
-                              glyph: 'A',
-                              label: 'English',
-                              subtitle: 'ইংরেজি',
-                              onTap: _saving ? null : () => _choose('en'),
-                            ),
-                            const SizedBox(height: 24),
-                            if (_showError) ...[
-                              const Text(
-                                'ভাষা সেভ হয়নি। আবার চেষ্টা করো।\n'
-                                'Language not saved. Please try again.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Color(0xffffbe9f)),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            const Text(
-                              'পরে সেটিংস থেকে বদলানো যাবে।',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Color(0xffdae6d9),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'You can change this later in Settings.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Color(0xffacc7b9),
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
               ),
             ),
           ),
@@ -278,14 +287,15 @@ class _LanguageArch extends CustomPainter {
     for (final inset in [2.0, 12.0]) {
       final w = size.width;
       final h = 228.0 - inset;
-      final path = Path()
-        ..moveTo(inset, h)
-        ..lineTo(inset, 125)
-        ..quadraticBezierTo(inset, 95, w * .19, 72)
-        ..quadraticBezierTo(w * .32, 53, w / 2, inset + 15)
-        ..quadraticBezierTo(w * .68, 53, w * .81, 72)
-        ..quadraticBezierTo(w - inset, 95, w - inset, 125)
-        ..lineTo(w - inset, h);
+      final path =
+          Path()
+            ..moveTo(inset, h)
+            ..lineTo(inset, 125)
+            ..quadraticBezierTo(inset, 95, w * .19, 72)
+            ..quadraticBezierTo(w * .32, 53, w / 2, inset + 15)
+            ..quadraticBezierTo(w * .68, 53, w * .81, 72)
+            ..quadraticBezierTo(w - inset, 95, w - inset, 125)
+            ..lineTo(w - inset, h);
       canvas.drawPath(
         path,
         Paint()

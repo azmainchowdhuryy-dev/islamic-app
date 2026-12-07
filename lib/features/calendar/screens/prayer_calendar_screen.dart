@@ -1,14 +1,15 @@
-import 'dart:convert';
-
+import '../../home/models/home_city.dart';
+import '../../home/models/prayer_location_preferences.dart';
+import '../../home/widgets/prayer_location_screen.dart';
+import '../../../core/time/prayer_clock.dart';
+import '../../../core/services/noor_notification_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:bangla_utilities/bangla_utilities.dart';
-import 'package:flutter/services.dart';
 import 'package:hijri_date_time/hijri_date_time.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../home/services/prayer_calculator.dart';
-import '../../../core/time/bangladesh_clock.dart';
 import '../../../shared/widgets/hijri_moon_sighting_note.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 
@@ -30,32 +31,10 @@ String toBanglaDigits(Object value) {
   }).join();
 }
 
-class _District {
-  final String id;
-  final String nameBn;
-  final String nameEn;
-  final double latitude;
-  final double longitude;
-
-  const _District({
-    required this.id,
-    required this.nameBn,
-    required this.nameEn,
-    required this.latitude,
-    required this.longitude,
-  });
-
-  factory _District.fromJson(Map<String, dynamic> json) => _District(
-    id: json['id'] as String,
-    nameBn: json['name_bn'] as String,
-    nameEn: json['name_en'] as String,
-    latitude: (json['lat'] as num).toDouble(),
-    longitude: (json['lng'] as num).toDouble(),
-  );
-}
-
 class PrayerCalendarScreen extends StatefulWidget {
-  const PrayerCalendarScreen({super.key});
+  const PrayerCalendarScreen({super.key, this.clock = DateTime.now});
+
+  final DateTime Function() clock;
 
   @override
   State<PrayerCalendarScreen> createState() => _PrayerCalendarScreenState();
@@ -154,55 +133,61 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
       '${(_bn ? _months : _enMonths)[date.month - 1]} ${_digits(date.year)}';
   String _gregorianLabel(DateTime date) =>
       '${_digits(date.day)} ${(_bn ? _months : _enMonths)[date.month - 1]}, ${_digits(date.year)}';
-  String _districtName(_District district) =>
+  String _districtName(HomeCity district) =>
       _bn ? district.nameBn : district.nameEn;
 
-  final Future<List<_District>> _districtsFuture = _loadDistricts();
-  DateTime _selectedDate = bangladeshCalendarDate(DateTime.now());
+  final Future<List<HomeCity>> _districtsFuture = _loadDistricts();
+  late DateTime _selectedDate;
   String _districtId = 'dhaka';
   PrayerCalculation _method = PrayerCalculation.karachi;
   int _hijriOffset = 0;
   bool _hanafi = true;
   bool _preferencesLoaded = false;
 
-  static Future<List<_District>> _loadDistricts() async {
-    final json = await rootBundle.loadString('assets/data/cities_bd.json');
-    final values = jsonDecode(json) as List<dynamic>;
-    final districts =
-        values
-            .map((value) => _District.fromJson(value as Map<String, dynamic>))
-            .toList();
-    if (districts.isEmpty) {
-      throw const FormatException('জেলার তালিকা পাওয়া যায়নি।');
-    }
-    return districts;
-  }
+  static Future<List<HomeCity>> _loadDistricts() async =>
+      (await loadPrayerCountries())
+          .expand((c) => c.cities)
+          .toList(growable: false);
+
+  String? _timeZone;
+  DateTime get _today => _dateOnly(prayerClock(widget.clock(), _timeZone));
 
   @override
   void initState() {
     super.initState();
+    _selectedDate = _today;
     _loadPreferences();
   }
 
   Future<void> _loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    final index =
-        (prefs.getInt('home_calc_method') ?? 0)
-            .clamp(0, PrayerCalculation.values.length - 1)
-            .toInt();
+    List<HomeCity> districts;
+    try {
+      districts = await _districtsFuture;
+    } on Exception {
+      return; // The FutureBuilder renders the location list error.
+    }
+    if (!mounted) return;
+    final cityId = prefs.getString('home_city') ?? 'dhaka';
+    final city = districts.firstWhere(
+      (city) => city.id == cityId,
+      orElse: () => districts.first,
+    );
+    final options = prayerSettingsFor(prefs, city);
     setState(() {
       _bn = prefs.getString('lang') != 'en';
-      _districtId = prefs.getString('home_city') ?? 'dhaka';
-      _method = PrayerCalculation.values[index];
+      _districtId = city.id;
+      _timeZone = city.timeZone;
+      _selectedDate = _today;
+      _method = options.method;
       _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
-      _hanafi = prefs.getBool('home_hanafi') ?? true;
+      _hanafi = options.hanafi;
       _preferencesLoaded = true;
     });
   }
 
-  DateTime _dateOnly(DateTime date) =>
-      DateTime(date.year, date.month, date.day);
+  DateTime _dateOnly(DateTime date) => prayerDate(date);
 
   String _time(DateTime value) {
     final hour = value.hour % 12 == 0 ? 12 : value.hour % 12;
@@ -222,21 +207,38 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         return _s('মুসলিম ওয়ার্ল্ড লীগ', 'Muslim World League');
       case PrayerCalculation.egyptian:
         return _s('মিশরীয়', 'Egyptian');
+      case PrayerCalculation.ummAlQura:
+        return 'Umm al-Qura';
+      case PrayerCalculation.northAmerica:
+        return 'North America';
+      case PrayerCalculation.singapore:
+        return 'Singapore';
+      case PrayerCalculation.qatar:
+        return 'Qatar';
       case PrayerCalculation.dubai:
         return _s('দুবাই', 'Dubai');
     }
   }
 
+  String _timeZoneLabel(HomeCity city) =>
+      city.timeZone == null
+          ? _s('বাংলাদেশ সময় (UTC+৬)', 'Bangladesh time (UTC+6)')
+          : _s(
+            '${_districtName(city)}-এর স্থানীয় সময়',
+            '${_districtName(city)} local time',
+          );
+
   String get _asrMethodLabel =>
       _hanafi ? _s('হানাফি', 'Hanafi') : _s('শাফেয়ি', 'Shafi');
 
-  DailyPrayerTimes _calculate(_District district, DateTime date) {
+  DailyPrayerTimes _calculate(HomeCity district, DateTime date) {
     return DailyPrayerTimes.calculate(
-      latitude: district.latitude,
-      longitude: district.longitude,
+      latitude: district.lat,
+      longitude: district.lng,
       date: date,
       hanafi: _hanafi,
       method: _method,
+      timeZone: district.timeZone,
     );
   }
 
@@ -246,90 +248,25 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     await prefs.setInt('hijri_offset', value);
   }
 
-  Future<void> _setDistrict(_District district) async {
-    setState(() => _districtId = district.id);
+  Future<void> _setDistrict(HomeCity district) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('home_city', district.id);
+    final options = prayerSettingsFor(prefs, district);
+    if (!await prefs.setString('home_city', district.id) || !mounted) return;
+    setState(() {
+      _districtId = district.id;
+      _timeZone = district.timeZone;
+      _selectedDate = _today;
+      _method = options.method;
+      _hanafi = options.hanafi;
+    });
+    await NoorNotificationService.instance.syncFromPreferences(prefs);
   }
 
   Future<void> _openDistrictPicker() async {
-    final districts = await _districtsFuture;
-    if (!mounted) return;
-    final selected = await showModalBottomSheet<_District>(
-      context: context,
-      backgroundColor: _surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder:
-          (sheetContext) => SafeArea(
-            child: SizedBox(
-              height: MediaQuery.of(sheetContext).size.height * 0.72,
-              child: Column(
-                children: [
-                  const SizedBox(height: 12),
-                  Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: _muted.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(20, 18, 20, 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _s('জেলা নির্বাচন করুন', 'Choose a district'),
-                        style: TextStyle(
-                          color: noorIvory,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.separated(
-                      itemCount: districts.length,
-                      separatorBuilder:
-                          (_, __) => const Divider(height: 1, color: _divider),
-                      itemBuilder: (context, index) {
-                        final district = districts[index];
-                        final selectedNow = district.id == _districtId;
-                        return ListTile(
-                          title: Text(
-                            _districtName(district),
-                            style: TextStyle(
-                              color: selectedNow ? _accent : noorIvory,
-                              fontWeight:
-                                  selectedNow
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                            ),
-                          ),
-                          subtitle: Text(
-                            _bn ? district.nameEn : district.nameBn,
-                            style: const TextStyle(color: _muted),
-                          ),
-                          trailing:
-                              selectedNow
-                                  ? const Icon(
-                                    Icons.check_circle,
-                                    color: _accent,
-                                  )
-                                  : null,
-                          onTap: () => Navigator.of(sheetContext).pop(district),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+    final selected = await pickPrayerLocation(
+      context,
+      language: _bn ? 'bn' : 'en',
+      selectedCityId: _districtId,
     );
     if (selected != null && mounted) await _setDistrict(selected);
   }
@@ -340,6 +277,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
       builder:
           (_) => _BengaliDatePickerDialog(
             initialDate: _selectedDate,
+            today: _today,
             bangla: _bn,
             firstYear: 2020,
             lastYear: 2035,
@@ -351,7 +289,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
   }
 
   Future<void> _shareSchedule(
-    _District district,
+    HomeCity district,
     DailyPrayerTimes prayers,
     DailyPrayerTimes tomorrow,
   ) async {
@@ -370,7 +308,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         '${_digits(hijri.day)} ${(_bn ? _hijriMonths : _enHijri)[hijri.month - 1]}, ${_digits(hijri.year)}';
     final shareText = [
       _s('নামাজের সময়সূচী', 'Prayer schedule'),
-      "${_s('জেলা', 'District')}: ${_districtName(district)}",
+      "${district.timeZone == null ? _s('জেলা', 'District') : _s('শহর', 'City')}: ${_districtName(district)}",
       "${_s('তারিখ', 'Date')}: ${_gregorianLabel(date)}",
       "${_s('বাংলা', 'Bangla date')}: $dateBn",
       "${_s('হিজরি', 'Hijri date')}: $dateHijri",
@@ -384,8 +322,8 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
       "${_s('রাতের শেষ ১/৩ শুরু', 'Last third of the night starts')}: ${_time(lastThird)}",
       '',
       _s(
-        'হিসাব: Adhan, $_calculationMethodLabel পদ্ধতি, $_asrMethodLabel আসর, বাংলাদেশ সময় (UTC+৬)।',
-        'Calculation: Adhan, $_calculationMethodLabel, $_asrMethodLabel Asr, Bangladesh time (UTC+6).',
+        'হিসাব: Adhan, $_calculationMethodLabel পদ্ধতি, $_asrMethodLabel আসর, ${_timeZoneLabel(district)}।',
+        'Calculation: Adhan, $_calculationMethodLabel, $_asrMethodLabel Asr, ${_timeZoneLabel(district)}.',
       ),
     ].join('\n');
     await SharePlus.instance.share(ShareParams(text: shareText));
@@ -713,15 +651,15 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
   }
 
   void _jumpMonth(int delta) {
-    final first = DateTime(_selectedDate.year, _selectedDate.month + delta);
+    final first = DateTime.utc(_selectedDate.year, _selectedDate.month + delta);
     final day = _selectedDate.day.clamp(
       1,
       DateUtils.getDaysInMonth(first.year, first.month),
     );
-    setState(() => _selectedDate = DateTime(first.year, first.month, day));
+    setState(() => _selectedDate = DateTime.utc(first.year, first.month, day));
   }
 
-  Widget _dateHeader(_District district, DateTime date) {
+  Widget _dateHeader(HomeCity district, DateTime date) {
     final bangla = BanglaDate.fromDateTime(date);
     final hijri = HijriDateTime.fromGregorian(
       date,
@@ -833,13 +771,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                 const SizedBox(width: 4),
                 TextButton.icon(
                   key: const Key('calendar_today'),
-                  onPressed:
-                      () => setState(
-                        () =>
-                            _selectedDate = bangladeshCalendarDate(
-                              DateTime.now(),
-                            ),
-                      ),
+                  onPressed: () => setState(() => _selectedDate = _today),
                   icon: const Icon(Icons.today_outlined, size: 16),
                   style: TextButton.styleFrom(
                     foregroundColor: noorIvory,
@@ -868,10 +800,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
 
   Widget _dayButton(DateTime day, {bool inMonth = true}) {
     final selected = DateUtils.isSameDay(day, _selectedDate);
-    final today = DateUtils.isSameDay(
-      day,
-      bangladeshCalendarDate(DateTime.now()),
-    );
+    final today = DateUtils.isSameDay(day, _today);
     final dayKey = 'calendar_weekday_${day.year}_${day.month}_${day.day}';
     return Semantics(
       label:
@@ -934,9 +863,9 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
   }
 
   Widget _dateNavigator(DateTime date) {
-    final monthStart = DateTime(date.year, date.month);
+    final monthStart = DateTime.utc(date.year, date.month);
     final start = _monthOpen ? monthStart : date;
-    final first = start.subtract(Duration(days: (start.weekday + 2) % 7));
+    final first = prayerDate(start, -((start.weekday + 2) % 7));
     final rowCount =
         !_monthOpen
             ? 1
@@ -1022,13 +951,13 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                   for (var index = 0; index < 7; index++)
                     Expanded(
                       child: _dayButton(
-                        DateTime(
+                        DateTime.utc(
                           first.year,
                           first.month,
                           first.day + row * 7 + index,
                         ),
                         inMonth:
-                            DateTime(
+                            DateTime.utc(
                               first.year,
                               first.month,
                               first.day + row * 7 + index,
@@ -1044,10 +973,10 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     );
   }
 
-  Widget _calendarBody(_District district) {
+  Widget _calendarBody(HomeCity district) {
     final date = _selectedDate;
     final prayers = _calculate(district, date);
-    final tomorrow = _calculate(district, date.add(const Duration(days: 1)));
+    final tomorrow = _calculate(district, prayerDate(date, 1));
     final night = tomorrow.fajr.difference(prayers.maghrib);
     final lastThirdStart = DailyPrayerTimes.tahajjudStart(
       prayers.maghrib,
@@ -1328,8 +1257,8 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         const SizedBox(height: 14),
         Text(
           _s(
-            'হিসাবের পদ্ধতি: Adhan • $_calculationMethodLabel • $_asrMethodLabel • বাংলাদেশ সময় (UTC+৬)। স্থানীয় মসজিদের সময়সূচির সঙ্গে মিলিয়ে নিন।',
-            'Calculation: Adhan • $_calculationMethodLabel • $_asrMethodLabel • Bangladesh time (UTC+6). Check with your local mosque.',
+            'হিসাবের পদ্ধতি: Adhan • $_calculationMethodLabel • $_asrMethodLabel • ${_timeZoneLabel(district)}। স্থানীয় মসজিদের সময়সূচির সঙ্গে মিলিয়ে নিন।',
+            'Calculation: Adhan • $_calculationMethodLabel • $_asrMethodLabel • ${_timeZoneLabel(district)}. Check with your local mosque.',
           ),
           key: const Key('calendar_calculation_method_note'),
           textAlign: TextAlign.center,
@@ -1386,7 +1315,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                       final times = _calculate(district, _selectedDate);
                       final tomorrow = _calculate(
                         district,
-                        _selectedDate.add(const Duration(days: 1)),
+                        prayerDate(_selectedDate, 1),
                       );
                       await _shareSchedule(district, times, tomorrow);
                     }
@@ -1396,11 +1325,12 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: FutureBuilder<List<_District>>(
+      body: FutureBuilder<List<HomeCity>>(
         future: _districtsFuture,
         builder: (context, snapshot) {
-          if (!_preferencesLoaded ||
-              snapshot.connectionState != ConnectionState.done) {
+          if (!snapshot.hasError &&
+              (!_preferencesLoaded ||
+                  snapshot.connectionState != ConnectionState.done)) {
             return const Center(
               child: CircularProgressIndicator(color: _accent),
             );
@@ -1434,12 +1364,14 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
 
 class _BengaliDatePickerDialog extends StatefulWidget {
   final DateTime initialDate;
+  final DateTime today;
   final bool bangla;
   final int firstYear;
   final int lastYear;
 
   const _BengaliDatePickerDialog({
     required this.initialDate,
+    required this.today,
     required this.bangla,
     required this.firstYear,
     required this.lastYear,
@@ -1560,7 +1492,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
   }
 
   void _chooseToday() {
-    Navigator.of(context).pop(bangladeshCalendarDate(DateTime.now()));
+    Navigator.of(context).pop(widget.today);
   }
 
   @override
@@ -1686,7 +1618,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                   onPressed:
                       () => Navigator.of(
                         context,
-                      ).pop(DateTime(_year, _month, _day)),
+                      ).pop(DateTime.utc(_year, _month, _day)),
                   style: FilledButton.styleFrom(
                     backgroundColor: _accent,
                     foregroundColor: _background,

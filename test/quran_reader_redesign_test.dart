@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,7 +29,11 @@ const _surah = ShortSurah(
   verses: [_verse1, _verse2],
 );
 
-Future<void> _open(WidgetTester tester, {bool dark = false}) async {
+Future<void> _open(
+  WidgetTester tester, {
+  bool dark = false,
+  AudioPlayer? audio,
+}) async {
   tester.view.physicalSize = const Size(320, 720);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -42,7 +49,11 @@ Future<void> _open(WidgetTester tester, {bool dark = false}) async {
                     () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder:
-                            (_) => const ShortSurahDetailScreen(surah: _surah),
+                            (_) => ShortSurahDetailScreen(
+                              surah: _surah,
+                              createAudioPlayer:
+                                  audio == null ? null : () => audio,
+                            ),
                       ),
                     ),
                 child: const Text('Open test Surah'),
@@ -183,6 +194,81 @@ void main() {
     expect(play.dx, lessThan(next.dx));
   });
 
+  testWidgets('Autoplay follows manual navigation and is restored on reopen', (
+    tester,
+  ) async {
+    final audio = _ReaderAudioFake();
+    await _open(tester, audio: audio);
+    const switchKey = Key('quran_reader_autoplay');
+    final toggle = find.byKey(switchKey);
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    await tester.tap(find.byKey(const Key('quran_reader_next')));
+    await tester.pumpAndSettle();
+    expect(audio.urls.single, buildAyahAudioUrl(112, 2));
+    await tester.tap(find.byKey(const Key('quran_reader_previous')));
+    await tester.pumpAndSettle();
+    expect(audio.urls.last, buildAyahAudioUrl(112, 1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('quran_reader_autoplay'), isTrue);
+    await _open(tester, audio: _ReaderAudioFake());
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Natural completion advances and stops cleanly at the last ayah',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'quran_reader_autoplay': true});
+      final audio = _ReaderAudioFake();
+      await _open(tester, audio: audio);
+      final play = find.byKey(const Key('quran_reader_play'));
+      expect(audio.urls, isEmpty);
+      await tester.tap(play);
+      await tester.pumpAndSettle();
+      expect(find.text('Pause'), findsOneWidget);
+      expect(audio.urls, [buildAyahAudioUrl(112, 1)]);
+      audio.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('Ayah 2 / 4'), findsOneWidget);
+      expect(audio.urls, [
+        buildAyahAudioUrl(112, 1),
+        buildAyahAudioUrl(112, 2),
+      ]);
+      audio.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('Ayah 2 / 4'), findsOneWidget);
+      expect(find.text('Play'), findsOneWidget);
+      expect(audio.urls, hasLength(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Turning autoplay off preserves manual Play and never advances', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'quran_reader_autoplay': true});
+    final audio = _ReaderAudioFake();
+    await _open(tester, audio: audio);
+    final play = find.byKey(const Key('quran_reader_play'));
+    await tester.tap(play);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quran_reader_autoplay')));
+    await tester.pumpAndSettle();
+    audio.finish();
+    await tester.pumpAndSettle();
+    expect(find.text('Ayah 1 / 4'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('quran_reader_next')));
+    await tester.pumpAndSettle();
+    expect(audio.urls.single, buildAyahAudioUrl(112, 1));
+    expect(find.text('Ayah 2 / 4'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Saving a partial Surah never marks it complete', (tester) async {
     SharedPreferences.setMockInitialValues({
       'quran_activity_ayahs': ['112:2', '112:4'],
@@ -281,15 +367,15 @@ void main() {
       expect(find.text('Ayah 4 / 8'), findsOneWidget);
       expect(find.byKey(const Key('quran_reader_title')), findsOneWidget);
       expect(find.text('50%'), findsNothing);
-      final bar = tester.widget<LinearProgressIndicator>(
-        find.byKey(const Key('quran_reader_progress')),
-      );
-      expect(bar.value, .5);
-      final tafsir = find.byKey(const ValueKey('quran_reader_tafsir_94-4'));
       final readerScroll = find.descendant(
         of: find.byKey(const ValueKey('quran-reader-94-4-0')),
         matching: find.byType(Scrollable),
       );
+      final progress = find.byKey(const Key('quran_reader_progress'));
+      await tester.scrollUntilVisible(progress, 85, scrollable: readerScroll);
+      final bar = tester.widget<LinearProgressIndicator>(progress);
+      expect(bar.value, .5);
+      final tafsir = find.byKey(const ValueKey('quran_reader_tafsir_94-4'));
       await tester.scrollUntilVisible(tafsir, 110, scrollable: readerScroll);
       expect(tafsir, findsOneWidget);
       expect(
@@ -309,4 +395,58 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+}
+
+class _ReaderAudioFake extends Fake implements AudioPlayer {
+  final _states = StreamController<PlayerState>.broadcast();
+  final _completed = StreamController<void>.broadcast();
+  final urls = <String>[];
+  PlayerState _state = PlayerState.stopped;
+
+  @override
+  PlayerState get state => _state;
+
+  @override
+  Stream<PlayerState> get onPlayerStateChanged => _states.stream;
+
+  @override
+  Stream<void> get onPlayerComplete => _completed.stream;
+
+  void _setState(PlayerState value) {
+    _state = value;
+    _states.add(value);
+  }
+
+  void finish() {
+    _setState(PlayerState.completed);
+    _completed.add(null);
+  }
+
+  @override
+  Future<void> play(
+    Source source, {
+    double? volume,
+    double? balance,
+    AudioContext? ctx,
+    Duration? position,
+    PlayerMode? mode,
+  }) async {
+    urls.add((source as UrlSource).url);
+    _setState(PlayerState.playing);
+  }
+
+  @override
+  Future<void> stop() async => _setState(PlayerState.stopped);
+
+  @override
+  Future<void> pause() async => _setState(PlayerState.paused);
+
+  @override
+  Future<void> resume() async => _setState(PlayerState.playing);
+
+  @override
+  Future<void> dispose() async {
+    await _states.close();
+    await _completed.close();
+  }
 }

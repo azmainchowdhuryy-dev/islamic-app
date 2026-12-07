@@ -51,7 +51,10 @@ void main() {
     expect(rows.map((row) => row.id).toSet(), hasLength(495));
     expect(
       rows.map((row) => row.districtId).toSet(),
-      districts.map((city) => city.id).toSet(),
+      districts
+          .where((city) => city.countryCode == 'BD')
+          .map((city) => city.id)
+          .toSet(),
     );
     expect(
       rows.singleWhere((row) => row.id == _mirzapur.id).lat,

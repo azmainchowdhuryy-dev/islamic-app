@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:bangla_utilities/bangla_utilities.dart';
 import 'package:hijri_date_time/hijri_date_time.dart';
 import 'package:islamic_app/core/time/bangladesh_clock.dart';
@@ -45,6 +44,16 @@ Future<SharedPreferences> _pumpMainShell(
       overrides: [
         sharedPrefsProvider.overrideWithValue(prefs),
         appClockProvider.overrideWithValue(clock ?? DateTime.now),
+        prayerCountriesProvider.overrideWith(
+          (ref) async => [
+            PrayerCountry(
+              'BD',
+              'বাংলাদেশ',
+              'Bangladesh',
+              await ref.watch(homeCitiesProvider.future),
+            ),
+          ],
+        ),
         homeCitiesProvider.overrideWith(
           (ref) => const [
             HomeCity(
@@ -92,8 +101,10 @@ Future<SharedPreferences> _pumpMainShell(
 }
 
 void main() {
-  // Do not reuse a cached asset Future started in another fake-async test.
-  setUp(() => rootBundle.evict('assets/data/cities_bd.json'));
+  // Prewarm both catalog assets outside the fake-async widget clock.
+  setUp(() async {
+    await loadPrayerCountries();
+  });
   test('Bangladesh city asset parses into valid unique city records', () {
     final raw =
         jsonDecode(File('assets/data/cities_bd.json').readAsStringSync())
@@ -179,11 +190,6 @@ void main() {
         await _pumpMainShell(tester, themeMode: themeMode);
 
         final dropdownFinder = find.byKey(const Key('home_location_dropdown'));
-        final dropdown = tester.widget<PopupMenuButton<String>>(dropdownFinder);
-        final scheme = Theme.of(tester.element(dropdownFinder)).colorScheme;
-
-        expect(dropdown.color, scheme.surface);
-        expect(dropdown.surfaceTintColor, Colors.transparent);
         expect(
           tester
               .widget<Text>(find.byKey(const Key('home_location_name')))
@@ -240,8 +246,14 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
 
-        final districtOption = tester.widget<Text>(find.text('টাঙ্গাইল'));
-        expect(districtOption.style?.color, scheme.onSurface);
+        await tester.pump(const Duration(milliseconds: 100));
+        final bangladesh = find.byKey(const Key('prayer_country_BD'));
+        expect(bangladesh, findsOneWidget);
+        await tester.tap(bangladesh);
+        await tester.pump();
+        final district = find.byKey(const Key('prayer_city_dhaka'));
+        final tile = tester.widget<ListTile>(district);
+        expect((tile.title as Text).style?.color, const Color(0xfff2f7f4));
         expect(tester.takeException(), isNull);
       },
     );

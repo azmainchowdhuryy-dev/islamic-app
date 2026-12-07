@@ -1,3 +1,4 @@
+import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,10 @@ void main() {
   const channel = MethodChannel('com.azmain.islamic_app/startup');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  setUp(() async {
+    await loadPrayerCountries();
+  });
 
   tearDown(() {
     debugDefaultTargetPlatformOverride = null;
@@ -38,6 +43,20 @@ void main() {
     () async {
       mockInstall(fresh: true);
       expect(await needsFirstRunLanguagePicker(await prefs({})), isTrue);
+    },
+  );
+
+  test(
+    'Interrupted first-run save recovers the selected language and city',
+    () async {
+      final saved = await prefs({
+        'home_city': 'sa_makkah',
+        'noor_first_run_pending_setup': <Object>['en', 'sa_makkah'],
+      });
+      expect(await needsFirstRunLanguagePicker(saved), isFalse);
+      expect(saved.getString('lang'), 'en');
+      expect(saved.getString('home_city'), 'sa_makkah');
+      expect(saved.getStringList('noor_first_run_pending_setup'), isNull);
     },
   );
 
@@ -87,6 +106,38 @@ void main() {
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pumpAndSettle();
+      expect(data.getString('lang'), isNull);
+      if (language == 'en') {
+        final search = find.byKey(const Key('prayer_location_search'));
+        await tester.enterText(search, 'Saudi');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('prayer_country_SA')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('prayer_city_sa_makkah')), findsOneWidget);
+        expect(find.byKey(const Key('prayer_city_sa_madinah')), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.byKey(const Key('prayer_location_confirm')),
+              )
+              .onPressed,
+          isNull,
+        );
+        await tester.tap(find.byKey(const Key('prayer_city_sa_makkah')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Prayer times will use local time in Makkah.'),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('prayer_location_confirm')));
+        await tester.pumpAndSettle();
+      } else {
+        await _finishLocation(tester);
+      }
+      expect(
+        data.getString('home_city'),
+        language == 'en' ? 'sa_makkah' : 'dhaka',
+      );
       expect(find.text('actual-home-$language'), findsOneWidget);
       expect(find.text('Choose your language'), findsNothing);
       expect(data.getString('lang'), language);
@@ -128,6 +179,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(choice);
     await tester.pumpAndSettle();
+    await _finishLocation(tester);
     expect(find.text('actual-home-en'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -140,4 +192,15 @@ class _HomeProbe extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Text('actual-home-${ref.watch(settingsProvider).lang}');
   }
+}
+
+Future<void> _finishLocation(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('prayer_country_BD')));
+  await tester.pumpAndSettle();
+  final dhaka = find.byKey(const Key('prayer_city_dhaka'));
+  await tester.ensureVisible(dhaka);
+  await tester.tap(dhaka);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('prayer_location_confirm')));
+  await tester.pumpAndSettle();
 }

@@ -9,6 +9,8 @@ class HomeCity {
   final String nameEn;
   final double lat;
   final double lng;
+  final String countryCode;
+  final String? timeZone;
 
   const HomeCity({
     required this.id,
@@ -16,27 +18,77 @@ class HomeCity {
     required this.nameEn,
     required this.lat,
     required this.lng,
+    this.countryCode = 'BD',
+    this.timeZone,
   });
 
-  factory HomeCity.fromJson(Map<String, dynamic> json) => HomeCity(
-        id: json['id'] as String,
-        nameBn: json['name_bn'] as String,
-        nameEn: json['name_en'] as String,
-        lat: (json['lat'] as num).toDouble(),
-        lng: (json['lng'] as num).toDouble(),
-      );
+  factory HomeCity.fromJson(
+    Map<String, dynamic> json, {
+    String countryCode = 'BD',
+  }) => HomeCity(
+    id: json['id'] as String,
+    nameBn: json['name_bn'] as String,
+    nameEn: json['name_en'] as String,
+    lat: (json['lat'] as num).toDouble(),
+    lng: (json['lng'] as num).toDouble(),
+    countryCode: countryCode,
+    timeZone: json['timezone'] as String?,
+  );
 
   String name(String lang) => lang == 'bn' ? nameBn : nameEn;
 }
 
-final homeCitiesProvider = FutureProvider<List<HomeCity>>((ref) async {
+class PrayerCountry {
+  final String code;
+  final String nameBn;
+  final String nameEn;
+  final List<HomeCity> cities;
+
+  const PrayerCountry(this.code, this.nameBn, this.nameEn, this.cities);
+
+  String name(String lang) => lang == 'bn' ? nameBn : nameEn;
+}
+
+List<PrayerCountry>? _cachedCountries;
+
+Future<List<PrayerCountry>> loadPrayerCountries() async {
+  final cached = _cachedCountries;
+  if (cached != null) return cached;
   final raw = await rootBundle.loadString('assets/data/cities_bd.json');
-  final data = jsonDecode(raw) as List<dynamic>;
-  final cities = data
-      .map((item) => HomeCity.fromJson(item as Map<String, dynamic>))
-      .toList();
-  if (cities.isEmpty) {
-    throw const FormatException('The Bangladesh city list is empty.');
-  }
-  return cities;
+  final districts = (jsonDecode(raw) as List)
+      .cast<Map<String, dynamic>>()
+      .map(HomeCity.fromJson)
+      .toList(growable: false);
+  if (districts.isEmpty) throw const FormatException('No Bangladesh districts');
+  final global = await rootBundle.loadString(
+    'assets/data/cities_international.json',
+  );
+  return _cachedCountries = List.unmodifiable([
+    PrayerCountry('BD', 'বাংলাদেশ', 'Bangladesh', districts),
+    for (final country
+        in (jsonDecode(global) as List).cast<Map<String, dynamic>>())
+      PrayerCountry(
+        country['code'] as String,
+        country['name_bn'] as String,
+        country['name_en'] as String,
+        (country['cities'] as List)
+            .cast<Map<String, dynamic>>()
+            .map(
+              (city) => HomeCity.fromJson(
+                city,
+                countryCode: country['code'] as String,
+              ),
+            )
+            .toList(growable: false),
+      ),
+  ]);
+}
+
+final prayerCountriesProvider = FutureProvider<List<PrayerCountry>>(
+  (ref) => loadPrayerCountries(),
+);
+
+final homeCitiesProvider = FutureProvider<List<HomeCity>>((ref) async {
+  final countries = await ref.watch(prayerCountriesProvider.future);
+  return countries.expand((country) => country.cities).toList(growable: false);
 });

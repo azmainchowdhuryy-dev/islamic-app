@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/services/prefs.dart';
 import '../../../core/time/bangladesh_clock.dart';
+import '../../../core/time/prayer_clock.dart';
+import '../../home/models/home_city.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../widgets/ibadah_tracker_dashboard.dart';
 
@@ -295,6 +297,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
   final _searchController = TextEditingController();
   String _dateKey = '';
   late DateTime _today;
+  String? _timeZone;
   Timer? _dayWatcher;
   Future<void> _preferenceWriteQueue = Future<void>.value();
   Set<String> _donePrayers = {};
@@ -305,7 +308,8 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
   @override
   void initState() {
     super.initState();
-    _today = bangladeshCalendarDate(ref.read(appClockProvider)());
+    _timeZone = _selectedZone();
+    _today = _localDate();
     _dateKey = _makeDateKey(_today);
     _load();
     _dayWatcher = Timer.periodic(
@@ -317,9 +321,23 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
   String _makeDateKey(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
+  String? _selectedZone() {
+    final id = ref.read(sharedPrefsProvider).getString('home_city') ?? 'dhaka';
+    return ref
+        .read(homeCitiesProvider)
+        .valueOrNull
+        ?.where((city) => city.id == id)
+        .firstOrNull
+        ?.timeZone;
+  }
+
+  DateTime _localDate() =>
+      prayerDate(prayerClock(ref.read(appClockProvider)(), _timeZone));
+
   void _refreshForNewDay() {
     if (!mounted) return;
-    final nextToday = bangladeshCalendarDate(ref.read(appClockProvider)());
+    _timeZone = _selectedZone();
+    final nextToday = _localDate();
     final nextDateKey = _makeDateKey(nextToday);
     if (nextDateKey == _dateKey) return;
     setState(() {
@@ -438,6 +456,9 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeCitiesProvider, (_, next) {
+      if (next.hasValue) _refreshForNewDay();
+    });
     final strings = ref.watch(stringsProvider);
     final bn = strings.lang == 'bn';
     switch (widget.section) {

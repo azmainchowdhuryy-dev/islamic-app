@@ -23,7 +23,9 @@ import '../providers/settings_provider.dart';
 import '../widgets/more_utility_panel.dart';
 import 'logo_preview_screen.dart';
 import '../../tools/screens/features_screen.dart';
-import '../../home/services/prayer_calculator.dart';
+import '../../home/models/prayer_location_preferences.dart';
+import '../../home/widgets/prayer_location_screen.dart';
+import '../../../core/time/prayer_clock.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../../ramadan/widgets/ramadan_dashboard_widgets.dart';
 import '../../bookmarks/screens/saved_bookmarks_screen.dart';
@@ -142,46 +144,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         : '$h hr $m min';
   }
 
-  Future<void> _location(List<HomeCity> cities) async {
+  Future<void> _location() async {
     final prefs = ref.read(sharedPrefsProvider);
-    final current = prefs.getString('home_city') ?? 'dhaka';
-    final picked = await showDialog<HomeCity>(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            backgroundColor: const Color(0xFF123F32),
-            titleTextStyle: const TextStyle(
-              color: noorGold,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-            ),
-            title: Text(
-              ref.read(settingsProvider).lang == 'bn'
-                  ? 'জেলা নির্বাচন'
-                  : 'Choose location',
-            ),
-            content: SizedBox(
-              height: 420,
-              width: double.maxFinite,
-              child: ListView(
-                children:
-                    cities
-                        .map(
-                          (city) => RadioListTile<String>(
-                            value: city.id,
-                            groupValue: current,
-                            activeColor: noorGold,
-                            title: Text(
-                              city.name(ref.read(settingsProvider).lang),
-                              style: const TextStyle(color: noorIvory),
-                            ),
-                            onChanged: (_) => Navigator.pop(ctx, city),
-                          ),
-                        )
-                        .toList(),
-              ),
-            ),
-          ),
+    final picked = await pickPrayerLocation(
+      context,
+      language: ref.read(settingsProvider).lang,
+      selectedCityId: prefs.getString('home_city') ?? 'dhaka',
     );
     if (picked != null && mounted) {
       await prefs.setString('home_city', picked.id);
@@ -631,16 +599,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final city =
         cities.where((item) => item.id == cityId).firstOrNull ??
         cities.firstOrNull;
-    final methodIndex =
-        (prefs.getInt('home_calc_method') ?? 0)
-            .clamp(0, PrayerCalculation.values.length - 1)
-            .toInt();
+    final options = city == null ? null : prayerSettingsFor(prefs, city);
     final hijriOffset =
         (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
     return RamadanCornerTeaser(
       key: const Key('more_ramadan_corner'),
       strings: ref.watch(stringsProvider),
-      now: bangladeshWallClock(ref.watch(appClockProvider)()),
+      now: prayerClock(ref.watch(appClockProvider)(), city?.timeZone),
       hijriOffset: hijriOffset,
       district: city?.name(s.lang),
       onOpen:
@@ -653,10 +618,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         cityName: city.name(s.lang),
                         latitude: city.lat,
                         longitude: city.lng,
-                        calculation: PrayerCalculation.values[methodIndex],
-                        hanafi: prefs.getBool('home_hanafi') ?? true,
+                        calculation: options!.method,
+                        hanafi: options.hanafi,
                         hijriOffset: hijriOffset,
                         cities: cities,
+                        selectedCity: city,
                         onCityChanged: (selected) async {
                           await prefs.setString('home_city', selected.id);
                           if (!mounted) return;
@@ -717,15 +683,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                     leading: const Icon(Icons.location_on),
                                     title: Text(
                                       s.lang == 'bn'
-                                          ? 'অবস্থান / জেলা'
-                                          : 'Location / District',
+                                          ? 'দেশ / শহর / জেলা'
+                                          : 'Country / city / district',
                                     ),
                                     subtitle: Text(name),
                                     onTap:
                                         cities.valueOrNull == null
                                             ? null
-                                            : () =>
-                                                _location(cities.valueOrNull!),
+                                            : _location,
                                   );
                                 },
                               ),

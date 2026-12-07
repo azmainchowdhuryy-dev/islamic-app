@@ -1,18 +1,17 @@
-import 'dart:convert';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../time/bangladesh_clock.dart';
+import '../time/prayer_clock.dart';
+import '../../features/home/models/home_city.dart';
+import '../../features/home/models/prayer_location_preferences.dart';
 import '../navigation/noor_navigator.dart';
 import '../../features/hadith/screens/hadith_dua_screen.dart';
 import '../../features/home/services/prayer_calculator.dart';
 
-/// Local notification scheduler for Noor. All schedules use Bangladesh time.
+/// Schedules reminders on the selected location’s local clock.
 class NoorNotificationService {
   NoorNotificationService._();
 
@@ -21,6 +20,7 @@ class NoorNotificationService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  Future<void> _syncQueue = Future<void>.value();
 
   static const int _prayerIdBase = 10000;
   static const int _prayerScheduleDays = 30;
@@ -29,7 +29,7 @@ class NoorNotificationService {
 
   Future<void> initialize() async {
     if (_initialized) return;
-    tz_data.initializeTimeZones();
+    ensurePrayerZones();
     tz.setLocalLocation(tz.getLocation('Asia/Dhaka'));
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher_v4'),
@@ -49,7 +49,8 @@ class NoorNotificationService {
     try {
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
       if (launchDetails?.didNotificationLaunchApp == true &&
-          launchDetails?.notificationResponse?.payload == 'morning_evening_adhkar') {
+          launchDetails?.notificationResponse?.payload ==
+              'morning_evening_adhkar') {
         pendingMorningEveningAdhkarOpen = true;
       }
     } on MissingPluginException {
@@ -65,11 +66,14 @@ class NoorNotificationService {
       return;
     }
     pendingMorningEveningAdhkarOpen = false;
-    navigator.push(MaterialPageRoute<void>(
-      builder: (_) => const HadithDuaScreen(
-        section: HadithDuaSection.morningEveningDua,
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => const HadithDuaScreen(
+              section: HadithDuaSection.morningEveningDua,
+            ),
       ),
-    ));
+    );
   }
 
   void consumePendingNotificationNavigation() {
@@ -79,8 +83,11 @@ class NoorNotificationService {
   Future<bool> requestPermission() async {
     await initialize();
     try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android =
+          _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
       final granted = await android?.requestNotificationsPermission();
       return granted ?? true;
     } on MissingPluginException {
@@ -88,23 +95,38 @@ class NoorNotificationService {
     }
   }
 
-  Future<void> syncFromPreferences(SharedPreferences prefs) async {
+  Future<void> syncFromPreferences(SharedPreferences prefs) {
+    // Do not let an earlier city/method sync recreate reminders after a
+    // later sync has disabled them or moved them to another time zone.
+    final sync = _syncQueue.then((_) => _applyPreferences(prefs));
+    _syncQueue = sync.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return sync;
+  }
+
+  Future<void> _applyPreferences(SharedPreferences prefs) async {
     await initialize();
     try {
-      if (prefs.getBool('notifications_adhkar_enabled') ?? false) {
+      final adhkarEnabled =
+          prefs.getBool('notifications_adhkar_enabled') ?? false;
+      final prayerEnabled =
+          prefs.getBool('notifications_prayer_enabled') ?? false;
+      final city =
+          adhkarEnabled || prayerEnabled ? await _selectedCity(prefs) : null;
+      if (adhkarEnabled) {
         await scheduleAdhkarReminders(
           morningHour: prefs.getInt('adhkar_morning_hour') ?? 6,
           morningMinute: prefs.getInt('adhkar_morning_minute') ?? 0,
           eveningHour: prefs.getInt('adhkar_evening_hour') ?? 18,
           eveningMinute: prefs.getInt('adhkar_evening_minute') ?? 0,
+          timeZone: city?.timeZone,
         );
       } else {
         await _plugin.cancel(_morningReminderId);
         await _plugin.cancel(_eveningReminderId);
       }
 
-      if (prefs.getBool('notifications_prayer_enabled') ?? false) {
-        await _schedulePrayerNotificationsFromPreferences(prefs);
+      if (prayerEnabled && city != null) {
+        await _schedulePrayerNotificationsFromPreferences(prefs, city);
       } else {
         await _cancelPrayerNotifications();
       }
@@ -118,6 +140,7 @@ class NoorNotificationService {
     required int morningMinute,
     required int eveningHour,
     required int eveningMinute,
+    String? timeZone,
   }) async {
     await initialize();
     await _scheduleDaily(
@@ -127,6 +150,7 @@ class NoorNotificationService {
       title: 'সকালের যিকিরের সময়',
       body: 'সকালের মাসনুন যিকির ও দোয়া পড়ে নিন।',
       payload: 'morning_evening_adhkar',
+      timeZone: timeZone,
     );
     await _scheduleDaily(
       id: _eveningReminderId,
@@ -135,6 +159,7 @@ class NoorNotificationService {
       title: 'সন্ধ্যার যিকিরের সময়',
       body: 'সন্ধ্যার মাসনুন যিকির ও দোয়া পড়ে নিন।',
       payload: 'morning_evening_adhkar',
+      timeZone: timeZone,
     );
   }
 
@@ -145,10 +170,12 @@ class NoorNotificationService {
     required String title,
     required String body,
     String? payload,
+    String? timeZone,
   }) async {
-    final now = tz.TZDateTime.now(tz.local);
+    final zone = prayerZone(timeZone ?? 'Asia/Dhaka');
+    final now = tz.TZDateTime.now(zone);
     var scheduled = tz.TZDateTime(
-      tz.local,
+      zone,
       now.year,
       now.month,
       now.day,
@@ -156,7 +183,14 @@ class NoorNotificationService {
       minute,
     );
     if (!scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
+      scheduled = tz.TZDateTime(
+        zone,
+        now.year,
+        now.month,
+        now.day + 1,
+        hour,
+        minute,
+      );
     }
     await _plugin.zonedSchedule(
       id,
@@ -170,27 +204,27 @@ class NoorNotificationService {
     );
   }
 
+  Future<HomeCity> _selectedCity(SharedPreferences prefs) async {
+    final countries = await loadPrayerCountries();
+    final cityId = prefs.getString('home_city') ?? 'dhaka';
+    final cities = countries.expand((country) => country.cities);
+    return cities.firstWhere(
+      (city) => city.id == cityId,
+      orElse: () => cities.firstWhere((city) => city.id == 'dhaka'),
+    );
+  }
+
   Future<void> _schedulePrayerNotificationsFromPreferences(
     SharedPreferences prefs,
+    HomeCity city,
   ) async {
-    final raw = await rootBundle.loadString('assets/data/cities_bd.json');
-    final cities = (jsonDecode(raw) as List<dynamic>)
-        .cast<Map<String, dynamic>>();
-    final cityId = prefs.getString('home_city') ?? 'dhaka';
-    final city = cities.firstWhere(
-      (item) => item['id'] == cityId,
-      orElse: () => cities.first,
-    );
-    final methodIndex = (prefs.getInt('home_calc_method') ?? 0)
-        .clamp(0, PrayerCalculation.values.length - 1)
-        .toInt();
-    final method = PrayerCalculation.values[methodIndex];
-    final hanafi = prefs.getBool('home_hanafi') ?? true;
+    final options = prayerSettingsFor(prefs, city);
     await schedulePrayerNotifications(
-      latitude: (city['lat'] as num).toDouble(),
-      longitude: (city['lng'] as num).toDouble(),
-      hanafi: hanafi,
-      method: method,
+      latitude: city.lat,
+      longitude: city.lng,
+      hanafi: options.hanafi,
+      method: options.method,
+      timeZone: city.timeZone,
     );
   }
 
@@ -199,34 +233,39 @@ class NoorNotificationService {
     required double longitude,
     required bool hanafi,
     required PrayerCalculation method,
+    String? timeZone,
   }) async {
     await initialize();
     await _cancelPrayerNotifications();
-    final now = bangladeshWallClock(DateTime.now());
-    final today = DateTime(now.year, now.month, now.day);
+    final now = prayerClock(DateTime.now(), timeZone);
+    final zone = prayerZone(timeZone ?? 'Asia/Dhaka');
 
     for (var dayOffset = 0; dayOffset < _prayerScheduleDays; dayOffset++) {
-      final date = today.add(Duration(days: dayOffset));
+      final date = prayerDate(now, dayOffset);
       final prayers = DailyPrayerTimes.calculate(
         latitude: latitude,
         longitude: longitude,
         date: date,
         hanafi: hanafi,
         method: method,
+        timeZone: timeZone,
       );
       final entries = prayers.entries();
       for (var index = 0; index < entries.length; index++) {
         final entry = entries[index];
         final time = entry.value;
-        final scheduled = tz.TZDateTime(
-          tz.local,
-          time.year,
-          time.month,
-          time.day,
-          time.hour,
-          time.minute,
-        );
-        if (!scheduled.isAfter(tz.TZDateTime.now(tz.local))) continue;
+        final scheduled =
+            timeZone == null
+                ? tz.TZDateTime(
+                  zone,
+                  time.year,
+                  time.month,
+                  time.day,
+                  time.hour,
+                  time.minute,
+                )
+                : tz.TZDateTime.from(time, zone);
+        if (!scheduled.isAfter(tz.TZDateTime.now(zone))) continue;
         await _plugin.zonedSchedule(
           _prayerIdBase + dayOffset * 5 + index,
           'নামাজের সময়: ${_prayerName(entry.key)}',

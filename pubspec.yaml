@@ -1,7 +1,7 @@
 name: islamic_app
 description: "Noor: Prayer Times & Dua, an Islamic prayer and dua companion."
 publish_to: 'none'
-version: 1.0.19+20
+version: 1.0.20+21
 
 environment:
   sdk: ^3.7.0

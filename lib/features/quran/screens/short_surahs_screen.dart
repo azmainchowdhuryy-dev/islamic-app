@@ -1280,6 +1280,7 @@ class ShortSurahDetailScreen extends StatefulWidget {
     this.initialAyah = 1,
     this.initialAyahEnglishSummary,
     this.openedFromCatalog = false,
+    this.createAudioPlayer,
   });
 
   final ShortSurah surah;
@@ -1287,6 +1288,7 @@ class ShortSurahDetailScreen extends StatefulWidget {
   // The Home card's bundled meaning is only a fallback for that exact verse.
   final String? initialAyahEnglishSummary;
   final bool openedFromCatalog;
+  final AudioPlayer Function()? createAudioPlayer;
 
   @override
   State<ShortSurahDetailScreen> createState() => _ShortSurahDetailScreenState();
@@ -1304,7 +1306,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   bool _audioDownloading = false;
   bool _hasOfflineSurahAudio = false;
   bool _offlineAudioActive = false;
+  static const _autoplayPref = 'quran_reader_autoplay';
   bool _autoPlayNextAyah = false;
+  bool _autoplayChanged = false;
+  int? _playingAyahIndex;
+  int? _pageTarget;
+  Future<void> _audioQueue = Future<void>.value();
   bool _streakDialogVisible = false;
   double _readerScale = 1;
   double? _pinchStartDistance;
@@ -1313,9 +1320,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
 
   bool get _isPinching => _readerTouches.length >= 2;
   int _audioOperationId = 0;
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  late final AudioPlayer _audioPlayer;
   PlayerState _playerState = PlayerState.stopped;
   late final StreamSubscription<PlayerState> _playerStateSubscription;
+  late final StreamSubscription<void> _audioCompletionSubscription;
 
   ShortSurahVerse get _currentVerse => widget.surah.verses[_currentIndex];
   int get _currentSurahNumber =>
@@ -1329,10 +1337,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _currentIndex = (widget.initialAyah - 1)
-        .clamp(0, widget.surah.verses.length - 1)
-        .toInt();
+    _currentIndex =
+        (widget.initialAyah - 1)
+            .clamp(0, widget.surah.verses.length - 1)
+            .toInt();
     _pageController = PageController(initialPage: _currentIndex);
+    _audioPlayer = widget.createAudioPlayer?.call() ?? AudioPlayer();
+    unawaited(_loadAutoplay());
     _loadBookmark();
     _loadOfflineSurahAudio();
     // The underlying catalog may still be mounted while this route builds.
@@ -1346,7 +1357,77 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     ) {
       if (mounted) setState(() => _playerState = state);
     });
+    _audioCompletionSubscription = _audioPlayer.onPlayerComplete.listen(
+      (_) => _onAudioComplete(),
+    );
   }
+
+  Future<void> _loadAutoplay() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted && !_autoplayChanged) {
+      setState(() => _autoPlayNextAyah = prefs.getBool(_autoplayPref) ?? false);
+    }
+  }
+
+  Future<void> _setAutoplay(bool value) async {
+    setState(() {
+      _autoplayChanged = true;
+      _autoPlayNextAyah = value;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autoplayPref, value);
+  }
+
+  void _onAudioComplete() {
+    if (!mounted || _offlineAudioActive || _playingAyahIndex != _currentIndex)
+      return;
+    _playingAyahIndex = null;
+    final next = _currentIndex + 1;
+    if (!_autoPlayNextAyah ||
+        _pageTarget != null ||
+        _markingRead ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        next >= widget.surah.verses.length)
+      return;
+    final nextChapter =
+        widget.surah.verses[next].sourceSurahNumber ?? widget.surah.number;
+    if (nextChapter == _currentSurahNumber) _goToVerse(next);
+  }
+
+  // Queue media calls because page swipes can arrive while a URL is preparing.
+  // Superseded operations must not start audio for the wrong ayah.
+  Future<void> _withAudio(Future<void> Function(int) run) {
+    final operationId = ++_audioOperationId;
+    setState(() => _audioLoading = true);
+    final work = _audioQueue.then((_) async {
+      if (!mounted || operationId != _audioOperationId) return;
+      try {
+        await run(operationId);
+      } catch (_) {
+        if (!mounted || operationId != _audioOperationId) return;
+        _playingAyahIndex = null;
+        final english = Localizations.localeOf(context).languageCode == 'en';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              english
+                  ? 'Could not play the audio. Check your connection and try again.'
+                  : 'অডিও চালানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।',
+            ),
+          ),
+        );
+      } finally {
+        if (mounted && operationId == _audioOperationId) {
+          setState(() => _audioLoading = false);
+        }
+      }
+    });
+    _audioQueue = work;
+    return work;
+  }
+
+  bool _isCurrentAudio(int operationId, int index) =>
+      mounted && operationId == _audioOperationId && _currentIndex == index;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -1374,7 +1455,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       final progress = await tracker.readAyahsBySurah();
       if (!mounted) return;
       setState(() => _readAyahs = progress);
-      if (_streakDialogVisible || ModalRoute.of(context)?.isCurrent == false) return;
+      if (_streakDialogVisible || ModalRoute.of(context)?.isCurrent == false)
+        return;
       notice = await tracker.consumeTodayStreakNotice();
     } catch (_) {
       // A storage error must not interrupt reading.
@@ -1387,11 +1469,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     try {
       await showDialog<void>(
         context: context,
-        builder: (_) => QuranStreakDialog(
-          streak: celebration.streak,
-          isMilestone: celebration.isMilestone,
-          bengali: bengali,
-        ),
+        builder:
+            (_) => QuranStreakDialog(
+              streak: celebration.streak,
+              isMilestone: celebration.isMilestone,
+              bengali: bengali,
+            ),
       );
     } finally {
       _streakDialogVisible = false;
@@ -1449,35 +1532,26 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
 
   Future<void> _playOfflineSurahAudio() async {
     if (!_hasOfflineSurahAudio || _audioLoading) return;
-    final operationId = ++_audioOperationId;
-    setState(() => _audioLoading = true);
-    try {
-      if (_offlineAudioActive && _playerState == PlayerState.playing) {
+    final chapterNumber = widget.surah.number;
+    final index = _currentIndex;
+    await _withAudio((operationId) async {
+      _playingAyahIndex = null;
+      if (_offlineAudioActive && _audioPlayer.state == PlayerState.playing) {
         await _audioPlayer.pause();
-      } else if (_offlineAudioActive && _playerState == PlayerState.paused) {
+      } else if (_offlineAudioActive &&
+          _audioPlayer.state == PlayerState.paused) {
         await _audioPlayer.resume();
       } else {
         final file = await SurahAudioDownloadService.instance.fileForSurah(
-          widget.surah.number,
+          chapterNumber,
         );
+        if (!_isCurrentAudio(operationId, index)) return;
         await _audioPlayer.stop();
-        await _audioPlayer.play(DeviceFileSource(file.path));
+        if (!_isCurrentAudio(operationId, index)) return;
         _offlineAudioActive = true;
+        await _audioPlayer.play(DeviceFileSource(file.path));
       }
-    } catch (_) {
-      if (!mounted || operationId != _audioOperationId) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not play the saved surah audio. Please download it again.',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted && operationId == _audioOperationId) {
-        setState(() => _audioLoading = false);
-      }
-    }
+    });
   }
 
   Future<void> _loadBookmark() async {
@@ -1596,23 +1670,31 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       if (!mounted) return;
       if (completed < total) {
         final bn = Localizations.localeOf(context).languageCode == 'bn';
-        final progress = bn
-            ? toBengaliDigits('$completed/$total')
-            : '$completed/$total';
+        final progress =
+            bn ? toBengaliDigits('$completed/$total') : '$completed/$total';
         setState(() {
           _markingRead = false;
           _readAyahs = readAyahs;
         });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(bn
-              ? 'অগ্রগতি সেভ হয়েছে: $progress আয়াত। সব আয়াত পড়লে সূরা সম্পন্ন হবে।'
-              : 'Progress saved: $progress ayahs. Read all ayahs to complete this Surah.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              bn
+                  ? 'অগ্রগতি সেভ হয়েছে: $progress আয়াত। সব আয়াত পড়লে সূরা সম্পন্ন হবে।'
+                  : 'Progress saved: $progress ayahs. Read all ayahs to complete this Surah.',
+            ),
+          ),
+        );
         return;
       }
       final prefs = await SharedPreferences.getInstance();
-      final read = (prefs.getStringList(_quranReadSurahsKey) ?? <String>[]).toSet()..add('$chapter');
-      if (!await prefs.setStringList(_quranReadSurahsKey, read.toList()..sort())) {
+      final read =
+          (prefs.getStringList(_quranReadSurahsKey) ?? <String>[]).toSet()
+            ..add('$chapter');
+      if (!await prefs.setStringList(
+        _quranReadSurahsKey,
+        read.toList()..sort(),
+      )) {
         throw StateError('Could not save read status');
       }
       if (!mounted) return;
@@ -1642,56 +1724,55 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
 
   Future<void> _toggleAudio() async {
     if (_audioLoading) return;
-    final operationId = ++_audioOperationId;
-    setState(() => _audioLoading = true);
-    try {
-      if (_offlineAudioActive) {
-        // Switching from a complete-surah file to the selected ayah must
-        // start the online ayah source, even if the local file was paused.
-        await _audioPlayer.stop();
-        _offlineAudioActive = false;
-        await _audioPlayer.play(UrlSource(_audioUrl));
-      } else if (_playerState == PlayerState.playing) {
+    final index = _currentIndex;
+    final url = _audioUrl;
+    await _withAudio((operationId) async {
+      final state = _audioPlayer.state;
+      if (state == PlayerState.playing) {
         await _audioPlayer.pause();
-      } else if (_playerState == PlayerState.paused) {
+        return;
+      }
+      if (state == PlayerState.paused &&
+          (_offlineAudioActive || _playingAyahIndex == index)) {
         await _audioPlayer.resume();
-      } else {
-        await _audioPlayer.stop();
-        await _audioPlayer.play(UrlSource(_audioUrl));
+        return;
       }
-    } catch (_) {
-      if (!mounted || operationId != _audioOperationId) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Audio playback failed. Check your internet connection.',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted && operationId == _audioOperationId) {
-        setState(() => _audioLoading = false);
-      }
-    }
+      await _audioPlayer.stop();
+      if (!_isCurrentAudio(operationId, index)) return;
+      _offlineAudioActive = false;
+      _playingAyahIndex = index;
+      await _audioPlayer.play(UrlSource(url));
+    });
   }
 
-  Future<void> _stopAudioForNavigation() async {
-    if (_playerState == PlayerState.stopped && !_audioLoading) return;
-    final operationId = ++_audioOperationId;
-    if (mounted) setState(() => _audioLoading = true);
-    try {
-      await _audioPlayer.stop();
-      _offlineAudioActive = false;
-    } catch (_) {
-      // Navigation should continue even if the audio service cannot stop.
-    } finally {
-      if (mounted && operationId == _audioOperationId) {
-        setState(() {
-          _playerState = PlayerState.stopped;
-          _audioLoading = false;
-        });
-      }
+  void _onVerseChanged(int index) {
+    if (_currentIndex == index) return;
+    final wasOffline = _offlineAudioActive;
+    final needStop =
+        _audioLoading ||
+        _audioPlayer.state == PlayerState.playing ||
+        _audioPlayer.state == PlayerState.paused;
+    _playingAyahIndex = null;
+    setState(() {
+      _currentIndex = index;
+      _isBookmarked = false;
+    });
+    final shouldAutoplay = _autoPlayNextAyah && !wasOffline;
+    final url = _audioUrl;
+    if (needStop || shouldAutoplay || wasOffline) {
+      unawaited(
+        _withAudio((operationId) async {
+          await _audioPlayer.stop();
+          if (!_isCurrentAudio(operationId, index)) return;
+          _offlineAudioActive = false;
+          if (!shouldAutoplay || !_autoPlayNextAyah) return;
+          _playingAyahIndex = index;
+          await _audioPlayer.play(UrlSource(url));
+        }),
+      );
     }
+    unawaited(_recordAyahAndCheckMilestone(_currentVerse));
+    unawaited(_loadBookmark());
   }
 
   String? _englishSummaryFor(ShortSurahVerse verse) =>
@@ -1704,15 +1785,18 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final summary = isEnglish ? _englishSummaryFor(verse) : null;
     final text = buildAyahShareText(
-      surahName: isEnglish
-          ? _allSurahs[_currentSurahNumber - 1].displayName
-          : 'সূরা $_currentSurahNameBn',
+      surahName:
+          isEnglish
+              ? _allSurahs[_currentSurahNumber - 1].displayName
+              : 'সূরা $_currentSurahNameBn',
       ayahNumber: verse.number,
       arabic: verse.arabic,
-      translation: isEnglish
-          ? (verse.translationEn ?? summary ??
-              'English translation unavailable.')
-          : verse.translation,
+      translation:
+          isEnglish
+              ? (verse.translationEn ??
+                  summary ??
+                  'English translation unavailable.')
+              : verse.translation,
       isEnglish: isEnglish,
       isEnglishSummary: summary != null,
     );
@@ -1730,56 +1814,60 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     QuranActivityTracker.instance.stopReading();
+    ++_audioOperationId;
     _playerStateSubscription.cancel();
+    _audioCompletionSubscription.cancel();
     _pageController.dispose();
-    _audioPlayer.dispose();
+    unawaited(_audioQueue.whenComplete(_audioPlayer.dispose));
     super.dispose();
   }
 
-  void _goToVerse(int index) {
-    if (index < 0 || index >= widget.surah.verses.length) return;
-    _stopAudioForNavigation();
-    setState(() {
-      _currentIndex = index;
-      _isBookmarked = false;
-    });
-    _loadBookmark();
-    _pageController.animateToPage(
+  Future<void> _goToVerse(int index) async {
+    if (index == _currentIndex ||
+        index < 0 ||
+        index >= widget.surah.verses.length ||
+        !_pageController.hasClients)
+      return;
+    _pageTarget = index;
+    await _pageController.animateToPage(
       index,
       duration: const Duration(milliseconds: 240),
       curve: Curves.easeInOut,
     );
+    if (_pageTarget == index) _pageTarget = null;
   }
 
   void _showReaderZoom(bool english) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, updateSheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  english ? 'Reading text size' : 'পড়ার লেখার আকার',
-                  style: Theme.of(context).textTheme.titleMedium,
+      builder:
+          (context) => StatefulBuilder(
+            builder:
+                (context, updateSheet) => SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          english ? 'Reading text size' : 'পড়ার লেখার আকার',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        _ReaderZoomControls(
+                          scale: _readerScale,
+                          english: english,
+                          ink: Theme.of(context).colorScheme.onSurface,
+                          onChange: (value) {
+                            _setReaderScale(value);
+                            updateSheet(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                _ReaderZoomControls(
-                  scale: _readerScale,
-                  english: english,
-                  ink: Theme.of(context).colorScheme.onSurface,
-                  onChange: (value) {
-                    _setReaderScale(value);
-                    updateSheet(() {});
-                  },
-                ),
-              ],
-            ),
           ),
-        ),
-      ),
     );
   }
 
@@ -1813,9 +1901,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         scrolledUnderElevation: 0,
         actions: [
           IconButton(
-            tooltip: _isBookmarked
-                ? (english ? 'Remove bookmark' : 'বুকমার্ক সরান')
-                : (english ? 'Bookmark' : 'বুকমার্ক'),
+            tooltip:
+                _isBookmarked
+                    ? (english ? 'Remove bookmark' : 'বুকমার্ক সরান')
+                    : (english ? 'Bookmark' : 'বুকমার্ক'),
             onPressed: _bookmarkLoading ? null : _toggleBookmark,
             icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
           ),
@@ -1824,67 +1913,51 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
             onPressed: _shareAyah,
             icon: const Icon(Icons.share_outlined),
           ),
-                      PopupMenuButton<String>(
-                        tooltip: english
-                            ? 'More reading options'
-                            : 'পড়ার আরও অপশন',
-                        icon: Icon(Icons.more_horiz, color: muted),
-                        onSelected: (value) {
-                          switch (value) {
-                            case 'autoplay':
-                              setState(
-                                () => _autoPlayNextAyah = !_autoPlayNextAyah,
-                              );
-                            case 'offline':
-                              if (_hasOfflineSurahAudio) {
-                                _playOfflineSurahAudio();
-                              } else {
-                                _downloadCurrentSurahAudio();
-                              }
-                            case 'sources':
-                              Navigator.of(context).push<void>(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const _SourceAttribution(),
-                                ),
-                              );
-                          }
-                        },
-                        itemBuilder: (context) => [
-                          CheckedPopupMenuItem(
-                            value: 'autoplay',
-                            checked: _autoPlayNextAyah,
-                            child: Text(
-                              english
-                                  ? 'Auto-play next ayah'
-                                  : 'পরের আয়াত নিজে থেকে বাজবে',
-                            ),
-                          ),
-                          if (canDownload)
-                            PopupMenuItem(
-                              value: 'offline',
-                              enabled: !_audioDownloading && !_audioLoading,
-                              child: Text(
-                                _audioDownloading
-                                    ? (english
-                                          ? 'Downloading…'
-                                          : 'নামানো হচ্ছে…')
-                                    : _hasOfflineSurahAudio
-                                    ? (english
-                                          ? 'Play saved Surah audio'
-                                          : 'সংরক্ষিত সূরা শুনুন')
-                                    : (english
-                                          ? 'Download Surah audio'
-                                          : 'সূরার অডিও নামান'),
-                              ),
-                            ),
-                          PopupMenuItem(
-                            value: 'sources',
-                            child: Text(
-                              english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
-                            ),
-                          ),
-                        ],
+          PopupMenuButton<String>(
+            tooltip: english ? 'More reading options' : 'পড়ার আরও অপশন',
+            icon: Icon(Icons.more_horiz, color: muted),
+            onSelected: (value) {
+              switch (value) {
+                case 'offline':
+                  if (_hasOfflineSurahAudio) {
+                    _playOfflineSurahAudio();
+                  } else {
+                    _downloadCurrentSurahAudio();
+                  }
+                case 'sources':
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const _SourceAttribution(),
+                    ),
+                  );
+              }
+            },
+            itemBuilder:
+                (context) => [
+                  if (canDownload)
+                    PopupMenuItem(
+                      value: 'offline',
+                      enabled: !_audioDownloading && !_audioLoading,
+                      child: Text(
+                        _audioDownloading
+                            ? (english ? 'Downloading…' : 'নামানো হচ্ছে…')
+                            : _hasOfflineSurahAudio
+                            ? (english
+                                ? 'Play saved Surah audio'
+                                : 'সংরক্ষিত সূরা শুনুন')
+                            : (english
+                                ? 'Download Surah audio'
+                                : 'সূরার অডিও নামান'),
                       ),
+                    ),
+                  PopupMenuItem(
+                    value: 'sources',
+                    child: Text(
+                      english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
+                    ),
+                  ),
+                ],
+          ),
         ],
       ),
       body: Column(
@@ -1899,48 +1972,40 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
               onPointerCancel: _readerPointerEnd,
               child: PageView.builder(
                 controller: _pageController,
-                physics: _isPinching
-                    ? const NeverScrollableScrollPhysics()
-                    : const PageScrollPhysics(),
+                physics:
+                    _isPinching
+                        ? const NeverScrollableScrollPhysics()
+                        : const PageScrollPhysics(),
                 itemCount: total,
-                onPageChanged: (index) {
-                  final shouldAutoPlay = _autoPlayNextAyah;
-                  _stopAudioForNavigation().then((_) {
-                    if (shouldAutoPlay && mounted && _currentIndex == index) {
-                      _toggleAudio();
-                    }
-                  });
-                  setState(() {
-                    _currentIndex = index;
-                    _isBookmarked = false;
-                  });
-                  final verse = widget.surah.verses[index];
-                  unawaited(_recordAyahAndCheckMilestone(verse));
-                  _loadBookmark();
-                },
+                onPageChanged: _onVerseChanged,
                 itemBuilder: (context, index) {
                   final verse = widget.surah.verses[index];
                   final chapter =
                       verse.sourceSurahNumber ?? widget.surah.number;
                   final info = _surahInfo(chapter);
-                  final note = english
-                      ? (verse.translationNotesEn ?? '')
-                      : verse.translationNotes;
+                  final note =
+                      english
+                          ? (verse.translationNotesEn ?? '')
+                          : verse.translationNotes;
                   final summary = english ? _englishSummaryFor(verse) : null;
-                  final translation = english
-                      ? (verse.translationEn ?? summary ??
-                            'English translation unavailable. Connect to the internet and reopen this surah.')
-                      : verse.translation;
-                  final positionText = english
-                      ? 'Ayah ${verse.number} / ${info.ayahCount}'
-                      : 'আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
+                  final translation =
+                      english
+                          ? (verse.translationEn ??
+                              summary ??
+                              'English translation unavailable. Connect to the internet and reopen this surah.')
+                          : verse.translation;
+                  final positionText =
+                      english
+                          ? 'Ayah ${verse.number} / ${info.ayahCount}'
+                          : 'আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
                   return ListView(
                     key: ValueKey(
                       'quran-reader-$chapter-${verse.number}-$index',
                     ),
-                    physics: _isPinching
-                        ? const NeverScrollableScrollPhysics()
-                        : null,
+                    physics:
+                        _isPinching
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
                     padding: const EdgeInsets.only(bottom: 18),
                     children: [
                       CustomPaint(
@@ -1970,7 +2035,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                 runSpacing: 5,
                                 children: [
                                   _ReaderStatusPill(
-                                    text: english ? info.revelationEn : info.revelationBn,
+                                    text:
+                                        english
+                                            ? info.revelationEn
+                                            : info.revelationBn,
                                     fill: panel,
                                     ink: muted,
                                     border: stroke,
@@ -2117,48 +2185,113 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IntrinsicHeight(
-                  child: Row(
-                    key: const Key('quran_reader_player_bar'),
-                    spacing: 6,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                Container(
+                  key: const Key('quran_reader_audio_dock'),
+                  padding: const EdgeInsets.fromLTRB(9, 1, 9, 8),
+                  decoration: BoxDecoration(
+                    color: panel,
+                    border: Border.all(color: stroke),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: _ReaderPlaybackButton(
-                          key: const Key('quran_reader_previous'),
-                          label: english ? 'Previous ayah' : 'আগের আয়াত',
-                          icon: Icons.skip_previous_rounded,
-                          foreground: ink,
-                          background: panel,
-                          onPressed: _currentIndex == 0 || _markingRead
-                              ? null : _skipPreviousAyah,
-                        ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.headphones_rounded,
+                            color: muted,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              english
+                                  ? 'Auto-play next ayah'
+                                  : 'পরের আয়াত অটো-প্লে',
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Semantics(
+                            label:
+                                english
+                                    ? 'Auto-play next ayah'
+                                    : 'পরের আয়াত অটো-প্লে',
+                            child: Switch(
+                              key: const Key('quran_reader_autoplay'),
+                              value: _autoPlayNextAyah,
+                              onChanged: _setAutoplay,
+                              activeThumbColor: accent,
+                            ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: _ReaderPlaybackButton(
-                          key: const Key('quran_reader_play'),
-                          label: _audioLoading
-                              ? (english ? 'Loading…' : 'লোড হচ্ছে…')
-                              : _playerState == PlayerState.playing
-                                  ? (english ? 'Pause' : 'বিরতি')
-                                  : (english ? 'Play' : 'প্লে'),
-                          icon: _playerState == PlayerState.playing
-                              ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                          foreground: onAccent,
-                          background: accent,
-                          loading: _audioLoading,
-                          onPressed: _audioLoading ? null : _toggleAudio,
-                        ),
-                      ),
-                      Expanded(
-                        child: _ReaderPlaybackButton(
-                          key: const Key('quran_reader_next'),
-                          label: english ? 'Next ayah' : 'পরের আয়াত',
-                          icon: Icons.skip_next_rounded,
-                          foreground: ink,
-                          background: panel,
-                          onPressed: _currentIndex == total - 1 || _markingRead
-                              ? null : _skipNextAyah,
+                      IntrinsicHeight(
+                        child: Row(
+                          key: const Key('quran_reader_player_bar'),
+                          spacing: 7,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: _ReaderPlaybackButton(
+                                key: const Key('quran_reader_previous'),
+                                label: english ? 'Previous ayah' : 'আগের আয়াত',
+                                icon: Icons.skip_previous_rounded,
+                                border: stroke,
+                                foreground: ink,
+                                background: paper,
+                                onPressed:
+                                    _currentIndex == 0 || _markingRead
+                                        ? null
+                                        : _skipPreviousAyah,
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: _ReaderPlaybackButton(
+                                primary: true,
+                                key: const Key('quran_reader_play'),
+                                label:
+                                    _audioLoading
+                                        ? (english ? 'Loading…' : 'লোড হচ্ছে…')
+                                        : _playerState == PlayerState.playing
+                                        ? (english ? 'Pause' : 'বিরতি')
+                                        : (english ? 'Play' : 'প্লে'),
+                                icon:
+                                    _playerState == PlayerState.playing
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                border: stroke,
+                                foreground: onAccent,
+                                background: accent,
+                                loading: _audioLoading,
+                                onPressed:
+                                    _audioLoading || _markingRead
+                                        ? null
+                                        : _toggleAudio,
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: _ReaderPlaybackButton(
+                                key: const Key('quran_reader_next'),
+                                label: english ? 'Next ayah' : 'পরের আয়াত',
+                                icon: Icons.skip_next_rounded,
+                                border: stroke,
+                                foreground: ink,
+                                background: paper,
+                                onPressed:
+                                    _currentIndex == total - 1 || _markingRead
+                                        ? null
+                                        : _skipNextAyah,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -2170,13 +2303,16 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   child: FilledButton.icon(
                     key: const Key('quran_reader_mark_read'),
                     onPressed: _markingRead ? null : _markAsRead,
-                    icon: Icon(chapterComplete ? Icons.check_circle_outline : Icons.bookmark_outline, size: 22),
+                    icon: Icon(
+                      chapterComplete
+                          ? Icons.check_circle_outline
+                          : Icons.bookmark_outline,
+                      size: 22,
+                    ),
                     label: Text(
                       chapterComplete
                           ? (english ? 'Mark as read' : 'পড়া হয়েছে')
-                          : (english
-                              ? 'Save progress'
-                              : 'অগ্রগতি সেভ'),
+                          : (english ? 'Save progress' : 'অগ্রগতি সেভ'),
                       textAlign: TextAlign.center,
                     ),
                     style: FilledButton.styleFrom(
@@ -2204,7 +2340,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
 
 class _ReaderStatusPill extends StatelessWidget {
   const _ReaderStatusPill({
-    super.key, required this.text, required this.fill, required this.ink, required this.border,
+    super.key,
+    required this.text,
+    required this.fill,
+    required this.ink,
+    required this.border,
   });
 
   final String text;
@@ -2233,27 +2373,32 @@ class _ReaderPlaybackButton extends StatelessWidget {
     required this.icon,
     required this.foreground,
     required this.background,
+    required this.border,
     required this.onPressed,
     this.loading = false,
+    this.primary = false,
   });
 
   final String label;
   final IconData icon;
-  final Color foreground, background;
+  final Color foreground, background, border;
   final VoidCallback? onPressed;
-  final bool loading;
+  final bool loading, primary;
 
   @override
   Widget build(BuildContext context) => FilledButton(
     onPressed: onPressed,
     style: FilledButton.styleFrom(
       minimumSize: const Size(0, 48),
+      side: BorderSide(color: primary ? Colors.transparent : border),
       backgroundColor: background,
       disabledBackgroundColor: background.withValues(alpha: .7),
       foregroundColor: foreground,
       disabledForegroundColor: foreground.withValues(alpha: .65),
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(primary ? 26 : 13),
+      ),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -2265,7 +2410,7 @@ class _ReaderPlaybackButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
           )
         else
-          Icon(icon, size: 21),
+          Icon(icon, size: primary ? 25 : 20),
         const SizedBox(height: 2),
         Text(
           label,

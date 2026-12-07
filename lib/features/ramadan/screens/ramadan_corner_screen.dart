@@ -1,3 +1,6 @@
+import '../../../core/time/prayer_clock.dart';
+import '../../home/models/prayer_location_preferences.dart';
+import '../../home/widgets/prayer_location_screen.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +20,7 @@ import '../../home/models/home_city.dart';
 
 class RamadanCornerScreen extends ConsumerStatefulWidget {
   final String cityName;
+  final HomeCity? selectedCity;
   final double latitude;
   final double longitude;
   final PrayerCalculation calculation;
@@ -28,6 +32,7 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
   const RamadanCornerScreen({
     super.key,
     required this.cityName,
+    this.selectedCity,
     required this.latitude,
     required this.longitude,
     required this.calculation,
@@ -58,8 +63,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   @override
   void initState() {
     super.initState();
-    _now = bangladeshWallClock(ref.read(appClockProvider)());
     _district =
+        widget.selectedCity ??
         widget.cities
             .where(
               (city) =>
@@ -67,13 +72,17 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   city.nameEn == widget.cityName,
             )
             .firstOrNull;
+    _now = prayerClock(ref.read(appClockProvider)(), _district?.timeZone);
     _latitude = widget.latitude;
     _longitude = widget.longitude;
     _ramadanCalendar = _calendar();
     unawaited(_loadUpazilas());
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
-        final updated = bangladeshWallClock(ref.read(appClockProvider)());
+        final updated = prayerClock(
+          ref.read(appClockProvider)(),
+          _district?.timeZone,
+        );
         final newDay =
             updated.year != _now.year ||
             updated.month != _now.month ||
@@ -92,6 +101,14 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     super.dispose();
   }
 
+  ({PrayerCalculation method, bool hanafi}) get _options {
+    final selected = _district;
+    if (selected == null || widget.selectedCity == null) {
+      return (method: widget.calculation, hanafi: widget.hanafi);
+    }
+    return prayerSettingsFor(ref.read(sharedPrefsProvider), selected);
+  }
+
   HijriDateTime _hijri(DateTime date) => ramadanHijri(date, widget.hijriOffset);
 
   List<_RamadanDay> _calendar() {
@@ -106,8 +123,9 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
         latitude: _latitude,
         longitude: _longitude,
         date: date,
-        hanafi: widget.hanafi,
-        method: widget.calculation,
+        hanafi: _options.hanafi,
+        method: _options.method,
+        timeZone: _district?.timeZone,
       );
       days.add(
         _RamadanDay(
@@ -186,18 +204,26 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
 
   Future<void> _chooseDistrict(AppStrings strings) async {
     final bn = strings.lang == 'bn';
-    final selected = await _pickLocation(
-      title: bn ? 'জেলা বাছুন' : 'Choose district',
-      bengali: bn,
-      searchText: bn ? 'জেলা খুঁজুন' : 'Search districts',
-      choices: widget.cities,
-      localizedName: (city) => city.name(strings.lang),
-      englishName: (city) => city.nameEn,
-      current: _district,
-    );
+    final selected =
+        widget.selectedCity != null
+            ? await pickPrayerLocation(
+              context,
+              language: strings.lang,
+              selectedCityId: _district?.id,
+            )
+            : await _pickLocation(
+              title: bn ? 'জেলা বাছুন' : 'Choose district',
+              bengali: bn,
+              searchText: bn ? 'জেলা খুঁজুন' : 'Search districts',
+              choices: widget.cities,
+              localizedName: (city) => city.name(strings.lang),
+              englishName: (city) => city.nameEn,
+              current: _district,
+            );
     if (selected == null || !mounted) return;
     setState(() {
       _district = selected;
+      _now = prayerClock(ref.read(appClockProvider)(), selected.timeZone);
       _upazila = _rememberedUpazila(selected);
       _applyLocation();
     });
@@ -325,16 +351,21 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                     ],
                   ),
                 );
+                final international = _district?.timeZone != null;
                 final district = button(
                   key: const Key('ramadan_change_district'),
                   icon: Icons.map_outlined,
-                  label: bn ? 'জেলা' : 'District',
+                  label:
+                      international
+                          ? (bn ? 'শহর' : 'City')
+                          : (bn ? 'জেলা' : 'District'),
                   value: districtName,
                   onTap:
                       widget.cities.isEmpty
                           ? null
                           : () => _chooseDistrict(strings),
                 );
+                if (international) return district;
                 final upazila = button(
                   key: const Key('ramadan_change_upazila'),
                   icon: Icons.place_outlined,
@@ -359,7 +390,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 );
               },
             ),
-            if (_locationLoading || _locationUnavailable) ...[
+            if (_district?.timeZone == null &&
+                (_locationLoading || _locationUnavailable)) ...[
               const SizedBox(height: 5),
               Text(
                 _locationLoading
@@ -502,15 +534,17 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       latitude: _latitude,
       longitude: _longitude,
       date: timetableDate,
-      hanafi: widget.hanafi,
-      method: widget.calculation,
+      hanafi: _options.hanafi,
+      method: _options.method,
+      timeZone: _district?.timeZone,
     );
     final tomorrowTimes = DailyPrayerTimes.calculate(
       latitude: _latitude,
       longitude: _longitude,
-      date: timetableDate.add(const Duration(days: 1)),
-      hanafi: widget.hanafi,
-      method: widget.calculation,
+      date: prayerDate(timetableDate, 1),
+      hanafi: _options.hanafi,
+      method: _options.method,
+      timeZone: _district?.timeZone,
     );
     final nextFajr =
         _now.isBefore(todayTimes.fajr) ? todayTimes.fajr : tomorrowTimes.fajr;
@@ -533,7 +567,11 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final fastingKey = _fastingKey(today);
     final completed = prefs.getBool(fastingKey) ?? false;
     final note =
-        bn
+        _district?.timeZone != null
+            ? (bn
+                ? 'নির্বাচিত শহরের স্থানীয় সময়। রমজানের তারিখ স্থানীয় চাঁদ দেখার সঙ্গে মিলিয়ে নিন।'
+                : 'Times are local to the selected city. Confirm Ramadan dates with local moon-sighting.')
+            : bn
             ? 'সময় নির্বাচিত জেলা বা উপজেলার অবস্থান ও গণনাপদ্ধতির ভিত্তিতে। রমজানের তারিখ স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে মিলিয়ে নিন।'
             : 'Times use the selected district or upazila and calculation method. Confirm Ramadan dates with local moon-sighting and official announcements.';
 
