@@ -552,7 +552,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         fit: BoxFit.cover,
                         alignment: Alignment.centerRight,
                         colorFilter: ColorFilter.mode(
-                          Color(0x65052C23),
+                          Color(0x35052C23),
                           BlendMode.srcOver,
                         ),
                       ),
@@ -659,74 +659,81 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ],
                               ),
                             ),
-                            Container(
-                              key: const Key('home_location_chip'),
-                              decoration: _goldFrame(radius: 18),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
-                              child: PopupMenuButton<String>(
-                                key: const Key('home_location_dropdown'),
-                                tooltip:
-                                    lang == 'bn'
-                                        ? 'জেলা পরিবর্তন করুন'
-                                        : 'Change location',
-                                color: colorScheme.surface,
-                                surfaceTintColor: Colors.transparent,
-                                onSelected: _saveCity,
-                                itemBuilder:
-                                    (_) => [
-                                      for (final item in cities)
-                                        PopupMenuItem(
-                                          value: item.id,
-                                          child: Text(
-                                            item.name(lang),
-                                            style: TextStyle(
-                                              color: colorScheme.onSurface,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                child: SizedBox(
-                                  height: 43,
-                                  width: 77,
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.place_outlined,
-                                        color: Color(0xFFFFD878),
-                                        size: 15,
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Expanded(
-                                        child: Text(
-                                          city.name(lang),
-                                          key: const Key('home_location_name'),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: _dateStyle,
-                                        ),
-                                      ),
-                                      const Icon(
-                                        Icons.expand_more,
-                                        color: AppColors.primaryText,
-                                        size: 15,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                            // Keep the right-hand mosque clear of live controls.
+                            const SizedBox(width: 86),
                           ],
                         ),
                       ],
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
-                    child: HijriMoonSightingNote(
-                      key: const Key('home_hijri_moon_sighting'),
-                      bengali: lang == 'bn',
+                    padding: const EdgeInsets.fromLTRB(14, 3, 12, 5),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: HijriMoonSightingNote(
+                            key: const Key('home_hijri_moon_sighting'),
+                            bengali: lang == 'bn',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          key: const Key('home_location_chip'),
+                          decoration: _goldFrame(radius: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: PopupMenuButton<String>(
+                            key: const Key('home_location_dropdown'),
+                            tooltip:
+                                lang == 'bn'
+                                    ? 'জেলা পরিবর্তন করুন'
+                                    : 'Change location',
+                            color: colorScheme.surface,
+                            surfaceTintColor: Colors.transparent,
+                            onSelected: _saveCity,
+                            itemBuilder:
+                                (_) => [
+                                  for (final item in cities)
+                                    PopupMenuItem(
+                                      value: item.id,
+                                      child: Text(
+                                        item.name(lang),
+                                        style: TextStyle(
+                                          color: colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                            child: SizedBox(
+                              height: 44,
+                              width: 85,
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.place_outlined,
+                                    color: Color(0xFFFFD878),
+                                    size: 15,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Expanded(
+                                    child: Text(
+                                      city.name(lang),
+                                      key: const Key('home_location_name'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: _dateStyle,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.expand_more,
+                                    color: AppColors.primaryText,
+                                    size: 15,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   Padding(
@@ -1234,165 +1241,183 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ],
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                    child: Row(
-                      children: [
-                        const Expanded(
-                          child: Divider(color: Color(0xFFAF8A43)),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            lang == 'bn' ? 'টপ ফিচার' : 'Top Features',
-                            style: _goldText.copyWith(fontSize: 17),
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                    child: _HomeSectionSurface(
+                      key: const Key('home_top_features_panel'),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Divider(color: Color(0xFFAF8A43)),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Text(
+                                  lang == 'bn' ? 'টপ ফিচার' : 'Top Features',
+                                  style: _goldText.copyWith(fontSize: 17),
+                                ),
+                              ),
+                              const Expanded(
+                                child: Divider(color: Color(0xFFAF8A43)),
+                              ),
+                            ],
                           ),
-                        ),
-                        const Expanded(
-                          child: Divider(color: Color(0xFFAF8A43)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: GridView(
-                      key: const Key('home_feature_grid'),
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount:
-                            MediaQuery.textScalerOf(context).scale(12) >= 19
-                                ? 2
-                                : 3,
-                        mainAxisExtent: math.max(
-                          48.0,
-                          MediaQuery.textScalerOf(context).scale(12) * 2.55,
-                        ),
-                        mainAxisSpacing: 4,
-                        crossAxisSpacing: 6,
+                          const SizedBox(height: 3),
+                          GridView(
+                            key: const Key('home_feature_grid'),
+                            padding: EdgeInsets.zero,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount:
+                                      MediaQuery.textScalerOf(
+                                                context,
+                                              ).scale(12) >=
+                                              19
+                                          ? 2
+                                          : 3,
+                                  mainAxisExtent: math.max(
+                                    48.0,
+                                    MediaQuery.textScalerOf(context).scale(12) *
+                                        2.55,
+                                  ),
+                                  mainAxisSpacing: 4,
+                                  crossAxisSpacing: 6,
+                                ),
+                            children: [
+                              _HomeCircleFeature(
+                                key: const Key('home_feature_my_amal'),
+                                title: lang == 'bn' ? 'আমার আমল' : 'My Amal',
+                                icon: Icons.analytics_rounded,
+                                onTap:
+                                    () => _openTool(
+                                      context,
+                                      const IbadahToolsScreen(
+                                        section: IbadahToolsSection.all,
+                                      ),
+                                    ),
+                              ),
+                              _HomeCircleFeature(
+                                title: lang == 'bn' ? 'কুরআন' : 'Quran',
+                                icon: Icons.menu_book_rounded,
+                                onTap:
+                                    () =>
+                                        ref
+                                            .read(
+                                              mainNavigationIndexProvider
+                                                  .notifier,
+                                            )
+                                            .state = 2,
+                              ),
+                              _HomeCircleFeature(
+                                title: lang == 'bn' ? 'তাসবিহ' : 'Tasbih',
+                                icon: Icons.fingerprint,
+                                onTap:
+                                    () =>
+                                        ref
+                                            .read(
+                                              mainNavigationIndexProvider
+                                                  .notifier,
+                                            )
+                                            .state = 3,
+                              ),
+                              _HomeCircleFeature(
+                                key: const Key('home_feature_dua'),
+                                title: lang == 'bn' ? 'দোয়া' : 'Dua',
+                                icon: Icons.volunteer_activism_outlined,
+                                onTap:
+                                    () => _openTool(
+                                      context,
+                                      const HadithDuaScreen(
+                                        section: HadithDuaSection.dua,
+                                      ),
+                                    ),
+                              ),
+                              _HomeCircleFeature(
+                                key: const Key('home_feature_hadith'),
+                                title: lang == 'bn' ? 'হাদিস' : 'Hadith',
+                                icon: Icons.library_books_rounded,
+                                onTap:
+                                    () => _openTool(
+                                      context,
+                                      const HadithDuaScreen(
+                                        section: HadithDuaSection.hadith,
+                                      ),
+                                    ),
+                              ),
+                              _HomeCircleFeature(
+                                key: const Key('home_feature_names'),
+                                title: lang == 'bn' ? '৯৯ নাম' : '99 Names',
+                                icon: Icons.favorite_outline,
+                                onTap:
+                                    () => _openTool(
+                                      context,
+                                      const IbadahToolsScreen(
+                                        section: IbadahToolsSection.names,
+                                      ),
+                                    ),
+                              ),
+                              _HomeCircleFeature(
+                                key: const Key('home_feature_calendar'),
+                                title:
+                                    lang == 'bn' ? 'ক্যালেন্ডার' : 'Calendar',
+                                icon: Icons.calendar_month_rounded,
+                                onTap: () => _openPrayerCalendar(context),
+                              ),
+                              _HomeCircleFeature(
+                                key: const Key('home_feature_tahajjud'),
+                                title: lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
+                                icon: Icons.nights_stay_rounded,
+                                onTap: () {
+                                  final beforeFajr = _now.isBefore(
+                                    prayers.fajr,
+                                  );
+                                  final evening =
+                                      beforeFajr ? yesterday : prayers;
+                                  final dawn =
+                                      beforeFajr ? prayers.fajr : tomorrow.fajr;
+                                  final lastThird =
+                                      DailyPrayerTimes.tahajjudStart(
+                                        evening.maghrib,
+                                        dawn,
+                                      );
+                                  _openTool(
+                                    context,
+                                    TahajjudGuideScreen(
+                                      bengali: lang == 'bn',
+                                      city: city.name(lang),
+                                      isha: _withPeriod(evening.isha, s),
+                                      lastThird: _withPeriod(lastThird, s),
+                                      fajr: _withPeriod(dawn, s),
+                                    ),
+                                  );
+                                },
+                              ),
+                              _HomeCircleFeature(
+                                title: lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
+                                icon: Icons.bookmark_rounded,
+                                onTap:
+                                    () => _openTool(
+                                      context,
+                                      const SavedBookmarksScreen(),
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      children: [
-                        _HomeCircleFeature(
-                          key: const Key('home_feature_my_amal'),
-                          title: lang == 'bn' ? 'আমার আমল' : 'My Amal',
-                          icon: Icons.analytics_rounded,
-                          onTap:
-                              () => _openTool(
-                                context,
-                                const IbadahToolsScreen(
-                                  section: IbadahToolsSection.all,
-                                ),
-                              ),
-                        ),
-                        _HomeCircleFeature(
-                          title: lang == 'bn' ? 'কুরআন' : 'Quran',
-                          icon: Icons.menu_book_rounded,
-                          onTap:
-                              () =>
-                                  ref
-                                      .read(
-                                        mainNavigationIndexProvider.notifier,
-                                      )
-                                      .state = 2,
-                        ),
-                        _HomeCircleFeature(
-                          title: lang == 'bn' ? 'তাসবিহ' : 'Tasbih',
-                          icon: Icons.fingerprint,
-                          onTap:
-                              () =>
-                                  ref
-                                      .read(
-                                        mainNavigationIndexProvider.notifier,
-                                      )
-                                      .state = 3,
-                        ),
-                        _HomeCircleFeature(
-                          key: const Key('home_feature_dua'),
-                          title: lang == 'bn' ? 'দোয়া' : 'Dua',
-                          icon: Icons.volunteer_activism_outlined,
-                          onTap:
-                              () => _openTool(
-                                context,
-                                const HadithDuaScreen(
-                                  section: HadithDuaSection.dua,
-                                ),
-                              ),
-                        ),
-                        _HomeCircleFeature(
-                          key: const Key('home_feature_hadith'),
-                          title: lang == 'bn' ? 'হাদিস' : 'Hadith',
-                          icon: Icons.library_books_rounded,
-                          onTap:
-                              () => _openTool(
-                                context,
-                                const HadithDuaScreen(
-                                  section: HadithDuaSection.hadith,
-                                ),
-                              ),
-                        ),
-                        _HomeCircleFeature(
-                          key: const Key('home_feature_names'),
-                          title: lang == 'bn' ? '৯৯ নাম' : '99 Names',
-                          icon: Icons.favorite_outline,
-                          onTap:
-                              () => _openTool(
-                                context,
-                                const IbadahToolsScreen(
-                                  section: IbadahToolsSection.names,
-                                ),
-                              ),
-                        ),
-                        _HomeCircleFeature(
-                          key: const Key('home_feature_calendar'),
-                          title: lang == 'bn' ? 'ক্যালেন্ডার' : 'Calendar',
-                          icon: Icons.calendar_month_rounded,
-                          onTap: () => _openPrayerCalendar(context),
-                        ),
-                        _HomeCircleFeature(
-                          key: const Key('home_feature_tahajjud'),
-                          title: lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
-                          icon: Icons.nights_stay_rounded,
-                          onTap: () {
-                            final beforeFajr = _now.isBefore(prayers.fajr);
-                            final evening = beforeFajr ? yesterday : prayers;
-                            final dawn = beforeFajr ? prayers.fajr : tomorrow.fajr;
-                            final lastThird = DailyPrayerTimes.tahajjudStart(
-                              evening.maghrib,
-                              dawn,
-                            );
-                            _openTool(
-                              context,
-                              TahajjudGuideScreen(
-                                bengali: lang == 'bn',
-                                city: city.name(lang),
-                                isha: _withPeriod(evening.isha, s),
-                                lastThird: _withPeriod(lastThird, s),
-                                fajr: _withPeriod(dawn, s),
-                              ),
-                            );
-                          },
-                        ),
-                        _HomeCircleFeature(
-                          title: lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
-                          icon: Icons.bookmark_rounded,
-                          onTap:
-                              () => _openTool(
-                                context,
-                                const SavedBookmarksScreen(),
-                              ),
-                        ),
-                      ],
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 7, 12, 0),
-                    child: NoorDailyAyah(
-                      date: bangladeshDate,
-                      language: lang,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
+                    child: NoorDailyAyah(date: bangladeshDate, language: lang),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 7, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(12, 13, 12, 0),
                     child: hadithAsync.when(
                       loading: () => const LinearProgressIndicator(),
                       error: (_, __) => const SizedBox.shrink(),
@@ -1429,108 +1454,127 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           source:
                               '${item.source} · ${s.digits(item.reference)}',
                           action: lang == 'bn' ? 'দেখুন' : 'View',
-                          onOpen: () => _openTool(
-                            context,
-                            HadithDetailScreen(hadith: item),
-                          ),
+                          onOpen:
+                              () => _openTool(
+                                context,
+                                HadithDetailScreen(hadith: item),
+                              ),
                         );
                       },
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.insights_rounded,
-                          color: Color(0xFFFFD878),
-                          size: 21,
-                        ),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text(
-                            lang == 'bn'
-                                ? 'আজকের ট্র্যাকার'
-                                : "Today's Trackers",
-                            style: _goldText.copyWith(fontSize: 17),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Divider(color: Color(0xFF95743B)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cards = <Widget>[
-                          _HomeTrackerCard(
-                            key: const Key('home_prayer_tracker_card'),
-                            title:
-                                lang == 'bn'
-                                    ? 'নামাজ ট্র্যাকার'
-                                    : 'Prayer Tracker',
-                            detail:
-                                lang == 'bn'
-                                    ? '${s.digits('$prayerDone / 5')} সম্পন্ন'
-                                    : '$prayerDone / 5 completed',
-                            done: prayerDone,
-                            total: 5,
-                            icon: Icons.mosque_rounded,
-                            accent: const Color(0xFFFFD878),
-                            onTap:
-                                () => _openTool(
-                                  context,
-                                  const IbadahToolsScreen(
-                                    section: IbadahToolsSection.prayers,
-                                  ),
-                                ),
-                          ),
-                          _HomeTrackerCard(
-                            key: const Key('home_daily_amal_tracker_card'),
-                            title: lang == 'bn' ? 'দৈনিক আমল' : 'Daily Amal',
-                            detail:
-                                lang == 'bn'
-                                    ? '${s.digits('$dailyAmalDone / 6')} সম্পন্ন'
-                                    : '$dailyAmalDone / 6 completed',
-                            done: dailyAmalDone,
-                            total: 6,
-                            icon: Icons.checklist_rounded,
-                            accent: const Color(0xFF87E8C3),
-                            onTap:
-                                () => _openTool(
-                                  context,
-                                  const IbadahToolsScreen(
-                                    section: IbadahToolsSection.dailyAmal,
-                                  ),
-                                ),
-                          ),
-                        ];
-                        if (constraints.maxWidth < 292 ||
-                            MediaQuery.textScalerOf(context).scale(14) > 19) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                    padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
+                    child: _HomeSectionSurface(
+                      key: const Key('home_trackers_dashboard'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
                             children: [
-                              cards.first,
-                              const SizedBox(height: 8),
-                              cards.last,
-                            ],
-                          );
-                        }
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: cards.first),
-                              const SizedBox(width: 8),
-                              Expanded(child: cards.last),
+                              const Icon(
+                                Icons.insights_rounded,
+                                color: Color(0xFFFFD878),
+                                size: 21,
+                              ),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  lang == 'bn'
+                                      ? 'আজকের ট্র্যাকার'
+                                      : "Today's Trackers",
+                                  style: _goldText.copyWith(fontSize: 17),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Divider(color: Color(0xFF95743B)),
+                              ),
                             ],
                           ),
-                        );
-                      },
+                          const SizedBox(height: 5),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final cards = <Widget>[
+                                _HomeTrackerCard(
+                                  key: const Key('home_prayer_tracker_card'),
+                                  title:
+                                      lang == 'bn'
+                                          ? 'নামাজ ট্র্যাকার'
+                                          : 'Prayer Tracker',
+                                  detail:
+                                      lang == 'bn'
+                                          ? '${s.digits('$prayerDone / 5')} সম্পন্ন'
+                                          : '$prayerDone / 5 completed',
+                                  done: prayerDone,
+                                  total: 5,
+                                  icon: Icons.mosque_rounded,
+                                  accent: const Color(0xFFFFD878),
+                                  onTap:
+                                      () => _openTool(
+                                        context,
+                                        const IbadahToolsScreen(
+                                          section: IbadahToolsSection.prayers,
+                                        ),
+                                      ),
+                                ),
+                                _HomeTrackerCard(
+                                  key: const Key(
+                                    'home_daily_amal_tracker_card',
+                                  ),
+                                  title:
+                                      lang == 'bn' ? 'দৈনিক আমল' : 'Daily Amal',
+                                  detail:
+                                      lang == 'bn'
+                                          ? '${s.digits('$dailyAmalDone / 6')} সম্পন্ন'
+                                          : '$dailyAmalDone / 6 completed',
+                                  done: dailyAmalDone,
+                                  total: 6,
+                                  icon: Icons.checklist_rounded,
+                                  accent: const Color(0xFF87E8C3),
+                                  onTap:
+                                      () => _openTool(
+                                        context,
+                                        const IbadahToolsScreen(
+                                          section: IbadahToolsSection.dailyAmal,
+                                        ),
+                                      ),
+                                ),
+                              ];
+                              if (constraints.maxWidth < 292 ||
+                                  MediaQuery.textScalerOf(context).scale(14) >
+                                      19) {
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    cards.first,
+                                    const Divider(
+                                      height: 9,
+                                      color: Color(0x706C8C75),
+                                    ),
+                                    cards.last,
+                                  ],
+                                );
+                              }
+                              return IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: cards.first),
+                                    const VerticalDivider(
+                                      width: 9,
+                                      color: Color(0x706C8C75),
+                                    ),
+                                    Expanded(child: cards.last),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -1571,6 +1615,36 @@ BoxDecoration _highlightPrayer() => _goldFrame(radius: 12).copyWith(
   ),
   boxShadow: const [BoxShadow(color: Color(0x60FFCB43), blurRadius: 6)],
 );
+
+class _HomeSectionSurface extends StatelessWidget {
+  const _HomeSectionSurface({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xBECAA55C), width: 1.2),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF124234), Color(0xFF0A3127), Color(0xFF08291F)],
+      ),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x5802140F),
+          blurRadius: 9,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+      child: child,
+    ),
+  );
+}
 
 class _HomeDateLine extends StatelessWidget {
   const _HomeDateLine({
@@ -1732,96 +1806,79 @@ class _HomeTrackerCard extends StatelessWidget {
     final radius = BorderRadius.circular(17);
     return Material(
       color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: accent.withValues(alpha: .45)),
-          gradient: RadialGradient(
-            center: Alignment.topRight,
-            radius: 1.6,
-            colors: [
-              accent.withValues(alpha: .21),
-              const Color(0xFF0C3A2D),
-              const Color(0xFF052B21),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 35,
+                    height: 35,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .13),
+                      border: Border.all(color: accent.withValues(alpha: .36)),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: accent, size: 21),
+                  ),
+                  const Spacer(),
+                  Icon(Icons.arrow_forward_rounded, color: accent, size: 16),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Color(0xFFFFF6DF),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                detail,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 9),
+              ExcludeSemantics(
+                child: Row(
+                  children: List.generate(
+                    total,
+                    (index) => Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: index == total - 1 ? 0 : 3,
+                        ),
+                        child: AnimatedContainer(
+                          duration:
+                              MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 200),
+                          height: 5,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            color:
+                                index < done
+                                    ? accent
+                                    : accent.withValues(alpha: .19),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
-          ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: Padding(
-            padding: const EdgeInsets.all(11),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 35,
-                      height: 35,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: .13),
-                        border: Border.all(
-                          color: accent.withValues(alpha: .36),
-                        ),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(icon, color: accent, size: 21),
-                    ),
-                    const Spacer(),
-                    Icon(Icons.arrow_forward_rounded, color: accent, size: 16),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Color(0xFFFFF6DF),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  detail,
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                ExcludeSemantics(
-                  child: Row(
-                    children: List.generate(
-                      total,
-                      (index) => Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            right: index == total - 1 ? 0 : 3,
-                          ),
-                          child: AnimatedContainer(
-                            duration:
-                                MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 200),
-                            height: 5,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(6),
-                              color:
-                                  index < done
-                                      ? accent
-                                      : accent.withValues(alpha: .19),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

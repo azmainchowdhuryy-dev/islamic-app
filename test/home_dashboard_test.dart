@@ -474,6 +474,52 @@ void main() {
     },
   );
 
+  testWidgets('Home keeps the mosque unobstructed and groups separated', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1350);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 26);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    await _pumpMainShell(
+      tester,
+      dailyChapters:
+          ((jsonDecode(File('assets/data/short_surahs.json').readAsStringSync())
+                  as Map<String, dynamic>)['surahs'] as List<dynamic>)
+              .map((x) => ShortSurah.fromJson(x as Map<String, dynamic>))
+              .toList(),
+      hadiths: [
+        Hadith.fromJson(
+          (jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List)
+                  .first as Map<String, dynamic>,
+        ),
+      ],
+    );
+
+    Rect bounds(String key) => tester.getRect(find.byKey(Key(key)));
+    final header = bounds('home_header_panel');
+    final location = bounds('home_location_chip');
+    expect(location.top, greaterThan(header.bottom));
+
+    final title = tester.getRect(find.text('টপ ফিচার'));
+    final tile = bounds('home_feature_my_amal');
+    expect(tile.top - title.bottom, inInclusiveRange(0, 5));
+    final topFeatures = bounds('home_top_features_panel');
+    final ayah = bounds('home_daily_ayah');
+    final hadith = bounds('home_daily_hadith');
+    final tracker = bounds('home_trackers_dashboard');
+    expect(ayah.top - topFeatures.bottom, greaterThanOrEqualTo(12));
+    expect(hadith.top - ayah.bottom, greaterThanOrEqualTo(12));
+    expect(tracker.top - hadith.bottom, greaterThanOrEqualTo(12));
+    final dashboard = find.byKey(const Key('home_trackers_dashboard'));
+    for (final key in ['home_prayer_tracker_card', 'home_daily_amal_tracker_card']) {
+      expect(find.descendant(of: dashboard, matching: find.byKey(Key(key))), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Home shows all three full dates for the Bangladesh calendar day', (
     tester,
   ) async {

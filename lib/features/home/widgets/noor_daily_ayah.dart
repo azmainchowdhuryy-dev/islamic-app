@@ -86,13 +86,10 @@ class NoorDailyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     const gold = Color(0xFFFFDB83);
     const ivory = Color(0xFFFFF7E2);
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(18);
     return Material(
       color: const Color(0xFF07372B),
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: const BorderSide(color: Color(0xFFD6AB56)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         // The entire card has one accessible reading action, including the
@@ -202,7 +199,7 @@ class NoorDailyCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
+                  padding: const EdgeInsets.fromLTRB(13, 10, 13, 12),
                   child: Column(
                     children: [
                       Row(
@@ -325,6 +322,37 @@ class NoorDailyCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                // Paint the frame above the artwork so all four edges remain visible.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: radius,
+                        border: Border.all(
+                          color: const Color(0xFFDCB45E),
+                          width: 1.3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  left: 4,
+                  top: 4,
+                  right: 4,
+                  bottom: 4,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: const Color(0x55E2BE70),
+                          width: .7,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
