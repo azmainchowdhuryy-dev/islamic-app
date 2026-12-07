@@ -58,7 +58,7 @@ class NoorDailyAyah extends StatelessWidget {
         final citation = localizeDigits('$surah:$ayah', language);
         return NoorDailyCard(
           key: const Key('home_daily_ayah'),
-          showLantern: true,
+          illustration: 'assets/images/noor_home_ayah_lantern.webp',
           title: bn ? 'আজকের আয়াত' : 'Daily Ayah',
           text: bn ? verse['translation'] as String : meaning,
           arabic: verse['arabic'] as String,
@@ -81,11 +81,11 @@ class NoorDailyCard extends StatelessWidget {
     required this.action,
     required this.onOpen,
     this.arabic,
-    this.showLantern = false,
+    this.illustration,
   });
   final String title, text, source, action;
   final String? arabic;
-  final bool showLantern;
+  final String? illustration;
   final VoidCallback onOpen;
 
   @override
@@ -110,7 +110,8 @@ class NoorDailyCard extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final illustrated = showLantern && constraints.maxWidth >= 285;
+          final illustrated =
+              illustration != null && constraints.maxWidth >= 285;
           return Stack(
             children: [
               if (illustrated)
@@ -118,15 +119,15 @@ class NoorDailyCard extends StatelessWidget {
                   bottom: 2,
                   left: 2,
                   child: Image.asset(
-                    'assets/images/noor_hadith_lantern.webp',
-                    width: 64,
-                    height: 75,
+                    illustration!,
+                    width: 59,
+                    height: 65,
                     fit: BoxFit.contain,
                     excludeFromSemantics: true,
                   ),
                 ),
               Padding(
-                padding: EdgeInsets.fromLTRB(illustrated ? 45 : 12, 1, 12, 8),
+                padding: const EdgeInsets.fromLTRB(11, 0, 10, 7),
                 child: Column(
                   children: [
                     Row(
@@ -156,47 +157,56 @@ class NoorDailyCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (arabic case final String line)
-                      Text(
-                        line,
-                        textDirection: TextDirection.rtl,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: ivory,
-                          fontSize: 22,
-                          height: 1.6,
-                        ),
-                      ),
-                    Text(
-                      text,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: ivory,
-                        fontSize: 14,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xAAFFD878)),
-                        borderRadius: BorderRadius.circular(14),
-                        color: const Color(0xFF063324),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 2,
-                        ),
-                        child: Text(
-                          source,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: gold,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                    Padding(
+                      padding: EdgeInsets.only(left: illustrated ? 40 : 0),
+                      child: Column(
+                        children: [
+                          if (arabic case final String line)
+                            Text(
+                              line,
+                              textDirection: TextDirection.rtl,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: ivory,
+                                fontSize: 22,
+                                height: 1.35,
+                              ),
+                            ),
+                          Text(
+                            text,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: ivory,
+                              fontSize: 14,
+                              height: 1.35,
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 4),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: const Color(0xAAFFD878),
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              color: const Color(0xFF063324),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                source,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: gold,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

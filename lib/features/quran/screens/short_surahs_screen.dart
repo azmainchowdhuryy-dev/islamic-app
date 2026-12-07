@@ -1226,7 +1226,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   bool _hasOfflineSurahAudio = false;
   bool _offlineAudioActive = false;
   bool _autoPlayNextAyah = false;
-  bool _showFullTafsir = false;
   bool _streakDialogVisible = false;
   double _readerScale = 1;
   double? _pinchStartDistance;
@@ -1729,7 +1728,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     setState(() {
       _currentIndex = index;
       _isBookmarked = false;
-      _showFullTafsir = false;
     });
     _loadBookmark();
     _pageController.animateToPage(
@@ -1739,153 +1737,80 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     );
   }
 
+  void _showReaderZoom(bool english) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, updateSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  english ? 'Reading text size' : 'পড়ার লেখার আকার',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                _ReaderZoomControls(
+                  scale: _readerScale,
+                  english: english,
+                  ink: Theme.of(context).colorScheme.onSurface,
+                  onChange: (value) {
+                    _setReaderScale(value);
+                    updateSheet(() {});
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    final pageBackground = isDark
-        ? const Color(0xFF0D1A18)
-        : const Color(0xFFEDE6D8);
-    final appBarBackground = isDark
-        ? const Color(0xFF172B26)
-        : const Color(0xFFE3DAC7);
-    final panelBackground = isDark
-        ? const Color(0xFF192823)
-        : const Color(0xFFF6EDDA);
-    final secondaryPanelBackground = isDark
-        ? const Color(0xFF1D3029)
-        : const Color(0xFFECE2CD);
-    final panelBorder = isDark
-        ? const Color(0xFF3E564A)
-        : const Color(0xFFC4B79B);
-    final primaryText = isDark
-        ? const Color(0xFFF0E5CA)
-        : const Color(0xFF282A22);
-    final secondaryText = isDark
-        ? const Color(0xFFC5C7AA)
-        : const Color(0xFF515944);
-    final accent = isDark ? const Color(0xFFC0CF9D) : const Color(0xFF345947);
-    final onAccent = isDark ? const Color(0xFF222C1C) : const Color(0xFFFFF1D5);
-    final onAppBar = primaryText;
-    final progressTrack = isDark
-        ? const Color(0xFF34463E)
-        : const Color(0xFFD8CDB5);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final english = Localizations.localeOf(context).languageCode == 'en';
+    final paper = dark ? const Color(0xFF0D231C) : const Color(0xFFEDE6D8);
+    final ink = dark ? const Color(0xFFF0E5CA) : const Color(0xFF282A22);
+    final muted = dark ? const Color(0xFFC5C7AA) : const Color(0xFF515944);
+    final panel = dark ? const Color(0xFF1D342A) : const Color(0xFFE7DDC8);
+    final stroke = dark ? const Color(0xFF3A5143) : const Color(0xFFC5B799);
+    final accent = dark ? const Color(0xFFC0CF9D) : const Color(0xFF345947);
+    final onAccent = dark ? const Color(0xFF162A20) : const Color(0xFFFFF1D5);
     final total = widget.surah.verses.length;
-    final progress = (_currentIndex + 1) / total;
+    final canDownload = widget.surah.verses.every(
+      (verse) => verse.sourceSurahNumber == null,
+    );
 
     return Scaffold(
       key: const Key('quran_reader_scaffold'),
-      backgroundColor: pageBackground,
+      backgroundColor: paper,
       appBar: AppBar(
-        backgroundColor: appBarBackground,
-        foregroundColor: onAppBar,
-        centerTitle: true,
-        title: Column(
-          children: [
-            Text(
-              isEnglish
-                  ? _allSurahs[_currentSurahNumber - 1].displayName
-                  : _allSurahs[_currentSurahNumber - 1].displayNameBn,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              isEnglish
-                  ? '${_allSurahs[_currentSurahNumber - 1].revelationEn} • $total Ayahs'
-                  : '${_allSurahs[_currentSurahNumber - 1].revelationBn} • আয়াত ${toBengaliDigits(total.toString())}',
-              style: TextStyle(fontSize: 11, color: onAppBar),
-            ),
-          ],
-        ),
+        toolbarHeight: 50,
+        backgroundColor: paper,
+        foregroundColor: ink,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         actions: [
           IconButton(
-            tooltip: _isBookmarked ? 'Remove bookmark' : 'Bookmark',
+            tooltip: _isBookmarked
+                ? (english ? 'Remove bookmark' : 'বুকমার্ক সরান')
+                : (english ? 'Bookmark' : 'বুকমার্ক'),
             onPressed: _bookmarkLoading ? null : _toggleBookmark,
             icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
           ),
-          if (_hasOfflineSurahAudio)
-            IconButton(
-              tooltip: 'Play downloaded surah audio',
-              onPressed: _audioLoading ? null : _playOfflineSurahAudio,
-              icon: const Icon(Icons.headphones_rounded),
-            ),
           IconButton(
-            tooltip: 'Share ayah',
+            tooltip: english ? 'Share ayah' : 'আয়াত শেয়ার করুন',
             onPressed: _shareAyah,
             icon: const Icon(Icons.share_outlined),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'More',
-            onSelected: (value) {
-              if (value == 'sources') {
-                Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const _SourceAttribution(),
-                  ),
-                );
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem<String>(
-                value: 'sources',
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline_rounded),
-                    SizedBox(width: 10),
-                    Text('Sources & Copyright'),
-                  ],
-                ),
-              ),
-            ],
           ),
         ],
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border.all(color: panelBorder),
-                borderRadius: BorderRadius.circular(22),
-                color: secondaryPanelBackground,
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    isEnglish
-                        ? '${_currentIndex + 1} / $total'
-                        : '${toBengaliDigits((_currentIndex + 1).toString())} / ${toBengaliDigits(total.toString())}',
-                    style: TextStyle(
-                      color: primaryText,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 9,
-                        backgroundColor: progressTrack,
-                        valueColor: AlwaysStoppedAnimation(accent),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${(progress * 100).round()}%',
-                    style: TextStyle(
-                      color: primaryText,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
           Expanded(
             child: Listener(
               key: const Key('quran_reader_zoom_region'),
@@ -1903,8 +1828,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                 onPageChanged: (index) {
                   final shouldAutoPlay = _autoPlayNextAyah;
                   _stopAudioForNavigation().then((_) {
-                    if (shouldAutoPlay && mounted && _currentIndex == index)
+                    if (shouldAutoPlay && mounted && _currentIndex == index) {
                       _toggleAudio();
+                    }
                   });
                   setState(() {
                     _currentIndex = index;
@@ -1916,221 +1842,97 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                 },
                 itemBuilder: (context, index) {
                   final verse = widget.surah.verses[index];
-                  final itemSurahNumber =
+                  final chapter =
                       verse.sourceSurahNumber ?? widget.surah.number;
-                  final isEnglish =
-                      Localizations.localeOf(context).languageCode == 'en';
-                  final currentSurahInfo = _allSurahs[itemSurahNumber - 1];
-                  final displaySurahName = isEnglish
-                      ? currentSurahInfo.displayName
-                      : currentSurahInfo.displayNameBn;
-                  final canDownloadCurrentSurahAudio = widget.surah.verses
-                      .every((item) => item.sourceSurahNumber == null);
-                  final shortTafsir = buildShortTafsir(
-                    isEnglish
-                        ? (verse.translationNotesEn ?? '')
-                        : verse.translationNotes,
-                  );
+                  final info = _surahInfo(chapter);
+                  final note = english
+                      ? (verse.translationNotesEn ?? '')
+                      : verse.translationNotes;
+                  final translation = english
+                      ? (verse.translationEn ??
+                            'English translation unavailable. Connect to the internet and reopen this surah.')
+                      : verse.translation;
+                  final metadata = english
+                      ? '${info.revelationEn} · Ayah ${verse.number} / ${info.ayahCount}'
+                      : '${info.revelationBn} · আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
                   return ListView(
                     key: ValueKey(
-                      '${widget.surah.number}-${verse.sourceSurahNumber ?? widget.surah.number}-$index',
+                      'quran-reader-$chapter-${verse.number}-$index',
                     ),
                     physics: _isPinching
                         ? const NeverScrollableScrollPhysics()
                         : null,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                    padding: const EdgeInsets.only(bottom: 18),
                     children: [
-                      Container(
-                        key: ValueKey('quran_reader_hero_$itemSurahNumber'),
-                        constraints: const BoxConstraints(minHeight: 88),
-                        margin: const EdgeInsets.only(bottom: 10),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: _surahIllustrationColors(
-                              itemSurahNumber,
-                              isDark,
-                            ),
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(24),
-                          child: CustomPaint(
-                            painter: _SurahIllustrationPainter(
-                              surahNumber: itemSurahNumber,
-                              ayahProgress: progress,
-                              color: Colors.white.withOpacity(0.72),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 9,
-                              ),
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.fromLTRB(10, 7, 6, 7),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.30),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.22),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            isEnglish
-                                                ? 'QURAN  ·  SURAH $itemSurahNumber'
-                                                : 'কুরআন  ·  সূরা ${toBengaliDigits('$itemSurahNumber')}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 9,
-                                              letterSpacing: 1.5,
-                                              fontWeight: FontWeight.w800,
-                                              shadows: [
-                                                Shadow(
-                                                  color: Colors.black54,
-                                                  blurRadius: 3,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            displaySurahName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 19,
-                                              height: 1.12,
-                                              fontWeight: FontWeight.w800,
-                                              shadows: [
-                                                Shadow(
-                                                  color: Colors.black87,
-                                                  blurRadius: 4,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Tooltip(
-                                      message: _hasOfflineSurahAudio
-                                          ? 'Play downloaded surah audio'
-                                          : 'Download full-surah audio',
-                                      child: OutlinedButton(
-                                        onPressed:
-                                            _audioDownloading ||
-                                                (!canDownloadCurrentSurahAudio &&
-                                                    !_hasOfflineSurahAudio)
-                                            ? null
-                                            : _hasOfflineSurahAudio
-                                            ? _playOfflineSurahAudio
-                                            : _downloadCurrentSurahAudio,
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          side: BorderSide(
-                                            color: Colors.white.withOpacity(
-                                              0.75,
-                                            ),
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 5,
-                                          ),
-                                          minimumSize: const Size(0, 32),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                          visualDensity: VisualDensity.compact,
-                                        ),
-                                        child: _audioDownloading
-                                            ? const SizedBox(
-                                                width: 14,
-                                                height: 14,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
-                                              )
-                                            : Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    _hasOfflineSurahAudio
-                                                        ? Icons
-                                                              .download_done_rounded
-                                                        : Icons
-                                                              .download_rounded,
-                                                    size: 15,
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  const Text(
-                                                    'Audio',
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                      ),
-                                    ),
-                                  ],
+                      CustomPaint(
+                        key: ValueKey('quran_reader_hero_$chapter'),
+                        painter: _QuietSurahCover(chapter: chapter, dark: dark),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 27, 24, 17),
+                          child: Column(
+                            children: [
+                              Text(
+                                english ? info.displayName : info.displayNameBn,
+                                key: const Key('quran_reader_title'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: ink,
+                                  fontSize: 24,
+                                  height: 1.18,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 5),
+                              Text(
+                                metadata,
+                                key: const Key('quran_reader_metadata'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: muted,
+                                  fontSize: 14,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-                        decoration: BoxDecoration(
-                          color: panelBackground,
-                          border: Border.all(color: panelBorder),
-                          borderRadius: BorderRadius.circular(26),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(19, 4, 12, 12),
+                        child: Row(
                           children: [
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 6,
-                              runSpacing: 3,
-                              children: [
-                                Text(
-                                  isEnglish
-                                      ? 'Ayah ${verse.number}'
-                                      : 'আয়াত ${toBengaliDigits(verse.number.toString())}',
-                                  style: TextStyle(
-                                    color: accent,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                            Expanded(
+                              child: ExcludeSemantics(
+                                child: LinearProgressIndicator(
+                                  key: const Key('quran_reader_progress'),
+                                  value: (verse.number / info.ayahCount)
+                                      .clamp(0.0, 1.0)
+                                      .toDouble(),
+                                  minHeight: 4,
+                                  borderRadius: BorderRadius.circular(8),
+                                  backgroundColor: stroke,
+                                  color: accent,
                                 ),
-                                _ReaderZoomControls(
-                                  scale: _readerScale,
-                                  english: isEnglish,
-                                  ink: accent,
-                                  onChange: _setReaderScale,
-                                ),
-                              ],
+                              ),
                             ),
-                            const SizedBox(height: 15),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              key: const Key('quran_reader_zoom_options'),
+                              tooltip: english ? 'Text size' : 'লেখার আকার',
+                              onPressed: () => _showReaderZoom(english),
+                              icon: const Icon(
+                                Icons.text_fields_rounded,
+                                size: 20,
+                              ),
+                              color: muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(23, 8, 23, 0),
+                        child: Column(
+                          children: [
                             Directionality(
                               textDirection: TextDirection.rtl,
                               child: Text(
@@ -2138,204 +1940,74 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                 key: const Key('quran_reader_arabic'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 32 * _readerScale,
-                                  height: 1.78,
-                                  color: primaryText,
+                                  fontSize: 35 * _readerScale,
+                                  height: 1.68,
+                                  color: ink,
                                   fontFamily: 'Amiri',
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Divider(color: panelBorder, height: 16),
-                            const SizedBox(height: 4),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Previous ayah',
-                                  onPressed: _currentIndex == 0
-                                      ? null
-                                      : _skipPreviousAyah,
-                                  icon: const Icon(Icons.skip_previous_rounded),
-                                  iconSize: 34,
-                                  color: primaryText,
-                                ),
-                                Material(
-                                  color: accent.withOpacity(
-                                    isDark ? 0.22 : 0.10,
-                                  ),
-                                  shape: const CircleBorder(),
-                                  child: InkWell(
-                                    customBorder: const CircleBorder(),
-                                    onTap: _audioLoading ? null : _toggleAudio,
-                                    child: SizedBox(
-                                      width: 54,
-                                      height: 54,
-                                      child: Center(
-                                        child: _audioLoading
-                                            ? SizedBox(
-                                                width: 22,
-                                                height: 22,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2.2,
-                                                      color: accent,
-                                                    ),
-                                              )
-                                            : Icon(
-                                                _playerState ==
-                                                        PlayerState.playing
-                                                    ? Icons.pause_rounded
-                                                    : Icons.play_arrow_rounded,
-                                                size: 32,
-                                                color: accent,
-                                              ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Next ayah',
-                                  onPressed: _currentIndex == total - 1
-                                      ? null
-                                      : _skipNextAyah,
-                                  icon: const Icon(Icons.skip_next_rounded),
-                                  iconSize: 34,
-                                  color: primaryText,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 21),
                             Text(
-                              isEnglish ? 'Translation' : 'বাংলা অর্থ',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: accent,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              isEnglish
-                                  ? (verse.translationEn ??
-                                        'English translation unavailable. Connect to the internet and reopen this surah.')
-                                  : verse.translation,
-                              textAlign: TextAlign.center,
+                              translation,
                               key: const Key('quran_reader_translation'),
+                              textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: primaryText,
-                                fontSize: 19 * _readerScale,
-                                height: 1.72,
+                                color: ink,
+                                fontSize: 20 * _readerScale,
+                                height: 1.58,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      if (shortTafsir.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Material(
-                          color: secondaryPanelBackground,
-                          shape: RoundedRectangleBorder(
-                            side: BorderSide(color: panelBorder),
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      if (note.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 25, 18, 0),
+                          child: Material(
+                            color: panel,
+                            borderRadius: BorderRadius.circular(14),
+                            clipBehavior: Clip.antiAlias,
+                            child: ExpansionTile(
+                              key: ValueKey(
+                                'quran_reader_tafsir_$chapter-${verse.number}',
+                              ),
+                              title: Text(
+                                english ? 'Tafsir & notes' : 'তাফসির',
+                                style: TextStyle(
+                                  color: ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              iconColor: muted,
+                              collapsedIconColor: muted,
+                              shape: const Border(),
+                              collapsedShape: const Border(),
+                              childrenPadding: const EdgeInsets.fromLTRB(
+                                14,
+                                1,
+                                14,
+                                16,
+                              ),
+                              expandedCrossAxisAlignment:
+                                  CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.lightbulb_outline,
-                                      color: accent,
-                                    ),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      isEnglish
-                                          ? 'Brief Tafsir'
-                                          : 'সংক্ষিপ্ত তাফসির',
-                                      style: TextStyle(
-                                        color: accent,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  isEnglish
-                                      ? shortTafsir
-                                      : toBengaliDigits(shortTafsir),
-                                  style: TextStyle(
-                                    color: primaryText,
-                                    fontSize: 17 * _readerScale,
-                                    height: 1.75,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(12),
-                                  onTap: () => setState(
-                                    () => _showFullTafsir = !_showFullTafsir,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 10,
-                                      horizontal: 4,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            isEnglish
-                                                ? 'Full Tafsir & Notes'
-                                                : 'পূর্ণ তাফসির ও টীকা',
-                                            style: TextStyle(
-                                              color: secondaryText,
-                                              fontSize: 14,
-                                            ),
-                                          ),
-                                        ),
-                                        Icon(
-                                          _showFullTafsir
-                                              ? Icons.expand_less
-                                              : Icons.expand_more,
-                                          color: secondaryText,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                if (_showFullTafsir)
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      4,
-                                      4,
-                                      4,
-                                      8,
-                                    ),
-                                    child: SelectableText.rich(
-                                      TextSpan(
-                                        children: buildTranslationNoteSpans(
-                                          isEnglish
-                                              ? (verse.translationNotesEn ?? '')
-                                              : verse.translationNotes,
-                                          TextStyle(
-                                            color: secondaryText,
-                                            fontSize: 15 * _readerScale,
-                                            height: 1.7,
-                                          ),
-                                        ),
+                                SelectableText.rich(
+                                  TextSpan(
+                                    children: buildTranslationNoteSpans(
+                                      note,
+                                      TextStyle(
+                                        color: ink,
+                                        fontSize: 16 * _readerScale,
+                                        height: 1.7,
                                       ),
                                     ),
                                   ),
+                                ),
                               ],
                             ),
                           ),
                         ),
-                      ],
                     ],
                   );
                 },
@@ -2344,90 +2016,158 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
           ),
           SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: panelBackground,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: panelBorder),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: SwitchListTile.adaptive(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                        ),
-                        value: _autoPlayNextAyah,
-                        activeColor: accent,
-                        title: Text(
-                          isEnglish
-                              ? 'Auto-play next ayah'
-                              : 'পরের আয়াত নিজে থেকে বাজবে',
-                          style: TextStyle(
-                            color: primaryText,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        onChanged: (value) =>
-                            setState(() => _autoPlayNextAyah = value),
-                      ),
-                    ),
-                  ),
-                  Row(
+            minimum: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
-                        flex: 2,
-                        child: OutlinedButton(
-                          key: const Key('quran_reader_previous'),
-                          onPressed: _currentIndex == 0 || _markingRead
-                              ? null : _skipPreviousAyah,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: accent,
-                            side: BorderSide(color: panelBorder),
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-                          ),
-                          child: Text(isEnglish ? 'Previous' : 'আগের আয়াত', textAlign: TextAlign.center),
-                        ),
+                      const SizedBox(width: 48),
+                      IconButton(
+                        key: const Key('quran_reader_previous'),
+                        tooltip: english ? 'Previous ayah' : 'আগের আয়াত',
+                        onPressed: _currentIndex == 0 || _markingRead
+                            ? null
+                            : _skipPreviousAyah,
+                        icon: const Icon(Icons.skip_previous_rounded, size: 27),
+                        color: ink,
                       ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        flex: 3,
-                        child: FilledButton(
-                          key: const Key('quran_reader_mark_read'),
-                          onPressed: _markingRead ? null : _markAsRead,
-                          style: FilledButton.styleFrom(
-                            foregroundColor: onAccent,
-                            backgroundColor: accent,
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-                          ),
-                          child: Text(isEnglish ? 'Mark as read' : 'পড়া হয়েছে', textAlign: TextAlign.center),
+                      const SizedBox(width: 10),
+                      IconButton.filled(
+                        key: const Key('quran_reader_play'),
+                        tooltip: _playerState == PlayerState.playing
+                            ? (english ? 'Pause' : 'বিরতি')
+                            : (english ? 'Play ayah' : 'আয়াত শুনুন'),
+                        style: IconButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: onAccent,
+                          minimumSize: const Size.square(48),
                         ),
+                        onPressed: _audioLoading ? null : _toggleAudio,
+                        icon: _audioLoading
+                            ? SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: onAccent,
+                                ),
+                              )
+                            : Icon(
+                                _playerState == PlayerState.playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                size: 26,
+                              ),
                       ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        flex: 2,
-                        child: OutlinedButton(
-                          key: const Key('quran_reader_next'),
-                          onPressed: _currentIndex == total - 1 || _markingRead
-                              ? null : _skipNextAyah,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: accent,
-                            side: BorderSide(color: panelBorder),
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                      const SizedBox(width: 10),
+                      IconButton(
+                        key: const Key('quran_reader_next'),
+                        tooltip: english ? 'Next ayah' : 'পরের আয়াত',
+                        onPressed: _currentIndex == total - 1 || _markingRead
+                            ? null
+                            : _skipNextAyah,
+                        icon: const Icon(Icons.skip_next_rounded, size: 27),
+                        color: ink,
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: english
+                            ? 'More reading options'
+                            : 'পড়ার আরও অপশন',
+                        icon: Icon(Icons.more_horiz, color: muted),
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'autoplay':
+                              setState(
+                                () => _autoPlayNextAyah = !_autoPlayNextAyah,
+                              );
+                            case 'offline':
+                              if (_hasOfflineSurahAudio) {
+                                _playOfflineSurahAudio();
+                              } else {
+                                _downloadCurrentSurahAudio();
+                              }
+                            case 'sources':
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const _SourceAttribution(),
+                                ),
+                              );
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          CheckedPopupMenuItem(
+                            value: 'autoplay',
+                            checked: _autoPlayNextAyah,
+                            child: Text(
+                              english
+                                  ? 'Auto-play next ayah'
+                                  : 'পরের আয়াত নিজে থেকে বাজবে',
+                            ),
                           ),
-                          child: Text(isEnglish ? 'Next' : 'পরের আয়াত', textAlign: TextAlign.center),
-                        ),
+                          if (canDownload)
+                            PopupMenuItem(
+                              value: 'offline',
+                              enabled: !_audioDownloading && !_audioLoading,
+                              child: Text(
+                                _audioDownloading
+                                    ? (english
+                                          ? 'Downloading…'
+                                          : 'নামানো হচ্ছে…')
+                                    : _hasOfflineSurahAudio
+                                    ? (english
+                                          ? 'Play saved Surah audio'
+                                          : 'সংরক্ষিত সূরা শুনুন')
+                                    : (english
+                                          ? 'Download Surah audio'
+                                          : 'সূরার অডিও নামান'),
+                              ),
+                            ),
+                          PopupMenuItem(
+                            value: 'sources',
+                            child: Text(
+                              english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(16) > 20
+                      ? 8
+                      : ((MediaQuery.sizeOf(context).height - 590) * .48)
+                          .clamp(8.0, 132.0)
+                          .toDouble(),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('quran_reader_mark_read'),
+                    onPressed: _markingRead ? null : _markAsRead,
+                    icon: const Icon(Icons.check_circle_outline, size: 22),
+                    label: Text(
+                      english ? 'Mark as read' : 'পড়া হয়েছে',
+                      textAlign: TextAlign.center,
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: panel,
+                      foregroundColor: ink,
+                      side: BorderSide(color: stroke),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 13,
+                        horizontal: 8,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -2484,243 +2224,88 @@ class _ReaderZoomControls extends StatelessWidget {
   }
 }
 
-List<Color> _surahIllustrationColors(int number, bool isDark) {
-  final hue = (number * 137.508) % 360;
-  return [
-    HSLColor.fromAHSL(1, hue, .31, isDark ? .23 : .32).toColor(),
-    HSLColor.fromAHSL(1, (hue + 28) % 360, .34, isDark ? .12 : .21).toColor(),
-  ];
-}
+class _QuietSurahCover extends CustomPainter {
+  const _QuietSurahCover({required this.chapter, required this.dark});
 
-class _SurahIllustrationPainter extends CustomPainter {
-  const _SurahIllustrationPainter({
-    required this.surahNumber,
-    required this.ayahProgress,
-    required this.color,
-  });
-  final int surahNumber;
-  final double ayahProgress;
-  final Color color;
+  final int chapter;
+  final bool dark;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width,
-        h = size.height,
-        f = (surahNumber - 1) % 8,
-        seed = surahNumber % 11;
-    final soft = Paint()..color = color.withOpacity(0.24),
-        mid = Paint()..color = color.withOpacity(0.48),
-        solid = Paint()..color = color.withOpacity(0.82);
-    final line = Paint()
-      ..color = color.withOpacity(0.72)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    switch (f) {
-      case 0:
-        canvas.drawCircle(
-          Offset(w * (0.72 - seed * 0.012), h * 0.34),
-          17 + seed % 5,
-          solid,
-        );
-        final a = Path()
-          ..moveTo(0, h * 0.78)
-          ..quadraticBezierTo(
-            w * 0.28,
-            h * (0.38 + seed * 0.008),
-            w * 0.58,
-            h * 0.72,
-          )
-          ..quadraticBezierTo(w * 0.82, h * 0.94, w, h * 0.58)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close();
-        final b = Path()
-          ..moveTo(0, h * 0.88)
-          ..quadraticBezierTo(w * 0.42, h * 0.60, w * 0.72, h * 0.86)
-          ..quadraticBezierTo(w * 0.88, h * 0.98, w, h * 0.78)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close();
-        canvas.drawPath(a, mid);
-        canvas.drawPath(b, soft);
-        break;
-      case 1:
-        final p = Path()
-          ..moveTo(0, h * 0.82)
-          ..lineTo(w * 0.22, h * (0.24 + seed * 0.012))
-          ..lineTo(w * 0.38, h * 0.63)
-          ..lineTo(w * 0.57, h * 0.30)
-          ..lineTo(w * 0.82, h * 0.78)
-          ..lineTo(w, h * 0.46)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close();
-        canvas.drawPath(p, solid);
-        canvas.drawCircle(Offset(w * 0.76, h * 0.28), 12 + seed % 4, soft);
-        canvas.drawLine(
-          Offset(w * 0.08, h * 0.88),
-          Offset(w * 0.92, h * 0.88),
-          line,
-        );
-        break;
-      case 2:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.48, h * 0.12, w * 0.43, h * 0.86),
-            Radius.circular(w * 0.22),
-          ),
-          line,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.57, h * 0.28, w * 0.25, h * 0.70),
-            Radius.circular(w * 0.13),
-          ),
-          soft,
-        );
-        for (var i = 0; i < 3; i++) {
-          final x = w * (0.12 + i * 0.13);
-          canvas.drawLine(Offset(x, h * 0.30), Offset(x, h * 0.92), line);
-          canvas.drawCircle(Offset(x, h * 0.28), 3.5 + seed % 3, solid);
-        }
-        break;
-      case 3:
-        final trunk = Path()
-          ..moveTo(w * 0.72, h * 0.90)
-          ..quadraticBezierTo(w * 0.64, h * 0.56, w * 0.73, h * 0.30);
-        canvas.drawPath(
-          trunk,
-          Paint()
-            ..color = color.withOpacity(0.82)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 5
-            ..strokeCap = StrokeCap.round,
-        );
-        for (var i = 0; i < 7; i++) {
-          final a = -2.9 + i * 0.48 + seed * 0.025;
-          canvas.drawLine(
-            Offset(w * 0.73, h * 0.31),
-            Offset(w * 0.73 + math.cos(a) * 31, h * 0.31 + math.sin(a) * 24),
-            Paint()
-              ..color = color.withOpacity(0.76)
-              ..strokeWidth = 3
-              ..strokeCap = StrokeCap.round,
-          );
-        }
-        final g = Path()
-          ..moveTo(0, h * 0.82)
-          ..quadraticBezierTo(w * 0.35, h * 0.66, w, h * 0.82)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close();
-        canvas.drawPath(g, soft);
-        break;
-      case 4:
-        final c = Offset(w * 0.70, h * 0.50);
-        for (var r = 0; r < 3; r++) {
-          final radius = 13.0 + r * 12 + seed, p = Path();
-          for (var i = 0; i < 16; i++) {
-            final d = i.isEven ? radius : radius * 0.48,
-                a = -math.pi / 2 + i * math.pi / 8,
-                x = c.dx + math.cos(a) * d,
-                y = c.dy + math.sin(a) * d;
-            if (i == 0) {
-              p.moveTo(x, y);
-            } else {
-              p.lineTo(x, y);
-            }
-          }
-          p.close();
-          canvas.drawPath(p, r == 0 ? solid : line);
-        }
-        canvas.drawCircle(Offset(w * 0.18, h * 0.25), 4 + seed % 4, soft);
-        break;
-      case 5:
-        final river = Path()
-          ..moveTo(w * 0.54, 0)
-          ..cubicTo(w * 0.26, h * 0.28, w * 0.92, h * 0.56, w * 0.55, h)
-          ..lineTo(w * 0.78, h)
-          ..cubicTo(w, h * 0.58, w * 0.45, h * 0.28, w * 0.76, 0)
-          ..close();
-        canvas.drawPath(river, soft);
-        canvas.drawArc(
-          Rect.fromLTWH(w * 0.08, h * 0.42, w * 0.52, h * 0.52),
-          math.pi,
-          math.pi,
-          false,
-          line,
-        );
-        canvas.drawLine(
-          Offset(w * 0.12, h * 0.68),
-          Offset(w * 0.55, h * 0.68),
-          line,
-        );
-        break;
-      case 6:
-        final c = Offset(w * 0.72, h * 0.50);
-        for (var i = 0; i < 6; i++) {
-          final a = i * math.pi / 3;
-          canvas.drawCircle(
-            Offset(c.dx + math.cos(a) * 19, c.dy + math.sin(a) * 19),
-            10 + seed % 3,
-            i.isEven ? solid : mid,
-          );
-        }
-        canvas.drawCircle(c, 8, soft);
-        canvas.drawLine(
-          Offset(w * 0.72, h * 0.64),
-          Offset(w * 0.72, h * 0.98),
-          line,
-        );
-        canvas.drawOval(Rect.fromLTWH(w * 0.49, h * 0.72, 23, 10), mid);
-        canvas.drawOval(Rect.fromLTWH(w * 0.73, h * 0.80, 23, 10), mid);
-        break;
-      default:
-        canvas.drawLine(Offset(w * 0.73, 0), Offset(w * 0.73, h * 0.20), line);
-        final p = Path()
-          ..moveTo(w * 0.61, h * 0.22)
-          ..lineTo(w * 0.85, h * 0.22)
-          ..lineTo(w * 0.91, h * 0.66)
-          ..lineTo(w * 0.73, h * 0.88)
-          ..lineTo(w * 0.55, h * 0.66)
-          ..close();
-        canvas.drawPath(p, line);
-        canvas.drawPath(p, soft);
-        canvas.drawCircle(Offset(w * 0.73, h * 0.52), 7 + seed % 4, solid);
-        canvas.drawLine(
-          Offset(w * 0.73, h * 0.88),
-          Offset(w * 0.73, h * 0.98),
-          line,
-        );
-        break;
-    }
-    final signature = Paint()..color = color.withOpacity(.51);
-    for (var bit = 0; bit < 7; bit++) {
-      final center = Offset(w - 13 - bit * 8, 10);
-      final size = surahNumber & (1 << bit) == 0 ? 1.0 : 2.5;
-      canvas.drawPath(
-        Path()
-          ..moveTo(center.dx, center.dy - size)
-          ..lineTo(center.dx + size, center.dy)
-          ..lineTo(center.dx, center.dy + size)
-          ..lineTo(center.dx - size, center.dy)
-          ..close(),
-        signature,
-      );
-    }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(16, h - 5, (w - 32) * ayahProgress.clamp(0.0, 1.0), 2.5),
-        const Radius.circular(4),
-      ),
-      Paint()..color = color.withOpacity(0.75),
+    final w = size.width;
+    final h = size.height;
+    final hue = (chapter * 137.508) % 360;
+    final wash = HSLColor.fromAHSL(
+      dark ? .23 : .25,
+      hue,
+      .25,
+      dark ? .33 : .65,
+    ).toColor();
+    final gold = dark ? const Color(0xFFB59954) : const Color(0xFF8D7244);
+    final bounds = Offset.zero & size;
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [wash, wash.withValues(alpha: .005)],
+        ).createShader(bounds),
     );
+    final shoulder = .19 + (chapter % 7) * .008;
+    final arch = Path()
+      ..moveTo(0, h * .98)
+      ..quadraticBezierTo(w * .06, h * .76, w * shoulder, h * .67)
+      ..cubicTo(w * .24, h * .17, w * .41, h * .28, w * .50, h * .05)
+      ..cubicTo(w * .59, h * .28, w * .76, h * .17, w * (1 - shoulder), h * .67)
+      ..quadraticBezierTo(w * .94, h * .76, w, h * .98);
+    canvas.drawPath(
+      arch,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          colors: [
+            gold.withValues(alpha: .16),
+            gold,
+            gold.withValues(alpha: .16),
+          ],
+        ).createShader(bounds),
+    );
+    final motif = Paint()
+      ..color = gold.withValues(alpha: dark ? .16 : .20)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7;
+    final sides = Path()
+      ..addRect(Rect.fromLTWH(0, 0, w * .21, h))
+      ..addRect(Rect.fromLTWH(w * .79, 0, w * .21, h));
+    canvas.save();
+    canvas.clipPath(sides);
+    final step = 16.0 + chapter % 4;
+    final count = 6 + (chapter % 3) * 2;
+    for (double y = -2 + (chapter % 5).toDouble(); y < h + 10; y += step) {
+      for (double x = -4; x < w + 10; x += step) {
+        final rosette = Path();
+        for (var i = 0; i < count * 2; i++) {
+          final angle = i * math.pi / count;
+          final radii = i.isEven ? step * .53 : step * .29;
+          final dx = x + math.cos(angle) * radii;
+          final dy = y + math.sin(angle) * radii;
+          if (i == 0) {
+            rosette.moveTo(dx, dy);
+          } else {
+            rosette.lineTo(dx, dy);
+          }
+        }
+        canvas.drawPath(rosette..close(), motif);
+      }
+    }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _SurahIllustrationPainter old) =>
-      old.surahNumber != surahNumber ||
-      old.ayahProgress != ayahProgress ||
-      old.color != color;
+  bool shouldRepaint(covariant _QuietSurahCover old) =>
+      old.chapter != chapter || old.dark != dark;
 }
 
 class _SourceAttribution extends StatelessWidget {

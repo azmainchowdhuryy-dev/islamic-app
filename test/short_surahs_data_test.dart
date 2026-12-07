@@ -152,12 +152,12 @@ void main() {
 
     expect(find.text('In the name of Allah'), findsOneWidget);
     expect(find.text('All praise is due to Allah'), findsNothing);
-    await tester.tap(find.text('Next'));
+    await tester.tap(find.byKey(const Key('quran_reader_next')));
     await tester.pumpAndSettle();
 
     expect(find.text('All praise is due to Allah'), findsOneWidget);
     expect(find.text('In the name of Allah'), findsNothing);
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('Makki · Ayah 2 / 7'), findsOneWidget);
 
     final translation = tester.widget<Text>(find.text('All praise is due to Allah'));
     expect(translation.textAlign, TextAlign.center);
@@ -202,7 +202,7 @@ void main() {
     ));
     expect(find.text('In the name of Allah, the Entirely Merciful, the Especially Merciful.'), findsOneWidget);
     expect(find.text('আল্লাহর নামে'), findsNothing);
-    expect(find.text('Translation'), findsOneWidget);
+    expect(find.byKey(const Key('quran_reader_translation')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });

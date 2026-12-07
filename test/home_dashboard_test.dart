@@ -522,6 +522,13 @@ void main() {
 
       final countdownName = find.byKey(const Key('next_prayer_name'));
       final firstName = tester.widget<Text>(countdownName).data;
+      final paginator = find.byKey(const Key('home_prayer_pagination'));
+      expect(
+        tester.widget<Semantics>(paginator).properties.label,
+        contains('১'),
+      );
+      expect(find.byKey(const ValueKey('home_prayer_page_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_prayer_page_2')), findsNothing);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pump(const Duration(milliseconds: 500));
@@ -529,6 +536,10 @@ void main() {
       expect(countdownName, findsOneWidget);
       final secondName = tester.widget<Text>(countdownName).data;
       expect(secondName, isNot(firstName));
+      expect(
+        tester.widget<Semantics>(paginator).properties.label,
+        endsWith('২'),
+      );
     },
   );
 
@@ -541,7 +552,7 @@ void main() {
 
     final bar = find.byType(NoorNavigationBar);
     final destinations = tester.widget<NoorNavigationBar>(bar).labels;
-    expect(destinations, ['হোম', 'আল-কুরআন', 'হাদিস ও দোয়া', 'তাসবিহ', 'আরও']);
+    expect(destinations, ['হোম', 'কুরআন', 'হাদিস ও দোয়া', 'তাসবিহ', 'আরও']);
     await tester.tap(
       find.descendant(of: bar, matching: find.text(destinations[1])),
     );

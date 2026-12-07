@@ -18,10 +18,10 @@ class NoorNavigationBar extends StatelessWidget {
 
   static const icons = [
     (Icons.home_outlined, Icons.home_rounded),
-    (Icons.menu_book_outlined, Icons.menu_book_rounded),
-    (Icons.auto_stories_outlined, Icons.auto_stories_rounded),
+    (Icons.menu_book_outlined, Icons.menu_book_outlined),
+    (Icons.auto_stories_outlined, Icons.auto_stories_outlined),
     (Icons.circle_outlined, Icons.circle_outlined),
-    (Icons.grid_view_outlined, Icons.grid_view_rounded),
+    (Icons.grid_view_outlined, Icons.grid_view_outlined),
   ];
 
   @override

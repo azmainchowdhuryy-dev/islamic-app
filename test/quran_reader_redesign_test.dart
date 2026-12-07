@@ -82,7 +82,7 @@ void main() {
         _size(tester, 'quran_reader_translation'),
         greaterThan(initialTranslation),
       );
-      expect(find.text('Ayah 1'), findsOneWidget);
+      expect(find.text('Makki · Ayah 1 / 4'), findsOneWidget);
       expect(
         tester.widget<PageView>(find.byType(PageView)).physics,
         isA<NeverScrollableScrollPhysics>(),
@@ -98,12 +98,18 @@ void main() {
         tester.widget<PageView>(find.byType(PageView)).physics,
         isA<PageScrollPhysics>(),
       );
+      await tester.tap(find.byKey(const Key('quran_reader_zoom_options')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('quran_reader_zoom_reset')));
       await tester.pump();
+      Navigator.of(
+        tester.element(find.byKey(const Key('quran_reader_zoom_reset'))),
+      ).pop();
+      await tester.pumpAndSettle();
       expect(_size(tester, 'quran_reader_arabic'), initialArabic);
       await tester.drag(region, const Offset(-230, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Ayah 2'), findsOneWidget);
+      expect(find.text('Makki · Ayah 2 / 4'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -116,7 +122,7 @@ void main() {
     final scaffold = tester.widget<Scaffold>(
       find.byKey(const Key('quran_reader_scaffold')),
     );
-    expect(scaffold.backgroundColor, const Color(0xFF0D1A18));
+    expect(scaffold.backgroundColor, const Color(0xFF0D231C));
     expect(find.byKey(const ValueKey('quran_reader_hero_112')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('quran_reader_mark_read')));
@@ -143,4 +149,71 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getStringList('noor_quran_read_surahs'), isNull);
   });
+  testWidgets(
+    'narrow split-source reader shows actual ayah and only one heading',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const verse = ShortSurahVerse(
+        number: 4,
+        arabic: 'إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا',
+        translation: 'অর্থ',
+        translationEn: 'Reader fixture',
+        translationNotes: '',
+        translationNotesEn: '[1] Fixture explanatory note.',
+        sourceSurahNumber: 94,
+      );
+      const division = ShortSurah(
+        number: 1,
+        nameBn: 'পরীক্ষা',
+        nameAr: '',
+        ayahCount: 1,
+        verses: [verse],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder:
+              (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(1.8)),
+                child: child!,
+              ),
+          home: const ShortSurahDetailScreen(surah: division),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Makki · Ayah 4 / 8'), findsOneWidget);
+      expect(find.byKey(const Key('quran_reader_title')), findsOneWidget);
+      expect(find.text('50%'), findsNothing);
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byKey(const Key('quran_reader_progress')),
+      );
+      expect(bar.value, .5);
+      final tafsir = find.byKey(const ValueKey('quran_reader_tafsir_94-4'));
+      final readerScroll = find.descendant(
+        of: find.byKey(const ValueKey('quran-reader-94-4-0')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(tafsir, 110, scrollable: readerScroll);
+      expect(tafsir, findsOneWidget);
+      expect(
+        find.textContaining('Fixture explanatory note', findRichText: true),
+        findsNothing,
+      );
+      final title = find.text('Tafsir & notes');
+      await Scrollable.ensureVisible(tester.element(title), alignment: .35);
+      await tester.pumpAndSettle();
+      await tester.tap(title.hitTestable());
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Fixture explanatory note', findRichText: true),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

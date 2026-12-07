@@ -461,7 +461,7 @@ class _MainShellState extends ConsumerState<MainShell>
         selectedIndex: destinationOrder.indexOf(index),
         labels: [
           t('home'),
-          t('al_quran'),
+          t('nav_quran'),
           t('hadith_dua'),
           t('tasbih'),
           t('more'),

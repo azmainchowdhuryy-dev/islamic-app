@@ -70,7 +70,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
     _prayerSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
-        setState(() => _prayerSlideIndex = (_prayerSlideIndex + 1) % 4);
+        setState(() => _prayerSlideIndex = _prayerSlideIndex + 1);
       }
     });
   }
@@ -218,6 +218,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return '${s.digits(hours.toString().padLeft(2, '0'))}:${s.digits(minutes.toString().padLeft(2, '0'))}:${s.digits(seconds.toString().padLeft(2, '0'))}';
   }
 
+  String _prayerCountdown(Duration duration, AppStrings strings) {
+    final total = duration.inSeconds.clamp(0, 86400);
+    final bn = strings.lang == 'bn';
+    final minutes = (total ~/ 60) % 60;
+    final hours = total ~/ 3600;
+    if (hours > 0) {
+      return bn
+          ? '${strings.digits(hours)} ঘণ্টা ${strings.digits(minutes)} মিনিট'
+          : '${hours}h ${minutes}m';
+    }
+    if (minutes > 0) {
+      return bn ? '${strings.digits(minutes)} মিনিট' : '${minutes}m';
+    }
+    return bn ? '${strings.digits(total)} সেকেন্ড' : '${total}s';
+  }
+
   Future<void> _openPrayerCalendar(BuildContext context) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const PrayerCalendarScreen()),
@@ -324,8 +340,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               for (var i = 0; i < countdownPlan.items.length; i++)
                 if (i != nextIndex) countdownPlan.items[i],
             ];
-            final displayedCountdown =
-                orderedCountdowns[_prayerSlideIndex % orderedCountdowns.length];
+            final prayerPage = _prayerSlideIndex % orderedCountdowns.length;
+            final displayedCountdown = orderedCountdowns[prayerPage];
             final isNextObligatory =
                 displayedCountdown.statusKey == 'starts_in' &&
                 fivePrayers.contains(displayedCountdown.nameKey);
@@ -600,25 +616,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
+                            Container(
+                              width: 1,
+                              height: 41,
+                              color: const Color(0x9AFFD878),
+                              margin: const EdgeInsets.only(right: 7),
+                            ),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    gregorianDateLabel,
-                                    key: const Key('home_gregorian_date'),
-                                    style: _dateStyle,
+                                  _HomeDateLine(
+                                    icon: Icons.calendar_today_outlined,
+                                    label: gregorianDateLabel,
+                                    labelKey: const Key('home_gregorian_date'),
                                   ),
-                                  Text(
-                                    hijriDateLabel,
-                                    key: const Key('home_hijri_date'),
-                                    style: _dateStyle,
+                                  _HomeDateLine(
+                                    icon: Icons.dark_mode_outlined,
+                                    label: hijriDateLabel,
+                                    labelKey: const Key('home_hijri_date'),
                                   ),
-                                  Text(
-                                    banglaDateLabel,
-                                    key: const Key('home_bangla_date'),
-                                    style: _dateStyle,
+                                  _HomeDateLine(
+                                    icon: Icons.date_range_outlined,
+                                    label: banglaDateLabel,
+                                    labelKey: const Key('home_bangla_date'),
                                   ),
                                 ],
                               ),
@@ -758,30 +780,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 if (displayedCountdown.detailKey
                                     case final String detail)
                                   Text(s.t(detail), style: _dateStyle),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _withPeriod(displayedCountdown.target, s),
-                                  style: const TextStyle(
-                                    color: AppColors.primaryText,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                const SizedBox(height: 3),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.access_time_rounded,
+                                      size: 14,
+                                      color: Color(0xFFEFCB77),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      _withPeriod(displayedCountdown.target, s),
+                                      style: const TextStyle(
+                                        color: AppColors.primaryText,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 if (isNextObligatory)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 4),
-                                    child: Text(
-                                      lang == 'bn'
-                                          ? 'নামাজের জন্য বাকি'
-                                          : 'Time remaining',
-                                      style: _dateStyle,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const SizedBox(
+                                          width: 146,
+                                          child: Divider(
+                                            height: 3,
+                                            color: Color(0x9AFFD878),
+                                          ),
+                                        ),
+                                        Text(
+                                          lang == 'bn'
+                                              ? 'নামাজের জন্য বাকি'
+                                              : 'Time remaining',
+                                          style: _dateStyle,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _countdown(remaining, s),
+                                  _prayerCountdown(remaining, s),
                                   key: const Key('next_prayer_countdown'),
-                                  style: _goldText.copyWith(fontSize: 28),
+                                  style: _goldText.copyWith(fontSize: 23),
                                 ),
                               ],
                             ),
@@ -856,13 +901,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
                   Container(
                     key: const Key('home_prayer_times_card'),
                     margin: const EdgeInsets.symmetric(horizontal: 12),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 3,
-                      vertical: 5,
+                      vertical: 0,
                     ),
                     child: Row(
                       children: [
@@ -892,8 +936,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           'home_prayer_toggle_${entry.key}',
                                         ),
                                         constraints: const BoxConstraints(
-                                          minWidth: 36,
-                                          minHeight: 36,
+                                          minWidth: 48,
+                                          minHeight: 48,
                                         ),
                                         padding: EdgeInsets.zero,
                                         tooltip:
@@ -964,7 +1008,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 7),
+                  if (orderedCountdowns.length > 1)
+                    _HomePrayerPagination(
+                      page: prayerPage,
+                      pageCount: orderedCountdowns.length,
+                      lang: lang,
+                    ),
                   Container(
                     margin: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: _goldFrame(radius: 20),
@@ -1161,8 +1210,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 3,
-                            mainAxisExtent: 43,
-                            mainAxisSpacing: 6,
+                            mainAxisExtent: 48,
+                            mainAxisSpacing: 4,
                             crossAxisSpacing: 6,
                           ),
                       children: [
@@ -1285,7 +1334,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(12, 7, 12, 0),
                     child: NoorDailyAyah(
                       date: bangladeshDate,
                       language: lang,
@@ -1297,7 +1346,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(12, 7, 12, 0),
                     child: hadithAsync.when(
                       loading: () => const LinearProgressIndicator(),
                       error: (_, __) => const SizedBox.shrink(),
@@ -1324,7 +1373,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             daily[dailyHadithIndex(_now, daily.length)];
                         return NoorDailyCard(
                           key: const Key('home_daily_hadith'),
-                          showLantern: true,
+                          illustration:
+                              'assets/images/noor_hadith_lantern.webp',
                           title: s.t('daily_hadith'),
                           text:
                               lang == 'bn'
@@ -1478,6 +1528,78 @@ BoxDecoration _highlightPrayer() => _goldFrame(radius: 12).copyWith(
   ),
   boxShadow: const [BoxShadow(color: Color(0x60FFCB43), blurRadius: 6)],
 );
+
+class _HomeDateLine extends StatelessWidget {
+  const _HomeDateLine({
+    required this.icon,
+    required this.label,
+    required this.labelKey,
+  });
+
+  final IconData icon;
+  final String label;
+  final Key labelKey;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 11, color: const Color(0xFFFFE9B4)),
+      const SizedBox(width: 5),
+      Expanded(child: Text(label, key: labelKey, style: _dateStyle)),
+    ],
+  );
+}
+
+class _HomePrayerPagination extends StatelessWidget {
+  const _HomePrayerPagination({
+    required this.page,
+    required this.pageCount,
+    required this.lang,
+  });
+
+  final int page;
+  final int pageCount;
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = localizeDigits(page + 1, lang);
+    final total = localizeDigits(pageCount, lang);
+    return Semantics(
+      key: const Key('home_prayer_pagination'),
+      label:
+          lang == 'bn'
+              ? 'সময় গণনা: ${total}টির মধ্যে $current'
+              : 'Prayer countdown: $current of $total',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 2, 0, 5),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < pageCount; i++)
+              AnimatedContainer(
+                key: ValueKey('home_prayer_page_$i'),
+                duration:
+                    MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 230),
+                width: i == page ? 13 : 6,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  color:
+                      i == page
+                          ? const Color(0xFFFFD878)
+                          : const Color(0xFF3B876B),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _HomeInfoChip extends StatelessWidget {
   final IconData icon;
