@@ -8,6 +8,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/services/prefs.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../widgets/ramadan_dashboard_widgets.dart';
+import '../widgets/ramadan_location_picker.dart';
 import '../models/ramadan_upazila.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
@@ -160,6 +161,9 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   Future<T?> _pickLocation<T>({
     required String title,
     required String searchText,
+    required bool bengali,
+    String? districtName,
+    T? districtOnly,
     required List<T> choices,
     required String Function(T) localizedName,
     required String Function(T) englishName,
@@ -167,8 +171,11 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   }) => showDialog<T>(
     context: context,
     builder:
-        (_) => _RamadanLocationPicker<T>(
+        (_) => RamadanLocationPicker<T>(
           title: title,
+          bengali: bengali,
+          districtName: districtName,
+          districtOnly: districtOnly,
           searchText: searchText,
           choices: choices,
           localizedName: localizedName,
@@ -180,7 +187,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   Future<void> _chooseDistrict(AppStrings strings) async {
     final bn = strings.lang == 'bn';
     final selected = await _pickLocation(
-      title: bn ? 'জেলা পরিবর্তন করুন' : 'Change district',
+      title: bn ? 'জেলা বাছুন' : 'Choose district',
+      bengali: bn,
       searchText: bn ? 'জেলা খুঁজুন' : 'Search districts',
       choices: widget.cities,
       localizedName: (city) => city.name(strings.lang),
@@ -209,8 +217,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       lng: district.lng,
     );
     final selected = await _pickLocation(
-      title:
-          bn ? '${district.nameBn} · উপজেলা' : '${district.nameEn} · Upazila',
+      title: bn ? 'উপজেলা বাছুন' : 'Choose upazila',
+      bengali: bn,
+      districtName: district.name(strings.lang),
+      districtOnly: districtDefault,
       searchText: bn ? 'উপজেলা খুঁজুন' : 'Search upazilas',
       choices: [
         districtDefault,
@@ -1006,80 +1016,4 @@ class _RamadanDay {
     required this.fajr,
     required this.maghrib,
   });
-}
-
-class _RamadanLocationPicker<T> extends StatefulWidget {
-  const _RamadanLocationPicker({
-    required this.title,
-    required this.searchText,
-    required this.choices,
-    required this.localizedName,
-    required this.englishName,
-    this.current,
-  });
-  final String title, searchText;
-  final List<T> choices;
-  final String Function(T) localizedName, englishName;
-  final T? current;
-  @override
-  State<_RamadanLocationPicker<T>> createState() =>
-      _RamadanLocationPickerState<T>();
-}
-
-class _RamadanLocationPickerState<T> extends State<_RamadanLocationPicker<T>> {
-  var _query = '';
-  @override
-  Widget build(BuildContext context) {
-    final choices = widget.choices.where(
-      (item) =>
-          widget.localizedName(item).toLowerCase().contains(_query) ||
-          widget.englishName(item).toLowerCase().contains(_query),
-    );
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 390,
-        height: MediaQuery.sizeOf(context).height * .46,
-        child: Column(
-          children: [
-            TextField(
-              key: const Key('ramadan_location_search'),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: widget.searchText,
-              ),
-              onChanged:
-                  (value) =>
-                      setState(() => _query = value.trim().toLowerCase()),
-            ),
-            const SizedBox(height: 5),
-            Expanded(
-              child: ListView(
-                children: [
-                  if (choices.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        Localizations.localeOf(context).languageCode == 'bn'
-                            ? 'কিছু পাওয়া যায়নি'
-                            : 'No matching location',
-                      ),
-                    ),
-                  for (final item in choices)
-                    ListTile(
-                      title: Text(widget.localizedName(item)),
-                      trailing:
-                          item == widget.current
-                              ? const Icon(Icons.check_circle_outline)
-                              : null,
-                      onTap: () => Navigator.of(context).pop(item),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

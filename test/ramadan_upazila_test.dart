@@ -132,6 +132,26 @@ void main() {
       final picker = find.byKey(const Key('ramadan_change_upazila'));
       await tester.tap(picker);
       await tester.pumpAndSettle();
+      final popup = find.byKey(const Key('ramadan_location_picker'));
+      expect(popup, findsOneWidget);
+      expect(
+        find.descendant(of: popup, matching: find.text('টাঙ্গাইল')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: popup, matching: find.text('১টি উপজেলা')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('ramadan_location_selected')),
+        findsOneWidget,
+      );
+      // Check that the picker shrinks cleanly when the keyboard uses space.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 360);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
       expect(find.text('সাভার'), findsNothing);
       await tester.enterText(
         find.byKey(const Key('ramadan_location_search')),
