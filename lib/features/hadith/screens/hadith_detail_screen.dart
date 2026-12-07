@@ -56,6 +56,13 @@ class HadithDetailScreen extends ConsumerWidget {
             ),
             if (hadith.arabicText.isNotEmpty) ...[
               const SizedBox(height: 14),
+              if (hadith.id == 'bukhari-1')
+                Text(
+                  lang == 'bn'
+                      ? 'আরবি বর্ণনার অংশ'
+                      : 'Excerpt from the Arabic narration',
+                  style: theme.textTheme.labelSmall?.copyWith(color: noorGold),
+                ),
               Directionality(
                 textDirection: TextDirection.rtl,
                 child: Text(
@@ -70,7 +77,7 @@ class HadithDetailScreen extends ConsumerWidget {
             ],
             const SizedBox(height: 14),
             Text(
-              hadith.translationSource.startsWith('Noor-এর নিজস্ব')
+              hadith.translationSource.contains('সংক্ষিপ্ত')
                   ? (lang == 'bn'
                       ? 'সংক্ষিপ্ত বাংলা ভাবার্থ'
                       : 'Concise meaning')

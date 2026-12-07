@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../home/services/prayer_calculator.dart';
 import '../../../core/time/bangladesh_clock.dart';
+import '../../../shared/widgets/hijri_moon_sighting_note.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 
 const Color _background = noorEmerald;
@@ -800,6 +801,11 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               ],
             ),
             const SizedBox(height: 4),
+            HijriMoonSightingNote(
+              key: const Key('calendar_hijri_moon_sighting'),
+              bengali: _bn,
+            ),
+            const SizedBox(height: 5),
             const Divider(height: 1, color: _divider),
             Row(
               children: [

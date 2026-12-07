@@ -41,6 +41,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: PrayerCalendarScreen()));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('calendar_hijri_adjustment')), findsOneWidget);
+    expect(find.text('স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'),
+        findsOneWidget);
     expect(find.textContaining('ইশার শেষ সময় (রাতের অর্ধেক)'), findsOneWidget);
     expect(find.textContaining('ফজরের শেষ সময় (সূর্যোদয়)'), findsOneWidget);
 

@@ -497,6 +497,8 @@ void main() {
       '${localizeDigits(bangla.dayInt, 'bn')} ${bangla.monthName} ${localizeDigits(bangla.yearInt, 'bn')}',
     );
 
+    expect(find.text('স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'),
+        findsOneWidget);
     final hijri = HijriDateTime.fromGregorian(date);
     const hijriMonthsAr = [
       'مُحَرَّم',
@@ -542,6 +544,7 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('home_gregorian_date'))).data,
       '22 November 2026',
     );
+    expect(find.text('Hijri dates depend on local moon sighting.'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('home_bangla_date'))).data,
       '${bangla.dayInt} ${['Boishakh', 'Joishtho', 'Asharh', 'Shrabon', 'Bhadro', 'Ashwin', 'Kartik', 'Ogrohayon', 'Poush', 'Magh', 'Falgun', 'Choitro'][bangla.monthInt - 1]} ${bangla.yearInt}',
@@ -585,6 +588,31 @@ void main() {
       expect(layoutException, isNull);
     },
   );
+
+  testWidgets('Home reads prayer and amal entries from earlier installs', (tester) async {
+    const dateKey = '2026-11-22';
+    const oldPrayer = ['fajr', 'asr'];
+    const oldAmal = ['quran'];
+    final prefs = await _pumpMainShell(
+      tester,
+      clock: () => DateTime.utc(2026, 11, 22, 9),
+      initialPreferences: {
+        'prayer_tracker_$dateKey': oldPrayer,
+        'daily_amal_$dateKey': oldAmal,
+      },
+    );
+    final scroll = find.descendant(
+      of: find.byKey(const Key('home_main_scroll_view')),
+      matching: find.byType(Scrollable),
+    ).first;
+    final prayer = find.byKey(const Key('home_prayer_tracker_card'));
+    final amal = find.byKey(const Key('home_daily_amal_tracker_card'));
+    await tester.scrollUntilVisible(prayer, 180, scrollable: scroll);
+    expect(find.descendant(of: prayer, matching: find.text('২ / ৫ সম্পন্ন')), findsOneWidget);
+    expect(find.descendant(of: amal, matching: find.text('১ / ৬ সম্পন্ন')), findsOneWidget);
+    expect(prefs.getStringList('prayer_tracker_$dateKey'), oldPrayer);
+    expect(prefs.getStringList('daily_amal_$dateKey'), oldAmal);
+  });
 
   testWidgets('Home calendar icon opens the separate prayer calendar screen', (
     tester,

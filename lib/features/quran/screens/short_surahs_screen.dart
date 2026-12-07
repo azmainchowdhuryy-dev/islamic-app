@@ -143,9 +143,11 @@ Future<_LocalizedSurahNames> _loadLocalizedSurahNames() {
 
 Future<void> downloadAllSurahsForOffline({
   void Function(int completed, int total)? onProgress,
+  bool includeEnglish = false,
 }) async {
   for (var index = 0; index < _allSurahs.length; index++) {
-    await loadSurahByNumber(_allSurahs[index].number);
+    final surah = await loadSurahByNumber(_allSurahs[index].number);
+    if (includeEnglish) await loadEnglishTranslationForSurah(surah);
     onProgress?.call(index + 1, _allSurahs.length);
   }
 }
@@ -163,7 +165,14 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
   if (cachedJson != null) {
     try {
       final cached = jsonDecode(cachedJson) as Map<String, dynamic>;
-      return ShortSurah.fromJson(cached);
+      final surah = ShortSurah.fromJson(cached);
+      if (surah.number != number ||
+          surah.ayahCount != _allSurahs[number - 1].ayahCount ||
+          surah.verses.any((verse) =>
+              verse.arabic.trim().isEmpty || verse.translation.trim().isEmpty)) {
+        throw FormatException('Invalid cached Quran text for surah $number.');
+      }
+      return surah;
     } on FormatException {
       // A damaged cache is replaced with a fresh, validated QuranEnc response.
     } on TypeError {
@@ -241,6 +250,18 @@ Future<ShortSurah> loadEnglishTranslationForSurah(ShortSurah surah) async {
   final verses=surah.verses.map((v){final en=cache[v.number];if(en==null||en['translation']==null)throw FormatException('Missing English translation at ${surah.number}:${v.number}.');return ShortSurahVerse(number:v.number,arabic:v.arabic,translation:v.translation,translationNotes:v.translationNotes,translationEn:en['translation'],translationNotesEn:en['notes']??'',sourceSurahNumber:v.sourceSurahNumber,sourceSurahNameBn:v.sourceSurahNameBn,sourceSurahNameAr:v.sourceSurahNameAr);}).toList(growable:false);
   final updated=ShortSurah(number:surah.number,nameBn:surah.nameBn,nameAr:surah.nameAr,ayahCount:surah.ayahCount,verses:verses);
   await AppDatabase.instance.cacheSurahJson(surah.number,updated.toJson());return updated;
+}
+
+/// An unavailable translation must not block reading saved Arabic text.
+Future<ShortSurah> withEnglishIfAvailable(
+  ShortSurah surah, {
+  Future<ShortSurah> Function(ShortSurah) load = loadEnglishTranslationForSurah,
+}) async {
+  try {
+    return await load(surah);
+  } catch (_) {
+    return surah;
+  }
 }
 
 Future<List<ShortSurah>> loadShortSurahs() async {
@@ -784,24 +805,30 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   Future<void> _downloadAllSurahs() async {
     if (_downloadingAll) return;
+    final bn = Localizations.localeOf(context).languageCode == 'bn';
     setState(() {
       _downloadingAll = true;
       _downloadedSurahs = 0;
     });
     try {
-      await downloadAllSurahsForOffline(onProgress: (completed, total) {
-        if (mounted) setState(() => _downloadedSurahs = completed);
-      });
+      await downloadAllSurahsForOffline(
+        includeEnglish: !bn,
+        onProgress: (completed, total) {
+          if (mounted) setState(() => _downloadedSurahs = completed);
+        },
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('All 114 surahs are ready for offline reading.'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(bn
+            ? '১১৪টি সূরার আরবি পাঠ ও বাংলা অর্থ অফলাইনে পড়া যাবে।'
+            : 'Arabic text and English translations for all 114 surahs are ready for offline reading.'),
       ));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-          'Download incomplete. Check your internet connection and retry to continue caching the remaining surahs.',
-        ),
+        content: Text(bn
+            ? 'ডাউনলোড অসম্পূর্ণ। বাকি সূরাগুলোর জন্য ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।'
+            : 'Download incomplete. Reconnect and retry to save the remaining surahs.'),
       ));
     } finally {
       if (mounted) setState(() => _downloadingAll = false);
@@ -848,7 +875,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       final surahCache = <int, ShortSurah>{};
       for (final surahNumber in surahNumbers) {
         var sourceSurah = await loadSurahByNumber(surahNumber);
-        if (isEnglish) sourceSurah = await loadEnglishTranslationForSurah(sourceSurah);
+        if (isEnglish) sourceSurah = await withEnglishIfAvailable(sourceSurah);
         surahCache[surahNumber] = sourceSurah;
       }
 
@@ -906,7 +933,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     try {
       var available = await loadSurahByNumber(info.number);
-      if (isEnglish) available = await loadEnglishTranslationForSurah(available);
+      if (isEnglish) available = await withEnglishIfAvailable(available);
       if (!mounted) return;
       final markedSurah = await Navigator.of(context).push<int>(
         MaterialPageRoute<int>(

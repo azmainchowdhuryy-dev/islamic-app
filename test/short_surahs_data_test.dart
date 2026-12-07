@@ -44,6 +44,18 @@ void main() {
     expect(surahs.last.number, 114);
   });
 
+  test('Arabic and Bengali remain readable without English network access', () async {
+    final saved = await loadSurahByNumber(94);
+    final open = await withEnglishIfAvailable(saved, load: (_) async {
+      throw StateError('No network connection');
+    });
+    expect(open, same(saved));
+    expect(open.verses[5].number, 6);
+    expect(open.verses[5].arabic, isNotEmpty);
+    expect(open.verses[5].translation, isNotEmpty);
+    expect(open.verses[5].translationEn, isNull);
+  });
+
   test('every selected surah has sequential Arabic and Bengali verses', () async {
     final surahs = await loadShortSurahs();
 

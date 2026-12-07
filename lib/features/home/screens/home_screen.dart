@@ -24,6 +24,7 @@ import '../../bookmarks/screens/saved_bookmarks_screen.dart';
 import '../services/daily_hadith_index.dart';
 import '../models/home_city.dart';
 import '../widgets/ramadan_home_card.dart';
+import '../../../shared/widgets/hijri_moon_sighting_note.dart';
 import '../../../shared/widgets/noor_emerald_style.dart' show NoorBrandLockup;
 import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
@@ -719,6 +720,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ],
                         ),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+                    child: HijriMoonSightingNote(
+                      key: const Key('home_hijri_moon_sighting'),
+                      bengali: lang == 'bn',
                     ),
                   ),
                   Padding(
