@@ -90,8 +90,14 @@ class FeaturesScreen extends ConsumerWidget {
     required Color accent,
     required List<_Feature> features,
     required bool dark,
-  }) => Padding(
-    padding: const EdgeInsets.only(top: 17),
+  }) => Container(
+    margin: const EdgeInsets.only(top: 14),
+    padding: const EdgeInsets.all(9),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: accent.withValues(alpha: .42)),
+      color: dark ? const Color(0xFF092E25) : const Color(0xFFF5FAF5),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -121,7 +127,7 @@ class FeaturesScreen extends ConsumerWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final twoColumns =
-                constraints.maxWidth >= 330 &&
+                constraints.maxWidth >= 305 &&
                 MediaQuery.textScalerOf(context).scale(16) <= 21;
             if (!twoColumns) {
               return Column(
@@ -233,10 +239,19 @@ class FeaturesScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.auto_awesome,
-                          color: noorGold,
-                          size: 22,
+                        Chip(
+                          side: const BorderSide(color: Color(0x88FFE394)),
+                          backgroundColor: const Color(0xD9144635),
+                          label: Text(
+                            bn
+                                ? 'নূর টুলকিট • ৭টি ফিচার'
+                                : 'NOOR TOOLKIT • 7 TOOLS',
+                            style: const TextStyle(
+                              color: noorGold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(

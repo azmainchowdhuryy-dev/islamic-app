@@ -81,21 +81,36 @@ void main() {
     Navigator.of(tester.element(find.byType(AccountScreen))).pop();
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('ভাষা'), 120,
-      scrollable: find.byType(Scrollable).first);
-    expect(find.text('ভাষা'), findsOneWidget);
-    expect(find.text('থিম'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('ফন্টের আকার'), 100,
-      scrollable: find.byType(Scrollable).first);
-    expect(find.text('ফন্টের আকার'), findsOneWidget);
-    expect(find.text('ইবাদত ও আল্লাহর ৯৯ নাম'), findsNothing);
-    expect(find.text('নামাজ ট্র্যাকার, দৈনিক আমল ও প্রিয় নাম'), findsNothing);
-    expect(find.text('দৈনিক আমল'), findsNothing);
-    expect(find.text('আল্লাহর ৯৯ নাম'), findsNothing);
-
-    await tester.scrollUntilVisible(find.text('প্রাইভেসি পলিসি'), 120,
-      scrollable: find.byType(Scrollable).first);
-    expect(find.byKey(const Key('more_privacy_policy')), findsOneWidget);
-    expect(find.byKey(const Key('more_account_deletion')), findsOneWidget);
+    final dashboard = find.byKey(const Key('more_utility_dashboard'));
+    final entries = {
+      'settings': find.text('ভাষা'),
+      'notifications': find.byKey(const Key('prayer_notifications_switch')),
+      'help': find.byKey(const Key('more_privacy_policy')),
+      'donate': find.text('bKash'),
+    };
+    for (final entry in entries.entries) {
+      final tile = find.descendant(of: dashboard, matching: find.byKey(Key('more_${entry.key}')));
+      await tester.scrollUntilVisible(tile, 120, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 4 && tile.hitTestable().evaluate().isEmpty; i++) {
+        await tester.drag(find.byKey(const Key('more_scroll')), const Offset(0, -140));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('more_utility_${entry.key}')), findsOneWidget);
+      expect(entry.value, findsOneWidget);
+      if (entry.key == 'settings') {
+        expect(find.text('থিম'), findsOneWidget);
+        expect(find.text('ফন্টের আকার'), findsOneWidget);
+      }
+      if (entry.key == 'help') {
+        expect(find.byKey(const Key('more_account_deletion')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const Key('more_utility_back')));
+      await tester.pumpAndSettle();
+      expect(dashboard, findsOneWidget);
+    }
   });
 }

@@ -172,6 +172,19 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       builder:
           (dialogContext) => AlertDialog(
             key: Key('ramadan_day_details_${day.hijriDay}'),
+            backgroundColor: const Color(0xFF0C3A2D),
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: const BorderSide(color: Color(0xFFB6A068)),
+            ),
+            titleTextStyle: const TextStyle(
+              color: noorGold,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+            contentTextStyle: const TextStyle(color: noorIvory, fontSize: 14),
+            scrollable: true,
             title: Text(
               bn
                   ? '${strings.digits(day.hijriDay)} রমজান'
@@ -199,13 +212,17 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   bn
                       ? 'সময়গুলো নির্বাচিত জেলার হিসাব অনুযায়ী। স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে তারিখ মিলিয়ে নিন।'
                       : 'Times use the selected district. Confirm the date with local moon-sighting and official announcements.',
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                  style: const TextStyle(
+                    color: Color(0xFFD2E5D8),
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
+                style: TextButton.styleFrom(foregroundColor: noorGold),
                 child: Text(bn ? 'বন্ধ করুন' : 'Close'),
               ),
             ],
@@ -592,9 +609,29 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               ),
             ),
           const SizedBox(height: 13),
-          Text(
-            note,
-            style: const TextStyle(color: Color(0xFFD2E5D8), fontSize: 12),
+          Container(
+            decoration: noorPanel(radius: 15),
+            padding: const EdgeInsets.all(11),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 18,
+                  color: noorGold,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    note,
+                    style: const TextStyle(
+                      color: Color(0xFFD2E5D8),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

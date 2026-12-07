@@ -96,8 +96,8 @@ void main() {
       expect(container.read(tasbihProvider).active.session, 0);
 
       delayedStore.loadCompleter.complete({
-        'general': const TasbihCounter(
-          key: 'general',
+        'subhanallah': const TasbihCounter(
+          key: 'subhanallah',
           session: 9,
           total: 22,
           target: 100,
@@ -130,7 +130,7 @@ void main() {
       await delayedStore.bothWritesCompleted.future;
 
       expect(delayedStore.persistedSessions, [1, 2]);
-      expect(delayedStore.data['general']?.session, 2);
+      expect(delayedStore.data['subhanallah']?.session, 2);
     });
 
     test('increment raises session and lifetime total by one', () async {
@@ -173,12 +173,12 @@ void main() {
       n.increment();
 
       final st = c.read(tasbihProvider);
-      expect(st.counters['general']!.session, 2);
+      expect(st.counters['subhanallah']!.session, 2);
       expect(st.counters['istighfar']!.session, 1);
 
       n.resetSession(); // শুধু ইস্তিগফার রিসেট হবে
       expect(c.read(tasbihProvider).counters['istighfar']!.session, 0);
-      expect(c.read(tasbihProvider).counters['general']!.session, 2);
+      expect(c.read(tasbihProvider).counters['subhanallah']!.session, 2);
     });
 
     test('target completion is reported exactly once', () async {
@@ -213,7 +213,8 @@ void main() {
       final n = first.read(tasbihProvider.notifier);
       await n.ready;
 
-      n.setTarget(500); // general
+      n.selectDhikr('general');
+      n.setTarget(500); // previous choice is preserved
       for (var i = 0; i < 5; i++) {
         n.increment();
       }
@@ -240,14 +241,14 @@ void main() {
       expect(st.counters['istighfar']!.target, 1000);
     });
 
-    test('defaults: General selected, vibration on, sound on, target 100', () async {
+    test('defaults: Subhanallah selected, vibration on, sound on, target 33', () async {
       final c = makeContainer(store, prefs);
       await c.read(tasbihProvider.notifier).ready;
       final st = c.read(tasbihProvider);
-      expect(st.activeKey, 'general');
+      expect(st.activeKey, 'subhanallah');
       expect(st.vibration, isTrue);
       expect(st.sound, isTrue);
-      expect(st.active.target, 100);
+      expect(st.active.target, 33);
     });
 
     test('lifetime total stays after reset and reopen', () async {
@@ -326,6 +327,23 @@ void main() {
       expect(textOf(tester, 'session_count'), '১');
     });
 
+    testWidgets('Subhanallah starts at 33 with total, sound, and vibration outside goal', (tester) async {
+      await pumpScreen(tester);
+      expect(textOf(tester, 'active_tasbih_title'), 'সুবহানাল্লাহ');
+      expect(textOf(tester, 'session_of_target'), '/ ৩৩');
+      final total = find.byKey(const Key('total_count'));
+      final sound = find.byKey(const Key('sound_switch'));
+      final vibration = find.byKey(const Key('vibration_switch'));
+      final goal = find.byKey(const Key('tasbih_goal_controls'));
+      await tester.ensureVisible(goal);
+      expect(tester.getCenter(total).dy, lessThan(tester.getCenter(sound).dy));
+      expect(tester.getCenter(sound).dy, lessThan(tester.getCenter(vibration).dy));
+      expect(tester.getCenter(vibration).dy, lessThan(tester.getCenter(goal).dy));
+      await tester.tap(sound);
+      await tester.pump();
+      expect(prefs.getBool('tasbih_sound'), isFalse);
+    });
+
     testWidgets('tap counts up in Bengali numerals', (tester) async {
       await pumpScreen(tester);
       expect(textOf(tester, 'session_count'), '০');
@@ -340,6 +358,7 @@ void main() {
     });
 
     testWidgets('preset bottom sheet selects a Tasbih and its target', (tester) async {
+      await prefs.setString('tasbih_active', 'general');
       await pumpScreen(tester);
 
       expect(find.text('সাধারণ'), findsOneWidget);

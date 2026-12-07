@@ -29,11 +29,12 @@ class SqliteTasbihCounterStore implements TasbihCounterStore {
   @override
   Future<void> saveCounter(TasbihCounter c) async {
     final db = await AppDatabase.instance.db;
-    await db.insert(
-      'tasbih',
-      {'key': c.key, 'present_count': c.session, 'total_count': c.total, 'target': c.target},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('tasbih', {
+      'key': c.key,
+      'present_count': c.session,
+      'total_count': c.total,
+      'target': c.target,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 }
 
@@ -44,7 +45,7 @@ class TasbihPrefsStore {
 
   String get activeKey {
     final v = _p.getString('tasbih_active');
-    return (v != null && dhikrKeys.contains(v)) ? v : dhikrKeys.first;
+    return (v != null && dhikrKeys.contains(v)) ? v : 'subhanallah';
   }
 
   bool get vibration => _p.getBool('tasbih_vibration') ?? true;

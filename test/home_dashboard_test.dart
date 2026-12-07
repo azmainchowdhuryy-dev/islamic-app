@@ -808,11 +808,11 @@ void main() {
     await tester.tap(find.byKey(const Key('noor-nav-4')));
     await tester.pump();
     await tester.scrollUntilVisible(
-      find.text('ফন্টের আকার'),
+      find.byKey(const Key('more_utility_dashboard')),
       100,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('ফন্টের আকার'), findsOneWidget);
+    expect(find.byKey(const Key('more_utility_dashboard')), findsOneWidget);
 
     await tester.tap(find.text('হোম'));
     await tester.pump();
@@ -827,7 +827,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     final tabs = tester.widget<NoorNavigationBar>(
-      find.byType(NoorNavigationBar),
+      find.byType(NoorNavigationBar, skipOffstage: false),
     );
     expect(tabs.selectedIndex, 4);
     expect(

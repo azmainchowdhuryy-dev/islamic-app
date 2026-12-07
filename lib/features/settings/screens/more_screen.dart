@@ -20,6 +20,7 @@ import '../../../core/services/prefs.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../shared/widgets/islamic_logo_widget.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/more_utility_panel.dart';
 import 'logo_preview_screen.dart';
 import '../../tools/screens/features_screen.dart';
 import '../../home/services/prayer_calculator.dart';
@@ -117,6 +118,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         _eveningMinute = selected.minute;
       }
     });
+    ref.read(notificationSettingsRevisionProvider.notifier).state++;
     if (prefs.getBool('notifications_adhkar_enabled') ?? false) {
       await NoorNotificationService.instance.syncFromPreferences(prefs);
     }
@@ -147,6 +149,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       context: context,
       builder:
           (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF123F32),
+            titleTextStyle: const TextStyle(
+              color: noorGold,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
             title: Text(
               ref.read(settingsProvider).lang == 'bn'
                   ? 'জেলা নির্বাচন'
@@ -162,8 +170,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           (city) => RadioListTile<String>(
                             value: city.id,
                             groupValue: current,
+                            activeColor: noorGold,
                             title: Text(
                               city.name(ref.read(settingsProvider).lang),
+                              style: const TextStyle(color: noorIvory),
                             ),
                             onChanged: (_) => Navigator.pop(ctx, city),
                           ),
@@ -173,91 +183,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       await prefs.setString('home_city', picked.id);
+      if (!mounted) return;
       ref.read(homeCityRevisionProvider.notifier).state++;
       await NoorNotificationService.instance.syncFromPreferences(prefs);
       if (mounted) setState(() {});
     }
-  }
-
-  Future<void> _donate() async {
-    final bn = ref.read(settingsProvider).lang == 'bn';
-    const accounts = {
-      'bKash': '01750888880',
-      'Nagad': '01750888880',
-      'Rocket': '017508888803',
-    };
-    String? choice;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder:
-          (ctx) => StatefulBuilder(
-            builder:
-                (ctx, update) => SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          bn
-                              ? 'অনুদানের মাধ্যম নির্বাচন করুন'
-                              : 'Choose donation provider',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        for (final name in accounts.keys)
-                          RadioListTile<String>(
-                            value: name,
-                            groupValue: choice,
-                            title: Text(name),
-                            onChanged: (v) => update(() => choice = v),
-                          ),
-                        if (choice != null)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: SelectableText(
-                                  accounts[choice]!,
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.copy),
-                                onPressed: () async {
-                                  await Clipboard.setData(
-                                    ClipboardData(text: accounts[choice]!),
-                                  );
-                                  if (ctx.mounted) Navigator.pop(ctx);
-                                  if (mounted)
-                                    ScaffoldMessenger.of(
-                                      this.context,
-                                    ).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          bn
-                                              ? 'নম্বর কপি হয়েছে'
-                                              : 'Number copied',
-                                        ),
-                                      ),
-                                    );
-                                },
-                              ),
-                            ],
-                          ),
-                        if (choice != null)
-                          Text(
-                            bn
-                                ? 'পেমেন্টের আগে নম্বর যাচাই করুন।'
-                                : 'Verify the number before payment.',
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-          ),
-    );
   }
 
   Future<void> _openPrivacyPolicy() async {
@@ -329,18 +261,28 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      backgroundColor: const Color(0xFF123F32),
       builder:
           (ctx) => SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  title: Text(bn ? 'যোগাযোগ করুন' : 'Contact Us'),
+                  title: Text(
+                    bn ? 'যোগাযোগ করুন' : 'Contact Us',
+                    style: const TextStyle(
+                      color: noorGold,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   subtitle: Text(
                     bn ? 'সমস্যা ও মতামত জানান' : 'Problems and feedback',
+                    style: const TextStyle(color: noorIvory),
                   ),
                 ),
                 ListTile(
+                  textColor: noorIvory,
+                  iconColor: noorGold,
                   leading: const Icon(Icons.email),
                   title: const Text('azmain93@gmail.com'),
                   trailing: const Icon(Icons.copy),
@@ -352,6 +294,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   },
                 ),
                 ListTile(
+                  textColor: noorIvory,
+                  iconColor: noorGold,
                   leading: const Icon(Icons.phone),
                   title: const Text('+8801750888880'),
                   trailing: const Icon(Icons.copy),
@@ -727,44 +671,311 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  final _settingsKey = GlobalKey();
-  final _notificationKey = GlobalKey();
+  bool _utilityOpen = false;
 
-  void _scrollToSettings() {
-    final target = _settingsKey.currentContext;
-    if (target != null) {
-      Scrollable.ensureVisible(
-        target,
-        duration: const Duration(milliseconds: 250),
+  Future<void> _openUtility(MoreUtility entry) async {
+    if (!mounted || _utilityOpen) return;
+    _utilityOpen = true;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder:
+              (_) => Consumer(
+                builder: (context, ref, _) {
+                  final s = ref.watch(settingsProvider);
+                  final n = ref.read(settingsProvider.notifier);
+                  final t = ref.watch(stringsProvider).t;
+                  final prefs = ref.read(sharedPrefsProvider);
+                  final bn = s.lang == 'bn';
+                  ref.watch(notificationSettingsRevisionProvider);
+                  ref.watch(homeCityRevisionProvider);
+                  final prayerEnabled =
+                      prefs.getBool('notifications_prayer_enabled') ?? false;
+                  final adhkarEnabled =
+                      prefs.getBool('notifications_adhkar_enabled') ?? false;
+                  return Theme(
+                    data: _moreTheme(context),
+                    child: MoreUtilityPage(
+                      entry: entry,
+                      bengali: bn,
+                      sections: switch (entry) {
+                        MoreUtility.settings => [
+                          Column(
+                            children: [
+                              Consumer(
+                                builder: (context, ref, _) {
+                                  final cities = ref.watch(homeCitiesProvider);
+                                  final id =
+                                      prefs.getString('home_city') ?? 'dhaka';
+                                  final name =
+                                      cities.valueOrNull
+                                          ?.where((x) => x.id == id)
+                                          .firstOrNull
+                                          ?.name(s.lang) ??
+                                      'Dhaka';
+                                  return ListTile(
+                                    leading: const Icon(Icons.location_on),
+                                    title: Text(
+                                      s.lang == 'bn'
+                                          ? 'অবস্থান / জেলা'
+                                          : 'Location / District',
+                                    ),
+                                    subtitle: Text(name),
+                                    onTap:
+                                        cities.valueOrNull == null
+                                            ? null
+                                            : () =>
+                                                _location(cities.valueOrNull!),
+                                  );
+                                },
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.language),
+                                title: Text(t('language')),
+                                trailing: SegmentedButton<String>(
+                                  showSelectedIcon: false,
+                                  segments: const [
+                                    ButtonSegment(
+                                      value: 'bn',
+                                      label: Text('বাংলা'),
+                                    ),
+                                    ButtonSegment(
+                                      value: 'en',
+                                      label: Text('EN'),
+                                    ),
+                                  ],
+                                  selected: {s.lang},
+                                  onSelectionChanged: (v) => n.setLang(v.first),
+                                ),
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.dark_mode),
+                                title: Text(t('theme')),
+                                trailing: DropdownButton<ThemeMode>(
+                                  value: s.themeMode,
+                                  underline: const SizedBox.shrink(),
+                                  items: [
+                                    DropdownMenuItem(
+                                      value: ThemeMode.system,
+                                      child: Text(t('theme_system')),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: ThemeMode.light,
+                                      child: Text(t('theme_light')),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: ThemeMode.dark,
+                                      child: Text(t('theme_dark')),
+                                    ),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) n.setThemeMode(v);
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  12,
+                                  12,
+                                  0,
+                                ),
+                                child: Text(
+                                  t('font_size'),
+                                  style: const TextStyle(
+                                    color: noorGold,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              Slider(
+                                value: s.fontScale,
+                                min: 0.85,
+                                max: 1.4,
+                                divisions: 11,
+                                onChanged: n.setFontScale,
+                              ),
+                            ],
+                          ),
+                        ],
+                        MoreUtility.notifications => [
+                          Column(
+                            children: [
+                              SwitchListTile(
+                                key: const Key('prayer_notifications_switch'),
+                                title: Text(
+                                  s.lang == 'bn'
+                                      ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
+                                      : 'Five daily prayer notifications',
+                                ),
+                                subtitle: Text(
+                                  s.lang == 'bn'
+                                      ? 'প্রতিটি ওয়াক্ত শুরু হলে জানাবে'
+                                      : 'Alert when each prayer time begins',
+                                ),
+                                value: prayerEnabled,
+                                onChanged:
+                                    (value) => _setNotification(
+                                      'notifications_prayer_enabled',
+                                      value,
+                                    ),
+                              ),
+                              const Divider(height: 1),
+                              SwitchListTile(
+                                key: const Key('adhkar_notifications_switch'),
+                                title: Text(
+                                  s.lang == 'bn'
+                                      ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
+                                      : 'Morning and evening adhkar reminders',
+                                ),
+                                subtitle: Text(
+                                  s.lang == 'bn'
+                                      ? 'প্রতিদিন দুই সময়ে মনে করিয়ে দেবে'
+                                      : 'A daily reminder at two selected times',
+                                ),
+                                value: adhkarEnabled,
+                                onChanged:
+                                    (value) => _setNotification(
+                                      'notifications_adhkar_enabled',
+                                      value,
+                                    ),
+                              ),
+                              if (adhkarEnabled) ...[
+                                const Divider(height: 1),
+                                ListTile(
+                                  key: const Key('morning_adhkar_time'),
+                                  leading: const Icon(Icons.wb_sunny_outlined),
+                                  title: Text(
+                                    s.lang == 'bn'
+                                        ? 'সকালের সময়'
+                                        : 'Morning time',
+                                  ),
+                                  trailing: Text(
+                                    _timeLabel(_morningHour, _morningMinute),
+                                  ),
+                                  onTap:
+                                      () => _chooseReminderTime(morning: true),
+                                ),
+                                ListTile(
+                                  key: const Key('evening_adhkar_time'),
+                                  leading: const Icon(
+                                    Icons.nights_stay_outlined,
+                                  ),
+                                  title: Text(
+                                    s.lang == 'bn'
+                                        ? 'সন্ধ্যার সময়'
+                                        : 'Evening time',
+                                  ),
+                                  trailing: Text(
+                                    _timeLabel(_eveningHour, _eveningMinute),
+                                  ),
+                                  onTap:
+                                      () => _chooseReminderTime(morning: false),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                        MoreUtility.help => [
+                          Column(
+                            children: [
+                              ListTile(
+                                leading: const Icon(Icons.support_agent),
+                                title: Text(
+                                  s.lang == 'bn'
+                                      ? 'যোগাযোগ করুন'
+                                      : 'Contact Us',
+                                ),
+                                onTap: _contact,
+                              ),
+                              ListTile(
+                                key: const Key('more_privacy_policy'),
+                                leading: const Icon(Icons.privacy_tip_outlined),
+                                title: Text(
+                                  s.lang == 'bn'
+                                      ? 'প্রাইভেসি পলিসি'
+                                      : 'Privacy Policy',
+                                ),
+                                onTap: _openPrivacyPolicy,
+                              ),
+                              ListTile(
+                                key: const Key('more_account_deletion'),
+                                leading: const Icon(Icons.delete_outline),
+                                title: Text(
+                                  s.lang == 'bn'
+                                      ? 'অ্যাকাউন্ট মুছে ফেলা'
+                                      : 'Delete Account',
+                                ),
+                                onTap: _openAccountDeletionPage,
+                              ),
+                            ],
+                          ),
+                        ],
+                        MoreUtility.donate => [_donationMethods(context, bn)],
+                      },
+                    ),
+                  );
+                },
+              ),
+        ),
       );
+    } finally {
+      _utilityOpen = false;
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    ref.watch(notificationSettingsRevisionProvider);
-    ref.listen<int>(moreNotificationJumpProvider, (previous, next) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final target = _notificationKey.currentContext;
-        if (mounted && target != null) {
-          Scrollable.ensureVisible(
-            target,
-            duration: const Duration(milliseconds: 260),
-          );
-        }
-      });
-    });
-    final prefs = ref.read(sharedPrefsProvider);
-    final prayerEnabled =
-        prefs.getBool('notifications_prayer_enabled') ?? false;
-    final adhkarEnabled =
-        prefs.getBool('notifications_adhkar_enabled') ?? false;
-    final t = ref.watch(stringsProvider).t;
-    final s = ref.watch(settingsProvider);
-    final n = ref.read(settingsProvider.notifier);
-    final bn = s.lang == 'bn';
+  Widget _donationMethods(BuildContext context, bool bn) {
+    const accounts = {
+      'bKash': '01750888880',
+      'Nagad': '01750888880',
+      'Rocket': '017508888803',
+    };
+    return Column(
+      children: [
+        for (final account in accounts.entries)
+          ListTile(
+            leading: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: noorGold,
+            ),
+            title: Text(account.key),
+            subtitle: SelectableText(account.value),
+            trailing: IconButton(
+              tooltip: bn ? 'নম্বর কপি করুন' : 'Copy number',
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: account.value));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(bn ? 'নম্বর কপি হয়েছে' : 'Number copied'),
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            bn
+                ? 'পেমেন্টের আগে নম্বর যাচাই করুন।'
+                : 'Verify the number before payment.',
+            style: const TextStyle(color: noorGold),
+          ),
+        ),
+      ],
+    );
+  }
+
+  ThemeData _moreTheme(BuildContext context) {
     final inheritedText = Theme.of(context).textTheme.bodyMedium;
-    final theme = ThemeData.dark().copyWith(
+    return ThemeData.dark().copyWith(
       textTheme: ThemeData.dark().textTheme.apply(
         fontFamily: inheritedText?.fontFamily,
         fontFamilyFallback: inheritedText?.fontFamilyFallback,
@@ -778,9 +989,22 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       ),
       cardTheme: const CardThemeData(color: Color(0xFF103F31), elevation: 0),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<int>(moreNotificationJumpProvider, (previous, next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openUtility(MoreUtility.notifications);
+      });
+    });
+    final prefs = ref.read(sharedPrefsProvider);
+    final s = ref.watch(settingsProvider);
+    final bn = s.lang == 'bn';
+    final theme = _moreTheme(context);
     return Scaffold(
       backgroundColor: noorEmerald,
-      appBar: noorAppBar(onSettings: _scrollToSettings),
+      appBar: noorAppBar(onSettings: () => _openUtility(MoreUtility.settings)),
       body: Theme(
         data: theme,
         child: ListView(
@@ -795,20 +1019,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             _ramadanEntry(s, prefs),
             const SizedBox(height: 7),
             _toolRow(
-              title: bn ? 'সেটিংস' : 'Settings',
-              icon: Icons.settings_outlined,
-              illustrated: true,
-              onTap: _scrollToSettings,
-            ),
-            const SizedBox(height: 7),
-            _toolRow(
-              key: const Key('more_donate'),
-              title: bn ? 'দান করুন' : 'Donate',
-              icon: Icons.volunteer_activism_outlined,
-              onTap: _donate,
-            ),
-            const SizedBox(height: 7),
-            _toolRow(
               title: bn ? 'সব ফিচার' : 'All Features',
               icon: Icons.apps_rounded,
               onTap:
@@ -819,213 +1029,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   ),
             ),
             const SizedBox(height: 15),
-            Text(
-              bn ? 'অ্যাপের সেটিংস' : 'App settings',
-              key: _settingsKey,
-              style: const TextStyle(
-                color: noorGold,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Card(
-              child: Column(
-                children: [
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final cities = ref.watch(homeCitiesProvider);
-                      final id = prefs.getString('home_city') ?? 'dhaka';
-                      final name =
-                          cities.valueOrNull
-                              ?.where((x) => x.id == id)
-                              .firstOrNull
-                              ?.name(s.lang) ??
-                          'Dhaka';
-                      return ListTile(
-                        leading: const Icon(Icons.location_on),
-                        title: Text(
-                          s.lang == 'bn'
-                              ? 'অবস্থান / জেলা'
-                              : 'Location / District',
-                        ),
-                        subtitle: Text(name),
-                        onTap:
-                            cities.valueOrNull == null
-                                ? null
-                                : () => _location(cities.valueOrNull!),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.language),
-                    title: Text(t('language')),
-                    trailing: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 'bn', label: Text('বাংলা')),
-                        ButtonSegment(value: 'en', label: Text('EN')),
-                      ],
-                      selected: {s.lang},
-                      onSelectionChanged: (v) => n.setLang(v.first),
-                    ),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.dark_mode),
-                    title: Text(t('theme')),
-                    trailing: DropdownButton<ThemeMode>(
-                      value: s.themeMode,
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        DropdownMenuItem(
-                          value: ThemeMode.system,
-                          child: Text(t('theme_system')),
-                        ),
-                        DropdownMenuItem(
-                          value: ThemeMode.light,
-                          child: Text(t('theme_light')),
-                        ),
-                        DropdownMenuItem(
-                          value: ThemeMode.dark,
-                          child: Text(t('theme_dark')),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) n.setThemeMode(v);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              t('font_size'),
-              style: const TextStyle(
-                color: noorIvory,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Slider(
-              value: s.fontScale,
-              min: 0.85,
-              max: 1.4,
-              divisions: 11,
-              onChanged: n.setFontScale,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              s.lang == 'bn' ? 'নোটিফিকেশন' : 'Notifications',
-              key: _notificationKey,
-              style: const TextStyle(
-                color: noorGold,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Card(
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    key: const Key('prayer_notifications_switch'),
-                    title: Text(
-                      s.lang == 'bn'
-                          ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
-                          : 'Five daily prayer notifications',
-                    ),
-                    subtitle: Text(
-                      s.lang == 'bn'
-                          ? 'প্রতিটি ওয়াক্ত শুরু হলে জানাবে'
-                          : 'Alert when each prayer time begins',
-                    ),
-                    value: prayerEnabled,
-                    onChanged:
-                        (value) => _setNotification(
-                          'notifications_prayer_enabled',
-                          value,
-                        ),
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    key: const Key('adhkar_notifications_switch'),
-                    title: Text(
-                      s.lang == 'bn'
-                          ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
-                          : 'Morning and evening adhkar reminders',
-                    ),
-                    subtitle: Text(
-                      s.lang == 'bn'
-                          ? 'প্রতিদিন দুই সময়ে মনে করিয়ে দেবে'
-                          : 'A daily reminder at two selected times',
-                    ),
-                    value: adhkarEnabled,
-                    onChanged:
-                        (value) => _setNotification(
-                          'notifications_adhkar_enabled',
-                          value,
-                        ),
-                  ),
-                  if (adhkarEnabled) ...[
-                    const Divider(height: 1),
-                    ListTile(
-                      key: const Key('morning_adhkar_time'),
-                      leading: const Icon(Icons.wb_sunny_outlined),
-                      title: Text(
-                        s.lang == 'bn' ? 'সকালের সময়' : 'Morning time',
-                      ),
-                      trailing: Text(_timeLabel(_morningHour, _morningMinute)),
-                      onTap: () => _chooseReminderTime(morning: true),
-                    ),
-                    ListTile(
-                      key: const Key('evening_adhkar_time'),
-                      leading: const Icon(Icons.nights_stay_outlined),
-                      title: Text(
-                        s.lang == 'bn' ? 'সন্ধ্যার সময়' : 'Evening time',
-                      ),
-                      trailing: Text(_timeLabel(_eveningHour, _eveningMinute)),
-                      onTap: () => _chooseReminderTime(morning: false),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              s.lang == 'bn' ? 'সহায়তা ও অনুদান' : 'Support',
-              style: const TextStyle(
-                color: noorGold,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.support_agent),
-                    title: Text(s.lang == 'bn' ? 'যোগাযোগ করুন' : 'Contact Us'),
-                    onTap: _contact,
-                  ),
-                  ListTile(
-                    key: const Key('more_privacy_policy'),
-                    leading: const Icon(Icons.privacy_tip_outlined),
-                    title: Text(
-                      s.lang == 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy',
-                    ),
-                    onTap: _openPrivacyPolicy,
-                  ),
-                  ListTile(
-                    key: const Key('more_account_deletion'),
-                    leading: const Icon(Icons.delete_outline),
-                    title: Text(
-                      s.lang == 'bn'
-                          ? 'অ্যাকাউন্ট মুছে ফেলা'
-                          : 'Delete Account',
-                    ),
-                    onTap: _openAccountDeletionPage,
-                  ),
-                ],
-              ),
+            MoreUtilityDashboard(
+              key: const Key('more_utility_dashboard'),
+              bengali: bn,
+              onOpen: _openUtility,
             ),
           ],
         ),

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/firebase_service.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../../core/services/noor_auth_service.dart';
 import '../../settings/providers/settings_provider.dart';
 
@@ -31,9 +32,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   String _errorDetails(Object error) {
     if (error is FirebaseAuthException) {
       final message = error.message?.trim();
-      final safeMessage = message == null || message.isEmpty
-          ? null
-          : (message.length > 240 ? message.substring(0, 240) : message);
+      final safeMessage =
+          message == null || message.isEmpty
+              ? null
+              : (message.length > 240 ? message.substring(0, 240) : message);
       return '\n\nDiagnostic code: ${error.code}'
           '${safeMessage == null ? '' : '\nFirebase message: $safeMessage'}';
     }
@@ -95,12 +97,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       await NoorAuthService.instance.signInWithGoogle();
       if (mounted) {
         _showMessage(
-          _isBangla ? 'Google অ্যাকাউন্টে প্রবেশ সফল হয়েছে।' : 'Google sign-in successful.',
+          _isBangla
+              ? 'Google অ্যাকাউন্টে প্রবেশ সফল হয়েছে।'
+              : 'Google sign-in successful.',
         );
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _errorMessage = _authError(error) + _errorDetails(error));
+        setState(
+          () => _errorMessage = _authError(error) + _errorDetails(error),
+        );
       }
     } finally {
       if (mounted) setState(() => _googleBusy = false);
@@ -111,10 +117,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     try {
       await NoorAuthService.instance.signOut();
       if (mounted) {
-        _showMessage(_isBangla ? 'অ্যাকাউন্ট থেকে বের হয়েছেন।' : 'You have signed out.');
+        _showMessage(
+          _isBangla ? 'অ্যাকাউন্ট থেকে বের হয়েছেন।' : 'You have signed out.',
+        );
       }
     } catch (error) {
-      if (mounted) setState(() => _errorMessage = _authError(error) + _errorDetails(error));
+      if (mounted)
+        setState(
+          () => _errorMessage = _authError(error) + _errorDetails(error),
+        );
     }
   }
 
@@ -125,15 +136,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
-        _showMessage(_isBangla
-            ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
-            : 'Unable to open account deletion instructions.');
+        _showMessage(
+          _isBangla
+              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+              : 'Unable to open account deletion instructions.',
+        );
       }
     } catch (_) {
       if (mounted) {
-        _showMessage(_isBangla
-            ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
-            : 'Unable to open account deletion instructions.');
+        _showMessage(
+          _isBangla
+              ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
+              : 'Unable to open account deletion instructions.',
+        );
       }
     }
   }
@@ -143,29 +158,32 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final bn = _isBangla;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(bn ? 'Noor অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noor account?'),
-        content: Text(
-          bn
-              ? 'আপনার Noor-এর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
-              : 'Your Noor Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(bn ? 'ফিরে যান' : 'Cancel'),
-          ),
-          FilledButton(
-            key: const Key('account_delete_confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: Text(
+              bn ? 'Noor অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noor account?',
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(bn ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'),
+            content: Text(
+              bn
+                  ? 'আপনার Noor-এর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
+                  : 'Your Noor Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(bn ? 'ফিরে যান' : 'Cancel'),
+              ),
+              FilledButton(
+                key: const Key('account_delete_confirm'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                  foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+                ),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(bn ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
     if (confirmed != true || !mounted) return;
 
@@ -184,7 +202,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _errorMessage = _authError(error) + _errorDetails(error));
+        setState(
+          () => _errorMessage = _authError(error) + _errorDetails(error),
+        );
       }
     } finally {
       if (mounted) setState(() => _deleteBusy = false);
@@ -192,35 +212,38 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-        ),
-      );
+    padding: const EdgeInsets.only(top: 18, bottom: 8),
+    child: Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: noorGold),
+    ),
+  );
 
-  Widget _googleButton({
-    required String label,
-    required bool enabled,
-  }) {
+  Widget _googleButton({required String label, required bool enabled}) {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
         key: const Key('account_google_sign_in'),
         onPressed: enabled && !_googleBusy ? _signInWithGoogle : null,
-        icon: _googleBusy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.account_circle_outlined),
-        label: Text(_googleBusy
-            ? (_isBangla ? 'সংযোগ হচ্ছে...' : 'Connecting...')
-            : label),
+        icon:
+            _googleBusy
+                ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+                : const Icon(Icons.account_circle_outlined),
+        label: Text(
+          _googleBusy
+              ? (_isBangla ? 'সংযোগ হচ্ছে...' : 'Connecting...')
+              : label,
+        ),
         style: OutlinedButton.styleFrom(
+          foregroundColor: noorGold,
+          disabledForegroundColor: const Color(0xFFAFBEB0),
+          side: const BorderSide(color: Color(0x99FFD878)),
           minimumSize: const Size.fromHeight(50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -233,19 +256,20 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget _configurationNotice() {
     final bn = _isBangla;
     return Card(
-      color: Theme.of(context).colorScheme.secondaryContainer,
+      color: const Color(0xFFD9E8D4),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.info_outline_rounded),
+            const Icon(Icons.info_outline_rounded, color: noorEmerald),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 bn
                     ? 'Google Login চালু করতে Firebase সেটআপ সম্পন্ন করতে হবে। সেটআপ শেষ না হওয়া পর্যন্ত Noor-এর অফলাইন ফিচারগুলো ব্যবহার করা যাবে।'
                     : 'Firebase setup is required to enable Google sign-in. Noor’s offline features remain available while setup is pending.',
+                style: const TextStyle(color: noorEmerald),
               ),
             ),
           ],
@@ -256,9 +280,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Widget _signedInView(User user) {
     final bn = _isBangla;
-    final displayName = user.displayName?.trim().isNotEmpty == true
-        ? user.displayName!.trim()
-        : (bn ? 'Noor ব্যবহারকারী' : 'Noor user');
+    final displayName =
+        user.displayName?.trim().isNotEmpty == true
+            ? user.displayName!.trim()
+            : (bn ? 'Noor ব্যবহারকারী' : 'Noor user');
     final canUseAuth = NoorFirebase.isInitialized;
 
     return Column(
@@ -271,25 +296,27 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 CircleAvatar(
                   radius: 32,
-                  child: user.photoURL?.isNotEmpty == true
-                      ? ClipOval(
-                          child: Image.network(
-                            user.photoURL!,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const Icon(Icons.person, size: 34),
-                          ),
-                        )
-                      : const Icon(Icons.person, size: 34),
+                  child:
+                      user.photoURL?.isNotEmpty == true
+                          ? ClipOval(
+                            child: Image.network(
+                              user.photoURL!,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                              errorBuilder:
+                                  (_, __, ___) =>
+                                      const Icon(Icons.person, size: 34),
+                            ),
+                          )
+                          : const Icon(Icons.person, size: 34),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   displayName,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 if (user.email?.isNotEmpty == true) ...[
                   const SizedBox(height: 4),
@@ -326,16 +353,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         OutlinedButton.icon(
           key: const Key('account_delete_account'),
           onPressed: canUseAuth && !_deleteBusy ? _deleteAccount : null,
-          icon: _deleteBusy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.delete_forever_outlined),
-          label: Text(_deleteBusy
-              ? (bn ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...')
-              : (bn ? 'Noor অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Noor account')),
+          icon:
+              _deleteBusy
+                  ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                  : const Icon(Icons.delete_forever_outlined),
+          label: Text(
+            _deleteBusy
+                ? (bn ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...')
+                : (bn ? 'Noor অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Noor account'),
+          ),
           style: OutlinedButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
             side: BorderSide(color: Theme.of(context).colorScheme.error),
@@ -346,7 +376,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           key: const Key('account_deletion_help'),
           onPressed: _deleteBusy ? null : _openDeletionInstructions,
           child: Text(
-            bn ? 'অ্যাকাউন্ট মুছে ফেলার অনলাইন নির্দেশনা' : 'Online account deletion instructions',
+            bn
+                ? 'অ্যাকাউন্ট মুছে ফেলার অনলাইন নির্দেশনা'
+                : 'Online account deletion instructions',
           ),
         ),
       ],
@@ -360,32 +392,40 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 12),
-        Icon(
-          Icons.account_circle_outlined,
-          size: 64,
-          color: Theme.of(context).colorScheme.primary,
+        DecoratedBox(
+          decoration: noorPanel(radius: 24, selected: true),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                const CircleAvatar(
+                  radius: 28,
+                  backgroundColor: Color(0xFF205542),
+                  child: Icon(Icons.shield_outlined, color: noorGold, size: 29),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  bn ? 'Noor অ্যাকাউন্টে প্রবেশ করুন' : 'Sign in to Noor',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: noorGold,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  bn
+                      ? 'অ্যাকাউন্ট ঐচ্ছিক। লগইন ছাড়াও Noor-এর মূল ফিচার ব্যবহার করতে পারবেন।'
+                      : 'An account is optional. You can use Noor’s core features without signing in.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: noorIvory, height: 1.5),
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          bn ? 'Noor অ্যাকাউন্টে প্রবেশ করুন' : 'Sign in to Noor',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          bn
-              ? 'অ্যাকাউন্ট ঐচ্ছিক। Login ছাড়াও Noor-এর মূল ফিচার ব্যবহার করতে পারবেন।'
-              : 'An account is optional. You can use Noor’s core features without signing in.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        if (!enabled) ...[
-          const SizedBox(height: 14),
-          _configurationNotice(),
-        ],
+        if (!enabled) ...[const SizedBox(height: 14), _configurationNotice()],
         _sectionTitle(bn ? 'Google দিয়ে প্রবেশ করুন' : 'Continue with Google'),
         _googleButton(
           label: bn ? 'Google দিয়ে চালিয়ে যান' : 'Continue with Google',
@@ -407,7 +447,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget build(BuildContext context) {
     final bn = ref.watch(settingsProvider).lang == 'bn';
     return Scaffold(
+      backgroundColor: noorEmerald,
       appBar: AppBar(
+        backgroundColor: noorEmerald,
+        foregroundColor: noorIvory,
         title: Text(bn ? 'লগইন / অ্যাকাউন্ট' : 'Login / Account'),
       ),
       body: SafeArea(
@@ -435,7 +478,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   Text(
                     _errorMessage!,
                     key: const Key('account_auth_error'),
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ],
               ],

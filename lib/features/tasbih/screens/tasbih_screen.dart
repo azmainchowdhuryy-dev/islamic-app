@@ -428,6 +428,15 @@ class TasbihScreen extends ConsumerWidget {
                             ]),
                           ),
                           const Divider(height: 1, color: Color(0xFF326B52)),
+                                SwitchListTile(
+                                  key: const Key('sound_switch'),
+                                  dense: true,
+                                  secondary: const Icon(Icons.volume_up_outlined, color: noorGold),
+                                  title: Text(strings.t('sound'), style: const TextStyle(color: noorIvory)),
+                                  value: state.sound,
+                                  onChanged: notifier.setSound,
+                                ),
+                          const Divider(height: 1, color: Color(0xFF326B52)),
                           SwitchListTile(
                             key: const Key('vibration_switch'),
                             dense: true,
@@ -439,6 +448,7 @@ class TasbihScreen extends ConsumerWidget {
                           Container(
                             decoration: noorPanel(),
                             child: ExpansionTile(
+                              key: const Key('tasbih_goal_controls'),
                               title: Text(strings.t('select_target'), style: const TextStyle(color: noorIvory)),
                               leading: const Icon(Icons.tune, color: noorGold),
                               iconColor: noorGold,
@@ -460,13 +470,6 @@ class TasbihScreen extends ConsumerWidget {
                                         onSelected: (_) => notifier.setTarget(target),
                                       ),
                                   ],
-                                ),
-                                SwitchListTile(
-                                  key: const Key('sound_switch'),
-                                  secondary: const Icon(Icons.volume_up_outlined, color: noorGold),
-                                  title: Text(strings.t('sound'), style: const TextStyle(color: noorIvory)),
-                                  value: state.sound,
-                                  onChanged: notifier.setSound,
                                 ),
                               ],
                             ),

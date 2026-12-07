@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 
 class SavedBookmarksScreen extends StatefulWidget {
@@ -30,7 +31,10 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
     final lang = Localizations.localeOf(context).languageCode;
     final bn = lang == 'bn';
     return Scaffold(
+      backgroundColor: noorEmerald,
       appBar: AppBar(
+        backgroundColor: noorEmerald,
+        foregroundColor: noorIvory,
         title: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'),
       ),
       body: FutureBuilder<List<Map<String, Object?>>>(
@@ -43,9 +47,10 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
             return _message(
               context,
               icon: Icons.error_outline_rounded,
-              text: bn
-                  ? 'বুকমার্ক লোড করা যায়নি। আবার চেষ্টা করুন।'
-                  : 'Could not load bookmarks. Please try again.',
+              text:
+                  bn
+                      ? 'বুকমার্ক লোড করা যায়নি। আবার চেষ্টা করুন।'
+                      : 'Could not load bookmarks. Please try again.',
               action: TextButton(
                 onPressed: _reload,
                 child: Text(bn ? 'আবার চেষ্টা করুন' : 'Try again'),
@@ -58,24 +63,38 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
             return _message(
               context,
               icon: Icons.bookmark_border_rounded,
-              text: bn
-                  ? 'এখনো কোনো বুকমার্ক সংরক্ষণ করা হয়নি। কুরআনের আয়াতের পাশে বুকমার্ক আইকনে চাপ দিলে এখানে পাওয়া যাবে।'
-                  : 'You have no saved bookmarks yet. Bookmark a Quran ayah to see it here.',
+              text:
+                  bn
+                      ? 'এখনো কোনো বুকমার্ক সংরক্ষণ করা হয়নি। কুরআনের আয়াতের পাশে বুকমার্ক আইকনে চাপ দিলে এখানে পাওয়া যাবে।'
+                      : 'You have no saved bookmarks yet. Bookmark a Quran ayah to see it here.',
             );
           }
 
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: bookmarks.length,
+            itemCount: bookmarks.length + 1,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
-              final item = bookmarks[index];
+              if (index == 0)
+                return ListTile(
+                  tileColor: const Color(0xFF16483A),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  textColor: noorIvory,
+                  iconColor: noorGold,
+                  leading: const Icon(Icons.bookmarks_rounded),
+                  title: Text(bn ? 'আমার সংরক্ষণ' : 'My collection'),
+                );
+              final item = bookmarks[index - 1];
               final type = item['item_type'] as String? ?? '';
               final id = item['item_id'] as String? ?? '';
               if (type == 'quran_ayah') {
                 final parts = id.split(':');
-                final surahNumber = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
-                final ayahNumber = parts.length > 1 ? int.tryParse(parts[1]) : null;
+                final surahNumber =
+                    parts.isNotEmpty ? int.tryParse(parts[0]) : null;
+                final ayahNumber =
+                    parts.length > 1 ? int.tryParse(parts[1]) : null;
                 if (surahNumber == null || ayahNumber == null) {
                   return _unsupportedBookmark(context, id, bn);
                 }
@@ -101,23 +120,32 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
     Widget? action,
   }) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 54, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(text, textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(height: 1.6)),
-            if (action != null) ...[
-              const SizedBox(height: 12),
-              action,
-            ],
-          ],
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        DecoratedBox(
+          decoration: noorPanel(radius: 22, selected: true),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 54, color: noorGold),
+                const SizedBox(height: 16),
+                Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    height: 1.6,
+                    color: noorIvory,
+                  ),
+                ),
+                if (action != null) ...[const SizedBox(height: 12), action],
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -159,15 +187,23 @@ class _QuranBookmarkTile extends StatelessWidget {
             ),
           );
         }
-        if (snapshot.hasError || !snapshot.hasData ||
-            ayahNumber < 1 || ayahNumber > (snapshot.data?.verses.length ?? 0)) {
+        if (snapshot.hasError ||
+            !snapshot.hasData ||
+            ayahNumber < 1 ||
+            ayahNumber > (snapshot.data?.verses.length ?? 0)) {
           return Card(
             child: ListTile(
               leading: const Icon(Icons.menu_book_rounded),
-              title: Text(bengali ? 'সূরা $surahNumber, আয়াত $ayahNumber' : 'Surah $surahNumber, Ayah $ayahNumber'),
-              subtitle: Text(bengali
-                  ? 'আয়াতের তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দিয়ে আবার খুলুন।'
-                  : 'Could not load this ayah. Check your connection and try again.'),
+              title: Text(
+                bengali
+                    ? 'সূরা $surahNumber, আয়াত $ayahNumber'
+                    : 'Surah $surahNumber, Ayah $ayahNumber',
+              ),
+              subtitle: Text(
+                bengali
+                    ? 'আয়াতের তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দিয়ে আবার খুলুন।'
+                    : 'Could not load this ayah. Check your connection and try again.',
+              ),
               trailing: IconButton(
                 tooltip: bengali ? 'বুকমার্ক সরান' : 'Remove bookmark',
                 icon: const Icon(Icons.delete_outline_rounded),
@@ -187,13 +223,23 @@ class _QuranBookmarkTile extends StatelessWidget {
         final surah = snapshot.data!;
         final verse = surah.verses[ayahNumber - 1];
         return Card(
+          color: const Color(0xFF16483A),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0x80D9B260)),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ShortSurahDetailScreen(surah: surah),
-              ),
-            ),
+            onTap:
+                () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder:
+                        (_) => ShortSurahDetailScreen(
+                          surah: surah,
+                          initialAyah: ayahNumber,
+                        ),
+                  ),
+                ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
               child: Column(
@@ -205,7 +251,7 @@ class _QuranBookmarkTile extends StatelessWidget {
                         child: Text(
                           'Surah ${surah.nameBn}  •  ${bengali ? 'আয়াত' : 'Ayah'} $ayahNumber',
                           style: theme.textTheme.titleSmall?.copyWith(
-                            color: theme.colorScheme.primary,
+                            color: noorGold,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -232,7 +278,10 @@ class _QuranBookmarkTile extends StatelessWidget {
                       textAlign: TextAlign.right,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(height: 1.8),
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        height: 1.8,
+                        color: noorIvory,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -240,13 +289,18 @@ class _QuranBookmarkTile extends StatelessWidget {
                     verse.translation,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      height: 1.6,
+                      color: noorIvory,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    bengali ? 'সম্পূর্ণ আয়াত দেখতে চাপ দিন' : 'Tap to open the full ayah',
+                    bengali
+                        ? 'সম্পূর্ণ আয়াত দেখতে চাপ দিন'
+                        : 'Tap to open the full ayah',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: const Color(0xFFBED7C7),
                     ),
                   ),
                 ],
