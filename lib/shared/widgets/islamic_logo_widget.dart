@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The approved Islamic App logo, shared by the in-app brand and launcher.
+/// The approved Noor emblem, also the source for Android’s launcher icons.
 class IslamicAppLogo extends StatelessWidget {
   final double size;
 

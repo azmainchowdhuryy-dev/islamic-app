@@ -10,7 +10,7 @@ manifest="android/app/src/main/AndroidManifest.xml"
 grep -Fq 'android:icon="@mipmap/ic_launcher_v4"' "$manifest" || fail "Manifest icon resource is not ic_launcher_v4"
 grep -Fq 'android:roundIcon="@mipmap/ic_launcher_v4_round"' "$manifest" || fail "Manifest round icon resource is not ic_launcher_v4_round"
 
-# Pin the green/gold Noor mosque badge, foreground, and both variants at every density.
+# Pin the approved crescent-and-lantern emblem, adaptive foreground, and launcher variants.
 sha256sum --check --strict tool/noor_launcher_v4.sha256 || fail "One or more approved brand images changed"
 
 resources="android/app/src/main/res"
@@ -36,4 +36,4 @@ version="$(awk '/^version:/{print $2; exit}' pubspec.yaml)"
 [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+[+]([0-9]+)$ ]] || fail "Missing or invalid app version"
 (( 10#${BASH_REMATCH[1]} >= 8 )) || fail "App build number predates the launcher refresh policy"
 
-echo "Brand assets verified: shared gold mosque badge, five legacy densities, adaptive and round launcher mappings, and app version."
+echo "Brand assets verified: approved crescent-and-lantern emblem, five legacy densities, adaptive and round launcher mappings, and app version."
