@@ -780,7 +780,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
     return Scaffold(
       backgroundColor: noorEmerald,
-      appBar: noorAppBar(title: t('more'), onSettings: _scrollToSettings),
+      appBar: noorAppBar(onSettings: _scrollToSettings),
       body: Theme(
         data: theme,
         child: ListView(

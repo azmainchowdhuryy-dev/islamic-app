@@ -56,7 +56,9 @@ void main() {
     Navigator.of(tester.element(find.byType(LogoPreviewScreen))).pop();
     await tester.pumpAndSettle();
 
-    expect(find.text('আরও'), findsOneWidget);
+    expect(find.text('আরও'), findsNothing);
+    expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNull);
+    expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
     expect(find.byKey(const Key('more_ramadan_corner')), findsOneWidget);
     expect(find.text('Google দিয়ে লগইন'), findsOneWidget);
 

@@ -143,7 +143,7 @@ PreferredSizeWidget noorMasthead({
 }
 
 PreferredSizeWidget noorAppBar({
-  required String title,
+  String? title,
   List<Widget>? actions,
   VoidCallback? onSettings,
 }) {
