@@ -402,7 +402,14 @@ List<int> parseQuranVerseKey(String verseKey) {
 }
 
 class ShortSurahsScreen extends StatefulWidget {
-  const ShortSurahsScreen({super.key});
+  final bool backActive;
+  final VoidCallback? onRootBack;
+
+  const ShortSurahsScreen({
+    super.key,
+    this.backActive = true,
+    this.onRootBack,
+  });
   @override
   State<ShortSurahsScreen> createState() => _ShortSurahsScreenState();
 }
@@ -938,7 +945,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         if ('$i ${_number(i, true)}'.contains(query)) i,
     ];
     final empty = isSurah ? surahs.isEmpty : divisions.isEmpty;
-    return Scaffold(
+    final screen = Scaffold(
       backgroundColor: const Color(0xFF05291E),
       appBar: noorAppBar(title: bn ? 'আল-কুরআন' : 'Al Quran', actions: [
         IconButton(
@@ -1026,6 +1033,24 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
             ),
         ],
       )),
+    );
+
+    final intercept = widget.backActive &&
+        (_query.text.isNotEmpty || !isSurah || widget.onRootBack != null);
+    return PopScope<Object?>(
+      canPop: !intercept,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !intercept) return;
+        if (_query.text.isNotEmpty) {
+          FocusManager.instance.primaryFocus?.unfocus();
+          setState(_query.clear);
+        } else if (_selectedTab != _QuranBrowseTab.surah) {
+          setState(() => _selectedTab = _QuranBrowseTab.surah);
+        } else {
+          widget.onRootBack?.call();
+        }
+      },
+      child: screen,
     );
   }
 

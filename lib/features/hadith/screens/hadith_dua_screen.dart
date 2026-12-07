@@ -33,7 +33,16 @@ enum HadithDuaSection { all, hadith, dua, morningEveningDua, dailyDua }
 class HadithDuaScreen extends ConsumerStatefulWidget {
   final HadithDuaSection section;
 
-  const HadithDuaScreen({super.key, this.section = HadithDuaSection.all});
+  // Disabled for an offstage tab in MainShell; standalone routes stay active.
+  final bool backActive;
+  final VoidCallback? onRootBack;
+
+  const HadithDuaScreen({
+    super.key,
+    this.section = HadithDuaSection.all,
+    this.backActive = true,
+    this.onRootBack,
+  });
 
   @override
   ConsumerState<HadithDuaScreen> createState() => _HadithDuaScreenState();
@@ -249,12 +258,15 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
   bool _onlySavedDuas = false;
   String _query = '';
   final _duaScroll = ScrollController();
+  final _hadithScroll = ScrollController();
   final _search = TextEditingController();
   double _topicOffset = 0;
+  double _hadithTopicOffset = 0;
 
   @override
   void dispose() {
     _duaScroll.dispose();
+    _hadithScroll.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -262,7 +274,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
   void _selectDuaFolder(String category) {
     _topicOffset = _duaScroll.hasClients ? _duaScroll.offset : 0;
     setState(() => _duaCategory = category);
-    _jumpDuaList(0);
+    _jumpList(_duaScroll, 0);
   }
 
   void _leaveDuaFolder() {
@@ -273,48 +285,83 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
       _onlySavedDuas = false;
       _query = '';
     });
-    _jumpDuaList(_topicOffset);
+    _jumpList(_duaScroll, _topicOffset);
   }
 
-  void _jumpDuaList(double offset) {
+  void _jumpList(ScrollController scroll, double offset) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _duaScroll.hasClients) {
-        _duaScroll.jumpTo(
-          offset.clamp(0.0, _duaScroll.position.maxScrollExtent),
-        );
+      if (mounted && scroll.hasClients) {
+        scroll.jumpTo(offset.clamp(0.0, scroll.position.maxScrollExtent));
       }
     });
   }
 
-  Widget _duaFolderBody(String lang, bool inFolder, Widget list) {
+  Widget _withLibraryBack(Widget screen, {required bool dua}) {
+    final hasSubView =
+        _query.trim().isNotEmpty ||
+        (dua
+            ? _duaCategory != null || _onlySavedDuas
+            : _hadithCategory != null || _onlySaved || _browseAllHadith);
+    final intercept =
+        widget.backActive && (hasSubView || widget.onRootBack != null);
     return PopScope<Object?>(
-      canPop: !inFolder,
+      canPop: !intercept,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && inFolder) _leaveDuaFolder();
+        if (didPop || !intercept) return;
+        if (!hasSubView) {
+          widget.onRootBack?.call();
+        } else if (dua) {
+          _leaveDuaFolder();
+        } else {
+          _leaveHadithSubView();
+        }
       },
-      child: Column(
-        children: [
-          if (inFolder)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
-                child: FilledButton.icon(
-                  key: const Key('dua_back_to_folders'),
-                  onPressed: _leaveDuaFolder,
-                  style: FilledButton.styleFrom(
-                    foregroundColor: noorEmerald,
-                    backgroundColor: noorGold,
-                    minimumSize: const Size(0, 48),
-                  ),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  label: Text(_local(lang, 'সব দোয়া', 'All duas')),
+      child: screen,
+    );
+  }
+
+  void _selectHadithTopic(String category) {
+    _hadithTopicOffset = _hadithScroll.hasClients ? _hadithScroll.offset : 0;
+    setState(() => _hadithCategory = category);
+    _jumpList(_hadithScroll, 0);
+  }
+
+  void _leaveHadithSubView() {
+    final offset = _hadithCategory == null ? 0.0 : _hadithTopicOffset;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _search.clear();
+    setState(() {
+      _hadithCategory = null;
+      _onlySaved = false;
+      _browseAllHadith = false;
+      _query = '';
+    });
+    _jumpList(_hadithScroll, offset);
+  }
+
+  Widget _duaFolderBody(String lang, bool inFolder, Widget list) {
+    return Column(
+      children: [
+        if (inFolder)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+              child: FilledButton.icon(
+                key: const Key('dua_back_to_folders'),
+                onPressed: _leaveDuaFolder,
+                style: FilledButton.styleFrom(
+                  foregroundColor: noorEmerald,
+                  backgroundColor: noorGold,
+                  minimumSize: const Size(0, 48),
                 ),
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: Text(_local(lang, 'সব দোয়া', 'All duas')),
               ),
             ),
-          Expanded(child: list),
-        ],
-      ),
+          ),
+        Expanded(child: list),
+      ],
     );
   }
 
@@ -1048,7 +1095,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
       fontSize: 19,
       fontWeight: FontWeight.w800,
     );
-    return Scaffold(
+    final screen = Scaffold(
       backgroundColor: noorEmerald,
       appBar:
           dedicated
@@ -1083,7 +1130,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         lang,
         dua && _duaCategory != null,
         ListView(
-          controller: dua ? _duaScroll : null,
+          controller: dua ? _duaScroll : _hadithScroll,
           padding: const EdgeInsets.fromLTRB(12, 5, 12, 18),
           children: [
             if (combined) ...[
@@ -1262,18 +1309,13 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         _topicTiles(
                           topics.keys.toList(),
                           (key) => topics[key]!,
-                          (key) => setState(() => _hadithCategory = key),
+                          _selectHadithTopic,
                         ),
                       if (_hadithCategory != null ||
                           _onlySaved ||
                           _browseAllHadith)
                         TextButton.icon(
-                          onPressed:
-                              () => setState(() {
-                                _hadithCategory = null;
-                                _onlySaved = false;
-                                _browseAllHadith = false;
-                              }),
+                          onPressed: _leaveHadithSubView,
                           icon: const Icon(Icons.arrow_back, color: noorGold),
                           label: Text(
                             _local(lang, 'সব বিষয়', 'All topics'),
@@ -1385,6 +1427,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         ),
       ),
     );
+    return _withLibraryBack(screen, dua: dua);
   }
 
   @override
@@ -1399,7 +1442,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     final duaAsync = ref.watch(verifiedDuasProvider);
     final theme = Theme.of(context);
 
-    return Scaffold(
+    final screen = Scaffold(
       appBar: AppBar(
         title: Text(
           widget.section == HadithDuaSection.morningEveningDua
@@ -1560,6 +1603,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         ),
       ),
     );
+    return _withLibraryBack(screen, dua: true);
   }
 }
 

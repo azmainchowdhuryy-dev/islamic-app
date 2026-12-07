@@ -445,15 +445,15 @@ class _MainShellState extends ConsumerState<MainShell>
     final t = ref.watch(stringsProvider).t;
     final index = ref.watch(mainNavigationIndexProvider);
     const destinationOrder = [0, 2, 1, 3, 4];
-    return Scaffold(
+    final screen = Scaffold(
       body: IndexedStack(
         index: index,
-        children: const [
-          HomeScreen(),
-          HadithDuaScreen(),
-          ShortSurahsScreen(),
-          TasbihScreen(),
-          MoreScreen(),
+        children: [
+          const HomeScreen(),
+          HadithDuaScreen(backActive: index == 1, onRootBack: _returnHome),
+          ShortSurahsScreen(backActive: index == 2, onRootBack: _returnHome),
+          const TasbihScreen(),
+          const MoreScreen(),
         ],
       ),
       bottomNavigationBar: NoorNavigationBar(
@@ -466,10 +466,25 @@ class _MainShellState extends ConsumerState<MainShell>
           t('tasbih'),
           t('more'),
         ],
-        onSelected: (i) =>
-            ref.read(mainNavigationIndexProvider.notifier).state =
-                destinationOrder[i],
+        onSelected:
+            (i) =>
+                ref.read(mainNavigationIndexProvider.notifier).state =
+                    destinationOrder[i],
       ),
     );
+    // Quran and Hadith/Dua handle Back for their own subviews first.
+    // The two flat tabs only need the root-to-Home fallback.
+    final flatTabActive = index == 3 || index == 4;
+    return PopScope<Object?>(
+      canPop: !flatTabActive,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && flatTabActive) _returnHome();
+      },
+      child: screen,
+    );
+  }
+
+  void _returnHome() {
+    ref.read(mainNavigationIndexProvider.notifier).state = 0;
   }
 }
