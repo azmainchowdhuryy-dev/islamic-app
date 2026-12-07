@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/localization/app_strings.dart';
 import '../../core/navigation/navigation_provider.dart';
@@ -18,6 +17,16 @@ import '../../features/settings/screens/more_screen.dart';
 import '../../features/quran/screens/short_surahs_screen.dart';
 import '../../features/tasbih/screens/tasbih_screen.dart';
 
+/// Authentication signals used by the Google backup reminder.
+final googleBackupAuthProvider =
+    Provider<({bool Function() isSignedIn, Stream<bool> changes})>((ref) {
+      final auth = NoorAuthService.instance;
+      return (
+        isSignedIn: () => auth.isSignedIn,
+        changes: auth.authStateChanges.map((user) => user != null),
+      );
+    });
+
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -30,7 +39,9 @@ class _MainShellState extends ConsumerState<MainShell>
   Timer? _prayerPromptTimer;
   Timer? _adhkarPromptTimer;
   Timer? _googleBackupPromptTimer;
-  StreamSubscription<User?>? _authSubscription;
+  StreamSubscription<bool>? _authSubscription;
+  DialogRoute<bool>? _googleBackupDialog;
+  bool _googleBackupSatisfied = false;
   bool _promptVisible = false;
 
   static const _acceptedKey = 'prayer_notification_prompt_accepted';
@@ -61,21 +72,20 @@ class _MainShellState extends ConsumerState<MainShell>
         NoorNotificationService.instance.consumePendingNotificationNavigation();
         _schedulePrayerNotificationPrompt();
         _scheduleAdhkarNotificationPrompt();
-        _scheduleGoogleBackupPrompt();
-        _authSubscription = NoorAuthService.instance.authStateChanges.listen((
-          user,
-        ) {
-          if (user != null) {
-            _googleBackupPromptTimer?.cancel();
-            unawaited(
-              ref
-                  .read(sharedPrefsProvider)
-                  .setBool(_googleBackupCompletedKey, true),
-            );
+        final auth = ref.read(googleBackupAuthProvider);
+        _authSubscription = auth.changes.listen((signedIn) {
+          if (!mounted) return;
+          if (signedIn) {
+            _completeGoogleBackupPrompt();
           } else {
             _scheduleGoogleBackupPrompt();
           }
         });
+        if (auth.isSignedIn()) {
+          _completeGoogleBackupPrompt();
+        } else {
+          _scheduleGoogleBackupPrompt();
+        }
       }
     });
   }
@@ -103,11 +113,36 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
+  bool get _hasGoogleBackupAccount =>
+      _googleBackupSatisfied || ref.read(googleBackupAuthProvider).isSignedIn();
+
+  void _completeGoogleBackupPrompt() {
+    if (_googleBackupSatisfied) return;
+    _googleBackupSatisfied = true;
+    _googleBackupPromptTimer?.cancel();
+    _googleBackupPromptTimer = null;
+
+    // Remove only this dialog, never an account page or an unrelated dialog.
+    final route = _googleBackupDialog;
+    if (route != null && route.isActive) {
+      route.navigator?.removeRoute(route);
+    }
+
+    final prefs = ref.read(sharedPrefsProvider);
+    unawaited(_saveGoogleBackupCompletion(prefs));
+  }
+
+  Future<void> _saveGoogleBackupCompletion(SharedPreferences prefs) async {
+    await prefs.setBool(_googleBackupCompletedKey, true);
+    await prefs.remove(_googleBackupNextKey);
+  }
+
   void _scheduleGoogleBackupPrompt() {
     _googleBackupPromptTimer?.cancel();
     _googleBackupPromptTimer = null;
-    if (!mounted || _promptVisible || NoorAuthService.instance.isSignedIn)
+    if (!mounted || _promptVisible || _hasGoogleBackupAccount) {
       return;
+    }
 
     final prefs = ref.read(sharedPrefsProvider);
     if (prefs.getBool(_googleBackupCompletedKey) == true) return;
@@ -119,10 +154,12 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(prefs.setInt(_googleBackupFirstOpenKey, firstOpenMs));
     }
     final nextPromptMs = prefs.getInt(_googleBackupNextKey);
-    final due = nextPromptMs == null
-        ? DateTime.fromMillisecondsSinceEpoch(firstOpenMs)
-              .add(_googleBackupInitialDelay)
-        : DateTime.fromMillisecondsSinceEpoch(nextPromptMs);
+    final due =
+        nextPromptMs == null
+            ? DateTime.fromMillisecondsSinceEpoch(
+              firstOpenMs,
+            ).add(_googleBackupInitialDelay)
+            : DateTime.fromMillisecondsSinceEpoch(nextPromptMs);
     final delay = due.difference(now);
     _googleBackupPromptTimer = Timer(
       delay.isNegative ? Duration.zero : delay,
@@ -133,75 +170,97 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   Future<void> _showGoogleBackupPrompt() async {
-    if (!mounted || _promptVisible || NoorAuthService.instance.isSignedIn)
+    if (!mounted || _promptVisible || _hasGoogleBackupAccount) {
       return;
+    }
     final prefs = ref.read(sharedPrefsProvider);
     if (prefs.getBool(_googleBackupCompletedKey) == true) return;
 
     _promptVisible = true;
     final lang = ref.read(stringsProvider).lang;
-    final openLogin = await showDialog<bool>(
+    final route = DialogRoute<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.cloud_sync_rounded, size: 38),
-        title: Text(
-          lang == 'bn'
-              ? 'আপনার Noor ডেটা নিরাপদে রাখুন'
-              : 'Keep your Noor data safe',
-        ),
-        content: Text(
-          lang == 'bn'
-              ? 'Google দিয়ে লগইন করলে আপনার অ্যাকাউন্ট তৈরি হবে। ভবিষ্যতে বুকমার্ক, তাসবিহ ও ব্যক্তিগত অগ্রগতি ব্যাকআপ ও Restore করার সুবিধা যোগ করা যাবে।'
-              : 'Sign in with Google to create your Noor account. This prepares your account for future backup and restore of bookmarks, Tasbih and personal progress.',
-        ),
-        actions: [
-          TextButton(
-            key: const Key('google_backup_prompt_ignore'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(lang == 'bn' ? 'Ignore' : 'Ignore'),
-          ),
-          FilledButton.icon(
-            key: const Key('google_backup_prompt_login'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            icon: const Icon(Icons.login_rounded),
-            label: Text(
-              lang == 'bn' ? 'Google দিয়ে লগইন' : 'Login with Google',
+      builder:
+          (dialogContext) => AlertDialog(
+            icon: const Icon(Icons.cloud_sync_rounded, size: 38),
+            title: Text(
+              lang == 'bn'
+                  ? 'আপনার Noor ডেটা নিরাপদে রাখুন'
+                  : 'Keep your Noor data safe',
             ),
+            content: Text(
+              lang == 'bn'
+                  ? 'Google দিয়ে লগইন করলে আপনার অ্যাকাউন্ট তৈরি হবে। ভবিষ্যতে বুকমার্ক, তাসবিহ ও ব্যক্তিগত অগ্রগতি ব্যাকআপ ও Restore করার সুবিধা যোগ করা যাবে।'
+                  : 'Sign in with Google to create your Noor account. This prepares your account for future backup and restore of bookmarks, Tasbih and personal progress.',
+            ),
+            actions: [
+              TextButton(
+                key: const Key('google_backup_prompt_ignore'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(lang == 'bn' ? 'Ignore' : 'Ignore'),
+              ),
+              FilledButton.icon(
+                key: const Key('google_backup_prompt_login'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                icon: const Icon(Icons.login_rounded),
+                label: Text(
+                  lang == 'bn' ? 'Google দিয়ে লগইন' : 'Login with Google',
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
 
-    if (!mounted) return;
-    _promptVisible = false;
-
-    if (openLogin == true) {
-      await Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
+    _googleBackupDialog = route;
+    try {
+      final openLogin = await Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push<bool>(route);
+      _googleBackupDialog = null;
       if (!mounted) return;
-      if (NoorAuthService.instance.isSignedIn) {
-        await prefs.setBool(_googleBackupCompletedKey, true);
-        await prefs.remove(_googleBackupNextKey);
-        _googleBackupPromptTimer?.cancel();
-      } else {
-        await _scheduleGoogleBackupReminder(prefs);
+      if (_hasGoogleBackupAccount) {
+        _completeGoogleBackupPrompt();
+        return;
       }
-    } else {
+
+      // Keep the prompt flow locked while the user chooses a Google account.
+      if (openLogin == true) {
+        await Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
+        if (!mounted) return;
+        if (_hasGoogleBackupAccount) {
+          _completeGoogleBackupPrompt();
+          return;
+        }
+      }
       await _scheduleGoogleBackupReminder(prefs);
+    } finally {
+      _googleBackupDialog = null;
+      _promptVisible = false;
+      if (mounted) {
+        _schedulePrayerNotificationPrompt();
+        _scheduleAdhkarNotificationPrompt();
+      }
     }
-    _schedulePrayerNotificationPrompt();
-    _scheduleAdhkarNotificationPrompt();
   }
 
   Future<void> _scheduleGoogleBackupReminder(SharedPreferences prefs) async {
+    if (!mounted || _hasGoogleBackupAccount) return;
     final ignored = prefs.getInt(_googleBackupIgnoredCountKey) ?? 0;
-    final delay = ignored == 0
-        ? _googleBackupFirstRepeatDelay
-        : _googleBackupRepeatDelay;
+    final delay =
+        ignored == 0 ? _googleBackupFirstRepeatDelay : _googleBackupRepeatDelay;
     await prefs.setInt(_googleBackupIgnoredCountKey, ignored + 1);
+    if (!mounted || _hasGoogleBackupAccount) return;
     final next = DateTime.now().add(delay);
     await prefs.setInt(_googleBackupNextKey, next.millisecondsSinceEpoch);
+    if (!mounted) return;
+    if (_hasGoogleBackupAccount) {
+      await prefs.remove(_googleBackupNextKey);
+      return;
+    }
     _googleBackupPromptTimer?.cancel();
     _googleBackupPromptTimer = Timer(delay, () {
       if (mounted) _showGoogleBackupPrompt();
@@ -222,15 +281,17 @@ class _MainShellState extends ConsumerState<MainShell>
     final savedDue = prefs.getInt(_nextPromptKey);
     final now = DateTime.now();
     final firstOpenMs = prefs.getInt(_firstOpenKey);
-    final firstOpen = firstOpenMs == null
-        ? now
-        : DateTime.fromMillisecondsSinceEpoch(firstOpenMs);
+    final firstOpen =
+        firstOpenMs == null
+            ? now
+            : DateTime.fromMillisecondsSinceEpoch(firstOpenMs);
     if (firstOpenMs == null) {
       unawaited(prefs.setInt(_firstOpenKey, now.millisecondsSinceEpoch));
     }
-    final due = savedDue == null
-        ? firstOpen.add(_initialDelay)
-        : DateTime.fromMillisecondsSinceEpoch(savedDue);
+    final due =
+        savedDue == null
+            ? firstOpen.add(_initialDelay)
+            : DateTime.fromMillisecondsSinceEpoch(savedDue);
     final delay = due.difference(now);
 
     if (delay <= Duration.zero) {
@@ -257,31 +318,32 @@ class _MainShellState extends ConsumerState<MainShell>
     final agreed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.notifications_active_outlined, size: 34),
-        title: Text(
-          lang == 'bn'
-              ? 'নামাজের সময় নোটিফিকেশন চালু করবেন?'
-              : 'Turn on prayer time notifications?',
-        ),
-        content: Text(
-          lang == 'bn'
-              ? 'প্রতিটি ওয়াক্ত শুরু হলে Noor আপনাকে নোটিফিকেশনের মাধ্যমে জানাবে। চাইলে সেটিংস থেকেও পরে এটি পরিবর্তন করতে পারবেন।'
-              : 'Noor can notify you when each of the five daily prayer times begins. You can change this later in Settings.',
-        ),
-        actions: [
-          TextButton(
-            key: const Key('prayer_notification_prompt_later'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(lang == 'bn' ? 'এখন নয়' : 'Not now'),
+      builder:
+          (dialogContext) => AlertDialog(
+            icon: const Icon(Icons.notifications_active_outlined, size: 34),
+            title: Text(
+              lang == 'bn'
+                  ? 'নামাজের সময় নোটিফিকেশন চালু করবেন?'
+                  : 'Turn on prayer time notifications?',
+            ),
+            content: Text(
+              lang == 'bn'
+                  ? 'প্রতিটি ওয়াক্ত শুরু হলে Noor আপনাকে নোটিফিকেশনের মাধ্যমে জানাবে। চাইলে সেটিংস থেকেও পরে এটি পরিবর্তন করতে পারবেন।'
+                  : 'Noor can notify you when each of the five daily prayer times begins. You can change this later in Settings.',
+            ),
+            actions: [
+              TextButton(
+                key: const Key('prayer_notification_prompt_later'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(lang == 'bn' ? 'এখন নয়' : 'Not now'),
+              ),
+              FilledButton(
+                key: const Key('prayer_notification_prompt_agree'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
+              ),
+            ],
           ),
-          FilledButton(
-            key: const Key('prayer_notification_prompt_agree'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
-          ),
-        ],
-      ),
     );
 
     if (!mounted) return;
@@ -289,8 +351,8 @@ class _MainShellState extends ConsumerState<MainShell>
     _scheduleAdhkarNotificationPrompt();
 
     if (agreed == true) {
-      final granted = await NoorNotificationService.instance
-          .requestPermission();
+      final granted =
+          await NoorNotificationService.instance.requestPermission();
       if (!mounted) return;
       if (granted) {
         await prefs.setBool('notifications_prayer_enabled', true);
@@ -333,16 +395,18 @@ class _MainShellState extends ConsumerState<MainShell>
       return;
     final now = DateTime.now();
     final firstOpenMs = prefs.getInt(_firstOpenKey);
-    final firstOpen = firstOpenMs == null
-        ? now
-        : DateTime.fromMillisecondsSinceEpoch(firstOpenMs);
+    final firstOpen =
+        firstOpenMs == null
+            ? now
+            : DateTime.fromMillisecondsSinceEpoch(firstOpenMs);
     if (firstOpenMs == null) {
       unawaited(prefs.setInt(_firstOpenKey, now.millisecondsSinceEpoch));
     }
     final savedDue = prefs.getInt(_adhkarNextPromptKey);
-    final due = savedDue == null
-        ? firstOpen.add(_adhkarInitialDelay)
-        : DateTime.fromMillisecondsSinceEpoch(savedDue);
+    final due =
+        savedDue == null
+            ? firstOpen.add(_adhkarInitialDelay)
+            : DateTime.fromMillisecondsSinceEpoch(savedDue);
     final delay = due.difference(now);
     _adhkarPromptTimer?.cancel();
     _adhkarPromptTimer = Timer(delay.isNegative ? Duration.zero : delay, () {
@@ -361,36 +425,37 @@ class _MainShellState extends ConsumerState<MainShell>
     final agreed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.wb_twilight_rounded, size: 34),
-        title: Text(
-          lang == 'bn'
-              ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার চালু করবেন?'
-              : 'Turn on morning and evening adhkar reminders?',
-        ),
-        content: Text(
-          lang == 'bn'
-              ? 'প্রতিদিন সকালে ও সন্ধ্যায় মাসনুন যিকির ও দোয়া পড়ার কথা Noor আপনাকে মনে করিয়ে দেবে।'
-              : 'Noor can remind you to read the morning and evening adhkar every day.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(lang == 'bn' ? 'এখন নয়' : 'Not now'),
+      builder:
+          (dialogContext) => AlertDialog(
+            icon: const Icon(Icons.wb_twilight_rounded, size: 34),
+            title: Text(
+              lang == 'bn'
+                  ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার চালু করবেন?'
+                  : 'Turn on morning and evening adhkar reminders?',
+            ),
+            content: Text(
+              lang == 'bn'
+                  ? 'প্রতিদিন সকালে ও সন্ধ্যায় মাসনুন যিকির ও দোয়া পড়ার কথা Noor আপনাকে মনে করিয়ে দেবে।'
+                  : 'Noor can remind you to read the morning and evening adhkar every day.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(lang == 'bn' ? 'এখন নয়' : 'Not now'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
-          ),
-        ],
-      ),
     );
     if (!mounted) return;
     _promptVisible = false;
     _schedulePrayerNotificationPrompt();
     if (agreed == true) {
-      final granted = await NoorNotificationService.instance
-          .requestPermission();
+      final granted =
+          await NoorNotificationService.instance.requestPermission();
       if (!mounted) return;
       if (granted) {
         await prefs.setBool('notifications_adhkar_enabled', true);
