@@ -7,15 +7,21 @@ class SettingsState {
   final String lang; // 'bn' | 'en'
   final ThemeMode themeMode;
   final double fontScale;
-  const SettingsState(
-      {required this.lang, required this.themeMode, required this.fontScale});
+  const SettingsState({
+    required this.lang,
+    required this.themeMode,
+    required this.fontScale,
+  });
 
-  SettingsState copyWith({String? lang, ThemeMode? themeMode, double? fontScale}) =>
-      SettingsState(
-        lang: lang ?? this.lang,
-        themeMode: themeMode ?? this.themeMode,
-        fontScale: fontScale ?? this.fontScale,
-      );
+  SettingsState copyWith({
+    String? lang,
+    ThemeMode? themeMode,
+    double? fontScale,
+  }) => SettingsState(
+    lang: lang ?? this.lang,
+    themeMode: themeMode ?? this.themeMode,
+    fontScale: fontScale ?? this.fontScale,
+  );
 }
 
 class SettingsNotifier extends Notifier<SettingsState> {
@@ -27,8 +33,9 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final savedLang = p.getString('lang');
     final lang = savedLang == 'en' ? 'en' : 'bn';
     final savedThemeIndex = p.getInt('theme') ?? ThemeMode.dark.index;
-    final safeThemeIndex =
-        savedThemeIndex.clamp(0, ThemeMode.values.length - 1).toInt();
+    final safeThemeIndex = savedThemeIndex
+        .clamp(0, ThemeMode.values.length - 1)
+        .toInt();
     final savedFontScale = p.getDouble('font_scale') ?? 1.0;
     final fontScale = savedFontScale.isFinite
         ? savedFontScale.clamp(0.85, 1.4).toDouble()
@@ -47,6 +54,13 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(lang: safeLang);
   }
 
+  Future<bool> saveFirstRunLanguage(String lang) async {
+    if (lang != 'bn' && lang != 'en') return false;
+    final saved = await ref.read(sharedPrefsProvider).setString('lang', lang);
+    if (saved) state = state.copyWith(lang: lang);
+    return saved;
+  }
+
   void setThemeMode(ThemeMode m) {
     ref.read(sharedPrefsProvider).setInt('theme', m.index);
     state = state.copyWith(themeMode: m);
@@ -59,5 +73,6 @@ class SettingsNotifier extends Notifier<SettingsState> {
   }
 }
 
-final settingsProvider =
-    NotifierProvider<SettingsNotifier, SettingsState>(SettingsNotifier.new);
+final settingsProvider = NotifierProvider<SettingsNotifier, SettingsState>(
+  SettingsNotifier.new,
+);

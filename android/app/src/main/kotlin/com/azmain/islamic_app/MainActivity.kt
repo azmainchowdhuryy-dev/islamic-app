@@ -12,10 +12,22 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val feedbackChannel = "com.azmain.islamic_app/feedback"
+    private val startupChannel = "com.azmain.islamic_app/startup"
     private var toneGenerator: ToneGenerator? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            startupChannel,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "isFreshInstall") {
+                result.success(isFreshInstall())
+            } else {
+                result.notImplemented()
+            }
+        }
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -41,6 +53,16 @@ class MainActivity : FlutterActivity() {
                     null,
                 )
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun isFreshInstall(): Boolean {
+        return try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            info.firstInstallTime > 0L && info.firstInstallTime == info.lastUpdateTime
+        } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+            false
         }
     }
 

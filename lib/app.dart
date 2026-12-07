@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/settings/providers/settings_provider.dart';
+import 'features/settings/screens/first_run_language_screen.dart';
 import 'shared/widgets/main_shell.dart';
 import 'core/navigation/noor_navigator.dart';
 
 class IslamicApp extends ConsumerWidget {
-  const IslamicApp({super.key});
+  const IslamicApp({super.key, this.showLanguagePicker = false});
+
+  final bool showLanguagePicker;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +30,10 @@ class IslamicApp extends ConsumerWidget {
             .copyWith(textScaler: TextScaler.linear(s.fontScale)),
         child: child!,
       ),
-      home: const MainShell(),
+      home: FirstRunLanguageGate(
+        enabled: showLanguagePicker,
+        child: const MainShell(),
+      ),
     );
   }
 }
