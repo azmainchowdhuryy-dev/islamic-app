@@ -493,6 +493,28 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
   });
 
+  final prayerScenes = <(String, DateTime)>[
+    ('noor_prayer_dawn.webp', DateTime.utc(2026, 12, 6, 21, 30)),
+    ('noor_prayer_day.webp', DateTime.utc(2026, 12, 6, 4, 15)),
+    ('noor_prayer_afternoon.webp', DateTime.utc(2026, 12, 6, 8)),
+    ('noor_prayer_horizon.webp', DateTime.utc(2026, 12, 6, 10, 25)),
+    ('noor_prayer_night.webp', DateTime.utc(2026, 12, 6, 11, 35)),
+  ];
+  for (final (asset, now) in prayerScenes) {
+    testWidgets('Prayer hero selects its local-time scene: $asset', (
+      tester,
+    ) async {
+      await _pumpMainShell(tester, clock: () => now);
+      final hero = find.byKey(const Key('next_prayer_arc'));
+      expect(
+        find.descendant(of: hero, matching: find.byKey(ValueKey(asset))),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('next_prayer_countdown')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'The prayer hero contains its title, live countdown and compact schedule',
     (tester) async {

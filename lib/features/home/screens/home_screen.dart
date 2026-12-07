@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -23,7 +24,6 @@ import '../services/daily_hadith_index.dart';
 import '../models/home_city.dart';
 import '../widgets/ramadan_home_card.dart';
 import '../../../shared/widgets/noor_emerald_style.dart' show NoorBrandLockup;
-import '../../../shared/widgets/noor_navigation_bar.dart' show NoorArchPainter;
 import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
@@ -354,6 +354,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               _ => 'noor_prayer_night.webp',
             };
 
+            final prayerSceneAccent = switch (prayerArtwork) {
+              'noor_prayer_dawn.webp' => const Color(0xFFBDB6ED),
+              'noor_prayer_day.webp' => const Color(0xFFB4E2CF),
+              'noor_prayer_afternoon.webp' => const Color(0xFFFFCE79),
+              'noor_prayer_horizon.webp' => const Color(0xFFFFDB85),
+              _ => const Color(0xFF94BAE2),
+            };
             final remaining = displayedCountdown.target.difference(_now);
             final bangladeshDate = DateTime(_now.year, _now.month, _now.day);
             final banglaDate = BanglaDate.fromDateTime(bangladeshDate);
@@ -595,22 +602,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               key: const Key('home_open_prayer_calendar'),
                               onTap: () => _openPrayerCalendar(context),
                               borderRadius: BorderRadius.circular(16),
-                              child: CustomPaint(
-                                painter: const NoorArchPainter(),
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    12,
-                                    12,
-                                    12,
-                                    8,
-                                  ),
-                                  child: Text(
-                                    weekdayLabel,
-                                    key: const Key('home_weekday'),
-                                    style: const TextStyle(
-                                      color: AppColors.primaryText,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                child: CustomPaint(
+                                  painter: const _HomeWeekdayPlaque(),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 13,
+                                      vertical: 15,
+                                    ),
+                                    child: Text(
+                                      weekdayLabel,
+                                      textAlign: TextAlign.center,
+                                      key: const Key('home_weekday'),
+                                      style: const TextStyle(
+                                        color: Color(0xFFFFF5DE),
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -712,32 +723,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 3),
                     child: Container(
                       key: const Key('next_prayer_arc'),
-                      decoration: _goldFrame(radius: 18),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF08291F),
+                        borderRadius: BorderRadius.all(Radius.circular(18)),
+                      ),
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: prayerSceneAccent.withValues(alpha: .87),
+                        ),
+                      ),
                       clipBehavior: Clip.antiAlias,
                       child: Stack(
                         children: [
                           Positioned.fill(
-                            child: Image.asset(
-                              'assets/images/$prayerArtwork',
-                              key: ValueKey(prayerArtwork),
-                              gaplessPlayback: true,
-                              fit: BoxFit.cover,
+                            child: Align(
                               alignment: Alignment.centerRight,
-                              excludeFromSemantics: true,
+                              child: FractionallySizedBox(
+                                widthFactor: .82,
+                                heightFactor: 1,
+                                child: AnimatedSwitcher(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 420),
+                                  switchInCurve: Curves.easeOut,
+                                  switchOutCurve: Curves.easeIn,
+                                  layoutBuilder:
+                                      (current, previous) => Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          ...previous,
+                                          if (current != null) current,
+                                        ],
+                                      ),
+                                  child: Image.asset(
+                                    'assets/images/$prayerArtwork',
+                                    key: ValueKey(prayerArtwork),
+                                    gaplessPlayback: true,
+                                    fit: BoxFit.cover,
+                                    alignment: const Alignment(1, -.35),
+                                    excludeFromSemantics: true,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                          Positioned.fill(
+                          const Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    const Color(0xFF061E18),
-                                    const Color(0xE9082C21),
-                                    displayedCountdown.nameKey == 'maghrib'
-                                        ? const Color(0x07000000)
-                                        : const Color(0x70244845),
+                                    Color(0xFF061E17),
+                                    Color(0xF5062119),
+                                    Color(0x6609231A),
+                                    Color(0x0009231A),
                                   ],
-                                  stops: const [0, .40, 1],
+                                  stops: [0, .28, .54, .77],
                                 ),
                               ),
                             ),
@@ -1207,18 +1249,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       key: const Key('home_feature_grid'),
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisExtent: 48,
-                            mainAxisSpacing: 4,
-                            crossAxisSpacing: 6,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount:
+                            MediaQuery.textScalerOf(context).scale(12) >= 19
+                                ? 2
+                                : 3,
+                        mainAxisExtent: math.max(
+                          48.0,
+                          MediaQuery.textScalerOf(context).scale(12) * 2.55,
+                        ),
+                        mainAxisSpacing: 4,
+                        crossAxisSpacing: 6,
+                      ),
                       children: [
                         _HomeCircleFeature(
                           key: const Key('home_feature_my_amal'),
                           title: lang == 'bn' ? 'আমার আমল' : 'My Amal',
-                          icon: Icons.assessment_outlined,
+                          icon: Icons.analytics_rounded,
                           onTap:
                               () => _openTool(
                                 context,
@@ -1264,7 +1311,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         _HomeCircleFeature(
                           key: const Key('home_feature_hadith'),
                           title: lang == 'bn' ? 'হাদিস' : 'Hadith',
-                          icon: Icons.auto_stories_outlined,
+                          icon: Icons.library_books_rounded,
                           onTap:
                               () => _openTool(
                                 context,
@@ -1288,12 +1335,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         _HomeCircleFeature(
                           key: const Key('home_feature_calendar'),
                           title: lang == 'bn' ? 'ক্যালেন্ডার' : 'Calendar',
-                          icon: Icons.calendar_month_outlined,
+                          icon: Icons.calendar_month_rounded,
                           onTap: () => _openPrayerCalendar(context),
                         ),
                         _HomeCircleFeature(
                           title: lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
-                          icon: Icons.nightlight_round,
+                          icon: Icons.nights_stay_rounded,
                           onTap:
                               () => showDialog<void>(
                                 context: context,
@@ -1323,7 +1370,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         _HomeCircleFeature(
                           title: lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
-                          icon: Icons.bookmark_border,
+                          icon: Icons.bookmark_rounded,
                           onTap:
                               () => _openTool(
                                 context,
@@ -1786,6 +1833,83 @@ class _HomeTrackerCard extends StatelessWidget {
   }
 }
 
+/// Gold-thread angular flourish, kept out of the date row layout.
+class _HomeWeekdayPlaque extends CustomPainter {
+  const _HomeWeekdayPlaque();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    if (w < 24 || h < 20) return;
+    final path =
+        Path()
+          ..moveTo(w / 2, 2)
+          ..quadraticBezierTo(w * .61, 7, w * .70, 6)
+          ..quadraticBezierTo(w * .80, 5, w * .83, h * .23)
+          ..quadraticBezierTo(w * .92, h * .24, w * .92, h * .40)
+          ..lineTo(w - 2, h * .50)
+          ..lineTo(w * .92, h * .60)
+          ..quadraticBezierTo(w * .92, h * .76, w * .83, h * .77)
+          ..quadraticBezierTo(w * .80, h - 5, w * .70, h - 6)
+          ..quadraticBezierTo(w * .61, h - 7, w / 2, h - 2)
+          ..quadraticBezierTo(w * .39, h - 7, w * .30, h - 6)
+          ..quadraticBezierTo(w * .20, h - 5, w * .17, h * .77)
+          ..quadraticBezierTo(w * .08, h * .76, w * .08, h * .60)
+          ..lineTo(2, h * .50)
+          ..lineTo(w * .08, h * .40)
+          ..quadraticBezierTo(w * .08, h * .24, w * .17, h * .23)
+          ..quadraticBezierTo(w * .20, 5, w * .30, 6)
+          ..quadraticBezierTo(w * .39, 7, w / 2, 2)
+          ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0x7DFFD776)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF206E4B), Color(0xFF053928), Color(0xFF0D4D32)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFEDAA), Color(0xFFD6A343), Color(0xFFFFEA98)],
+        ).createShader(Offset.zero & size)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    for (final y in [h * .20, h * .80]) {
+      final center = Offset(w / 2, y);
+      final ornament =
+          Path()
+            ..moveTo(center.dx, y - 1.9)
+            ..lineTo(center.dx + 3.4, y)
+            ..lineTo(center.dx, y + 1.9)
+            ..lineTo(center.dx - 3.4, y)
+            ..close();
+      final gold = Paint()..color = const Color(0xB0F5D183);
+      canvas.drawPath(ornament, gold);
+      canvas.drawCircle(center.translate(-7, 0), .7, gold);
+      canvas.drawCircle(center.translate(7, 0), .7, gold);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HomeWeekdayPlaque oldDelegate) => false;
+}
+
 class _HomeCircleFeature extends StatelessWidget {
   const _HomeCircleFeature({
     super.key,
@@ -1798,32 +1922,173 @@ class _HomeCircleFeature extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: Ink(
-      decoration: _goldFrame(radius: 11),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(11),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(9);
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: const Color(0xFF3C956D)),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF237A53), Color(0xFF11583A), Color(0xFF052C24)],
+            stops: [0, .49, 1],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              Icon(icon, color: const Color(0xFFFFD878), size: 17),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: _dateStyle,
+              const IgnorePointer(
+                child: CustomPaint(painter: _HomeFeatureHighlight()),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ExcludeSemantics(child: _HomeFeatureIcon(icon)),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _dateStyle.copyWith(
+                          color: const Color(0xFFFFF3D8),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _HomeFeatureIcon extends StatelessWidget {
+  const _HomeFeatureIcon(this.icon);
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) {
+    if (icon == Icons.fingerprint) {
+      return const CustomPaint(
+        size: Size.square(21),
+        painter: _HomeBeadMotif(),
+      );
+    }
+    if (icon == Icons.favorite_outline) {
+      return const SizedBox(
+        width: 23,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'الله',
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              color: Color(0xFFFFDA80),
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              height: 1.05,
+              shadows: [
+                Shadow(
+                  color: Color(0x70000000),
+                  blurRadius: 2,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback:
+          (bounds) => const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF0AD), Color(0xFFFFCF66), Color(0xFFE1AA40)],
+          ).createShader(bounds),
+      child: Icon(icon, color: Colors.white, size: 21),
+    );
+  }
+}
+
+class _HomeBeadMotif extends CustomPainter {
+  const _HomeBeadMotif();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height * .45);
+    final paint = Paint()..color = const Color(0xFFFFD36B);
+    for (var i = 0; i < 15; i++) {
+      final a = (i / 15) * math.pi * 2;
+      canvas.drawCircle(
+        center + Offset(math.cos(a) * 7.3, math.sin(a) * 7.3),
+        1.3,
+        paint,
+      );
+    }
+    canvas.drawCircle(center.translate(0, 9.4), 1.55, paint);
+    canvas.drawCircle(center.translate(0, 11.3), .85, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HomeBeadMotif oldDelegate) => false;
+}
+
+class _HomeFeatureHighlight extends CustomPainter {
+  const _HomeFeatureHighlight();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    if (w < 20) return;
+    final bounds = Offset.zero & size;
+    final light =
+        Paint()
+          ..strokeWidth = .9
+          ..shader = const LinearGradient(
+            colors: [Color(0x00FFE1A0), Color(0x88FAD886), Color(0x00FFE1A0)],
+          ).createShader(bounds);
+    canvas.drawLine(const Offset(8, 1), Offset(w - 8, 1), light);
+    final star = Path();
+    final center = Offset(w - 14, size.height / 2);
+    for (var i = 0; i < 16; i++) {
+      final a = math.pi * i / 8;
+      final radius = i.isEven ? 11.0 : 6.4;
+      final point = center + Offset(math.cos(a) * radius, math.sin(a) * radius);
+      if (i == 0) {
+        star.moveTo(point.dx, point.dy);
+      } else {
+        star.lineTo(point.dx, point.dy);
+      }
+    }
+    star.close();
+    canvas.drawPath(
+      star,
+      Paint()
+        ..color = const Color(0x22B5E7BF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .7,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HomeFeatureHighlight oldDelegate) => false;
 }
