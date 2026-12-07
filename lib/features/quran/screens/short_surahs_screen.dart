@@ -1931,9 +1931,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                       ? (verse.translationEn ?? summary ??
                             'English translation unavailable. Connect to the internet and reopen this surah.')
                       : verse.translation;
-                  final metadata = english
-                      ? '${info.revelationEn} · Ayah ${verse.number} / ${info.ayahCount}'
-                      : '${info.revelationBn} · আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
+                  final readCount = _readAyahCount(_readAyahs, chapter);
+                  final countText = english
+                      ? '$readCount / ${info.ayahCount}'
+                      : toBengaliDigits('$readCount / ${info.ayahCount}');
+                  final positionText = english
+                      ? 'Ayah ${verse.number} / ${info.ayahCount}'
+                      : 'আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
                   return ListView(
                     key: ValueKey(
                       'quran-reader-$chapter-${verse.number}-$index',
@@ -1961,16 +1965,28 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(height: 5),
-                              Text(
-                                metadata,
+                              const SizedBox(height: 9),
+                              Wrap(
                                 key: const Key('quran_reader_metadata'),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: muted,
-                                  fontSize: 14,
-                                  height: 1.3,
-                                ),
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 7,
+                                runSpacing: 5,
+                                children: [
+                                  _ReaderStatusPill(
+                                    text: english ? info.revelationEn : info.revelationBn,
+                                    fill: panel,
+                                    ink: muted,
+                                    border: stroke,
+                                  ),
+                                  _ReaderStatusPill(
+                                    key: const Key('quran_reader_position'),
+                                    text: english ? 'Now · $positionText' : 'এখন · $positionText',
+                                    fill: panel,
+                                    ink: ink,
+                                    border: stroke,
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -1981,16 +1997,56 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                         child: Row(
                           children: [
                             Expanded(
-                              child: ExcludeSemantics(
-                                child: LinearProgressIndicator(
-                                  key: const Key('quran_reader_progress'),
-                                  value: (verse.number / info.ayahCount)
-                                      .clamp(0.0, 1.0)
-                                      .toDouble(),
-                                  minHeight: 4,
-                                  borderRadius: BorderRadius.circular(8),
-                                  backgroundColor: stroke,
-                                  color: accent,
+                              child: Container(
+                                key: const Key('quran_reader_progress_card'),
+                                padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+                                decoration: BoxDecoration(
+                                  color: panel,
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(color: stroke),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          readCount == info.ayahCount
+                                              ? Icons.check_circle_outline_rounded
+                                              : Icons.auto_stories_outlined,
+                                          size: 17,
+                                          color: accent,
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Expanded(
+                                          child: Text(
+                                            english ? 'Ayahs read' : 'আয়াত পড়া হয়েছে',
+                                            style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 13),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            countText,
+                                            key: const Key('quran_reader_read_count'),
+                                            textAlign: TextAlign.end,
+                                            style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 15),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 7),
+                                    LinearProgressIndicator(
+                                      key: const Key('quran_reader_progress'),
+                                      value: readCount / info.ayahCount,
+                                      semanticsLabel: english ? 'Ayahs read' : 'পড়া আয়াত',
+                                      minHeight: 5,
+                                      borderRadius: BorderRadius.circular(8),
+                                      backgroundColor: stroke,
+                                      color: accent,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -2165,8 +2221,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                       chapterComplete
                           ? (english ? 'Mark as read' : 'পড়া হয়েছে')
                           : (english
-                              ? 'Save progress · $chapterRead/$chapterTotal'
-                              : 'অগ্রগতি সেভ · ${toBengaliDigits('$chapterRead/$chapterTotal')}'),
+                              ? 'Save progress'
+                              : 'অগ্রগতি সেভ'),
                       textAlign: TextAlign.center,
                     ),
                     style: FilledButton.styleFrom(
@@ -2190,6 +2246,30 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       ),
     );
   }
+}
+
+class _ReaderStatusPill extends StatelessWidget {
+  const _ReaderStatusPill({
+    super.key, required this.text, required this.fill, required this.ink, required this.border,
+  });
+
+  final String text;
+  final Color fill, ink, border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(40),
+      border: Border.all(color: border),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: ink, fontSize: 11.5, fontWeight: FontWeight.w700),
+    ),
+  );
 }
 
 class _ReaderPlaybackButton extends StatelessWidget {
