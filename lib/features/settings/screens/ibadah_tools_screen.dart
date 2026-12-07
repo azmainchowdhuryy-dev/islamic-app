@@ -263,6 +263,12 @@ const _prayers = [
   ('isha', 'এশা', 'Isha'),
 ];
 
+const _additionalPrayers = [
+  ('tahajjud', 'তাহাজ্জুদ', 'Tahajjud'),
+  ('duha', 'চাশত (দুহা)', 'Duha'),
+  ('witr', 'বিতর', 'Witr'),
+];
+
 const _dailyAmal = [
   ('quran', 'কুরআন তিলাওয়াত', 'Read the Quran'),
   ('morning', 'সকালের যিকির', 'Morning adhkar'),
@@ -292,6 +298,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
   Timer? _dayWatcher;
   Future<void> _preferenceWriteQueue = Future<void>.value();
   Set<String> _donePrayers = {};
+  Set<String> _doneAdditionalPrayers = {};
   Set<String> _doneAmal = {};
   Set<int> _favorites = {};
 
@@ -319,6 +326,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       _today = nextToday;
       _dateKey = nextDateKey;
       _donePrayers = {};
+      _doneAdditionalPrayers = {};
       _doneAmal = {};
     });
     _load();
@@ -336,6 +344,8 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
     final p = ref.read(sharedPrefsProvider);
     if (!mounted) return;
     final validPrayerKeys = _prayers.map((item) => item.$1).toSet();
+    final validAdditionalKeys =
+        _additionalPrayers.map((item) => item.$1).toSet();
     final validAmalKeys = _dailyAmal.map((item) => item.$1).toSet();
     final savedFavorites = p.getStringList('asma_favorites') ?? [];
     if (!mounted || dateKey != _dateKey) return;
@@ -343,6 +353,10 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       _donePrayers =
           (p.getStringList('prayer_tracker_$dateKey') ?? [])
               .where(validPrayerKeys.contains)
+              .toSet();
+      _doneAdditionalPrayers =
+          (p.getStringList('additional_prayer_tracker_$dateKey') ?? [])
+              .where(validAdditionalKeys.contains)
               .toSet();
       _doneAmal =
           (p.getStringList('daily_amal_$dateKey') ?? [])
@@ -383,6 +397,18 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       await _saveStringList(prefKey, next.toList());
     } catch (_) {
       // Keep the updated checklist visible if local storage is temporarily unavailable.
+    }
+  }
+
+  Future<void> _toggleAdditionalPrayer(String key) async {
+    final prefKey = 'additional_prayer_tracker_$_dateKey';
+    final next = Set<String>.from(_doneAdditionalPrayers);
+    if (!next.add(key)) next.remove(key);
+    setState(() => _doneAdditionalPrayers = next);
+    try {
+      await _saveStringList(prefKey, next.toList());
+    } catch (_) {
+      // Keep the checklist usable if local storage is temporarily unavailable.
     }
   }
 
@@ -429,6 +455,9 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
           date: _today,
           items: prayer ? _prayers : _dailyAmal,
           completed: prayer ? _donePrayers : _doneAmal,
+          additionalPrayers: prayer ? _additionalPrayers : const [],
+          additionalCompleted: prayer ? _doneAdditionalPrayers : const {},
+          onToggleAdditional: prayer ? _toggleAdditionalPrayer : null,
           onToggle:
               (key) => _toggle(
                 key,
@@ -470,8 +499,8 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
               title: bn ? 'নামাজ ট্র্যাকার' : 'Prayer Tracker',
               note:
                   bn
-                      ? 'পাঁচ ওয়াক্ত নামাজের হিসাব'
-                      : 'Track the five daily prayers',
+                      ? 'পাঁচ ওয়াক্ত ও অন্যান্য নামাজের হিসাব'
+                      : 'Log the five daily prayers and other prayers',
               icon: Icons.mosque_outlined,
               count: strings.digits(
                 '${_donePrayers.length} / ${_prayers.length}',

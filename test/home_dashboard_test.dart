@@ -80,13 +80,11 @@ Future<SharedPreferences> _pumpMainShell(
     ),
   );
 
-  final schedule = find.text(initialPreferences['lang'] == 'en' ? 'Prayer Times' : 'নামাজের সময়সূচি');
+  final schedule = find.text(
+    initialPreferences['lang'] == 'en' ? 'Prayer Times' : 'নামাজের সময়সূচি',
+  );
   // Home has a live countdown timer, so never use pumpAndSettle here.
-  for (
-    var i = 0;
-    i < 20 && schedule.evaluate().isEmpty;
-    i++
-  ) {
+  for (var i = 0; i < 20 && schedule.evaluate().isEmpty; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
   expect(schedule, findsOneWidget);
@@ -151,6 +149,13 @@ void main() {
           tester.getSize(find.byKey(const Key('home_location_chip'))).width,
           lessThan(180),
         );
+        final chip = tester.getRect(
+          find.byKey(const Key('home_location_chip')),
+        );
+        final target = tester.getRect(dropdownFinder);
+        expect(chip.height, 30);
+        expect(target.height, greaterThanOrEqualTo(48));
+        expect(target.contains(chip.topLeft), isTrue);
         for (final chipKey in ['home_sunrise_chip', 'home_sunset_chip']) {
           expect(
             tester.getSize(find.byKey(Key(chipKey))).width,
@@ -177,7 +182,8 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(dropdownFinder);
+        // The space just outside the compact outline still opens the picker.
+        await tester.tapAt(Offset(target.center.dx, target.top + 2));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
 
@@ -250,7 +256,8 @@ void main() {
     await tester.scrollUntilVisible(
       shortcut,
       180,
-      scrollable: find.descendant(of: home, matching: find.byType(Scrollable)).first,
+      scrollable:
+          find.descendant(of: home, matching: find.byType(Scrollable)).first,
     );
     await tester.ensureVisible(shortcut);
     await tester.pump();
@@ -258,22 +265,37 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    final guide = tester.widget<TahajjudGuideScreen>(find.byType(TahajjudGuideScreen));
+    final guide = tester.widget<TahajjudGuideScreen>(
+      find.byType(TahajjudGuideScreen),
+    );
     final today = DailyPrayerTimes.calculate(
-      latitude: 23.8103, longitude: 90.4125, date: DateTime(2026, 12, 7),
-      hanafi: true, method: PrayerCalculation.karachi,
+      latitude: 23.8103,
+      longitude: 90.4125,
+      date: DateTime(2026, 12, 7),
+      hanafi: true,
+      method: PrayerCalculation.karachi,
     );
     final yesterday = DailyPrayerTimes.calculate(
-      latitude: 23.8103, longitude: 90.4125, date: DateTime(2026, 12, 6),
-      hanafi: true, method: PrayerCalculation.karachi,
+      latitude: 23.8103,
+      longitude: 90.4125,
+      date: DateTime(2026, 12, 6),
+      hanafi: true,
+      method: PrayerCalculation.karachi,
     );
     String format(DateTime t) {
-      final h = (t.hour % 12 == 0 ? 12 : t.hour % 12).toString().padLeft(2, '0');
+      final h = (t.hour % 12 == 0 ? 12 : t.hour % 12).toString().padLeft(
+        2,
+        '0',
+      );
       final m = t.minute.toString().padLeft(2, '0');
       return '${localizeDigits('$h:$m', 'bn')} ${t.hour < 12 ? 'AM' : 'PM'}';
     }
+
     expect(guide.fajr, format(today.fajr));
-    expect(guide.lastThird, format(DailyPrayerTimes.tahajjudStart(yesterday.maghrib, today.fajr)));
+    expect(
+      guide.lastThird,
+      format(DailyPrayerTimes.tahajjudStart(yesterday.maghrib, today.fajr)),
+    );
     expect(guide.city, 'ঢাকা');
     expect(find.text('সহিহ বুখারি ১১৪৫'), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -297,26 +319,44 @@ void main() {
         initialPreferences: {'lang': lang},
         locale: Locale(lang),
         dailyChapters:
-            ((jsonDecode(File('assets/data/short_surahs.json').readAsStringSync())
-                    as Map<String, dynamic>)['surahs'] as List<dynamic>)
+            ((jsonDecode(
+                          File(
+                            'assets/data/short_surahs.json',
+                          ).readAsStringSync(),
+                        )
+                        as Map<String, dynamic>)['surahs']
+                    as List<dynamic>)
                 .map((x) => ShortSurah.fromJson(x as Map<String, dynamic>))
                 .toList(),
       );
       final home = find.byKey(const Key('home_main_scroll_view'));
       final entry = find.byKey(const Key('home_daily_ayah'));
-      final scrollable = find.descendant(of: home, matching: find.byType(Scrollable)).first;
+      final scrollable =
+          find.descendant(of: home, matching: find.byType(Scrollable)).first;
       await tester.scrollUntilVisible(entry, 145, scrollable: scrollable);
       final card = tester.widget<NoorDailyCard>(entry);
       await tester.ensureVisible(entry);
       await tester.pump();
-      await tester.tap(find.descendant(of: entry, matching: find.text(card.text)));
+      await tester.tap(
+        find.descendant(of: entry, matching: find.text(card.text)),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
-      final detail = tester.widget<ShortSurahDetailScreen>(find.byType(ShortSurahDetailScreen));
+      final detail = tester.widget<ShortSurahDetailScreen>(
+        find.byType(ShortSurahDetailScreen),
+      );
       expect(detail.surah.number, 94);
       expect(detail.initialAyah, 6);
-      expect(tester.widget<Text>(find.byKey(const Key('quran_reader_translation'))).data, card.text);
-      expect(tester.widget<Text>(find.byKey(const Key('quran_reader_arabic'))).data, card.arabic);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('quran_reader_translation')))
+            .data,
+        card.text,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('quran_reader_arabic'))).data,
+        card.arabic,
+      );
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
@@ -325,37 +365,63 @@ void main() {
     });
   }
 
-  testWidgets('Home daily hadith opens exactly the displayed hadith and Back returns Home', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 866);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final fixtures = (jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List<dynamic>)
-        .map((raw) => Hadith.fromJson(raw as Map<String, dynamic>))
-        .where((h) => h.verified && h.dailyEligible).take(8).toList();
-    await _pumpMainShell(tester, hadiths: fixtures, clock: () => DateTime.utc(2026, 12, 7, 9));
-    final home = find.byKey(const Key('home_main_scroll_view'));
-    final entry = find.byKey(const Key('home_daily_hadith'));
-    await tester.scrollUntilVisible(entry, 175,
-      scrollable: find.descendant(of: home, matching: find.byType(Scrollable)).first);
-    final card = tester.widget<NoorDailyCard>(entry);
-    final expected = fixtures.singleWhere((h) => card.source == '${h.source} · ${localizeDigits(h.reference, 'bn')}');
-    await tester.ensureVisible(entry);
-    await tester.pump();
-    await tester.tap(find.descendant(of: entry, matching: find.text('দেখুন →')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    final detail = tester.widget<HadithDetailScreen>(find.byType(HadithDetailScreen));
-    expect(detail.hadith.id, expected.id);
-    expect(find.descendant(of: find.byType(HadithDetailScreen), matching: find.text(card.text)), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    expect(home, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Home daily hadith opens exactly the displayed hadith and Back returns Home',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 866);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final fixtures =
+          (jsonDecode(File('assets/data/hadith.json').readAsStringSync())
+                  as List<dynamic>)
+              .map((raw) => Hadith.fromJson(raw as Map<String, dynamic>))
+              .where((h) => h.verified && h.dailyEligible)
+              .take(8)
+              .toList();
+      await _pumpMainShell(
+        tester,
+        hadiths: fixtures,
+        clock: () => DateTime.utc(2026, 12, 7, 9),
+      );
+      final home = find.byKey(const Key('home_main_scroll_view'));
+      final entry = find.byKey(const Key('home_daily_hadith'));
+      await tester.scrollUntilVisible(
+        entry,
+        175,
+        scrollable:
+            find.descendant(of: home, matching: find.byType(Scrollable)).first,
+      );
+      final card = tester.widget<NoorDailyCard>(entry);
+      final expected = fixtures.singleWhere(
+        (h) =>
+            card.source == '${h.source} · ${localizeDigits(h.reference, 'bn')}',
+      );
+      await tester.ensureVisible(entry);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(of: entry, matching: find.text('দেখুন →')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      final detail = tester.widget<HadithDetailScreen>(
+        find.byType(HadithDetailScreen),
+      );
+      expect(detail.hadith.id, expected.id);
+      expect(
+        find.descendant(
+          of: find.byType(HadithDetailScreen),
+          matching: find.text(card.text),
+        ),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(home, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   final topFeatureDestinations = <(String, bool Function(Widget))>[
     (
@@ -487,13 +553,16 @@ void main() {
       tester,
       dailyChapters:
           ((jsonDecode(File('assets/data/short_surahs.json').readAsStringSync())
-                  as Map<String, dynamic>)['surahs'] as List<dynamic>)
+                      as Map<String, dynamic>)['surahs']
+                  as List<dynamic>)
               .map((x) => ShortSurah.fromJson(x as Map<String, dynamic>))
               .toList(),
       hadiths: [
         Hadith.fromJson(
-          (jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List)
-                  .first as Map<String, dynamic>,
+          (jsonDecode(File('assets/data/hadith.json').readAsStringSync())
+                      as List)
+                  .first
+              as Map<String, dynamic>,
         ),
       ],
     );
@@ -514,8 +583,14 @@ void main() {
     expect(hadith.top - ayah.bottom, greaterThanOrEqualTo(12));
     expect(tracker.top - hadith.bottom, greaterThanOrEqualTo(12));
     final dashboard = find.byKey(const Key('home_trackers_dashboard'));
-    for (final key in ['home_prayer_tracker_card', 'home_daily_amal_tracker_card']) {
-      expect(find.descendant(of: dashboard, matching: find.byKey(Key(key))), findsOneWidget);
+    for (final key in [
+      'home_prayer_tracker_card',
+      'home_daily_amal_tracker_card',
+    ]) {
+      expect(
+        find.descendant(of: dashboard, matching: find.byKey(Key(key))),
+        findsOneWidget,
+      );
     }
     expect(tester.takeException(), isNull);
   });
@@ -543,8 +618,10 @@ void main() {
       '${localizeDigits(bangla.dayInt, 'bn')} ${bangla.monthName} ${localizeDigits(bangla.yearInt, 'bn')}',
     );
 
-    expect(find.text('স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'),
-        findsOneWidget);
+    expect(
+      find.text('স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'),
+      findsOneWidget,
+    );
     final hijri = HijriDateTime.fromGregorian(date);
     const hijriMonthsAr = [
       'مُحَرَّم',
@@ -590,7 +667,10 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('home_gregorian_date'))).data,
       '22 November 2026',
     );
-    expect(find.text('Hijri dates depend on local moon sighting.'), findsOneWidget);
+    expect(
+      find.text('Hijri dates depend on local moon sighting.'),
+      findsOneWidget,
+    );
     expect(
       tester.widget<Text>(find.byKey(const Key('home_bangla_date'))).data,
       '${bangla.dayInt} ${['Boishakh', 'Joishtho', 'Asharh', 'Shrabon', 'Bhadro', 'Ashwin', 'Kartik', 'Ogrohayon', 'Poush', 'Magh', 'Falgun', 'Choitro'][bangla.monthInt - 1]} ${bangla.yearInt}',
@@ -626,6 +706,19 @@ void main() {
         );
         expect(dateText.data, isNotEmpty);
       }
+      final row = find.byKey(const Key('home_hijri_location_row'));
+      final note = find.byKey(const Key('home_hijri_moon_sighting'));
+      final location = find.byKey(const Key('home_location_dropdown'));
+      expect(tester.getSize(row).height, 48);
+      expect(
+        tester.getTopRight(note).dx,
+        lessThan(tester.getTopLeft(location).dx),
+      );
+      expect(
+        find.text('স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'),
+        findsOneWidget,
+      );
+
       final layoutException = tester.takeException();
       if (layoutException != null) {
         debugPrint(layoutException.toString());
@@ -635,7 +728,9 @@ void main() {
     },
   );
 
-  testWidgets('Home reads prayer and amal entries from earlier installs', (tester) async {
+  testWidgets('Home reads prayer and amal entries from earlier installs', (
+    tester,
+  ) async {
     const dateKey = '2026-11-22';
     const oldPrayer = ['fajr', 'asr'];
     const oldAmal = ['quran'];
@@ -647,15 +742,24 @@ void main() {
         'daily_amal_$dateKey': oldAmal,
       },
     );
-    final scroll = find.descendant(
-      of: find.byKey(const Key('home_main_scroll_view')),
-      matching: find.byType(Scrollable),
-    ).first;
+    final scroll =
+        find
+            .descendant(
+              of: find.byKey(const Key('home_main_scroll_view')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
     final prayer = find.byKey(const Key('home_prayer_tracker_card'));
     final amal = find.byKey(const Key('home_daily_amal_tracker_card'));
     await tester.scrollUntilVisible(prayer, 180, scrollable: scroll);
-    expect(find.descendant(of: prayer, matching: find.text('২ / ৫ সম্পন্ন')), findsOneWidget);
-    expect(find.descendant(of: amal, matching: find.text('১ / ৬ সম্পন্ন')), findsOneWidget);
+    expect(
+      find.descendant(of: prayer, matching: find.text('২ / ৫ সম্পন্ন')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: amal, matching: find.text('১ / ৬ সম্পন্ন')),
+      findsOneWidget,
+    );
     expect(prefs.getStringList('prayer_tracker_$dateKey'), oldPrayer);
     expect(prefs.getStringList('daily_amal_$dateKey'), oldAmal);
   });

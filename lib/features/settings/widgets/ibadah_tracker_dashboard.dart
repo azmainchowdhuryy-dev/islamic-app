@@ -15,6 +15,9 @@ class IbadahTrackerDashboard extends StatelessWidget {
     required this.items,
     required this.completed,
     required this.onToggle,
+    this.additionalPrayers = const [],
+    this.additionalCompleted = const {},
+    this.onToggleAdditional,
   });
 
   final IbadahTrackerKind kind;
@@ -24,6 +27,9 @@ class IbadahTrackerDashboard extends StatelessWidget {
   final List<(String, String, String)> items;
   final Set<String> completed;
   final ValueChanged<String> onToggle;
+  final List<(String, String, String)> additionalPrayers;
+  final Set<String> additionalCompleted;
+  final ValueChanged<String>? onToggleAdditional;
 
   bool get _prayers => kind == IbadahTrackerKind.prayers;
   bool get _bn => strings.lang == 'bn';
@@ -34,6 +40,9 @@ class IbadahTrackerDashboard extends StatelessWidget {
     'asr': Icons.wb_sunny_outlined,
     'maghrib': Icons.wb_twilight_outlined,
     'isha': Icons.nightlight_round,
+    'tahajjud': Icons.bedtime_outlined,
+    'duha': Icons.wb_sunny_outlined,
+    'witr': Icons.dark_mode_outlined,
     'quran': Icons.menu_book_rounded,
     'morning': Icons.sunny,
     'evening': Icons.nightlight_round,
@@ -222,11 +231,102 @@ class IbadahTrackerDashboard extends StatelessWidget {
                   );
                 },
               ),
+            if (_prayers &&
+                additionalPrayers.isNotEmpty &&
+                onToggleAdditional != null) ...[
+              const SizedBox(height: 11),
+              _additionalPrayerPanel(),
+            ],
             const SizedBox(height: 10),
             Text(
               intro,
               style: const TextStyle(color: Color(0xFFD0E4D8), fontSize: 12),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _additionalPrayerPanel() {
+    final done =
+        additionalPrayers
+            .where((item) => additionalCompleted.contains(item.$1))
+            .length;
+    final count =
+        '${strings.digits(done)} / ${strings.digits(additionalPrayers.length)}';
+    return DecoratedBox(
+      key: const Key('additional_prayer_panel'),
+      decoration: noorPanel(radius: 20, selected: true),
+      child: Padding(
+        padding: const EdgeInsets.all(11),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.mosque_outlined, color: noorGold, size: 20),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      _bn ? 'অন্যান্য নামাজ' : 'Other prayers',
+                      style: const TextStyle(
+                        color: noorGold,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0B372B),
+                    borderRadius: BorderRadius.circular(50),
+                    border: Border.all(color: const Color(0xA7C7A764)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      count,
+                      key: const Key('additional_prayer_count'),
+                      style: const TextStyle(
+                        color: noorGold,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              _bn
+                  ? 'পাঁচ ওয়াক্তের হিসাব থেকে আলাদা'
+                  : 'Logged separately from the five daily prayers',
+              style: const TextStyle(color: Color(0xFFD0E4D8), fontSize: 12),
+            ),
+            const SizedBox(height: 9),
+            for (final item in additionalPrayers) ...[
+              _TrackerTile(
+                key: Key('additional_prayer_tracker_${item.$1}'),
+                prayers: true,
+                label: _bn ? item.$2 : item.$3,
+                done: additionalCompleted.contains(item.$1),
+                icon: _icons[item.$1]!,
+                accent: const Color(0xFFA2DEBE),
+                doneLabel: _bn ? 'আদায় হয়েছে' : 'Completed',
+                openLabel: _bn ? 'এখনো চিহ্নিত নয়' : 'Not marked',
+                onToggle: () => onToggleAdditional!(item.$1),
+              ),
+              if (item != additionalPrayers.last) const SizedBox(height: 6),
+            ],
           ],
         ),
       ),

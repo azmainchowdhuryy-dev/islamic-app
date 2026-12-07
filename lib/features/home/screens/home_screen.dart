@@ -541,7 +541,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       14,
                       MediaQuery.paddingOf(context).top + 7,
                       14,
-                      8,
+                      4,
                     ),
                     decoration: const BoxDecoration(
                       color: Color(0xFF052C23),
@@ -667,7 +667,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 3, 12, 5),
+                    key: const Key('home_hijri_location_row'),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
                         Expanded(
@@ -677,58 +678,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Container(
-                          key: const Key('home_location_chip'),
-                          decoration: _goldFrame(radius: 18),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: PopupMenuButton<String>(
-                            key: const Key('home_location_dropdown'),
-                            tooltip:
-                                lang == 'bn'
-                                    ? 'জেলা পরিবর্তন করুন'
-                                    : 'Change location',
-                            color: colorScheme.surface,
-                            surfaceTintColor: Colors.transparent,
-                            onSelected: _saveCity,
-                            itemBuilder:
-                                (_) => [
-                                  for (final item in cities)
-                                    PopupMenuItem(
-                                      value: item.id,
-                                      child: Text(
-                                        item.name(lang),
-                                        style: TextStyle(
-                                          color: colorScheme.onSurface,
-                                        ),
+                        PopupMenuButton<String>(
+                          key: const Key('home_location_dropdown'),
+                          tooltip:
+                              lang == 'bn'
+                                  ? 'জেলা পরিবর্তন করুন'
+                                  : 'Change location',
+                          color: colorScheme.surface,
+                          surfaceTintColor: Colors.transparent,
+                          onSelected: _saveCity,
+                          itemBuilder:
+                              (_) => [
+                                for (final item in cities)
+                                  PopupMenuItem(
+                                    value: item.id,
+                                    child: Text(
+                                      item.name(lang),
+                                      style: TextStyle(
+                                        color: colorScheme.onSurface,
                                       ),
                                     ),
-                                ],
-                            child: SizedBox(
-                              height: 44,
-                              width: 85,
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.place_outlined,
-                                    color: Color(0xFFFFD878),
-                                    size: 15,
                                   ),
-                                  const SizedBox(width: 2),
-                                  Expanded(
-                                    child: Text(
-                                      city.name(lang),
-                                      key: const Key('home_location_name'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: _dateStyle,
+                              ],
+                          child: SizedBox(
+                            height: 48,
+                            width: 97,
+                            child: Center(
+                              child: Container(
+                                key: const Key('home_location_chip'),
+                                height: 30,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                decoration: _goldFrame(radius: 12),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.place_outlined,
+                                      color: Color(0xFFFFD878),
+                                      size: 15,
                                     ),
-                                  ),
-                                  const Icon(
-                                    Icons.expand_more,
-                                    color: AppColors.primaryText,
-                                    size: 15,
-                                  ),
-                                ],
+                                    const SizedBox(width: 2),
+                                    Expanded(
+                                      child: Text(
+                                        city.name(lang),
+                                        key: const Key('home_location_name'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _dateStyle,
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.expand_more,
+                                      color: AppColors.primaryText,
+                                      size: 15,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

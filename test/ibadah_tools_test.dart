@@ -90,6 +90,82 @@ void main() {
     expect(find.text('প্রিয় • ১'), findsOneWidget);
   });
 
+  testWidgets('Other prayers are separate, saved, and reset for the next day', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var now = DateTime.utc(2026, 12, 7, 12);
+    const today = '2026-12-07';
+    SharedPreferences.setMockInitialValues({
+      'prayer_tracker_$today': ['fajr'],
+      'additional_prayer_tracker_$today': ['witr', 'invalid'],
+    });
+    final prefs = await SharedPreferences.getInstance();
+    Future<void> open() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPrefsProvider.overrideWithValue(prefs),
+            appClockProvider.overrideWithValue(() => now),
+          ],
+          child: const MaterialApp(
+            home: IbadahToolsScreen(section: IbadahToolsSection.prayers),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text('১ / ৫'), findsOneWidget);
+    final taha = find.byKey(const Key('additional_prayer_tracker_tahajjud'));
+    final duha = find.byKey(const Key('additional_prayer_tracker_duha'));
+    final witr = find.byKey(const Key('additional_prayer_tracker_witr'));
+    final count = find.byKey(const Key('additional_prayer_count'));
+    Future<void> reveal(Finder target) async {
+      await tester.scrollUntilVisible(
+        target,
+        110,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+    }
+
+    await reveal(taha);
+    expect(find.text('১ / ৩'), findsOneWidget);
+    await tester.tap(taha);
+    await tester.pumpAndSettle();
+    await reveal(duha);
+    await tester.tap(duha);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(count).data, '৩ / ৩');
+    expect(prefs.getStringList('prayer_tracker_$today'), ['fajr']);
+    expect(
+      prefs.getStringList('additional_prayer_tracker_$today'),
+      unorderedEquals(['witr', 'tahajjud', 'duha']),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await open();
+    await reveal(witr);
+    expect(tester.widget<Text>(count).data, '৩ / ৩');
+    await tester.tap(witr);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(count).data, '২ / ৩');
+
+    now = now.add(const Duration(days: 1));
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(count).data, '০ / ৩');
+    expect(prefs.getStringList('prayer_tracker_$today'), ['fajr']);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'name search accepts unaccented Arabic and English without hyphens',
     (tester) async {
