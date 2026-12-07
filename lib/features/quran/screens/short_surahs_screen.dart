@@ -1824,6 +1824,67 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
             onPressed: _shareAyah,
             icon: const Icon(Icons.share_outlined),
           ),
+                      PopupMenuButton<String>(
+                        tooltip: english
+                            ? 'More reading options'
+                            : 'পড়ার আরও অপশন',
+                        icon: Icon(Icons.more_horiz, color: muted),
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'autoplay':
+                              setState(
+                                () => _autoPlayNextAyah = !_autoPlayNextAyah,
+                              );
+                            case 'offline':
+                              if (_hasOfflineSurahAudio) {
+                                _playOfflineSurahAudio();
+                              } else {
+                                _downloadCurrentSurahAudio();
+                              }
+                            case 'sources':
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const _SourceAttribution(),
+                                ),
+                              );
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          CheckedPopupMenuItem(
+                            value: 'autoplay',
+                            checked: _autoPlayNextAyah,
+                            child: Text(
+                              english
+                                  ? 'Auto-play next ayah'
+                                  : 'পরের আয়াত নিজে থেকে বাজবে',
+                            ),
+                          ),
+                          if (canDownload)
+                            PopupMenuItem(
+                              value: 'offline',
+                              enabled: !_audioDownloading && !_audioLoading,
+                              child: Text(
+                                _audioDownloading
+                                    ? (english
+                                          ? 'Downloading…'
+                                          : 'নামানো হচ্ছে…')
+                                    : _hasOfflineSurahAudio
+                                    ? (english
+                                          ? 'Play saved Surah audio'
+                                          : 'সংরক্ষিত সূরা শুনুন')
+                                    : (english
+                                          ? 'Download Surah audio'
+                                          : 'সূরার অডিও নামান'),
+                              ),
+                            ),
+                          PopupMenuItem(
+                            value: 'sources',
+                            child: Text(
+                              english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
+                            ),
+                          ),
+                        ],
+                      ),
         ],
       ),
       body: Column(
@@ -2046,6 +2107,54 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                IntrinsicHeight(
+                  child: Row(
+                    key: const Key('quran_reader_player_bar'),
+                    spacing: 6,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _ReaderPlaybackButton(
+                          key: const Key('quran_reader_previous'),
+                          label: english ? 'Previous ayah' : 'আগের আয়াত',
+                          icon: Icons.skip_previous_rounded,
+                          foreground: ink,
+                          background: panel,
+                          onPressed: _currentIndex == 0 || _markingRead
+                              ? null : _skipPreviousAyah,
+                        ),
+                      ),
+                      Expanded(
+                        child: _ReaderPlaybackButton(
+                          key: const Key('quran_reader_play'),
+                          label: _audioLoading
+                              ? (english ? 'Loading…' : 'লোড হচ্ছে…')
+                              : _playerState == PlayerState.playing
+                                  ? (english ? 'Pause' : 'বিরতি')
+                                  : (english ? 'Play' : 'প্লে'),
+                          icon: _playerState == PlayerState.playing
+                              ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                          foreground: onAccent,
+                          background: accent,
+                          loading: _audioLoading,
+                          onPressed: _audioLoading ? null : _toggleAudio,
+                        ),
+                      ),
+                      Expanded(
+                        child: _ReaderPlaybackButton(
+                          key: const Key('quran_reader_next'),
+                          label: english ? 'Next ayah' : 'পরের আয়াত',
+                          icon: Icons.skip_next_rounded,
+                          foreground: ink,
+                          background: panel,
+                          onPressed: _currentIndex == total - 1 || _markingRead
+                              ? null : _skipNextAyah,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
@@ -2074,124 +2183,6 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Padding(
-                  key: const Key('quran_reader_player_bar'),
-                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SizedBox(width: 48),
-                      IconButton(
-                        key: const Key('quran_reader_previous'),
-                        tooltip: english ? 'Previous ayah' : 'আগের আয়াত',
-                        onPressed: _currentIndex == 0 || _markingRead
-                            ? null
-                            : _skipPreviousAyah,
-                        icon: const Icon(Icons.skip_previous_rounded, size: 27),
-                        color: ink,
-                      ),
-                      const SizedBox(width: 10),
-                      IconButton.filled(
-                        key: const Key('quran_reader_play'),
-                        tooltip: _playerState == PlayerState.playing
-                            ? (english ? 'Pause' : 'বিরতি')
-                            : (english ? 'Play ayah' : 'আয়াত শুনুন'),
-                        style: IconButton.styleFrom(
-                          backgroundColor: accent,
-                          foregroundColor: onAccent,
-                          minimumSize: const Size.square(48),
-                        ),
-                        onPressed: _audioLoading ? null : _toggleAudio,
-                        icon: _audioLoading
-                            ? SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: onAccent,
-                                ),
-                              )
-                            : Icon(
-                                _playerState == PlayerState.playing
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                size: 26,
-                              ),
-                      ),
-                      const SizedBox(width: 10),
-                      IconButton(
-                        key: const Key('quran_reader_next'),
-                        tooltip: english ? 'Next ayah' : 'পরের আয়াত',
-                        onPressed: _currentIndex == total - 1 || _markingRead
-                            ? null
-                            : _skipNextAyah,
-                        icon: const Icon(Icons.skip_next_rounded, size: 27),
-                        color: ink,
-                      ),
-                      PopupMenuButton<String>(
-                        tooltip: english
-                            ? 'More reading options'
-                            : 'পড়ার আরও অপশন',
-                        icon: Icon(Icons.more_horiz, color: muted),
-                        onSelected: (value) {
-                          switch (value) {
-                            case 'autoplay':
-                              setState(
-                                () => _autoPlayNextAyah = !_autoPlayNextAyah,
-                              );
-                            case 'offline':
-                              if (_hasOfflineSurahAudio) {
-                                _playOfflineSurahAudio();
-                              } else {
-                                _downloadCurrentSurahAudio();
-                              }
-                            case 'sources':
-                              Navigator.of(context).push<void>(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const _SourceAttribution(),
-                                ),
-                              );
-                          }
-                        },
-                        itemBuilder: (context) => [
-                          CheckedPopupMenuItem(
-                            value: 'autoplay',
-                            checked: _autoPlayNextAyah,
-                            child: Text(
-                              english
-                                  ? 'Auto-play next ayah'
-                                  : 'পরের আয়াত নিজে থেকে বাজবে',
-                            ),
-                          ),
-                          if (canDownload)
-                            PopupMenuItem(
-                              value: 'offline',
-                              enabled: !_audioDownloading && !_audioLoading,
-                              child: Text(
-                                _audioDownloading
-                                    ? (english
-                                          ? 'Downloading…'
-                                          : 'নামানো হচ্ছে…')
-                                    : _hasOfflineSurahAudio
-                                    ? (english
-                                          ? 'Play saved Surah audio'
-                                          : 'সংরক্ষিত সূরা শুনুন')
-                                    : (english
-                                          ? 'Download Surah audio'
-                                          : 'সূরার অডিও নামান'),
-                              ),
-                            ),
-                          PopupMenuItem(
-                            value: 'sources',
-                            child: Text(
-                              english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
@@ -2199,6 +2190,57 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       ),
     );
   }
+}
+
+class _ReaderPlaybackButton extends StatelessWidget {
+  const _ReaderPlaybackButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.foreground,
+    required this.background,
+    required this.onPressed,
+    this.loading = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color foreground, background;
+  final VoidCallback? onPressed;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: onPressed,
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(0, 48),
+      backgroundColor: background,
+      disabledBackgroundColor: background.withValues(alpha: .7),
+      foregroundColor: foreground,
+      disabledForegroundColor: foreground.withValues(alpha: .65),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (loading)
+          SizedBox.square(
+            dimension: 17,
+            child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+          )
+        else
+          Icon(icon, size: 21),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ReaderZoomControls extends StatelessWidget {

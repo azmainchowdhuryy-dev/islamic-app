@@ -163,7 +163,7 @@ void main() {
     },
   );
 
-  testWidgets('Player is at the bottom with Previous, Play, Next in order', (
+  testWidgets('Labeled reader controls sit above the progress button', (
     tester,
   ) async {
     await _open(tester);
@@ -173,7 +173,10 @@ void main() {
     );
     final play = tester.getCenter(find.byKey(const Key('quran_reader_play')));
     final next = tester.getCenter(find.byKey(const Key('quran_reader_next')));
-    expect(play.dy, greaterThan(tester.getBottomLeft(progress).dy));
+    expect(play.dy, lessThan(tester.getTopLeft(progress).dy));
+    expect(find.text('Previous ayah'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
+    expect(find.text('Next ayah'), findsOneWidget);
     expect(prev.dy, play.dy);
     expect(next.dy, play.dy);
     expect(prev.dx, lessThan(play.dx));
