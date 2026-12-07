@@ -8,6 +8,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/services/prefs.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../widgets/ramadan_dashboard_widgets.dart';
+import '../models/ramadan_upazila.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../home/services/prayer_calculator.dart';
@@ -44,7 +45,11 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late DateTime _now;
   Timer? _clock;
   late List<_RamadanDay> _ramadanCalendar;
-  late String _cityName;
+  HomeCity? _district;
+  RamadanUpazila? _upazila;
+  List<RamadanUpazila> _upazilas = const [];
+  bool _locationLoading = true;
+  bool _locationUnavailable = false;
   late double _latitude;
   late double _longitude;
   final _timetableKey = GlobalKey();
@@ -53,10 +58,18 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   void initState() {
     super.initState();
     _now = bangladeshWallClock(ref.read(appClockProvider)());
-    _cityName = widget.cityName;
+    _district =
+        widget.cities
+            .where(
+              (city) =>
+                  city.nameBn == widget.cityName ||
+                  city.nameEn == widget.cityName,
+            )
+            .firstOrNull;
     _latitude = widget.latitude;
     _longitude = widget.longitude;
     _ramadanCalendar = _calendar();
+    unawaited(_loadUpazilas());
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         final updated = bangladeshWallClock(ref.read(appClockProvider)());
@@ -107,46 +120,250 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     return days;
   }
 
+  String _upazilaKey(HomeCity district) => 'ramadan_upazila_${district.id}';
+
+  RamadanUpazila? _rememberedUpazila(HomeCity? district) {
+    if (district == null) return null;
+    final savedId = ref
+        .read(sharedPrefsProvider)
+        .getString(_upazilaKey(district));
+    return _upazilas
+        .where((area) => area.districtId == district.id && area.id == savedId)
+        .firstOrNull;
+  }
+
+  void _applyLocation() {
+    _latitude = _upazila?.lat ?? _district?.lat ?? widget.latitude;
+    _longitude = _upazila?.lng ?? _district?.lng ?? widget.longitude;
+    _ramadanCalendar = _calendar();
+  }
+
+  Future<void> _loadUpazilas() async {
+    try {
+      final locations = await ref.read(ramadanUpazilasProvider.future);
+      if (!mounted) return;
+      setState(() {
+        _upazilas = locations;
+        _upazila = _rememberedUpazila(_district);
+        _locationLoading = false;
+        _applyLocation();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locationLoading = false;
+        _locationUnavailable = true;
+      });
+    }
+  }
+
+  Future<T?> _pickLocation<T>({
+    required String title,
+    required String searchText,
+    required List<T> choices,
+    required String Function(T) localizedName,
+    required String Function(T) englishName,
+    T? current,
+  }) => showDialog<T>(
+    context: context,
+    builder:
+        (_) => _RamadanLocationPicker<T>(
+          title: title,
+          searchText: searchText,
+          choices: choices,
+          localizedName: localizedName,
+          englishName: englishName,
+          current: current,
+        ),
+  );
+
   Future<void> _chooseDistrict(AppStrings strings) async {
-    if (widget.cities.isEmpty) return;
-    final currentCityId =
-        widget.cities
-            .where((item) => item.name(strings.lang) == _cityName)
-            .map((item) => item.id)
-            .firstOrNull;
-    final selected = await showDialog<HomeCity>(
-      context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(
-              strings.lang == 'bn' ? 'জেলা পরিবর্তন করুন' : 'Change district',
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              height: 460,
-              child: ListView.builder(
-                itemCount: widget.cities.length,
-                itemBuilder: (context, index) {
-                  final city = widget.cities[index];
-                  return RadioListTile<String>(
-                    value: city.id,
-                    groupValue: currentCityId,
-                    title: Text(city.name(strings.lang)),
-                    onChanged: (_) => Navigator.of(dialogContext).pop(city),
-                  );
-                },
-              ),
-            ),
-          ),
+    final bn = strings.lang == 'bn';
+    final selected = await _pickLocation(
+      title: bn ? 'জেলা পরিবর্তন করুন' : 'Change district',
+      searchText: bn ? 'জেলা খুঁজুন' : 'Search districts',
+      choices: widget.cities,
+      localizedName: (city) => city.name(strings.lang),
+      englishName: (city) => city.nameEn,
+      current: _district,
     );
     if (selected == null || !mounted) return;
     setState(() {
-      _cityName = selected.name(strings.lang);
-      _latitude = selected.lat;
-      _longitude = selected.lng;
-      _ramadanCalendar = _calendar();
+      _district = selected;
+      _upazila = _rememberedUpazila(selected);
+      _applyLocation();
     });
     await widget.onCityChanged(selected);
+  }
+
+  Future<void> _chooseUpazila(AppStrings strings) async {
+    final district = _district;
+    if (district == null) return;
+    final bn = strings.lang == 'bn';
+    final districtDefault = RamadanUpazila(
+      id: '',
+      districtId: district.id,
+      nameBn: 'শুধু জেলা',
+      nameEn: 'District only',
+      lat: district.lat,
+      lng: district.lng,
+    );
+    final selected = await _pickLocation(
+      title:
+          bn ? '${district.nameBn} · উপজেলা' : '${district.nameEn} · Upazila',
+      searchText: bn ? 'উপজেলা খুঁজুন' : 'Search upazilas',
+      choices: [
+        districtDefault,
+        ..._upazilas.where((area) => area.districtId == district.id),
+      ],
+      localizedName: (area) => area.name(strings.lang),
+      englishName: (area) => area.nameEn,
+      current: _upazila ?? districtDefault,
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _upazila = selected.id.isEmpty ? null : selected;
+      _applyLocation();
+    });
+    final prefs = ref.read(sharedPrefsProvider);
+    if (selected.id.isEmpty) {
+      await prefs.remove(_upazilaKey(district));
+    } else {
+      await prefs.setString(_upazilaKey(district), selected.id);
+    }
+  }
+
+  Widget _locationPanel(AppStrings strings) {
+    final bn = strings.lang == 'bn';
+    final districtName = _district?.name(strings.lang) ?? widget.cityName;
+    final areaName =
+        _upazila?.name(strings.lang) ??
+        (bn ? 'উপজেলা বাছুন' : 'Choose upazila');
+    final canPickUpazila = _upazilas.any(
+      (area) => area.districtId == _district?.id,
+    );
+    final light = Theme.of(context).brightness == Brightness.light;
+    final ink = light ? const Color(0xFF123D2E) : noorIvory;
+    final accent = light ? const Color(0xFF72571C) : noorGold;
+    return DecoratedBox(
+      key: const Key('ramadan_location_panel'),
+      decoration:
+          light
+              ? BoxDecoration(
+                color: const Color(0xFFFFFCF0),
+                border: Border.all(color: const Color(0xFFD8C99B)),
+                borderRadius: BorderRadius.circular(19),
+              )
+              : noorPanel(radius: 19, selected: true),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(11, 10, 11, 11),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              bn ? 'রমজানের লোকেশন' : 'Ramadan location',
+              style: TextStyle(
+                color: accent,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 7),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                Widget button({
+                  required Key key,
+                  required IconData icon,
+                  required String label,
+                  required String value,
+                  VoidCallback? onTap,
+                }) => OutlinedButton(
+                  key: key,
+                  onPressed: onTap,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 55),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 7,
+                    ),
+                    side: BorderSide(color: accent.withValues(alpha: .58)),
+                    foregroundColor: ink,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: accent, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              label,
+                              style: TextStyle(color: accent, fontSize: 11),
+                            ),
+                            Text(
+                              value,
+                              style: TextStyle(
+                                color: ink,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.expand_more, size: 16),
+                    ],
+                  ),
+                );
+                final district = button(
+                  key: const Key('ramadan_change_district'),
+                  icon: Icons.map_outlined,
+                  label: bn ? 'জেলা' : 'District',
+                  value: districtName,
+                  onTap:
+                      widget.cities.isEmpty
+                          ? null
+                          : () => _chooseDistrict(strings),
+                );
+                final upazila = button(
+                  key: const Key('ramadan_change_upazila'),
+                  icon: Icons.place_outlined,
+                  label: bn ? 'উপজেলা' : 'Upazila',
+                  value: areaName,
+                  onTap: canPickUpazila ? () => _chooseUpazila(strings) : null,
+                );
+                if (constraints.maxWidth < 270 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 20) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 7,
+                    children: [district, upazila],
+                  );
+                }
+                return Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: district),
+                    Expanded(child: upazila),
+                  ],
+                );
+              },
+            ),
+            if (_locationLoading || _locationUnavailable) ...[
+              const SizedBox(height: 5),
+              Text(
+                _locationLoading
+                    ? (bn ? 'উপজেলার তালিকা লোড হচ্ছে…' : 'Loading upazilas…')
+                    : (bn
+                        ? 'উপজেলার তালিকা পাওয়া যায়নি। জেলার সময় দেখানো হচ্ছে।'
+                        : 'Upazila list unavailable. Showing district times.'),
+                style: TextStyle(color: ink, fontSize: 11),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   String _time(DateTime value, AppStrings strings) {
@@ -210,8 +427,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 const SizedBox(height: 12),
                 Text(
                   bn
-                      ? 'সময়গুলো নির্বাচিত জেলার হিসাব অনুযায়ী। স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে তারিখ মিলিয়ে নিন।'
-                      : 'Times use the selected district. Confirm the date with local moon-sighting and official announcements.',
+                      ? 'সময়গুলো নির্বাচিত জেলা বা উপজেলার হিসাব অনুযায়ী। স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে তারিখ মিলিয়ে নিন।'
+                      : 'Times use the selected district or upazila. Confirm the date with local moon-sighting and official announcements.',
                   style: const TextStyle(
                     color: Color(0xFFD2E5D8),
                     fontSize: 12,
@@ -307,11 +524,13 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final completed = prefs.getBool(fastingKey) ?? false;
     final note =
         bn
-            ? 'সময় নির্বাচিত জেলা ও গণনাপদ্ধতির ভিত্তিতে। রমজানের তারিখ স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে মিলিয়ে নিন।'
-            : 'Times use the selected district and calculation method. Confirm Ramadan dates with local moon-sighting and official announcements.';
+            ? 'সময় নির্বাচিত জেলা বা উপজেলার অবস্থান ও গণনাপদ্ধতির ভিত্তিতে। রমজানের তারিখ স্থানীয় চাঁদ দেখা ও সরকারি ঘোষণার সঙ্গে মিলিয়ে নিন।'
+            : 'Times use the selected district or upazila and calculation method. Confirm Ramadan dates with local moon-sighting and official announcements.';
 
+    final light = Theme.of(context).brightness == Brightness.light;
     return Scaffold(
-      backgroundColor: noorEmerald,
+      backgroundColor:
+          light ? Theme.of(context).scaffoldBackgroundColor : noorEmerald,
       appBar: noorMasthead(title: bn ? 'রমজান কর্নার' : 'Ramadan Corner'),
       body: ListView(
         key: const Key('ramadan_corner_dashboard'),
@@ -376,43 +595,41 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                         style: const TextStyle(color: noorIvory, fontSize: 13),
                       ),
                       const SizedBox(height: 14),
-                      Text(
-                        isRamadan
-                            ? targetLabel
-                            : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
-                        style: const TextStyle(
-                          color: Color(0xFFD3E7DA),
-                          fontSize: 12,
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          color: const Color(0xBB082D22),
+                          border: Border.all(color: const Color(0x88E3BE70)),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        isRamadan
-                            ? _countdown(target.difference(_now), strings)
-                            : calendar.isNotEmpty
-                            ? ramadanDate(calendar.first.date, strings)
-                            : '–',
-                        key: const Key('ramadan_corner_primary_status'),
-                        style: const TextStyle(
-                          color: noorIvory,
-                          fontSize: 27,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 11),
-                      OutlinedButton.icon(
-                        key: const Key('ramadan_change_district'),
-                        onPressed:
-                            widget.cities.isEmpty
-                                ? null
-                                : () => _chooseDistrict(strings),
-                        icon: const Icon(Icons.location_on_outlined, size: 20),
-                        label: Text(_cityName),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 46),
-                          foregroundColor: noorGold,
-                          backgroundColor: const Color(0xDE082B22),
-                          side: const BorderSide(color: Color(0xA3E8C578)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isRamadan
+                                  ? targetLabel
+                                  : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
+                              style: const TextStyle(
+                                color: Color(0xFFD3E7DA),
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              isRamadan
+                                  ? _countdown(target.difference(_now), strings)
+                                  : calendar.isNotEmpty
+                                  ? ramadanDate(calendar.first.date, strings)
+                                  : '–',
+                              key: const Key('ramadan_corner_primary_status'),
+                              style: const TextStyle(
+                                color: noorGold,
+                                fontSize: 27,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -421,6 +638,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 11),
+          _locationPanel(strings),
           const SizedBox(height: 15),
           _sectionTitle(
             icon: Icons.schedule_rounded,
@@ -505,7 +724,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             bn
                 ? 'সেহরির শেষ সময় ফজরের শুরু; আলাদা বাধ্যতামূলক ইমসাক সময় নেই।'
                 : 'Suhoor ends at Fajr; a separate Imsak cutoff is not required.',
-            style: const TextStyle(color: Color(0xFFD2E5D8), fontSize: 12),
+            style: TextStyle(
+              color: light ? const Color(0xFF315447) : const Color(0xFFD2E5D8),
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
@@ -550,7 +772,9 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 bn
                     ? 'রমজানের তারিখের হিসাব পাওয়া যায়নি।'
                     : 'Could not calculate Ramadan dates.',
-                style: const TextStyle(color: noorIvory),
+                style: TextStyle(
+                  color: light ? const Color(0xFF123D2E) : noorIvory,
+                ),
               ),
             )
           else
@@ -622,12 +846,27 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    note,
-                    style: const TextStyle(
-                      color: Color(0xFFD2E5D8),
-                      fontSize: 12,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        note,
+                        style: const TextStyle(
+                          color: Color(0xFFD2E5D8),
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        bn
+                            ? 'উপজেলার তথ্য: Open Admin Data · CC BY 4.0'
+                            : 'Upazila data: Open Admin Data · CC BY 4.0',
+                        style: const TextStyle(
+                          color: Color(0xFFC9DACE),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -638,26 +877,31 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     );
   }
 
-  Widget _sectionTitle({required IconData icon, required String title}) =>
-      Semantics(
-        header: true,
-        child: Row(
-          children: [
-            Icon(icon, color: noorGold, size: 20),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: noorGold,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                ),
+  Widget _sectionTitle({required IconData icon, required String title}) {
+    final color =
+        Theme.of(context).brightness == Brightness.light
+            ? const Color(0xFF69521F)
+            : noorGold;
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                color: color,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _calendarColumns(
     List<String> values, {
@@ -762,4 +1006,80 @@ class _RamadanDay {
     required this.fajr,
     required this.maghrib,
   });
+}
+
+class _RamadanLocationPicker<T> extends StatefulWidget {
+  const _RamadanLocationPicker({
+    required this.title,
+    required this.searchText,
+    required this.choices,
+    required this.localizedName,
+    required this.englishName,
+    this.current,
+  });
+  final String title, searchText;
+  final List<T> choices;
+  final String Function(T) localizedName, englishName;
+  final T? current;
+  @override
+  State<_RamadanLocationPicker<T>> createState() =>
+      _RamadanLocationPickerState<T>();
+}
+
+class _RamadanLocationPickerState<T> extends State<_RamadanLocationPicker<T>> {
+  var _query = '';
+  @override
+  Widget build(BuildContext context) {
+    final choices = widget.choices.where(
+      (item) =>
+          widget.localizedName(item).toLowerCase().contains(_query) ||
+          widget.englishName(item).toLowerCase().contains(_query),
+    );
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 390,
+        height: MediaQuery.sizeOf(context).height * .46,
+        child: Column(
+          children: [
+            TextField(
+              key: const Key('ramadan_location_search'),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: widget.searchText,
+              ),
+              onChanged:
+                  (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+            ),
+            const SizedBox(height: 5),
+            Expanded(
+              child: ListView(
+                children: [
+                  if (choices.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        Localizations.localeOf(context).languageCode == 'bn'
+                            ? 'কিছু পাওয়া যায়নি'
+                            : 'No matching location',
+                      ),
+                    ),
+                  for (final item in choices)
+                    ListTile(
+                      title: Text(widget.localizedName(item)),
+                      trailing:
+                          item == widget.current
+                              ? const Icon(Icons.check_circle_outline)
+                              : null,
+                      onTap: () => Navigator.of(context).pop(item),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

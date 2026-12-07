@@ -9,6 +9,8 @@ import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/settings/screens/ibadah_tools_screen.dart';
 import 'package:islamic_app/features/settings/screens/more_screen.dart';
 import 'package:islamic_app/features/tools/screens/features_screen.dart';
+import 'package:islamic_app/shared/widgets/noor_emerald_style.dart'
+    show noorEmerald;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _openFeature(WidgetTester tester, String label) async {
@@ -73,7 +75,20 @@ void main() {
         icon.color,
         dark ? const Color(0xFFFFDA81) : const Color(0xFF795112),
       );
+      final appBar = tester.widget<AppBar>(find.byType(AppBar));
+      expect(
+        appBar.backgroundColor,
+        dark ? noorEmerald : const Color(0xFFEAF4ED),
+      );
       final banner = find.byKey(const Key('features_highlight_banner'));
+      expect(
+        find.descendant(of: banner, matching: find.text('৭টি ফিচার')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: banner, matching: find.text('৩টি বিভাগ')),
+        findsOneWidget,
+      );
       final title = tester.widget<Text>(
         find.descendant(of: banner, matching: find.text('ইবাদতের সঙ্গী')),
       );

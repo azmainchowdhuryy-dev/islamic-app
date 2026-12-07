@@ -36,6 +36,23 @@ extension MoreUtilityLabel on MoreUtility {
   };
 }
 
+BoxDecoration _utilityPanel(BuildContext context, double radius) {
+  final theme = Theme.of(context);
+  if (theme.brightness == Brightness.dark) {
+    return noorPanel(radius: radius, selected: true);
+  }
+  final colors = theme.colorScheme;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: colors.outlineVariant),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [colors.surface, colors.surfaceContainerLow],
+    ),
+  );
+}
+
 class MoreUtilityDashboard extends StatelessWidget {
   const MoreUtilityDashboard({
     super.key,
@@ -48,7 +65,7 @@ class MoreUtilityDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: noorPanel(radius: 22, selected: true),
+    decoration: _utilityPanel(context, 22),
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -56,8 +73,11 @@ class MoreUtilityDashboard extends StatelessWidget {
         children: [
           Text(
             bengali ? 'সেটিংস ও সহায়তা' : 'Settings & support',
-            style: const TextStyle(
-              color: noorGold,
+            style: TextStyle(
+              color:
+                  Theme.of(context).brightness == Brightness.dark
+                      ? noorGold
+                      : Theme.of(context).colorScheme.primary,
               fontSize: 19,
               fontWeight: FontWeight.w900,
             ),
@@ -121,17 +141,29 @@ class _UtilityTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(14);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final accent =
+        dark
+            ? entry.accent
+            : switch (entry) {
+              MoreUtility.settings => const Color(0xFF72500E),
+              MoreUtility.notifications => const Color(0xFF126450),
+              MoreUtility.help => const Color(0xFF265886),
+              MoreUtility.donate => const Color(0xFF8D4745),
+            };
     return Material(
-      color: noorEmerald,
+      color: dark ? noorEmerald : colors.surface,
       borderRadius: radius,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: radius,
-          border: Border.all(color: entry.accent.withValues(alpha: .34)),
+          border: Border.all(color: accent.withValues(alpha: .34)),
           gradient: LinearGradient(
             colors: [
-              entry.accent.withValues(alpha: .14),
-              const Color(0xFF0A3128),
+              accent.withValues(alpha: dark ? .14 : .07),
+              dark ? const Color(0xFF0A3128) : colors.surface,
             ],
           ),
         ),
@@ -145,20 +177,16 @@ class _UtilityTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(entry.icon, color: entry.accent, size: 22),
+                    Icon(entry.icon, color: accent, size: 22),
                     const Spacer(),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      color: entry.accent,
-                      size: 15,
-                    ),
+                    Icon(Icons.arrow_forward_rounded, color: accent, size: 15),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   entry.title(bengali),
-                  style: const TextStyle(
-                    color: noorIvory,
+                  style: TextStyle(
+                    color: dark ? noorIvory : colors.onSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
@@ -166,8 +194,11 @@ class _UtilityTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   entry.subtitle(bengali),
-                  style: const TextStyle(
-                    color: Color(0xFFCFDDD1),
+                  style: TextStyle(
+                    color:
+                        dark
+                            ? const Color(0xFFCFDDD1)
+                            : colors.onSurfaceVariant,
                     fontSize: 11,
                   ),
                 ),
@@ -193,59 +224,63 @@ class MoreUtilityPage extends StatelessWidget {
   final List<Widget> sections;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: noorEmerald,
-    appBar: AppBar(
-      backgroundColor: noorEmerald,
-      foregroundColor: noorIvory,
-      surfaceTintColor: Colors.transparent,
-      leading: BackButton(key: const Key('more_utility_back')),
-      title: Text(entry.title(bengali)),
-    ),
-    body: ListView(
-      key: Key('more_utility_${entry.name}'),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: entry.accent.withValues(alpha: .58)),
-            image: const DecorationImage(
-              image: AssetImage('assets/images/noor_emerald_mosque.webp'),
-              fit: BoxFit.cover,
-              alignment: Alignment.centerRight,
-              colorFilter: ColorFilter.mode(
-                Color(0x8A062E23),
-                BlendMode.srcOver,
-              ),
-            ),
-          ),
-          padding: const EdgeInsets.all(17),
-          child: Row(
-            children: [
-              Icon(entry.icon, color: entry.accent, size: 29),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  entry.subtitle(bengali),
-                  style: const TextStyle(
-                    color: noorIvory,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return Scaffold(
+      backgroundColor: dark ? noorEmerald : theme.scaffoldBackgroundColor,
+      appBar: AppBar(
+        backgroundColor: dark ? noorEmerald : theme.colorScheme.surface,
+        foregroundColor: dark ? noorIvory : theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        leading: BackButton(key: const Key('more_utility_back')),
+        title: Text(entry.title(bengali)),
+      ),
+      body: ListView(
+        key: Key('more_utility_${entry.name}'),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: entry.accent.withValues(alpha: .58)),
+              image: const DecorationImage(
+                image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                colorFilter: ColorFilter.mode(
+                  Color(0x8A062E23),
+                  BlendMode.srcOver,
                 ),
               ),
-            ],
+            ),
+            padding: const EdgeInsets.all(17),
+            child: Row(
+              children: [
+                Icon(entry.icon, color: entry.accent, size: 29),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    entry.subtitle(bengali),
+                    style: const TextStyle(
+                      color: noorIvory,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        for (final section in sections) ...[
-          const SizedBox(height: 12),
-          DecoratedBox(
-            decoration: noorPanel(radius: 17, selected: true),
-            child: Padding(padding: const EdgeInsets.all(4), child: section),
-          ),
+          for (final section in sections) ...[
+            const SizedBox(height: 12),
+            DecoratedBox(
+              decoration: _utilityPanel(context, 17),
+              child: Padding(padding: const EdgeInsets.all(4), child: section),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

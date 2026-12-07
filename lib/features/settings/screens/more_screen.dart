@@ -787,8 +787,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 ),
                                 child: Text(
                                   t('font_size'),
-                                  style: const TextStyle(
-                                    color: noorGold,
+                                  style: TextStyle(
+                                    color:
+                                        Theme.of(context).brightness ==
+                                                Brightness.light
+                                            ? Theme.of(
+                                              context,
+                                            ).colorScheme.primary
+                                            : noorGold,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -966,7 +972,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             bn
                 ? 'পেমেন্টের আগে নম্বর যাচাই করুন।'
                 : 'Verify the number before payment.',
-            style: const TextStyle(color: noorGold),
+            style: TextStyle(
+              color:
+                  Theme.of(context).brightness == Brightness.light
+                      ? Theme.of(context).colorScheme.primary
+                      : noorGold,
+            ),
           ),
         ),
       ],
@@ -974,7 +985,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   }
 
   ThemeData _moreTheme(BuildContext context) {
-    final inheritedText = Theme.of(context).textTheme.bodyMedium;
+    final inherited = Theme.of(context);
+    if (inherited.brightness == Brightness.light) return inherited;
+    final inheritedText = inherited.textTheme.bodyMedium;
     return ThemeData.dark().copyWith(
       textTheme: ThemeData.dark().textTheme.apply(
         fontFamily: inheritedText?.fontFamily,
@@ -1003,7 +1016,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final bn = s.lang == 'bn';
     final theme = _moreTheme(context);
     return Scaffold(
-      backgroundColor: noorEmerald,
+      key: const Key('more_scaffold'),
+      backgroundColor:
+          theme.brightness == Brightness.light
+              ? theme.scaffoldBackgroundColor
+              : noorEmerald,
       appBar: noorAppBar(onSettings: () => _openUtility(MoreUtility.settings)),
       body: Theme(
         data: theme,

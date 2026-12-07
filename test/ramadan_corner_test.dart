@@ -165,14 +165,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('ইফতার পর্যন্ত বাকি'), findsOneWidget);
       final tracker = find.byKey(const Key('ramadan_fast_tracker'));
-      await tester.ensureVisible(tracker);
+      await tester.scrollUntilVisible(
+        tracker,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(tracker);
       await tester.pumpAndSettle();
       expect(prefs.getBool('ramadan_fast_completed_$iso'), isTrue);
 
       final calendar = find.byKey(const Key('ramadan_jump_to_calendar'));
-      await tester.ensureVisible(calendar);
+      await tester.scrollUntilVisible(
+        calendar,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(calendar);
       await tester.pumpAndSettle();

@@ -54,7 +54,23 @@ class FeaturesScreen extends ConsumerWidget {
                       ),
                       child: Icon(feature.icon, color: accent, size: 23),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: accent, size: 20),
+                    Container(
+                      width: 27,
+                      height: 27,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: accent.withValues(alpha: .31),
+                        ),
+                        color: accent.withValues(alpha: .08),
+                      ),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: accent,
+                        size: 15,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 9),
@@ -87,6 +103,8 @@ class FeaturesScreen extends ConsumerWidget {
   Widget _group(
     BuildContext context, {
     required String title,
+    required String number,
+    required String count,
     required Color accent,
     required List<_Feature> features,
     required bool dark,
@@ -96,7 +114,20 @@ class FeaturesScreen extends ConsumerWidget {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: accent.withValues(alpha: .42)),
-      color: dark ? const Color(0xFF092E25) : const Color(0xFFF5FAF5),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors:
+            dark
+                ? [
+                  Color.alphaBlend(accent.withValues(alpha: .10), noorEmerald),
+                  const Color(0xFF092E25),
+                ]
+                : [
+                  Color.alphaBlend(accent.withValues(alpha: .08), Colors.white),
+                  const Color(0xFFFAFDFA),
+                ],
+      ),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,7 +135,23 @@ class FeaturesScreen extends ConsumerWidget {
         Row(
           children: [
             ExcludeSemantics(
-              child: Icon(Icons.diamond, color: accent, size: 10),
+              child: Container(
+                alignment: Alignment.center,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  number,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -119,6 +166,15 @@ class FeaturesScreen extends ConsumerWidget {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              count,
+              style: TextStyle(
+                color: accent,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -172,6 +228,32 @@ class FeaturesScreen extends ConsumerWidget {
     ),
   );
 
+  Widget _heroStat(IconData icon, String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    decoration: BoxDecoration(
+      color: const Color(0xC0104A37),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0x72FFDA81)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: noorGold, size: 13),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: noorIvory,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bn = ref.watch(stringsProvider).lang == 'bn';
@@ -180,8 +262,8 @@ class FeaturesScreen extends ConsumerWidget {
       key: const Key('all_features_dashboard'),
       backgroundColor: dark ? noorEmerald : const Color(0xFFEAF4ED),
       appBar: AppBar(
-        backgroundColor: noorEmerald,
-        foregroundColor: noorGold,
+        backgroundColor: dark ? noorEmerald : const Color(0xFFEAF4ED),
+        foregroundColor: dark ? noorGold : const Color(0xFF153B2E),
         surfaceTintColor: Colors.transparent,
         title: Text(
           bn ? 'সব ফিচার' : 'All Features',
@@ -239,19 +321,25 @@ class FeaturesScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Chip(
-                          side: const BorderSide(color: Color(0x88FFE394)),
-                          backgroundColor: const Color(0xD9144635),
-                          label: Text(
-                            bn
-                                ? 'নূর টুলকিট • ৭টি ফিচার'
-                                : 'NOOR TOOLKIT • 7 TOOLS',
-                            style: const TextStyle(
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_rounded,
                               color: noorGold,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              size: 15,
                             ),
-                          ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                bn ? 'নূর টুলকিট' : 'NOOR TOOLKIT',
+                                style: const TextStyle(
+                                  color: noorGold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -274,6 +362,21 @@ class FeaturesScreen extends ConsumerWidget {
                             height: 1.35,
                           ),
                         ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 6,
+                          children: [
+                            _heroStat(
+                              Icons.grid_view_rounded,
+                              bn ? '৭টি ফিচার' : '7 tools',
+                            ),
+                            _heroStat(
+                              Icons.layers_outlined,
+                              bn ? '৩টি বিভাগ' : '3 sections',
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -283,6 +386,8 @@ class FeaturesScreen extends ConsumerWidget {
             _group(
               context,
               title: bn ? 'ট্র্যাকার' : 'Trackers',
+              number: bn ? '০১' : '01',
+              count: bn ? '২টি' : '2 tools',
               accent: dark ? noorGold : const Color(0xFF795112),
               dark: dark,
               features: [
@@ -313,6 +418,8 @@ class FeaturesScreen extends ConsumerWidget {
             _group(
               context,
               title: bn ? 'ইসলামী টুলস' : 'Islamic Tools',
+              number: bn ? '০২' : '02',
+              count: bn ? '৩টি' : '3 tools',
               accent: dark ? const Color(0xFF9FE6C4) : const Color(0xFF1A674C),
               dark: dark,
               features: [
@@ -348,6 +455,8 @@ class FeaturesScreen extends ConsumerWidget {
             _group(
               context,
               title: bn ? 'জ্ঞান ও দোয়া' : 'Knowledge and Duas',
+              number: bn ? '০৩' : '03',
+              count: bn ? '২টি' : '2 tools',
               accent: dark ? const Color(0xFFC5D9FD) : const Color(0xFF334F80),
               dark: dark,
               features: [
