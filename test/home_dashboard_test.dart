@@ -13,6 +13,7 @@ import 'package:islamic_app/core/theme/app_colors.dart';
 import 'package:islamic_app/core/localization/bn_digits.dart';
 import 'package:islamic_app/core/services/prefs.dart';
 import 'package:islamic_app/features/hadith/models/hadith.dart';
+import 'package:islamic_app/features/hadith/screens/hadith_detail_screen.dart';
 import 'package:islamic_app/features/calendar/screens/prayer_calendar_screen.dart';
 import 'package:islamic_app/features/settings/screens/ibadah_tools_screen.dart';
 import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
@@ -20,6 +21,7 @@ import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:islamic_app/features/home/screens/tahajjud_guide_screen.dart';
 import 'package:islamic_app/features/home/services/prayer_calculator.dart';
+import 'package:islamic_app/features/home/widgets/noor_daily_ayah.dart';
 import 'package:islamic_app/shared/widgets/main_shell.dart';
 import 'package:islamic_app/shared/widgets/noor_navigation_bar.dart';
 import 'package:islamic_app/features/settings/providers/settings_provider.dart';
@@ -32,6 +34,9 @@ Future<SharedPreferences> _pumpMainShell(
   DateTime Function()? clock,
   ThemeMode themeMode = ThemeMode.light,
   Map<String, Object> initialPreferences = const {},
+  List<Hadith> hadiths = const [],
+  Locale? locale,
+  List<ShortSurah>? dailyChapters,
 }) async {
   SharedPreferences.setMockInitialValues(initialPreferences);
   final prefs = await SharedPreferences.getInstance();
@@ -58,27 +63,33 @@ Future<SharedPreferences> _pumpMainShell(
             ),
           ],
         ),
-        hadithListProvider.overrideWith((ref) => <Hadith>[]),
+        hadithListProvider.overrideWith((ref) => hadiths),
+        if (dailyChapters != null)
+          dailyAyahChaptersProvider.overrideWith((ref) => dailyChapters),
         verifiedDuasProvider.overrideWith((ref) => <Map<String, dynamic>>[]),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: themeMode,
+        locale: locale,
+        supportedLocales: const [Locale('bn'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const MainShell(),
       ),
     ),
   );
 
+  final schedule = find.text(initialPreferences['lang'] == 'en' ? 'Prayer Times' : 'নামাজের সময়সূচি');
   // Home has a live countdown timer, so never use pumpAndSettle here.
   for (
     var i = 0;
-    i < 20 && find.text('নামাজের সময়সূচি').evaluate().isEmpty;
+    i < 20 && schedule.evaluate().isEmpty;
     i++
   ) {
     await tester.pump(const Duration(milliseconds: 50));
   }
-  expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
+  expect(schedule, findsOneWidget);
   return prefs;
 }
 
@@ -268,6 +279,80 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    expect(home, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final lang in ['bn', 'en']) {
+    testWidgets('Home daily ayah opens the displayed verse in $lang', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 866);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pumpMainShell(
+        tester,
+        clock: () => DateTime.utc(2026, 1, 1, 12),
+        initialPreferences: {'lang': lang},
+        locale: Locale(lang),
+        dailyChapters:
+            ((jsonDecode(File('assets/data/short_surahs.json').readAsStringSync())
+                    as Map<String, dynamic>)['surahs'] as List<dynamic>)
+                .map((x) => ShortSurah.fromJson(x as Map<String, dynamic>))
+                .toList(),
+      );
+      final home = find.byKey(const Key('home_main_scroll_view'));
+      final entry = find.byKey(const Key('home_daily_ayah'));
+      final scrollable = find.descendant(of: home, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(entry, 145, scrollable: scrollable);
+      final card = tester.widget<NoorDailyCard>(entry);
+      await tester.ensureVisible(entry);
+      await tester.pump();
+      await tester.tap(find.descendant(of: entry, matching: find.text(card.text)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      final detail = tester.widget<ShortSurahDetailScreen>(find.byType(ShortSurahDetailScreen));
+      expect(detail.surah.number, 94);
+      expect(detail.initialAyah, 6);
+      expect(tester.widget<Text>(find.byKey(const Key('quran_reader_translation'))).data, card.text);
+      expect(tester.widget<Text>(find.byKey(const Key('quran_reader_arabic'))).data, card.arabic);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(home, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Home daily hadith opens exactly the displayed hadith and Back returns Home', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 866);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final fixtures = (jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List<dynamic>)
+        .map((raw) => Hadith.fromJson(raw as Map<String, dynamic>))
+        .where((h) => h.verified && h.dailyEligible).take(8).toList();
+    await _pumpMainShell(tester, hadiths: fixtures, clock: () => DateTime.utc(2026, 12, 7, 9));
+    final home = find.byKey(const Key('home_main_scroll_view'));
+    final entry = find.byKey(const Key('home_daily_hadith'));
+    await tester.scrollUntilVisible(entry, 175,
+      scrollable: find.descendant(of: home, matching: find.byType(Scrollable)).first);
+    final card = tester.widget<NoorDailyCard>(entry);
+    final expected = fixtures.singleWhere((h) => card.source == '${h.source} · ${localizeDigits(h.reference, 'bn')}');
+    await tester.ensureVisible(entry);
+    await tester.pump();
+    await tester.tap(find.descendant(of: entry, matching: find.text('দেখুন →')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    final detail = tester.widget<HadithDetailScreen>(find.byType(HadithDetailScreen));
+    expect(detail.hadith.id, expected.id);
+    expect(find.descendant(of: find.byType(HadithDetailScreen), matching: find.text(card.text)), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(home, findsOneWidget);
     expect(tester.takeException(), isNull);
   });

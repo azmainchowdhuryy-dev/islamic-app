@@ -16,6 +16,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../calendar/screens/prayer_calendar_screen.dart';
 import '../../hadith/providers/hadith_provider.dart';
+import '../../hadith/screens/hadith_detail_screen.dart';
 import '../../hadith/screens/hadith_dua_screen.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../settings/screens/ibadah_tools_screen.dart';
@@ -1380,11 +1381,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: NoorDailyAyah(
                       date: bangladeshDate,
                       language: lang,
-                      onOpen:
-                          () =>
-                              ref
-                                  .read(mainNavigationIndexProvider.notifier)
-                                  .state = 2,
                     ),
                   ),
                   Padding(
@@ -1425,13 +1421,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           source:
                               '${item.source} · ${s.digits(item.reference)}',
                           action: lang == 'bn' ? 'দেখুন' : 'View',
-                          onOpen:
-                              () =>
-                                  ref
-                                      .read(
-                                        mainNavigationIndexProvider.notifier,
-                                      )
-                                      .state = 1,
+                          onOpen: () => _openTool(
+                            context,
+                            HadithDetailScreen(hadith: item),
+                          ),
                         );
                       },
                     ),

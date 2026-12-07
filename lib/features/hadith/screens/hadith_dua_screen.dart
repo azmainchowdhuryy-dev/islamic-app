@@ -15,6 +15,7 @@ import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../home/services/daily_hadith_index.dart';
 import '../models/hadith.dart';
 import '../providers/hadith_provider.dart';
+import 'hadith_detail_screen.dart';
 
 final verifiedDuasProvider = FutureProvider<List<Map<String, dynamic>>>((
   ref,
@@ -51,95 +52,6 @@ class HadithDuaScreen extends ConsumerStatefulWidget {
 class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
   String? _hadithCategory;
   String? _duaCategory;
-
-  Widget _hadithCard(BuildContext context, Hadith hadith, String lang) {
-    final strings = ref.read(stringsProvider);
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: noorPanel(selected: true),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    lang == 'bn' ? hadith.category : hadith.categoryEn,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: noorGold,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                if (hadith.grade.isNotEmpty)
-                  Text(
-                    hadith.grade,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: noorIvory.withValues(alpha: .8),
-                    ),
-                  ),
-              ],
-            ),
-            if (hadith.arabicText.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Directionality(
-                textDirection: TextDirection.rtl,
-                child: Text(
-                  hadith.arabicText,
-                  textAlign: TextAlign.right,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    height: 1.8,
-                    color: noorIvory,
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 14),
-            Text(
-              hadith.translationSource.startsWith('Noor-এর নিজস্ব')
-                  ? (lang == 'bn'
-                      ? 'সংক্ষিপ্ত বাংলা ভাবার্থ'
-                      : 'Concise meaning')
-                  : (lang == 'bn' ? 'বাংলা অর্থ' : 'English meaning'),
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: noorGold,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              lang == 'bn'
-                  ? hadith.banglaTranslation
-                  : hadith.englishTranslation,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                height: 1.6,
-                color: noorIvory,
-              ),
-            ),
-            if (hadith.narrator.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                hadith.narrator,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: noorIvory.withValues(alpha: .8),
-                ),
-              ),
-            ],
-            const SizedBox(height: 4),
-            Text(
-              '${strings.t('source')}: ${hadith.source}  •  '
-              '${strings.t('reference')}: ${hadith.reference}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: noorIvory.withValues(alpha: .8),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _duaCard(BuildContext context, Map<String, dynamic> dua, String lang) {
     final strings = ref.read(stringsProvider);
@@ -378,18 +290,9 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     if (mounted && succeeded) setState(() {});
   }
 
-  void _openHadith(Hadith item, String lang) {
+  void _openHadith(Hadith item) {
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder:
-            (context) => Scaffold(
-              appBar: noorAppBar(title: _local(lang, 'হাদিস', 'Hadith')),
-              body: ListView(
-                padding: const EdgeInsets.all(12),
-                children: [_hadithCard(context, item, lang)],
-              ),
-            ),
-      ),
+      MaterialPageRoute<void>(builder: (_) => HadithDetailScreen(hadith: item)),
     );
   }
 
@@ -515,7 +418,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
       ),
       child: InkWell(
         key: const Key('noor_library_daily_hadith'),
-        onTap: () => _openHadith(item, lang),
+        onTap: () => _openHadith(item),
         child: Ink(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -738,7 +641,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
             Expanded(
               child: TextButton(
                 style: TextButton.styleFrom(alignment: Alignment.centerLeft),
-                onPressed: () => _openHadith(item, lang),
+                onPressed: () => _openHadith(item),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

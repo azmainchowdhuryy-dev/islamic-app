@@ -1,9 +1,8 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/bn_digits.dart';
+import '../../quran/screens/short_surahs_screen.dart';
 
 const _rotation = <(int, int, String)>[
   (94, 6, 'Indeed, with hardship comes ease.'),
@@ -23,49 +22,44 @@ const _rotation = <(int, int, String)>[
         ).difference(DateTime.utc(2026)).inDays %
         _rotation.length];
 
-final _bundledSurahs = rootBundle
-    .loadString('assets/data/short_surahs.json')
-    .then(
-      (raw) =>
-          (jsonDecode(raw) as Map<String, dynamic>)['surahs'] as List<dynamic>,
-    );
+// Load from the same bundled Quran data as the reader, scoped to this app.
+final dailyAyahChaptersProvider = FutureProvider<List<ShortSurah>>(
+  (ref) => loadShortSurahs(),
+);
 
-class NoorDailyAyah extends StatelessWidget {
-  const NoorDailyAyah({
-    super.key,
-    required this.date,
-    required this.language,
-    required this.onOpen,
-  });
+class NoorDailyAyah extends ConsumerWidget {
+  const NoorDailyAyah({super.key, required this.date, required this.language});
+
   final DateTime date;
   final String language;
-  final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chapters = ref.watch(dailyAyahChaptersProvider).valueOrNull;
+    if (chapters == null) return const SizedBox.shrink();
     final bn = language == 'bn';
     final (surah, ayah, meaning) = _reference(date);
-    return FutureBuilder<List<dynamic>>(
-      future: _bundledSurahs,
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const SizedBox.shrink();
-        final chapter = snapshot.data!.cast<Map<String, dynamic>>().firstWhere(
-          (x) => x['number'] == surah,
-        );
-        final verse = (chapter['verses'] as List<dynamic>)
-            .cast<Map<String, dynamic>>()
-            .firstWhere((x) => x['number'] == ayah);
-        final citation = localizeDigits('$surah:$ayah', language);
-        return NoorDailyCard(
-          key: const Key('home_daily_ayah'),
-          illustration: 'assets/images/noor_home_ayah_lantern.webp',
-          title: bn ? 'আজকের আয়াত' : 'Daily Ayah',
-          text: bn ? verse['translation'] as String : meaning,
-          arabic: verse['arabic'] as String,
-          source:
-              bn ? '${chapter['name_bn']} · $citation' : 'Quran · $citation',
-          action: bn ? 'দেখুন' : 'View',
-          onOpen: onOpen,
+    final chapter = chapters.firstWhere((item) => item.number == surah);
+    final verse = chapter.verses.firstWhere((item) => item.number == ayah);
+    final citation = localizeDigits('$surah:$ayah', language);
+    return NoorDailyCard(
+      key: const Key('home_daily_ayah'),
+      illustration: 'assets/images/noor_home_ayah_lantern.webp',
+      title: bn ? 'আজকের আয়াত' : 'Daily Ayah',
+      text: bn ? verse.translation : meaning,
+      arabic: verse.arabic,
+      source: bn ? '${chapter.nameBn} · $citation' : 'Quran · $citation',
+      action: bn ? 'দেখুন' : 'View',
+      onOpen: () {
+        Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder:
+                (_) => ShortSurahDetailScreen(
+                  surah: chapter,
+                  initialAyah: ayah,
+                  initialAyahEnglishSummary: meaning,
+                ),
+          ),
         );
       },
     );

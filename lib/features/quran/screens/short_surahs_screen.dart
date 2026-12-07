@@ -307,10 +307,21 @@ String buildAyahShareText({
   required String arabic,
   required String translation,
   bool isEnglish = false,
+  bool isEnglishSummary = false,
 }) {
-  final ayahLabel=isEnglish?'Ayah $ayahNumber':'আয়াত ${toBengaliDigits(ayahNumber.toString())}';
-  final meaningLabel=isEnglish?'English meaning':'বাংলা অর্থ';
-  final attribution=isEnglish?'Translation: Saheeh International, Noor International Center, QuranEnc.com (version 1.1.2)':'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
+  final ayahLabel = isEnglish
+      ? 'Ayah $ayahNumber'
+      : 'আয়াত ${toBengaliDigits(ayahNumber.toString())}';
+  final meaningLabel = isEnglishSummary
+      ? 'Concise English meaning'
+      : isEnglish
+          ? 'English meaning'
+          : 'বাংলা অর্থ';
+  final attribution = isEnglishSummary
+      ? 'Meaning: Noor daily ayah summary'
+      : isEnglish
+          ? 'Translation: Saheeh International, Noor International Center, QuranEnc.com (version 1.1.2)'
+          : 'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
   return '$surahName | $ayahLabel\n$arabic\n\n$meaningLabel: $translation\n\n$attribution\nসূত্র: Noor: Prayer Times & Dua';
 }
 
@@ -1228,11 +1239,14 @@ class ShortSurahDetailScreen extends StatefulWidget {
     super.key,
     required this.surah,
     this.initialAyah = 1,
+    this.initialAyahEnglishSummary,
     this.openedFromCatalog = false,
   });
 
   final ShortSurah surah;
   final int initialAyah;
+  // The Home card's bundled meaning is only a fallback for that exact verse.
+  final String? initialAyahEnglishSummary;
   final bool openedFromCatalog;
 
   @override
@@ -1713,9 +1727,15 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     }
   }
 
+  String? _englishSummaryFor(ShortSurahVerse verse) =>
+      verse.translationEn == null && verse.number == widget.initialAyah
+          ? widget.initialAyahEnglishSummary
+          : null;
+
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final summary = isEnglish ? _englishSummaryFor(verse) : null;
     final text = buildAyahShareText(
       surahName: isEnglish
           ? _allSurahs[_currentSurahNumber - 1].displayName
@@ -1723,9 +1743,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       ayahNumber: verse.number,
       arabic: verse.arabic,
       translation: isEnglish
-          ? (verse.translationEn ?? 'English translation unavailable.')
+          ? (verse.translationEn ?? summary ??
+              'English translation unavailable.')
           : verse.translation,
       isEnglish: isEnglish,
+      isEnglishSummary: summary != null,
     );
     try {
       await SharePlus.instance.share(ShareParams(text: text));
@@ -1873,8 +1895,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   final note = english
                       ? (verse.translationNotesEn ?? '')
                       : verse.translationNotes;
+                  final summary = english ? _englishSummaryFor(verse) : null;
                   final translation = english
-                      ? (verse.translationEn ??
+                      ? (verse.translationEn ?? summary ??
                             'English translation unavailable. Connect to the internet and reopen this surah.')
                       : verse.translation;
                   final metadata = english
@@ -1983,6 +2006,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                 height: 1.58,
                               ),
                             ),
+                            if (summary != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  'Concise English meaning',
+                                  style: TextStyle(color: muted, fontSize: 12),
+                                ),
+                              ),
                           ],
                         ),
                       ),
