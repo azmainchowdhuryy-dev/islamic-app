@@ -27,9 +27,18 @@ for name in ic_launcher_v4 ic_launcher_v4_round; do
   file="$adaptive/$name.xml"
   [[ -f "$file" ]] || fail "Missing adaptive icon $file"
   grep -Fq 'android:drawable="@drawable/ic_launcher_v4_foreground"' "$file" || fail "$name is not using the gold mosque foreground"
-  grep -Fq 'android:drawable="@color/ic_launcher_v4_background"' "$file" || fail "$name is not using the green background"
+  grep -Fq 'android:drawable="@drawable/noor_launcher_background"' "$file" || fail "$name is not using the green background"
 done
-grep -Fq '<color name="ic_launcher_v4_background">#05261D</color>' "$resources/values/ic_launcher_v4_background.xml" || fail "Wrong adaptive icon background"
+grep -Fq 'android:startColor="#07553C"' "$resources/drawable/noor_launcher_background.xml" || fail "Wrong upper launcher background color"
+grep -Fq 'android:endColor="#05291E"' "$resources/drawable/noor_launcher_background.xml" || fail "Wrong lower launcher background color"
+for variant in values-v31 values-night-v31; do
+  style="$resources/$variant/styles.xml"
+  grep -Fq 'name="android:windowSplashScreenAnimatedIcon">@drawable/noor_splash_mark' "$style" || fail "Missing system splash mark"
+  grep -Fq 'name="android:windowSplashScreenBrandingImage">@drawable/noor_splash_brand' "$style" || fail "Missing splash branding"
+done
+for variant in drawable drawable-v21; do
+  grep -Fq '@drawable/noor_splash_brand' "$resources/$variant/launch_background.xml" || fail "Missing legacy splash branding"
+done
 
 grep -Fq "assets/images/noor_mosque_roundel.webp" "lib/shared/widgets/islamic_logo_widget.dart" || fail "In-app logo widget does not use the gold mosque badge"
 version="$(awk '/^version:/{print $2; exit}' pubspec.yaml)"
