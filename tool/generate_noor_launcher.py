@@ -65,9 +65,6 @@ def main():
     # 236px = 59dp in the 108dp layer. The gold motif stays inside the 66dp safe circle.
     save(overlay(art, Image.new("RGBA", (432, 432)), 236),
          RES / "drawable-nodpi/ic_launcher_v4_foreground.webp")
-    # 288dp canvas with the full gold motif within the system icon mask.
-    save(overlay(art, Image.new("RGBA", (576, 576)), 363),
-         RES / "drawable-xhdpi/noor_splash_mark.webp")
     for density, side in DENSITIES.items():
         large = side * 4
         for is_round in (False, True):

@@ -34,10 +34,9 @@ grep -Fq 'android:endColor="#05291E"' "$resources/drawable/noor_launcher_backgro
 for variant in values-v31 values-night-v31; do
   style="$resources/$variant/styles.xml"
   grep -Fq 'name="android:windowSplashScreenAnimatedIcon">@drawable/noor_splash_mark' "$style" || fail "Missing system splash mark"
-  grep -Fq 'name="android:windowSplashScreenBrandingImage">@drawable/noor_splash_brand' "$style" || fail "Missing splash branding"
 done
 for variant in drawable drawable-v21; do
-  grep -Fq '@drawable/noor_splash_brand' "$resources/$variant/launch_background.xml" || fail "Missing legacy splash branding"
+  grep -Fq 'android:src="@drawable/noor_splash_mark" android:gravity="center"' "$resources/$variant/launch_background.xml" || fail "Missing centered legacy splash logo and title"
 done
 
 grep -Fq "assets/images/noor_mosque_roundel.webp" "lib/shared/widgets/islamic_logo_widget.dart" || fail "In-app logo widget does not use the gold mosque badge"
