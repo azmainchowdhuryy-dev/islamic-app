@@ -1,224 +1,363 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/app_strings.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../hadith/screens/hadith_dua_screen.dart';
-import '../../settings/screens/ibadah_tools_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
+import '../../settings/screens/ibadah_tools_screen.dart';
 import '../../tasbih/screens/tasbih_screen.dart';
 import 'ruqyah_screen.dart';
+
+typedef _Feature =
+    ({IconData icon, String title, String description, Widget page});
 
 class FeaturesScreen extends ConsumerWidget {
   const FeaturesScreen({super.key});
 
-  void _open(BuildContext context, Widget page) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => page),
-    );
-  }
-
-  Widget _sectionTitle(BuildContext context, String title) => Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 10),
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+  Widget _featureCard(
+    BuildContext context,
+    _Feature feature,
+    Color accent,
+    bool dark,
+  ) {
+    final border = BorderRadius.circular(18);
+    final foreground = dark ? noorIvory : const Color(0xFF153B2E);
+    return Semantics(
+      button: true,
+      child: Material(
+        color: dark ? const Color(0xFF104333) : const Color(0xFFFCFFFA),
+        shape: RoundedRectangleBorder(
+          borderRadius: border,
+          side: BorderSide(color: accent.withValues(alpha: dark ? .42 : .32)),
         ),
-      );
-
-  Widget _featureCard({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String description,
-    required VoidCallback onTap,
-    Color? color,
-  }) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final badgeBackground =
-        isDark ? AppColors.iconBadge : scheme.primaryContainer;
-    final tint = color ??
-        (isDark ? AppColors.primaryAccent : scheme.onPrimaryContainer);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: badgeBackground,
-                child: Icon(icon, color: tint),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap:
+              () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => feature.page),
               ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 39,
+                      height: 39,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .14),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(feature.icon, color: accent, size: 23),
                     ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-              ),
-            ],
+                    Icon(Icons.chevron_right_rounded, color: accent, size: 20),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  feature.title,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 16,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  feature.description,
+                  style: TextStyle(
+                    color: foreground.withValues(alpha: .83),
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final strings = ref.watch(stringsProvider);
-    final bn = strings.lang == 'bn';
-    final featureCardAspectRatio =
-        MediaQuery.of(context).size.width < 360 ? 0.9 : 1.25;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(bn ? 'সব ফিচার' : 'All Features')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: [
-          Builder(
-            builder: (context) {
-              final theme = Theme.of(context);
-              final scheme = theme.colorScheme;
-              final isDark = theme.brightness == Brightness.dark;
-              final bannerBackground =
-                  isDark ? AppColors.heroSurface : scheme.primaryContainer;
-              final bannerForeground =
-                  isDark ? AppColors.primaryText : scheme.onPrimaryContainer;
-              final bannerIconColor =
-                  isDark ? AppColors.primaryAccent : scheme.primary;
-
-              return Container(
-                key: const Key('features_highlight_banner'),
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: bannerBackground,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isDark ? AppColors.subtleBorder : scheme.outlineVariant,
+  Widget _group(
+    BuildContext context, {
+    required String title,
+    required Color accent,
+    required List<_Feature> features,
+    required bool dark,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 17),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            ExcludeSemantics(
+              child: Icon(Icons.diamond, color: accent, size: 10),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 17,
+                    height: 1.28,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.auto_awesome,
-                      size: 34,
-                      color: bannerIconColor,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoColumns =
+                constraints.maxWidth >= 330 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 21;
+            if (!twoColumns) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  for (final feature in features)
+                    _featureCard(context, feature, accent, dark),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                for (int i = 0; i < features.length; i += 2)
+                  if (i == features.length - 1)
+                    _featureCard(context, features[i], accent, dark)
+                  else
+                    IntrinsicHeight(
+                      child: Row(
+                        spacing: 8,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final feature in features.skip(i).take(2))
+                            Expanded(
+                              child: _featureCard(
+                                context,
+                                feature,
+                                accent,
+                                dark,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        bn
-                            ? 'ইবাদত, যিকির ও দৈনন্দিন ইসলামী প্রয়োজনের সব টুল এক জায়গায়'
-                            : 'Daily worship, remembrance and Islamic tools in one place',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: bannerForeground,
-                          fontWeight: FontWeight.w600,
+              ],
+            );
+          },
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bn = ref.watch(stringsProvider).lang == 'bn';
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      key: const Key('all_features_dashboard'),
+      backgroundColor: dark ? noorEmerald : const Color(0xFFEAF4ED),
+      appBar: AppBar(
+        backgroundColor: noorEmerald,
+        foregroundColor: noorGold,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          bn ? 'সব ফিচার' : 'All Features',
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
+        leading:
+            Navigator.of(context).canPop()
+                ? BackButton(
+                  key: const Key('all_features_back'),
+                  onPressed: () => Navigator.of(context).pop(),
+                )
+                : null,
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          key: const Key('all_features_scroll'),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+          children: [
+            Container(
+              key: const Key('features_highlight_banner'),
+              decoration: noorPanel(radius: 22, selected: true),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        image: DecorationImage(
+                          image: AssetImage(
+                            'assets/images/noor_emerald_mosque.webp',
+                          ),
+                          fit: BoxFit.cover,
+                          alignment: Alignment.centerRight,
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFF08372A),
+                            Color(0xEB08372A),
+                            Color(0x5508372A),
+                          ],
+                          stops: [0, .53, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome,
+                          color: noorGold,
+                          size: 22,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          bn ? 'ইবাদতের সঙ্গী' : 'Your worship companion',
+                          style: const TextStyle(
+                            color: noorGold,
+                            fontSize: 23,
+                            height: 1.24,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          bn
+                              ? 'নামাজ, কুরআন ও যিকির এক জায়গায়'
+                              : 'Prayer, Quran and dhikr in one place',
+                          style: const TextStyle(
+                            color: noorIvory,
+                            fontSize: 13,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _group(
+              context,
+              title: bn ? 'ট্র্যাকার' : 'Trackers',
+              accent: dark ? noorGold : const Color(0xFF795112),
+              dark: dark,
+              features: [
+                (
+                  icon: Icons.mosque_outlined,
+                  title: bn ? 'আজকের নামাজ' : 'Prayer Tracker',
+                  description:
+                      bn
+                          ? 'পাঁচ ওয়াক্তের হিসাব'
+                          : 'Track the five daily prayers',
+                  page: const IbadahToolsScreen(
+                    section: IbadahToolsSection.prayers,
+                  ),
                 ),
-              );
-            },
-          ),
-          _sectionTitle(context, bn ? 'ট্র্যাকার' : 'Trackers'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: featureCardAspectRatio,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            children: [
-              _featureCard(
-                context: context,
-                icon: Icons.mosque_outlined,
-                title: bn ? 'আজকের নামাজ' : 'Prayer Tracker',
-                description: bn ? 'পাঁচ ওয়াক্তের হিসাব রাখুন' : 'Track your five daily prayers',
-                onTap: () => _open(
-                  context,
-                  const IbadahToolsScreen(section: IbadahToolsSection.prayers),
+                (
+                  icon: Icons.checklist_rounded,
+                  title: bn ? 'দৈনিক আমল' : 'Daily Amal',
+                  description:
+                      bn
+                          ? 'ভালো কাজের চেকলিস্ট'
+                          : 'Your daily good-deeds checklist',
+                  page: const IbadahToolsScreen(
+                    section: IbadahToolsSection.dailyAmal,
+                  ),
                 ),
-              ),
-              _featureCard(
-                context: context,
-                icon: Icons.checklist_rtl,
-                title: bn ? 'দৈনিক আমল' : 'Daily Amal',
-                description: bn ? 'প্রতিদিনের ভালো কাজের তালিকা' : 'Keep a daily good-deeds checklist',
-                onTap: () => _open(
-                  context,
-                  const IbadahToolsScreen(section: IbadahToolsSection.dailyAmal),
+              ],
+            ),
+            _group(
+              context,
+              title: bn ? 'ইসলামী টুলস' : 'Islamic Tools',
+              accent: dark ? const Color(0xFF9FE6C4) : const Color(0xFF1A674C),
+              dark: dark,
+              features: [
+                (
+                  icon: Icons.shield_outlined,
+                  title: bn ? 'রুকইয়াহ' : 'Ruqyah',
+                  description:
+                      bn
+                          ? 'কুরআনের আয়াত ও সহিহ সুন্নাহ'
+                          : 'Quranic recitations and authentic Sunnah',
+                  page: const RuqyahScreen(),
                 ),
-              ),
-            ],
-          ),
-          _sectionTitle(context, bn ? 'ইসলামী টুলস' : 'Islamic Tools'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: featureCardAspectRatio,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            children: [
-              _featureCard(
-                context: context,
-                icon: Icons.menu_book_outlined,
-                title: bn ? 'রুকইয়াহ' : 'Ruqyah',
-                description: bn ? 'কুরআনের আয়াত ও সহিহ সুন্নাহ' : 'Quranic recitations and authentic Sunnah',
-                onTap: () => _open(context, const RuqyahScreen()),
-              ),
-              _featureCard(
-                context: context,
-                icon: Icons.favorite_outline,
-                title: bn ? 'আল্লাহর ৯৯ নাম' : '99 Names of Allah',
-                description: bn ? 'আরবি, উচ্চারণ ও অর্থ' : 'Arabic, transliteration and meanings',
-                onTap: () => _open(
-                  context,
-                  const IbadahToolsScreen(section: IbadahToolsSection.names),
+                (
+                  icon: Icons.favorite_outline,
+                  title: bn ? 'আল্লাহর ৯৯ নাম' : '99 Names of Allah',
+                  description:
+                      bn
+                          ? 'আরবি, উচ্চারণ ও অর্থ'
+                          : 'Arabic, transliteration and meanings',
+                  page: const IbadahToolsScreen(
+                    section: IbadahToolsSection.names,
+                  ),
                 ),
-              ),
-              _featureCard(
-                context: context,
-                icon: Icons.fingerprint,
-                title: bn ? 'তাসবিহ' : 'Tasbih',
-                description: bn ? 'ডিজিটাল যিকির কাউন্টার' : 'Digital dhikr counter',
-                onTap: () => _open(context, const TasbihScreen()),
-              ),
-            ],
-          ),
-          _sectionTitle(context, bn ? 'জ্ঞান ও দোয়া' : 'Knowledge and Duas'),
-          _featureCard(
-            context: context,
-            icon: Icons.auto_stories_outlined,
-            title: bn ? 'আল-কুরআন' : 'Al Quran',
-            description: bn ? '১১৪টি সূরা, আরবি পাঠ ও আয়াতভিত্তিক বাংলা অর্থ' : '114 surahs with Arabic text and verse-by-verse Bengali meanings',
-            onTap: () => _open(context, const ShortSurahsScreen()),
-          ),
-          const SizedBox(height: 10),
-          _featureCard(
-            context: context,
-            icon: Icons.menu_book,
-            title: bn ? 'হাদিস ও দোয়া' : 'Hadith and Dua',
-            description: bn ? 'বিষয়ভিত্তিক হাদিস ও কুরআনের দোয়া' : 'Browse hadith and Quranic duas by topic',
-            onTap: () => _open(context, const HadithDuaScreen()),
-          ),
-        ],
+                (
+                  icon: Icons.fingerprint,
+                  title: bn ? 'তাসবিহ' : 'Tasbih',
+                  description:
+                      bn ? 'ডিজিটাল যিকির কাউন্টার' : 'Digital dhikr counter',
+                  page: const TasbihScreen(),
+                ),
+              ],
+            ),
+            _group(
+              context,
+              title: bn ? 'জ্ঞান ও দোয়া' : 'Knowledge and Duas',
+              accent: dark ? const Color(0xFFC5D9FD) : const Color(0xFF334F80),
+              dark: dark,
+              features: [
+                (
+                  icon: Icons.auto_stories_outlined,
+                  title: bn ? 'আল-কুরআন' : 'Al Quran',
+                  description:
+                      bn
+                          ? '১১৪টি সূরা ও আয়াতের অর্থ'
+                          : '114 surahs and verse meanings',
+                  page: const ShortSurahsScreen(),
+                ),
+                (
+                  icon: Icons.menu_book_rounded,
+                  title: bn ? 'হাদিস ও দোয়া' : 'Hadith and Dua',
+                  description:
+                      bn
+                          ? 'বিষয় অনুযায়ী পড়ুন'
+                          : 'Browse hadith and duas by topic',
+                  page: const HadithDuaScreen(),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

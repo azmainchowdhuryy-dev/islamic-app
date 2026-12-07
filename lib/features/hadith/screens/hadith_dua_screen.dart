@@ -248,6 +248,76 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
   bool _browseAllHadith = false;
   bool _onlySavedDuas = false;
   String _query = '';
+  final _duaScroll = ScrollController();
+  final _search = TextEditingController();
+  double _topicOffset = 0;
+
+  @override
+  void dispose() {
+    _duaScroll.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _selectDuaFolder(String category) {
+    _topicOffset = _duaScroll.hasClients ? _duaScroll.offset : 0;
+    setState(() => _duaCategory = category);
+    _jumpDuaList(0);
+  }
+
+  void _leaveDuaFolder() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _search.clear();
+    setState(() {
+      _duaCategory = null;
+      _onlySavedDuas = false;
+      _query = '';
+    });
+    _jumpDuaList(_topicOffset);
+  }
+
+  void _jumpDuaList(double offset) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _duaScroll.hasClients) {
+        _duaScroll.jumpTo(
+          offset.clamp(0.0, _duaScroll.position.maxScrollExtent),
+        );
+      }
+    });
+  }
+
+  Widget _duaFolderBody(String lang, bool inFolder, Widget list) {
+    return PopScope<Object?>(
+      canPop: !inFolder,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && inFolder) _leaveDuaFolder();
+      },
+      child: Column(
+        children: [
+          if (inFolder)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+                child: FilledButton.icon(
+                  key: const Key('dua_back_to_folders'),
+                  onPressed: _leaveDuaFolder,
+                  style: FilledButton.styleFrom(
+                    foregroundColor: noorEmerald,
+                    backgroundColor: noorGold,
+                    minimumSize: const Size(0, 48),
+                  ),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: Text(_local(lang, 'সব দোয়া', 'All duas')),
+                ),
+              ),
+            ),
+          Expanded(child: list),
+        ],
+      ),
+    );
+  }
+
   static const _savedKey = 'noor_saved_hadith_ids';
   static const _savedDuaKey = 'noor_saved_dua_ids';
 
@@ -881,16 +951,15 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     Icons.chevron_right_rounded,
                     color: noorGold,
                   ),
-                  onTap: () => setState(() => _duaCategory = topic),
+                  onTap: () => _selectDuaFolder(topic),
                 ),
               ),
             ),
         ] else ...[
-          if (_duaCategory != null || _onlySavedDuas)
+          if (_duaCategory == null && _onlySavedDuas)
             TextButton.icon(
               onPressed:
                   () => setState(() {
-                    _duaCategory = null;
                     _onlySavedDuas = false;
                   }),
               icon: const Icon(Icons.arrow_back_rounded, color: noorGold),
@@ -900,7 +969,12 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               ),
             ),
           _collectionHeading(
-            _onlySavedDuas
+            _duaCategory != null
+                ? (lang == 'bn'
+                    ? _duaCategory!
+                    : topics[_duaCategory]?.first['category_en'] as String? ??
+                        'Dua folder')
+                : _onlySavedDuas
                 ? _local(lang, 'সেভ করা দোয়া', 'Saved duas')
                 : _local(lang, 'দোয়ার তালিকা', 'Dua results'),
             _local(lang, '${results.length}টি দোয়া', '${results.length} duas'),
@@ -1005,294 +1079,310 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 ],
               )
               : _libraryHeader(lang),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 5, 12, 18),
-        children: [
-          if (combined) ...[
-            Text(title, style: heading.copyWith(fontSize: 24)),
-            const SizedBox(height: 6),
-          ],
-          TextField(
-            key: const Key('noor_library_search'),
-            onChanged: (value) => setState(() => _query = value),
-            style: const TextStyle(color: noorIvory),
-            decoration: InputDecoration(
-              hintText:
-                  dua
-                      ? _local(lang, 'দোয়া খুঁজুন', 'Search duas')
-                      : _local(lang, 'হাদিস খুঁজুন', 'Search hadith'),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 11,
-              ),
-              isDense: true,
-              filled: true,
-              fillColor: const Color(0xFF073928),
-              hintStyle: const TextStyle(color: noorIvory),
-              prefixIcon: const Icon(Icons.search, color: noorGold),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(26),
-                borderSide: const BorderSide(color: noorGold),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(26),
-                borderSide: const BorderSide(color: noorGold, width: 2),
+      body: _duaFolderBody(
+        lang,
+        dua && _duaCategory != null,
+        ListView(
+          controller: dua ? _duaScroll : null,
+          padding: const EdgeInsets.fromLTRB(12, 5, 12, 18),
+          children: [
+            if (combined) ...[
+              Text(title, style: heading.copyWith(fontSize: 24)),
+              const SizedBox(height: 6),
+            ],
+            TextField(
+              key: const Key('noor_library_search'),
+              controller: _search,
+              onChanged: (value) => setState(() => _query = value),
+              style: const TextStyle(color: noorIvory),
+              decoration: InputDecoration(
+                hintText:
+                    dua
+                        ? _local(lang, 'দোয়া খুঁজুন', 'Search duas')
+                        : _local(lang, 'হাদিস খুঁজুন', 'Search hadith'),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                isDense: true,
+                filled: true,
+                fillColor: const Color(0xFF073928),
+                hintStyle: const TextStyle(color: noorIvory),
+                prefixIcon: const Icon(Icons.search, color: noorGold),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(26),
+                  borderSide: const BorderSide(color: noorGold),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(26),
+                  borderSide: const BorderSide(color: noorGold, width: 2),
+                ),
               ),
             ),
-          ),
-          if (combined) ...[
-            const SizedBox(height: 9),
-            Row(
-              children: [
-                for (final isDua in [false, true])
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: OutlinedButton.icon(
-                        key: ValueKey(
-                          isDua ? 'noor_dua_tab' : 'noor_hadith_tab',
-                        ),
-                        onPressed: () => setState(() => _showDua = isDua),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: isDua == dua ? noorGold : noorIvory,
-                          backgroundColor:
-                              isDua == dua
-                                  ? const Color(0xFF185842)
-                                  : noorEmerald,
-                          side: BorderSide(
-                            color:
+            if (combined) ...[
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  for (final isDua in [false, true])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: OutlinedButton.icon(
+                          key: ValueKey(
+                            isDua ? 'noor_dua_tab' : 'noor_hadith_tab',
+                          ),
+                          onPressed: () => setState(() => _showDua = isDua),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor:
+                                isDua == dua ? noorGold : noorIvory,
+                            backgroundColor:
                                 isDua == dua
-                                    ? noorGold
-                                    : const Color(0xFF4B9276),
+                                    ? const Color(0xFF185842)
+                                    : noorEmerald,
+                            side: BorderSide(
+                              color:
+                                  isDua == dua
+                                      ? noorGold
+                                      : const Color(0xFF4B9276),
+                            ),
                           ),
+                          icon: Icon(
+                            isDua
+                                ? Icons.volunteer_activism_outlined
+                                : Icons.menu_book_outlined,
+                          ),
+                          label: Text(strings.t(isDua ? 'dua' : 'hadith')),
                         ),
-                        icon: Icon(
-                          isDua
-                              ? Icons.volunteer_activism_outlined
-                              : Icons.menu_book_outlined,
-                        ),
-                        label: Text(strings.t(isDua ? 'dua' : 'hadith')),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 12),
-          if (!dua)
-            hadiths!.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error:
-                  (error, stack) =>
-                      Text(strings.t('daily_hadith_empty'), style: heading),
-              data: (items) {
-                final published = items.where((item) => item.verified).toList();
-                final topics = <String, String>{
-                  for (final item in published)
-                    item.category:
-                        lang == 'bn' ? item.category : item.categoryEn,
-                };
-                final short =
-                    published
-                        .where(
-                          (item) =>
-                              item.dailyEligible &&
-                              item.banglaTranslation.runes.length <= 125 &&
-                              item.englishTranslation.runes.length <= 135,
-                        )
-                        .toList();
-                final today =
-                    short.isEmpty
-                        ? null
-                        : short[dailyHadithIndex(
-                          bangladeshWallClock(ref.watch(appClockProvider)()),
-                          short.length,
-                        )];
-                final focused =
-                    _hadithCategory != null ||
-                    _onlySaved ||
-                    _browseAllHadith ||
-                    query.isNotEmpty;
-                final displayed =
-                    published
-                        .where(
-                          (item) =>
-                              (!_onlySaved || saved.contains(item.id)) &&
-                              (_hadithCategory == null ||
-                                  item.category == _hadithCategory) &&
-                              ('${item.banglaTranslation} ${item.englishTranslation} ${item.arabicText} ${item.reference} ${item.category} ${item.categoryEn}'
-                                  .toLowerCase()
-                                  .contains(query)),
-                        )
-                        .toList();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!focused && today != null) ...[
-                      _dailyHadithHero(today, lang, strings.t('daily_hadith')),
-                      const SizedBox(height: 12),
-                    ],
-                    if (dedicated && !focused)
-                      _collectionHeading(
-                        _local(lang, 'হাদিসের বিষয়সমূহ', 'Hadith Topics'),
-                        _local(
-                          lang,
-                          '${published.length}টি হাদিস',
-                          '${published.length} hadith',
-                        ),
-                        heading,
-                      )
-                    else if (combined)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _libraryHeading(
-                              _local(lang, 'হাদিসের বিষয়সমূহ', 'Hadith Topics'),
-                              heading,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: _local(
-                              lang,
-                              'সেভ করা হাদিস',
-                              'Saved hadith',
-                            ),
-                            onPressed:
-                                () => setState(() => _onlySaved = !_onlySaved),
-                            icon: Icon(
-                              _onlySaved
-                                  ? Icons.bookmark
-                                  : Icons.bookmark_border,
-                              color: noorGold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (!focused)
-                      _topicTiles(
-                        topics.keys.toList(),
-                        (key) => topics[key]!,
-                        (key) => setState(() => _hadithCategory = key),
-                      ),
-                    if (_hadithCategory != null ||
-                        _onlySaved ||
-                        _browseAllHadith)
-                      TextButton.icon(
-                        onPressed:
-                            () => setState(() {
-                              _hadithCategory = null;
-                              _onlySaved = false;
-                              _browseAllHadith = false;
-                            }),
-                        icon: const Icon(Icons.arrow_back, color: noorGold),
-                        label: Text(
-                          _local(lang, 'সব বিষয়', 'All topics'),
-                          style: heading,
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                    _libraryHeading(
-                      focused
-                          ? _local(
-                            lang,
-                            '${displayed.length}টি হাদিস',
-                            '${displayed.length} hadith',
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (!dua)
+              hadiths!.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error:
+                    (error, stack) =>
+                        Text(strings.t('daily_hadith_empty'), style: heading),
+                data: (items) {
+                  final published =
+                      items.where((item) => item.verified).toList();
+                  final topics = <String, String>{
+                    for (final item in published)
+                      item.category:
+                          lang == 'bn' ? item.category : item.categoryEn,
+                  };
+                  final short =
+                      published
+                          .where(
+                            (item) =>
+                                item.dailyEligible &&
+                                item.banglaTranslation.runes.length <= 125 &&
+                                item.englishTranslation.runes.length <= 135,
                           )
-                          : _local(lang, 'জনপ্রিয় হাদিস', 'Popular Hadith'),
-                      heading,
-                    ),
-                    const SizedBox(height: 7),
-                    for (final item in focused ? displayed : displayed.take(3))
-                      _shortHadith(item, lang, saved),
-                    if (dedicated && !focused)
-                      _browseButton(
-                        _local(lang, 'সব হাদিস দেখুন', 'Browse all hadith'),
-                        () => setState(() => _browseAllHadith = true),
-                      ),
-                    if (focused && displayed.isEmpty)
-                      Text(
-                        _local(
+                          .toList();
+                  final today =
+                      short.isEmpty
+                          ? null
+                          : short[dailyHadithIndex(
+                            bangladeshWallClock(ref.watch(appClockProvider)()),
+                            short.length,
+                          )];
+                  final focused =
+                      _hadithCategory != null ||
+                      _onlySaved ||
+                      _browseAllHadith ||
+                      query.isNotEmpty;
+                  final displayed =
+                      published
+                          .where(
+                            (item) =>
+                                (!_onlySaved || saved.contains(item.id)) &&
+                                (_hadithCategory == null ||
+                                    item.category == _hadithCategory) &&
+                                ('${item.banglaTranslation} ${item.englishTranslation} ${item.arabicText} ${item.reference} ${item.category} ${item.categoryEn}'
+                                    .toLowerCase()
+                                    .contains(query)),
+                          )
+                          .toList();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!focused && today != null) ...[
+                        _dailyHadithHero(
+                          today,
                           lang,
-                          'কোনো হাদিস পাওয়া যায়নি।',
-                          'No hadith found.',
+                          strings.t('daily_hadith'),
                         ),
-                        style: const TextStyle(color: noorIvory),
-                      ),
-                  ],
-                );
-              },
-            )
-          else
-            duas!.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error:
-                  (error, stack) => Text(
-                    _local(lang, 'দোয়া লোড করা যায়নি।', 'Could not load duas.'),
-                    style: heading,
-                  ),
-              data: (items) {
-                if (dedicated) {
-                  return _dedicatedDuas(items, lang, query, heading);
-                }
-                final topics = <String, String>{
-                  for (final item in items)
-                    item['category_bn'] as String:
-                        (lang == 'bn'
-                                ? item['category_bn']
-                                : item['category_en'])
-                            as String,
-                };
-                final matching =
-                    items
-                        .where(
-                          (item) =>
-                              (_duaCategory == null ||
-                                  item['category_bn'] == _duaCategory) &&
-                              ('${item['title_bn']} ${item['category_en']} ${item['bangla_translation']} ${item['english_translation']} ${item['arabic_text']}'
-                                  .toLowerCase()
-                                  .contains(query)),
+                        const SizedBox(height: 12),
+                      ],
+                      if (dedicated && !focused)
+                        _collectionHeading(
+                          _local(lang, 'হাদিসের বিষয়সমূহ', 'Hadith Topics'),
+                          _local(
+                            lang,
+                            '${published.length}টি হাদিস',
+                            '${published.length} hadith',
+                          ),
+                          heading,
                         )
-                        .toList();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      _local(lang, 'দোয়ার বিষয়সমূহ', 'Dua Topics'),
-                      style: heading,
-                    ),
-                    const SizedBox(height: 8),
-                    if (_duaCategory == null && query.isEmpty)
-                      _topicTiles(
-                        topics.keys.toList(),
-                        (key) => topics[key]!,
-                        (key) => setState(() => _duaCategory = key),
-                      )
-                    else ...[
-                      if (_duaCategory != null)
-                        TextButton(
-                          onPressed: () => setState(() => _duaCategory = null),
-                          child: Text(
+                      else if (combined)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _libraryHeading(
+                                _local(
+                                  lang,
+                                  'হাদিসের বিষয়সমূহ',
+                                  'Hadith Topics',
+                                ),
+                                heading,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: _local(
+                                lang,
+                                'সেভ করা হাদিস',
+                                'Saved hadith',
+                              ),
+                              onPressed:
+                                  () =>
+                                      setState(() => _onlySaved = !_onlySaved),
+                              icon: Icon(
+                                _onlySaved
+                                    ? Icons.bookmark
+                                    : Icons.bookmark_border,
+                                color: noorGold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (!focused)
+                        _topicTiles(
+                          topics.keys.toList(),
+                          (key) => topics[key]!,
+                          (key) => setState(() => _hadithCategory = key),
+                        ),
+                      if (_hadithCategory != null ||
+                          _onlySaved ||
+                          _browseAllHadith)
+                        TextButton.icon(
+                          onPressed:
+                              () => setState(() {
+                                _hadithCategory = null;
+                                _onlySaved = false;
+                                _browseAllHadith = false;
+                              }),
+                          icon: const Icon(Icons.arrow_back, color: noorGold),
+                          label: Text(
                             _local(lang, 'সব বিষয়', 'All topics'),
                             style: heading,
                           ),
                         ),
-                      for (final item in matching)
-                        _duaCard(context, item, lang),
-                      if (matching.isEmpty)
+                      const SizedBox(height: 8),
+                      _libraryHeading(
+                        focused
+                            ? _local(
+                              lang,
+                              '${displayed.length}টি হাদিস',
+                              '${displayed.length} hadith',
+                            )
+                            : _local(lang, 'জনপ্রিয় হাদিস', 'Popular Hadith'),
+                        heading,
+                      ),
+                      const SizedBox(height: 7),
+                      for (final item
+                          in focused ? displayed : displayed.take(3))
+                        _shortHadith(item, lang, saved),
+                      if (dedicated && !focused)
+                        _browseButton(
+                          _local(lang, 'সব হাদিস দেখুন', 'Browse all hadith'),
+                          () => setState(() => _browseAllHadith = true),
+                        ),
+                      if (focused && displayed.isEmpty)
                         Text(
                           _local(
                             lang,
-                            'কোনো দোয়া পাওয়া যায়নি।',
-                            'No dua found.',
+                            'কোনো হাদিস পাওয়া যায়নি।',
+                            'No hadith found.',
                           ),
                           style: const TextStyle(color: noorIvory),
                         ),
                     ],
-                  ],
-                );
-              },
-            ),
-        ],
+                  );
+                },
+              )
+            else
+              duas!.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error:
+                    (error, stack) => Text(
+                      _local(
+                        lang,
+                        'দোয়া লোড করা যায়নি।',
+                        'Could not load duas.',
+                      ),
+                      style: heading,
+                    ),
+                data: (items) {
+                  if (dedicated) {
+                    return _dedicatedDuas(items, lang, query, heading);
+                  }
+                  final topics = <String, String>{
+                    for (final item in items)
+                      item['category_bn'] as String:
+                          (lang == 'bn'
+                                  ? item['category_bn']
+                                  : item['category_en'])
+                              as String,
+                  };
+                  final matching =
+                      items
+                          .where(
+                            (item) =>
+                                (_duaCategory == null ||
+                                    item['category_bn'] == _duaCategory) &&
+                                ('${item['title_bn']} ${item['category_en']} ${item['bangla_translation']} ${item['english_translation']} ${item['arabic_text']}'
+                                    .toLowerCase()
+                                    .contains(query)),
+                          )
+                          .toList();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _local(lang, 'দোয়ার বিষয়সমূহ', 'Dua Topics'),
+                        style: heading,
+                      ),
+                      const SizedBox(height: 8),
+                      if (_duaCategory == null && query.isEmpty)
+                        _topicTiles(
+                          topics.keys.toList(),
+                          (key) => topics[key]!,
+                          _selectDuaFolder,
+                        )
+                      else ...[
+                        if (_duaCategory != null)
+                          Text(topics[_duaCategory] ?? '', style: heading),
+                        for (final item in matching)
+                          _duaCard(context, item, lang),
+                        if (matching.isEmpty)
+                          Text(
+                            _local(
+                              lang,
+                              'কোনো দোয়া পাওয়া যায়নি।',
+                              'No dua found.',
+                            ),
+                            style: const TextStyle(color: noorIvory),
+                          ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1317,147 +1407,157 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               : _local(lang, 'দৈনন্দিন ব্যবহার', 'Daily Use'),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const SizedBox(height: 18),
-          Text(
-            widget.section == HadithDuaSection.morningEveningDua
-                ? (lang == 'bn' ? 'সকাল-সন্ধ্যা' : 'Morning & Evening')
-                : (lang == 'bn' ? 'দোয়ার বিষয়সমূহ' : 'Dua Topics'),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
+      body: _duaFolderBody(
+        lang,
+        _duaCategory != null,
+        ListView(
+          controller: _duaScroll,
+          padding: const EdgeInsets.all(16),
+          children: [
+            const SizedBox(height: 18),
+            Text(
+              widget.section == HadithDuaSection.morningEveningDua
+                  ? (lang == 'bn' ? 'সকাল-সন্ধ্যা' : 'Morning & Evening')
+                  : _local(lang, 'দোয়ার বিষয়সমূহ', 'Dua Topics'),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          duaAsync.when(
-            loading:
-                () => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: CircularProgressIndicator(),
+            const SizedBox(height: 10),
+            duaAsync.when(
+              loading:
+                  () => const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: CircularProgressIndicator(),
+                    ),
                   ),
-                ),
-            error:
-                (error, stack) => Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    lang == 'bn'
-                        ? 'দোয়া লোড করা যায়নি।'
-                        : 'Could not load duas.',
+              error:
+                  (error, stack) => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      lang == 'bn'
+                          ? 'দোয়া লোড করা যায়নি।'
+                          : 'Could not load duas.',
+                    ),
                   ),
-                ),
-            data: (allDuas) {
-              final duas =
-                  allDuas.where((item) {
-                    final usage =
-                        item['usage_category'] as String? ??
-                        (item['id'] == 'hisn-78' ? 'morning_evening' : 'daily');
-                    if (widget.section == HadithDuaSection.morningEveningDua) {
-                      return usage == 'morning_evening';
-                    }
-                    if (widget.section == HadithDuaSection.dailyDua) {
-                      return usage == 'daily' || usage == 'after_salah';
-                    }
-                    return true;
-                  }).toList();
-              final categories =
-                  duas
-                      .map((item) => item['category_bn'] as String)
-                      .toSet()
-                      .toList()
-                    ..sort();
-              final selectedBn = _duaCategory;
-              final filtered =
-                  selectedBn == null
-                      ? <Map<String, dynamic>>[]
-                      : duas
-                          .where((item) => item['category_bn'] == selectedBn)
-                          .toList();
-              if (selectedBn == null &&
-                  widget.section != HadithDuaSection.morningEveningDua) {
+              data: (allDuas) {
+                final duas =
+                    allDuas.where((item) {
+                      final usage =
+                          item['usage_category'] as String? ??
+                          (item['id'] == 'hisn-78'
+                              ? 'morning_evening'
+                              : 'daily');
+                      if (widget.section ==
+                          HadithDuaSection.morningEveningDua) {
+                        return usage == 'morning_evening';
+                      }
+                      if (widget.section == HadithDuaSection.dailyDua) {
+                        return usage == 'daily' || usage == 'after_salah';
+                      }
+                      return true;
+                    }).toList();
+                final categories =
+                    duas
+                        .map((item) => item['category_bn'] as String)
+                        .toSet()
+                        .toList()
+                      ..sort();
+                final selectedBn = _duaCategory;
+                final filtered =
+                    selectedBn == null
+                        ? <Map<String, dynamic>>[]
+                        : duas
+                            .where((item) => item['category_bn'] == selectedBn)
+                            .toList();
+                if (selectedBn == null &&
+                    widget.section != HadithDuaSection.morningEveningDua) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        lang == 'bn'
+                            ? '${duas.length}টি দোয়া'
+                            : '${duas.length} duas',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      for (final category in categories) ...[
+                        Builder(
+                          builder: (context) {
+                            final categoryDuas =
+                                duas
+                                    .where(
+                                      (item) => item['category_bn'] == category,
+                                    )
+                                    .toList();
+                            final englishName =
+                                categoryDuas.first['category_en'] as String;
+                            return Card(
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      theme.colorScheme.primaryContainer,
+                                  foregroundColor:
+                                      theme.colorScheme.onPrimaryContainer,
+                                  child: const Icon(Icons.folder_open_rounded),
+                                ),
+                                title: Text(
+                                  lang == 'bn' ? category : englishName,
+                                ),
+                                subtitle: Text(
+                                  lang == 'bn'
+                                      ? '${categoryDuas.length}টি দোয়া'
+                                      : '${categoryDuas.length} duas',
+                                ),
+                                trailing: const Icon(
+                                  Icons.chevron_right_rounded,
+                                ),
+                                onTap: () => _selectDuaFolder(category),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  );
+                }
+                final visibleDuas =
+                    widget.section == HadithDuaSection.morningEveningDua
+                        ? duas
+                        : filtered;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (selectedBn != null && visibleDuas.isNotEmpty)
+                      Text(
+                        lang == 'bn'
+                            ? selectedBn
+                            : visibleDuas.first['category_en'] as String,
+                        style: const TextStyle(
+                          color: noorGold,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     Text(
                       lang == 'bn'
-                          ? '${duas.length}টি দোয়া'
-                          : '${duas.length} duas',
+                          ? '${visibleDuas.length}টি দোয়া'
+                          : '${visibleDuas.length} duas',
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
-                    for (final category in categories) ...[
-                      Builder(
-                        builder: (context) {
-                          final categoryDuas =
-                              duas
-                                  .where(
-                                    (item) => item['category_bn'] == category,
-                                  )
-                                  .toList();
-                          final englishName =
-                              categoryDuas.first['category_en'] as String;
-                          return Card(
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor:
-                                    theme.colorScheme.primaryContainer,
-                                foregroundColor:
-                                    theme.colorScheme.onPrimaryContainer,
-                                child: const Icon(Icons.folder_open_rounded),
-                              ),
-                              title: Text(
-                                lang == 'bn' ? category : englishName,
-                              ),
-                              subtitle: Text(
-                                lang == 'bn'
-                                    ? '${categoryDuas.length}টি দোয়া'
-                                    : '${categoryDuas.length} duas',
-                              ),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap:
-                                  () => setState(() => _duaCategory = category),
-                            ),
-                          );
-                        },
-                      ),
+                    for (final dua in visibleDuas) ...[
+                      _duaCard(context, dua, lang),
+                      const SizedBox(height: 10),
                     ],
                   ],
                 );
-              }
-              final visibleDuas =
-                  widget.section == HadithDuaSection.morningEveningDua
-                      ? duas
-                      : filtered;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (widget.section != HadithDuaSection.morningEveningDua)
-                    TextButton.icon(
-                      onPressed: () => setState(() => _duaCategory = null),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: Text(lang == 'bn' ? 'সব বিষয়' : 'All topics'),
-                      style: TextButton.styleFrom(
-                        alignment: Alignment.centerLeft,
-                      ),
-                    ),
-                  Text(
-                    lang == 'bn'
-                        ? '${visibleDuas.length}টি দোয়া'
-                        : '${visibleDuas.length} duas',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  for (final dua in visibleDuas) ...[
-                    _duaCard(context, dua, lang),
-                    const SizedBox(height: 10),
-                  ],
-                ],
-              );
-            },
-          ),
-        ],
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

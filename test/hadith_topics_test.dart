@@ -77,7 +77,77 @@ void main() {
     await tester.ensureVisible(firstTopicFolder);
     await tester.tap(firstTopicFolder);
     await tester.pump();
-    expect(find.text('সব বিষয়'), findsOneWidget);
+    expect(find.text('সব দোয়া'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Dua folder back stays visible while scrolling and restores topics',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 680);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await pumpScreen(tester, HadithDuaSection.dua);
+      final categoryCounts = <String, int>{};
+      for (final item in _duaFixture) {
+        final name = item['category_bn'] as String;
+        categoryCounts.update(name, (count) => count + 1, ifAbsent: () => 1);
+      }
+      final target = categoryCounts.keys.reduce(
+        (a, b) => categoryCounts[a]! > categoryCounts[b]! ? a : b,
+      );
+      final folder = find.widgetWithText(ListTile, target);
+      await tester.scrollUntilVisible(
+        folder,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(folder);
+      await tester.pumpAndSettle();
+      final before = tester.getTopLeft(folder).dy;
+      await tester.tap(folder);
+      await tester.pumpAndSettle();
+
+      final back = find.byKey(const Key('dua_back_to_folders'));
+      expect(find.text('সব দোয়া'), findsOneWidget);
+      expect(find.text(target), findsWidgets);
+      final backY = tester.getTopLeft(back).dy;
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(back).dy, backY);
+
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(back, findsNothing);
+      expect(tester.getTopLeft(folder).dy, closeTo(before, 1));
+
+      await tester.tap(folder);
+      await tester.pumpAndSettle();
+      expect(back, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(back, findsNothing);
+      expect(folder, findsOneWidget);
+    },
+  );
+
+  testWidgets('Combined library Dua folders have the same back control', (
+    tester,
+  ) async {
+    await pumpScreen(tester, HadithDuaSection.all);
+    await tester.tap(find.byKey(const Key('noor_dua_tab')));
+    await tester.pumpAndSettle();
+    final topic = find.text('হিদায়াত ও ঈমান');
+    await tester.ensureVisible(topic);
+    await tester.tap(topic);
+    await tester.pumpAndSettle();
+    final back = find.byKey(const Key('dua_back_to_folders'));
+    expect(back, findsOneWidget);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(back, findsNothing);
+    expect(topic, findsOneWidget);
   });
 
   testWidgets('Hadith tab contains no Dua section', (tester) async {
@@ -187,6 +257,6 @@ void main() {
     final firstTopicFolder = find.byType(ListTile).first;
     await tester.tap(firstTopicFolder);
     await tester.pump();
-    expect(find.text('সব বিষয়'), findsOneWidget);
+    expect(find.text('সব দোয়া'), findsOneWidget);
   });
 }

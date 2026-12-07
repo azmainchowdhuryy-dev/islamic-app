@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/core/services/prefs.dart';
-import 'package:islamic_app/core/theme/app_colors.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/features/hadith/models/hadith.dart';
 import 'package:islamic_app/features/hadith/providers/hadith_provider.dart';
 import 'package:islamic_app/features/hadith/screens/hadith_dua_screen.dart';
 import 'package:islamic_app/features/settings/screens/ibadah_tools_screen.dart';
+import 'package:islamic_app/features/settings/screens/more_screen.dart';
 import 'package:islamic_app/features/tools/screens/features_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,6 +26,8 @@ void main() {
   Future<void> pumpFeatures(
     WidgetTester tester, {
     ThemeMode themeMode = ThemeMode.light,
+    double textScale = 1,
+    Widget home = const FeaturesScreen(),
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
@@ -39,14 +41,22 @@ void main() {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeMode,
-          home: const FeaturesScreen(),
+          themeAnimationDuration: Duration.zero,
+          builder:
+              (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(textScale)),
+                child: child!,
+              ),
+          home: home,
         ),
       ),
     );
     await tester.pump();
   }
 
-  testWidgets('Feature icons remain visible in Light and System themes', (
+  testWidgets('Feature accents and artwork stay legible across themes', (
     tester,
   ) async {
     tester.binding.platformDispatcher.platformBrightnessTestValue =
@@ -55,106 +65,73 @@ void main() {
       tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
     );
 
-    for (final mode in [ThemeMode.light, ThemeMode.system]) {
+    for (final mode in [ThemeMode.light, ThemeMode.system, ThemeMode.dark]) {
       await pumpFeatures(tester, themeMode: mode);
-      final avatars = find.byType(CircleAvatar);
-      expect(avatars, findsWidgets);
-
-      for (var i = 0; i < avatars.evaluate().length; i++) {
-        final avatar = tester.widget<CircleAvatar>(avatars.at(i));
-        expect(
-          avatar.backgroundColor,
-          AppTheme.light.colorScheme.primaryContainer,
-        );
-        final icon = tester.widget<Icon>(
-          find.descendant(of: avatars.at(i), matching: find.byType(Icon)),
-        );
-        expect(icon.color, AppTheme.light.colorScheme.onPrimaryContainer);
-      }
+      final dark = mode == ThemeMode.dark;
+      final icon = tester.widget<Icon>(find.byIcon(Icons.mosque_outlined));
+      expect(
+        icon.color,
+        dark ? const Color(0xFFFFDA81) : const Color(0xFF795112),
+      );
+      final banner = find.byKey(const Key('features_highlight_banner'));
+      final title = tester.widget<Text>(
+        find.descendant(of: banner, matching: find.text('ইবাদতের সঙ্গী')),
+      );
+      expect(title.style?.color, const Color(0xFFFFDA81));
+      expect(tester.takeException(), isNull);
     }
-
-    // Recreate the app after changing the platform brightness so the System
-    // theme is resolved from the updated test device brightness.
-    tester.binding.platformDispatcher.platformBrightnessTestValue =
-        Brightness.dark;
-    await tester.pumpWidget(const SizedBox.shrink());
-    await pumpFeatures(tester, themeMode: ThemeMode.system);
-    final darkAvatar = tester.widget<CircleAvatar>(
-      find.byType(CircleAvatar).first,
-    );
-    expect(darkAvatar.backgroundColor, AppColors.iconBadge);
-    final darkIcon = tester.widget<Icon>(
-      find.descendant(
-        of: find.byType(CircleAvatar).first,
-        matching: find.byType(Icon),
-      ),
-    );
-    expect(darkIcon.color, AppColors.primaryAccent);
   });
 
-  testWidgets('Featured banner keeps readable theme-aware contrast', (
+  testWidgets('More opens the dashboard and its back button returns to More', (
     tester,
   ) async {
-    tester.binding.platformDispatcher.platformBrightnessTestValue =
-        Brightness.light;
-    addTearDown(
-      tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
+    await pumpFeatures(tester, home: const MoreScreen());
+    final moreScroll = find.byKey(const Key('more_scroll'));
+    await tester.scrollUntilVisible(
+      find.text('সব ফিচার'),
+      120,
+      scrollable:
+          find
+              .descendant(of: moreScroll, matching: find.byType(Scrollable))
+              .first,
     );
+    await tester.pump();
+    await _openFeature(tester, 'সব ফিচার');
+    expect(find.byKey(const Key('all_features_dashboard')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('all_features_back')));
+    await tester.pumpAndSettle();
+    expect(moreScroll, findsOneWidget);
+    expect(find.byType(FeaturesScreen), findsNothing);
+  });
 
-    Future<void> expectBannerColors({
-      required Color background,
-      required Color foreground,
-      required Color iconColor,
-    }) async {
-      final banner = find.byKey(const Key('features_highlight_banner'));
-      expect(banner, findsOneWidget);
-
-      final container = tester.widget<Container>(banner);
-      final decoration = container.decoration! as BoxDecoration;
-      expect(decoration.color, background);
-
-      final bannerText = tester.widget<Text>(
-        find.descendant(of: banner, matching: find.byType(Text)),
+  testWidgets('All seven tools fit on narrow phones with larger text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 660);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpFeatures(tester, textScale: 1.8);
+    for (final title in [
+      'আজকের নামাজ',
+      'দৈনিক আমল',
+      'রুকইয়াহ',
+      'আল্লাহর ৯৯ নাম',
+      'তাসবিহ',
+      'আল-কুরআন',
+      'হাদিস ও দোয়া',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(title),
+        130,
+        scrollable: find.byType(Scrollable).first,
       );
-      expect(bannerText.style?.color, foreground);
-
-      final bannerIcon = tester.widget<Icon>(
-        find.descendant(of: banner, matching: find.byType(Icon)),
-      );
-      expect(bannerIcon.color, iconColor);
+      await tester.pump();
+      expect(find.text(title), findsOneWidget);
+      expect(tester.getRect(find.text(title)).left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(find.text(title)).right, lessThanOrEqualTo(320));
+      expect(tester.takeException(), isNull);
     }
-
-    await pumpFeatures(tester, themeMode: ThemeMode.light);
-    await expectBannerColors(
-      background: AppTheme.light.colorScheme.primaryContainer,
-      foreground: AppTheme.light.colorScheme.onPrimaryContainer,
-      iconColor: AppTheme.light.colorScheme.primary,
-    );
-
-    await pumpFeatures(tester, themeMode: ThemeMode.system);
-    await expectBannerColors(
-      background: AppTheme.light.colorScheme.primaryContainer,
-      foreground: AppTheme.light.colorScheme.onPrimaryContainer,
-      iconColor: AppTheme.light.colorScheme.primary,
-    );
-
-    tester.binding.platformDispatcher.platformBrightnessTestValue =
-        Brightness.dark;
-    await tester.pumpWidget(const SizedBox.shrink());
-    await pumpFeatures(tester, themeMode: ThemeMode.dark);
-    await expectBannerColors(
-      background: AppColors.heroSurface,
-      foreground: AppColors.primaryText,
-      iconColor: AppColors.primaryAccent,
-    );
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await pumpFeatures(tester, themeMode: ThemeMode.system);
-    await expectBannerColors(
-      background: AppColors.heroSurface,
-      foreground: AppColors.primaryText,
-      iconColor: AppColors.primaryAccent,
-    );
   });
 
   testWidgets('Features screen exposes the remaining supported tools', (
@@ -182,7 +159,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump();
-    expect(find.text('আল্লাহর ৯৯ নাম'), findsOneWidget);
     expect(find.text('তাসবিহ'), findsOneWidget);
 
     await tester.scrollUntilVisible(
