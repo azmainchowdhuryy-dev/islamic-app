@@ -15,21 +15,17 @@ class NoorWorshipGuideCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bn = language == 'bn';
-    final entries =
-        ramadan
-            ? [WorshipGuide.fastingVirtues, WorshipGuide.fastingBreakers]
-            : [WorshipGuide.prayer, WorshipGuide.wudu];
+    if (ramadan) return _FastingGuideDashboard(language: language);
+    const entries = [WorshipGuide.prayer, WorshipGuide.wudu];
     return Container(
-      key: Key(ramadan ? 'ramadan_fast_guides' : 'home_worship_guides'),
+      key: const Key('home_worship_guides'),
       decoration: noorPanel(radius: 19),
       padding: const EdgeInsets.all(13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            ramadan
-                ? (bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting')
-                : (bn ? 'নামাজ ও ওজু শিখুন' : 'Learn prayer and wudu'),
+            bn ? 'নামাজ ও ওজু শিখুন' : 'Learn prayer and wudu',
             style: const TextStyle(
               color: noorGold,
               fontWeight: FontWeight.w800,
@@ -66,6 +62,159 @@ class NoorWorshipGuideCards extends StatelessWidget {
                     ),
                   ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FastingGuideDashboard extends StatelessWidget {
+  const _FastingGuideDashboard({required this.language});
+  final String language;
+
+  @override
+  Widget build(BuildContext context) {
+    final bn = language == 'bn';
+    Widget card(
+      WorshipGuide guide,
+      IconData icon,
+      String subtitle,
+      Color color,
+    ) {
+      return Material(
+        color: color,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: const BorderSide(color: Color(0x5DDFC378)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('open_worship_guide_${guide.name}'),
+          onTap:
+              () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder:
+                      (_) =>
+                          WorshipGuideScreen(guide: guide, language: language),
+                ),
+              ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0x29F2CE79),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(icon, color: noorGold, size: 20),
+                      ),
+                    ),
+                    const Icon(Icons.north_east, color: noorGold, size: 17),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  guide.title(bn),
+                  style: const TextStyle(
+                    color: noorIvory,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Color(0xFFDAEAD9),
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('ramadan_fast_guides'),
+      decoration: noorPanel(radius: 20, selected: true),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            bn ? 'রমজানের গাইড' : 'Ramadan guide',
+            style: const TextStyle(
+              color: noorGold,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
+            style: const TextStyle(
+              color: noorIvory,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            bn ? 'কুরআন ও হাদিসের সূত্রসহ' : 'With Quran and Hadith references',
+            style: const TextStyle(color: Color(0xFFDAEAD9), fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, box) {
+              final cards = [
+                card(
+                  WorshipGuide.fastingVirtues,
+                  Icons.nightlight_outlined,
+                  bn ? 'তাকওয়া, সওয়াব ও রোজার উদ্দেশ্য' : 'Purpose and reward',
+                  const Color(0xFF245542),
+                ),
+                card(
+                  WorshipGuide.fastingBreakers,
+                  Icons.rule_rounded,
+                  bn
+                      ? 'কীসে ভাঙে, কীসে ভাঙে না'
+                      : 'What does and does not break it',
+                  const Color(0xFF124538),
+                ),
+              ];
+              if (box.maxWidth < 260 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 19) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    cards.first,
+                    const SizedBox(height: 8),
+                    cards.last,
+                  ],
+                );
+              }
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: cards.first),
+                    const SizedBox(width: 8),
+                    Expanded(child: cards.last),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
