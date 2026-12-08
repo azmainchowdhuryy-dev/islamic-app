@@ -16,10 +16,8 @@ class NoorWorshipGuideCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final bn = language == 'bn';
     if (ramadan) return _FastingGuideDashboard(language: language);
-    return Container(
+    return _GuideFrame(
       key: const Key('home_worship_guides'),
-      decoration: noorPanel(radius: 21),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -123,6 +121,36 @@ class NoorWorshipGuideCards extends StatelessWidget {
   }
 }
 
+const _guideOutlineSoft = Color(0x669CB99A);
+const _guideOutlineGold = Color(0xFFC5A65D);
+const _guideTileOutline = RoundedRectangleBorder(
+  side: BorderSide(color: Color(0x88C5A65D)),
+  borderRadius: BorderRadius.all(Radius.circular(13)),
+);
+
+class _GuideFrame extends StatelessWidget {
+  const _GuideFrame({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: noorPanel(
+        radius: 21,
+      ).copyWith(border: Border.all(color: _guideOutlineGold, width: 1.2)),
+      padding: const EdgeInsets.all(3),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: _guideOutlineSoft),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
 class _PrayerGuideTile extends StatelessWidget {
   const _PrayerGuideTile({
     required this.guide,
@@ -138,13 +166,9 @@ class _PrayerGuideTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      side: const BorderSide(color: Color(0x6679B69B)),
-      borderRadius: BorderRadius.circular(13),
-    );
     return Material(
       color: const Color(0xFF0B4335),
-      shape: shape,
+      shape: _guideTileOutline,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('open_worship_guide_${guide.name}'),
@@ -210,10 +234,7 @@ class _FastingGuideDashboard extends StatelessWidget {
     ) {
       return Material(
         color: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
-          side: const BorderSide(color: Color(0x5DDFC378)),
-        ),
+        shape: _guideTileOutline,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: Key('open_worship_guide_${guide.name}'),
@@ -271,76 +292,111 @@ class _FastingGuideDashboard extends StatelessWidget {
       );
     }
 
-    return Container(
+    return _GuideFrame(
       key: const Key('ramadan_fast_guides'),
-      decoration: noorPanel(radius: 20, selected: true),
-      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            bn ? 'রমজানের গাইড' : 'Ramadan guide',
-            style: const TextStyle(
-              color: noorGold,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF183D2F), Color(0xFF285141)],
+              ),
+              border: Border(bottom: BorderSide(color: _guideOutlineSoft)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 12, 15, 13),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.nightlight_outlined,
+                    color: noorGold,
+                    size: 27,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          bn ? 'রমজানের গাইড' : 'Ramadan guide',
+                          style: const TextStyle(
+                            color: noorGold,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
+                          style: const TextStyle(
+                            color: noorIvory,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          bn
+                              ? 'কুরআন ও হাদিসের সূত্রসহ'
+                              : 'With Quran and Hadith references',
+                          style: const TextStyle(
+                            color: Color(0xFFDAEAD9),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
-            style: const TextStyle(
-              color: noorIvory,
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            bn ? 'কুরআন ও হাদিসের সূত্রসহ' : 'With Quran and Hadith references',
-            style: const TextStyle(color: Color(0xFFDAEAD9), fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, box) {
-              final cards = [
-                card(
-                  WorshipGuide.fastingVirtues,
-                  Icons.nightlight_outlined,
-                  bn ? 'তাকওয়া, সওয়াব ও রোজার উদ্দেশ্য' : 'Purpose and reward',
-                  const Color(0xFF245542),
-                ),
-                card(
-                  WorshipGuide.fastingBreakers,
-                  Icons.rule_rounded,
-                  bn
-                      ? 'কীসে ভাঙে, কীসে ভাঙে না'
-                      : 'What does and does not break it',
-                  const Color(0xFF124538),
-                ),
-              ];
-              if (box.maxWidth < 260 ||
-                  MediaQuery.textScalerOf(context).scale(14) > 19) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    cards.first,
-                    const SizedBox(height: 8),
-                    cards.last,
-                  ],
+          Padding(
+            padding: const EdgeInsets.all(11),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final cards = [
+                  card(
+                    WorshipGuide.fastingVirtues,
+                    Icons.nightlight_outlined,
+                    bn
+                        ? 'তাকওয়া, সওয়াব ও রোজার উদ্দেশ্য'
+                        : 'Purpose and reward',
+                    const Color(0xFF245542),
+                  ),
+                  card(
+                    WorshipGuide.fastingBreakers,
+                    Icons.rule_rounded,
+                    bn
+                        ? 'কীসে ভাঙে, কীসে ভাঙে না'
+                        : 'What does and does not break it',
+                    const Color(0xFF124538),
+                  ),
+                ];
+                if (box.maxWidth < 260 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 19) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      cards.first,
+                      const SizedBox(height: 8),
+                      cards.last,
+                    ],
+                  );
+                }
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: cards.first),
+                      const SizedBox(width: 8),
+                      Expanded(child: cards.last),
+                    ],
+                  ),
                 );
-              }
-              return IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: cards.first),
-                    const SizedBox(width: 8),
-                    Expanded(child: cards.last),
-                  ],
-                ),
-              );
-            },
+              },
+            ),
           ),
         ],
       ),
