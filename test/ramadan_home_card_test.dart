@@ -81,14 +81,13 @@ void main() {
     expect(find.text('Day 12 of Ramadan'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
-  testWidgets('Ramadan countdown and fasting action fit on a small handset', (
+  testWidgets('Ramadan countdown remains without a fasting switch on Home', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 680);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    var marked = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -99,14 +98,14 @@ void main() {
             iftarTime: '06:15 PM',
             onTap: () {},
             countdownText: 'Until iftar · 01:19:03',
-            onFastingChanged: () => marked++,
           ),
         ),
       ),
     );
     expect(find.text('Until iftar · 01:19:03'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('home_fasting_toggle')));
-    expect(marked, 1);
+    expect(find.byKey(const Key('home_fasting_toggle')), findsNothing);
+    expect(find.text('Mark fast completed'), findsNothing);
+    expect(find.text('06:15 PM'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
