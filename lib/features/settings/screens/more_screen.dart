@@ -22,6 +22,8 @@ import '../../../shared/widgets/islamic_logo_widget.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/more_utility_panel.dart';
 import 'logo_preview_screen.dart';
+import 'personal_profile_screen.dart';
+import '../models/noor_personal_profile.dart';
 import '../../tools/screens/features_screen.dart';
 import '../../home/models/prayer_location_preferences.dart';
 import '../../home/widgets/prayer_location_screen.dart';
@@ -286,6 +288,45 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     ).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
   }
 
+  Widget _personalProfileEntry(bool bn, SharedPreferences prefs) {
+    final profile = NoorPersonalProfile.read(prefs);
+    return Material(
+      color: const Color(0xFF124632),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(19),
+        side: const BorderSide(color: Color(0xFFC5A65D)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        key: const Key('more_personal_profile'),
+        leading: const Icon(Icons.badge_outlined, color: noorGold),
+        title: Text(
+          bn ? 'ব্যক্তিগত প্রোফাইল' : 'Personal profile',
+          style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text(
+          profile.name.isNotEmpty
+              ? profile.name
+              : (bn
+                  ? 'নাম, মাজহাব ও নামাজের লোকেশন'
+                  : 'Name, madhhab and prayer location'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: noorIvory),
+        ),
+        trailing: const Icon(Icons.chevron_right_rounded, color: noorGold),
+        onTap: () async {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const PersonalProfileScreen(),
+            ),
+          );
+          if (mounted) setState(() {});
+        },
+      ),
+    );
+  }
+
   Widget _accountEntry(bool bn) => DecoratedBox(
     decoration: noorPanel(radius: 20, selected: true),
     child: Padding(
@@ -293,7 +334,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       child: StreamBuilder<User?>(
         stream: NoorAuthService.instance.authStateChanges,
         builder: (context, snapshot) {
-          final user = snapshot.data;
+          final user = snapshot.data ?? NoorAuthService.instance.currentUser;
+          final displayName = noorAccountName(user);
           return Row(
             children: [
               IconButton(
@@ -325,6 +367,17 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (displayName != null)
+                      Text(
+                        displayName,
+                        key: const Key('more_google_account_name'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: noorGold,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     if (user?.email case final email?)
                       Text(
                         email,
@@ -995,6 +1048,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           padding: const EdgeInsets.fromLTRB(12, 11, 12, 24),
           children: [
             _accountEntry(bn),
+            const SizedBox(height: 9),
+            _personalProfileEntry(bn, prefs),
             const SizedBox(height: 9),
             _progressDashboard(s),
             const SizedBox(height: 9),
