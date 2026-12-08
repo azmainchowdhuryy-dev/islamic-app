@@ -24,6 +24,7 @@ import '../../hadith/screens/hadith_dua_screen.dart';
 import '../../settings/screens/ibadah_tools_screen.dart';
 import '../../bookmarks/screens/saved_bookmarks_screen.dart';
 import '../services/daily_hadith_index.dart';
+import '../services/special_day_reading.dart';
 import '../models/home_city.dart';
 import '../widgets/ramadan_home_card.dart';
 import '../../../shared/widgets/hijri_moon_sighting_note.dart';
@@ -446,6 +447,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (isEid) _scheduleEidGreeting(lang, bangladeshDate);
             final beforeSuhoor = now.isBefore(prayers.fajr);
             final beforeIftar = now.isBefore(prayers.maghrib);
+            final specialReading = specialDayReading(
+              now: now,
+              maghrib: prayers.maghrib,
+              fajr: prayers.fajr,
+              hijriOffset: _hijriOffset,
+            );
+            final specialHadith = specialReading?.hadith;
             final ramadanTarget =
                 beforeSuhoor
                     ? prayers.fajr
@@ -1401,53 +1409,90 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
-                    child: NoorDailyAyah(date: bangladeshDate, language: lang),
+                    child: NoorDailyAyah(
+                      date: bangladeshDate,
+                      language: lang,
+                      specialDay: specialReading,
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 13, 12, 0),
-                    child: hadithAsync.when(
-                      loading: () => const LinearProgressIndicator(),
-                      error: (_, __) => const SizedBox.shrink(),
-                      data: (list) {
-                        final eligible =
-                            list
-                                .where(
-                                  (item) => item.verified && item.dailyEligible,
-                                )
-                                .toList();
-                        final short =
-                            eligible
-                                .where(
-                                  (item) =>
-                                      item.banglaTranslation.runes.length <=
-                                          115 &&
-                                      item.englishTranslation.runes.length <=
-                                          125,
-                                )
-                                .toList();
-                        final daily = short.isNotEmpty ? short : eligible;
-                        if (daily.isEmpty) return const SizedBox.shrink();
-                        final item = daily[dailyHadithIndex(now, daily.length)];
-                        return NoorDailyCard(
-                          key: const Key('home_daily_hadith'),
-                          illustration:
-                              'assets/images/noor_hadith_lantern.webp',
-                          title: s.t('daily_hadith'),
-                          text:
-                              lang == 'bn'
-                                  ? item.banglaTranslation
-                                  : item.englishTranslation,
-                          source:
-                              '${item.source} · ${s.digits(item.reference)}',
-                          action: lang == 'bn' ? 'দেখুন' : 'View',
-                          onOpen:
-                              () => _openTool(
-                                context,
-                                HadithDetailScreen(hadith: item),
-                              ),
-                        );
-                      },
-                    ),
+                    child:
+                        specialHadith != null
+                            ? NoorDailyCard(
+                              key: const Key('home_daily_hadith'),
+                              illustration:
+                                  'assets/images/noor_hadith_lantern.webp',
+                              title:
+                                  '${s.t('daily_hadith')} · ${specialReading!.label(lang)}',
+                              text:
+                                  lang == 'bn'
+                                      ? specialHadith.banglaTranslation
+                                      : specialHadith.englishTranslation,
+                              source:
+                                  '${specialHadith.source} · ${s.digits(specialHadith.reference)}',
+                              action: lang == 'bn' ? 'দেখুন' : 'View',
+                              onOpen:
+                                  () => _openTool(
+                                    context,
+                                    HadithDetailScreen(hadith: specialHadith),
+                                  ),
+                            )
+                            : hadithAsync.when(
+                              loading: () => const LinearProgressIndicator(),
+                              error: (_, __) => const SizedBox.shrink(),
+                              data: (list) {
+                                final eligible =
+                                    list
+                                        .where(
+                                          (item) =>
+                                              item.verified &&
+                                              item.dailyEligible,
+                                        )
+                                        .toList();
+                                final short =
+                                    eligible
+                                        .where(
+                                          (item) =>
+                                              item
+                                                      .banglaTranslation
+                                                      .runes
+                                                      .length <=
+                                                  115 &&
+                                              item
+                                                      .englishTranslation
+                                                      .runes
+                                                      .length <=
+                                                  125,
+                                        )
+                                        .toList();
+                                final daily =
+                                    short.isNotEmpty ? short : eligible;
+                                if (daily.isEmpty) {
+                                  return const SizedBox.shrink();
+                                }
+                                final item =
+                                    daily[dailyHadithIndex(now, daily.length)];
+                                return NoorDailyCard(
+                                  key: const Key('home_daily_hadith'),
+                                  illustration:
+                                      'assets/images/noor_hadith_lantern.webp',
+                                  title: s.t('daily_hadith'),
+                                  text:
+                                      lang == 'bn'
+                                          ? item.banglaTranslation
+                                          : item.englishTranslation,
+                                  source:
+                                      '${item.source} · ${s.digits(item.reference)}',
+                                  action: lang == 'bn' ? 'দেখুন' : 'View',
+                                  onOpen:
+                                      () => _openTool(
+                                        context,
+                                        HadithDetailScreen(hadith: item),
+                                      ),
+                                );
+                              },
+                            ),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
