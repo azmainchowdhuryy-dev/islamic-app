@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,6 +8,7 @@ import '../../../core/services/firebase_service.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../../core/services/noor_auth_service.dart';
 import '../../settings/providers/settings_provider.dart';
+import '../../settings/models/noor_personal_profile.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -215,9 +217,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     padding: const EdgeInsets.only(top: 18, bottom: 8),
     child: Text(
       text,
-      style: Theme.of(
-        context,
-      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: noorGold),
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: noorGold,
+      ),
     ),
   );
 
@@ -281,9 +284,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget _signedInView(User user) {
     final bn = _isBangla;
     final displayName =
-        user.displayName?.trim().isNotEmpty == true
-            ? user.displayName!.trim()
-            : (bn ? 'Noor ব্যবহারকারী' : 'Noor user');
+        noorAccountName(user) ?? (bn ? 'Noor ব্যবহারকারী' : 'Noor user');
     final canUseAuth = NoorFirebase.isInitialized;
 
     return Column(
