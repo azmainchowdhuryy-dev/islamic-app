@@ -17,6 +17,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../home/services/prayer_calculator.dart';
 import '../../home/models/home_city.dart';
+import '../../worship_guide/worship_guide_screen.dart';
 
 class RamadanCornerScreen extends ConsumerStatefulWidget {
   final String cityName;
@@ -777,6 +778,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               fontSize: 12,
             ),
           ),
+          const SizedBox(height: 16),
+          NoorWorshipGuideCards(language: bn ? 'bn' : 'en', ramadan: true),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             key: const Key('ramadan_jump_to_calendar'),
