@@ -21,6 +21,7 @@ import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:islamic_app/features/home/screens/tahajjud_guide_screen.dart';
 import 'package:islamic_app/features/home/services/prayer_calculator.dart';
 import 'package:islamic_app/features/home/widgets/noor_daily_ayah.dart';
+import 'package:islamic_app/features/home/widgets/friday_kahf_dialog.dart';
 import 'package:islamic_app/shared/widgets/main_shell.dart';
 import 'package:islamic_app/shared/widgets/noor_navigation_bar.dart';
 import 'package:islamic_app/features/settings/providers/settings_provider.dart';
@@ -36,6 +37,7 @@ Future<SharedPreferences> _pumpMainShell(
   List<Hadith> hadiths = const [],
   Locale? locale,
   List<ShortSurah>? dailyChapters,
+  ShortSurah? kahf,
 }) async {
   SharedPreferences.setMockInitialValues(initialPreferences);
   final prefs = await SharedPreferences.getInstance();
@@ -73,6 +75,8 @@ Future<SharedPreferences> _pumpMainShell(
           ],
         ),
         hadithListProvider.overrideWith((ref) => hadiths),
+        if (kahf != null)
+          fridayKahfReaderProvider(false).overrideWith((ref) async => kahf),
         if (dailyChapters != null)
           dailyAyahChaptersProvider.overrideWith((ref) => dailyChapters),
         verifiedDuasProvider.overrideWith((ref) => <Map<String, dynamic>>[]),
@@ -122,6 +126,104 @@ void main() {
       expect(city.lng, inInclusiveRange(-180, 180));
     }
   });
+  testWidgets(
+    'Friday Kahf waits a full minute and dismiss persists through restart',
+    (tester) async {
+      var now = DateTime.utc(2026, 12, 11, 7);
+      final prefs = await _pumpMainShell(tester, clock: () => now);
+      final popup = find.byKey(const Key('friday_kahf_popup'));
+      now = now.add(const Duration(seconds: 59));
+      await tester.pump(const Duration(seconds: 1));
+      expect(popup, findsNothing);
+      now = now.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(popup, findsOneWidget);
+      expect(find.textContaining('মিশকাতুল মাসাবীহ ২১৭৫'), findsOneWidget);
+      final dismiss = find.byKey(const Key('friday_kahf_dismiss'));
+      await tester.ensureVisible(dismiss);
+      await tester.pump();
+      await tester.tap(dismiss);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(popup, findsNothing);
+      expect(prefs.getString(fridayKahfShownKey), '2026-12-11');
+      await tester.pumpWidget(const SizedBox());
+      await _pumpMainShell(
+        tester,
+        clock: () => now,
+        initialPreferences: {fridayKahfShownKey: '2026-12-11'},
+      );
+      now = now.add(const Duration(seconds: 65));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(popup, findsNothing);
+    },
+  );
+
+  testWidgets('Friday Kahf stays off other tabs and Read opens the reader', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 12, 11, 7);
+    const fixture = ShortSurah(
+      number: 18,
+      nameBn: 'আল-কাহফ',
+      nameAr: 'الكهف',
+      ayahCount: 1,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'الحمد لله',
+          translation: 'সব প্রশংসা আল্লাহর।',
+          translationNotes: '',
+        ),
+      ],
+    );
+    await _pumpMainShell(tester, clock: () => now, kahf: fixture);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('noor-five-tab-bar')),
+        matching: find.text('তাসবিহ'),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    now = now.add(const Duration(seconds: 60));
+    await tester.pump(const Duration(seconds: 1));
+    final popup = find.byKey(const Key('friday_kahf_popup'));
+    expect(popup, findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('noor-five-tab-bar')),
+        matching: find.text('হোম'),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(popup, findsOneWidget);
+    final read = find.byKey(const Key('friday_kahf_read'));
+    await tester.ensureVisible(read);
+    await tester.pump();
+    await tester.tap(read);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    final reader = tester.widget<ShortSurahDetailScreen>(
+      find.byType(ShortSurahDetailScreen),
+    );
+    expect(reader.surah.number, 18);
+    expect(reader.initialAyah, 1);
+  });
+
+  testWidgets('Friday Kahf does not show after a minute on another weekday', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 12, 10, 7);
+    await _pumpMainShell(tester, clock: () => now);
+    now = now.add(const Duration(seconds: 65));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('friday_kahf_popup')), findsNothing);
+  });
+
   testWidgets(
     'Home hides Fajr until Bangladesh midnight and shows only the active Tahajjud phase',
     (tester) async {
