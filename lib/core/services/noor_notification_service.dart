@@ -1,10 +1,15 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../time/prayer_clock.dart';
+import '../localization/app_strings.dart';
+import 'friday_reminders.dart';
+import '../../features/home/widgets/friday_home_card.dart';
+import '../../features/home/widgets/friday_kahf_dialog.dart';
 import '../../features/home/models/home_city.dart';
 import '../../features/home/models/prayer_location_preferences.dart';
 import '../navigation/noor_navigator.dart';
@@ -20,6 +25,7 @@ class NoorNotificationService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  String? _pendingPayload;
   Future<void> _syncQueue = Future<void>.value();
 
   static const int _prayerIdBase = 10000;
@@ -37,21 +43,17 @@ class NoorNotificationService {
     try {
       await _plugin.initialize(
         settings,
-        onDidReceiveNotificationResponse: (response) {
-          if (response.payload == 'morning_evening_adhkar') {
-            openMorningEveningAdhkar();
-          }
-        },
+        onDidReceiveNotificationResponse:
+            (response) => openNotificationPayload(response.payload),
       );
     } on MissingPluginException {
       // Widget tests and unsupported platforms may not register the Android plugin.
     }
     try {
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
-      if (launchDetails?.didNotificationLaunchApp == true &&
-          launchDetails?.notificationResponse?.payload ==
-              'morning_evening_adhkar') {
-        pendingMorningEveningAdhkarOpen = true;
+      if (launchDetails?.didNotificationLaunchApp == true) {
+        final payload = launchDetails?.notificationResponse?.payload;
+        if (_isNavigable(payload)) _pendingPayload = payload;
       }
     } on MissingPluginException {
       // Ignore launch details where the platform plugin is unavailable.
@@ -59,25 +61,43 @@ class NoorNotificationService {
     _initialized = true;
   }
 
-  void openMorningEveningAdhkar() {
+  bool _isNavigable(String? payload) =>
+      payload == 'morning_evening_adhkar' ||
+      payload == fridayDarudPayload ||
+      payload == fridayKahfPayload;
+
+  void openNotificationPayload(String? payload) {
+    if (!_isNavigable(payload)) return;
     final navigator = noorNavigatorKey.currentState;
     if (navigator == null) {
-      pendingMorningEveningAdhkarOpen = true;
+      _pendingPayload = payload;
       return;
     }
-    pendingMorningEveningAdhkarOpen = false;
+    _pendingPayload = null;
     navigator.push(
       MaterialPageRoute<void>(
         builder:
-            (_) => const HadithDuaScreen(
-              section: HadithDuaSection.morningEveningDua,
+            (_) => Consumer(
+              builder: (context, ref, _) {
+                final language = ref.watch(stringsProvider).lang;
+                return switch (payload) {
+                  fridayDarudPayload => FridayDarudScreen(
+                    bengali: language == 'bn',
+                  ),
+                  fridayKahfPayload => FridayKahfReader(language: language),
+                  _ => const HadithDuaScreen(
+                    section: HadithDuaSection.morningEveningDua,
+                  ),
+                };
+              },
             ),
       ),
     );
   }
 
   void consumePendingNotificationNavigation() {
-    if (pendingMorningEveningAdhkarOpen) openMorningEveningAdhkar();
+    final payload = _pendingPayload;
+    if (payload != null) openNotificationPayload(payload);
   }
 
   Future<bool> requestPermission() async {
@@ -110,8 +130,21 @@ class NoorNotificationService {
           prefs.getBool('notifications_adhkar_enabled') ?? false;
       final prayerEnabled =
           prefs.getBool('notifications_prayer_enabled') ?? false;
+      final weeklyEnabled = fridayRemindersEnabled(prefs);
       final city =
-          adhkarEnabled || prayerEnabled ? await _selectedCity(prefs) : null;
+          adhkarEnabled || prayerEnabled || weeklyEnabled
+              ? await _selectedCity(prefs)
+              : null;
+      if (weeklyEnabled && city != null) {
+        await _scheduleFridayReminders(
+          city,
+          bn: prefs.getString('lang') != 'en',
+        );
+      } else {
+        for (final reminder in FridayReminder.values) {
+          await _plugin.cancel(reminder.id);
+        }
+      }
       if (adhkarEnabled) {
         await scheduleAdhkarReminders(
           morningHour: prefs.getInt('adhkar_morning_hour') ?? 6,
@@ -132,6 +165,27 @@ class NoorNotificationService {
       }
     } on MissingPluginException {
       // Keep notification preferences usable in tests and on unsupported platforms.
+    }
+  }
+
+  Future<void> _scheduleFridayReminders(
+    HomeCity city, {
+    required bool bn,
+  }) async {
+    final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
+    final now = DateTime.now();
+    for (final reminder in FridayReminder.values) {
+      // Stable IDs replace existing alerts when the selected city changes.
+      await _plugin.zonedSchedule(
+        reminder.id,
+        reminder.title(bn),
+        reminder.body(bn),
+        reminder.nextAfter(now, zone),
+        _fridayNotificationDetails,
+        payload: reminder.payload,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      );
     }
   }
 
@@ -304,6 +358,17 @@ class NoorNotificationService {
       }
     }
   }
+
+  static const NotificationDetails _fridayNotificationDetails =
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'noor_friday_reminders',
+          'Noor Friday Reminders',
+          channelDescription: 'Weekly salawat and Surah Al-Kahf reminders',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+      );
 
   static const NotificationDetails _notificationDetails = NotificationDetails(
     android: AndroidNotificationDetails(
