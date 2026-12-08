@@ -370,6 +370,73 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Friday Home card opens the exact Quran verse offline', (
+    tester,
+  ) async {
+    await _pumpMainShell(
+      tester,
+      clock: () => DateTime.utc(2026, 12, 11, 7),
+      dailyChapters: const [],
+    );
+    final entry = find.byKey(const Key('home_daily_ayah'));
+    final scrollable =
+        find
+            .descendant(
+              of: find.byKey(const Key('home_main_scroll_view')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+    await tester.scrollUntilVisible(entry, 145, scrollable: scrollable);
+    final card = tester.widget<NoorDailyCard>(entry);
+    expect(card.title, contains('জুমা'));
+    expect(card.source, contains('৬২:৯'));
+    await tester.ensureVisible(entry);
+    await tester.pump();
+    await tester.tap(
+      find.descendant(of: entry, matching: find.text('দেখুন →')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.byKey(const Key('home_special_ayah_detail')), findsOneWidget);
+    expect(find.textContaining('হে মুমিনরা'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Arafah shows its sourced hadith independently of the daily pool',
+    (tester) async {
+      final date = HijriDateTime(1448, month: 12, day: 9).toGregorian();
+      await _pumpMainShell(
+        tester,
+        clock: () => DateTime.utc(date.year, date.month, date.day, 7),
+      );
+      final entry = find.byKey(const Key('home_daily_hadith'));
+      final scrollable =
+          find
+              .descendant(
+                of: find.byKey(const Key('home_main_scroll_view')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+      await tester.scrollUntilVisible(entry, 145, scrollable: scrollable);
+      final card = tester.widget<NoorDailyCard>(entry);
+      expect(card.title, contains('আরাফা'));
+      await tester.ensureVisible(entry);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(of: entry, matching: find.text('দেখুন →')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      final detail = tester.widget<HadithDetailScreen>(
+        find.byType(HadithDetailScreen),
+      );
+      expect(detail.hadith.reference, '1162b');
+      expect(detail.hadith.banglaTranslation, card.text);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final lang in ['bn', 'en']) {
     testWidgets('Home daily ayah opens the displayed verse in $lang', (
       tester,
