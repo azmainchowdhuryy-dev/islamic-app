@@ -11,6 +11,65 @@ import 'package:islamic_app/features/settings/screens/more_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Ramadan Corner opens both fasting guides at 320px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({
+      'home_city': 'dhaka',
+      'lang': 'bn',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(prefs),
+          appClockProvider.overrideWithValue(
+            () => DateTime.utc(2026, 12, 8, 7),
+          ),
+        ],
+        child: const MaterialApp(
+          home: RamadanCornerScreen(
+            cityName: 'ঢাকা',
+            latitude: 23.8103,
+            longitude: 90.4125,
+            calculation: PrayerCalculation.karachi,
+            hanafi: true,
+            hijriOffset: 0,
+            cities: [_dhaka],
+            onCityChanged: _noopCityChanged,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final (name, heading) in [
+      ('fastingVirtues', 'রোজার উদ্দেশ্য'),
+      ('fastingBreakers', 'জেনে-শুনে খাওয়া, পান করা বা সহবাস'),
+    ]) {
+      final entry = find.byKey(Key('open_worship_guide_$name'));
+      await tester.scrollUntilVisible(
+        entry,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(entry);
+      await tester.pump();
+      await tester.tap(entry);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.byKey(Key('worship_guide_$name')), findsOneWidget);
+      expect(find.text(heading), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Ramadan Corner district button changes the timetable location', (
     tester,
   ) async {
