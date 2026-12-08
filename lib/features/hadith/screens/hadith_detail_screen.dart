@@ -56,7 +56,8 @@ class HadithDetailScreen extends ConsumerWidget {
             ),
             if (hadith.arabicText.isNotEmpty) ...[
               const SizedBox(height: 14),
-              if (hadith.id == 'bukhari-1')
+              if (hadith.id == 'bukhari-1' ||
+                  hadith.id.startsWith('noor-special-'))
                 Text(
                   lang == 'bn'
                       ? 'আরবি বর্ণনার অংশ'
