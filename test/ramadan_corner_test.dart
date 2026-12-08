@@ -63,9 +63,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
       expect(find.byKey(Key('worship_guide_$name')), findsOneWidget);
       expect(find.text(heading), findsOneWidget);
-      await tester.binding.handlePopRoute();
+      final details = find.byKey(Key('worship_guide_$name'));
+      Navigator.of(tester.element(details)).pop();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(details, findsNothing);
     }
     expect(tester.takeException(), isNull);
   });
