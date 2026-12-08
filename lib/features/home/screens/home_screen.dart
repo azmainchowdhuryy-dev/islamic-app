@@ -23,6 +23,7 @@ import '../../hadith/screens/hadith_detail_screen.dart';
 import '../../hadith/screens/hadith_dua_screen.dart';
 import '../../settings/screens/ibadah_tools_screen.dart';
 import '../../bookmarks/screens/saved_bookmarks_screen.dart';
+import '../../worship_guide/worship_guide_screen.dart';
 import '../services/daily_hadith_index.dart';
 import '../services/special_day_reading.dart';
 import '../models/home_city.dart';
@@ -1570,6 +1571,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 );
                               },
                             ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
+                    child: NoorWorshipGuideCards(language: lang),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
