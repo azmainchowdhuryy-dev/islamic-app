@@ -16,53 +16,180 @@ class NoorWorshipGuideCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final bn = language == 'bn';
     if (ramadan) return _FastingGuideDashboard(language: language);
-    const entries = [WorshipGuide.prayer, WorshipGuide.wudu];
     return Container(
       key: const Key('home_worship_guides'),
-      decoration: noorPanel(radius: 19),
-      padding: const EdgeInsets.all(13),
+      decoration: noorPanel(radius: 21),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            bn ? 'নামাজ ও ওজু শিখুন' : 'Learn prayer and wudu',
-            style: const TextStyle(
-              color: noorGold,
-              fontWeight: FontWeight.w800,
-              fontSize: 17,
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          for (final guide in entries)
-            ListTile(
-              key: Key('open_worship_guide_${guide.name}'),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 5),
-              leading: Icon(switch (guide) {
-                WorshipGuide.prayer => Icons.mosque_outlined,
-                WorshipGuide.wudu => Icons.water_drop_outlined,
-                WorshipGuide.fastingVirtues => Icons.nightlight_outlined,
-                WorshipGuide.fastingBreakers => Icons.info_outline,
-              }, color: noorGold),
-              title: Text(
-                guide.title(bn),
-                style: const TextStyle(
-                  color: noorIvory,
-                  fontWeight: FontWeight.w700,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xFF07392D),
+                    Color(0xF207392D),
+                    Color(0x6007392D),
+                  ],
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right, color: noorGold),
-              onTap:
-                  () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder:
-                          (_) => WorshipGuideScreen(
-                            guide: guide,
-                            language: language,
-                          ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
+                child: Row(
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0x26FFDA81),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: const Color(0x70FFDA81)),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(9),
+                        child: Icon(
+                          Icons.mosque_outlined,
+                          color: noorGold,
+                          size: 24,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            bn ? 'নামাজ ও ওজু শিখুন' : 'Learn prayer and wudu',
+                            style: const TextStyle(
+                              color: noorGold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 19,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            bn
+                                ? 'কুরআন ও হাদিসের সূত্রসহ'
+                                : 'With Quran and Hadith references',
+                            style: const TextStyle(
+                              color: noorIvory,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(11),
+            child: Column(
+              children: [
+                _PrayerGuideTile(
+                  guide: WorshipGuide.prayer,
+                  language: language,
+                  icon: Icons.menu_book_rounded,
+                  subtitle:
+                      bn
+                          ? 'গুরুত্ব, পড়ার নিয়ম, নামাজ ছুটলে করণীয় ও ভঙ্গের কারণ'
+                          : 'Why it matters, how to pray, missed prayers and what invalidates prayer',
+                ),
+                const SizedBox(height: 7),
+                _PrayerGuideTile(
+                  guide: WorshipGuide.wudu,
+                  language: language,
+                  icon: Icons.water_drop_outlined,
+                  subtitle:
+                      bn
+                          ? 'ওজুর ধাপ ও সাধারণ ভুল'
+                          : 'Step-by-step wudu and common mistakes',
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _PrayerGuideTile extends StatelessWidget {
+  const _PrayerGuideTile({
+    required this.guide,
+    required this.language,
+    required this.icon,
+    required this.subtitle,
+  });
+
+  final WorshipGuide guide;
+  final String language;
+  final IconData icon;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      side: const BorderSide(color: Color(0x6679B69B)),
+      borderRadius: BorderRadius.circular(13),
+    );
+    return Material(
+      color: const Color(0xFF0B4335),
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('open_worship_guide_${guide.name}'),
+        onTap:
+            () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder:
+                    (_) => WorshipGuideScreen(guide: guide, language: language),
+              ),
+            ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 11),
+          child: Row(
+            children: [
+              Icon(icon, color: noorGold, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      guide.title(language == 'bn'),
+                      style: const TextStyle(
+                        color: noorIvory,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Color(0xFFDCEEE6),
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right, color: noorGold, size: 19),
+            ],
+          ),
+        ),
       ),
     );
   }
