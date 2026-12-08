@@ -126,6 +126,35 @@ void main() {
       expect(city.lng, inInclusiveRange(-180, 180));
     }
   });
+  testWidgets('Home opens sourced prayer and wudu guides', (tester) async {
+    await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 8, 7));
+    final scrollable =
+        find
+            .descendant(
+              of: find.byKey(const Key('home_main_scroll_view')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+    for (final (name, firstHeading) in [
+      ('prayer', 'নামাজ কেন গুরুত্বপূর্ণ?'),
+      ('wudu', 'ওজুর মূল ধাপ'),
+    ]) {
+      final entry = find.byKey(Key('open_worship_guide_$name'));
+      await tester.scrollUntilVisible(entry, 150, scrollable: scrollable);
+      await tester.ensureVisible(entry);
+      await tester.pump();
+      await tester.tap(entry);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.byKey(Key('worship_guide_$name')), findsOneWidget);
+      expect(find.text(firstHeading), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Friday Kahf waits a full minute and dismiss persists through restart',
     (tester) async {
