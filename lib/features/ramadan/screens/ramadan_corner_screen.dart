@@ -779,7 +779,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          NoorWorshipGuideCards(language: bn ? 'bn' : 'en', ramadan: true),
+          NoorWorshipGuideCards.ramadan(language: bn ? 'bn' : 'en'),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             key: const Key('ramadan_jump_to_calendar'),
