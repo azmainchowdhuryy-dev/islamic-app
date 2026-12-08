@@ -34,6 +34,7 @@ import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
 import '../widgets/friday_kahf_dialog.dart';
+import '../widgets/friday_home_card.dart';
 import '../services/prayer_calculator.dart';
 import 'tahajjud_guide_screen.dart';
 
@@ -1323,6 +1324,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ),
                   ],
+                  if (now.weekday == DateTime.friday)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: FridayHomeCard(
+                        key: const Key('home_friday_card'),
+                        bengali: lang == 'bn',
+                        ramadan: hijriDate.month == 9,
+                        onDarud:
+                            () => _openTool(
+                              context,
+                              FridayDarudScreen(bengali: lang == 'bn'),
+                            ),
+                        onKahf:
+                            () => _openTool(
+                              context,
+                              FridayKahfReader(language: lang),
+                            ),
+                      ),
+                    ),
                   // The shortcut and its target are laid out together so
                   // that even a far-off dashboard can be scrolled into view.
                   Column(
