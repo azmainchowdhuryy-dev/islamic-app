@@ -126,6 +126,46 @@ void main() {
       expect(city.lng, inInclusiveRange(-180, 180));
     }
   });
+  testWidgets(
+    'Top Features prayer shortcut scrolls within Home on a short screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 670);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 8, 7));
+
+      final home = find.byKey(const Key('home_main_scroll_view'));
+      final shortcut = find.byKey(const Key('home_feature_prayer'));
+      final guide = find.byKey(const Key('home_worship_guides'));
+      final tracker = find.byKey(const Key('home_trackers_dashboard'));
+      final scrollable =
+          find.descendant(of: home, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(shortcut, 170, scrollable: scrollable);
+      await tester.ensureVisible(shortcut);
+      await tester.pump();
+      expect(
+        find.descendant(of: shortcut, matching: find.text('নামাজ')),
+        findsOneWidget,
+      );
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final shortcutOffset = position.pixels;
+
+      await tester.tap(shortcut);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+
+      expect(position.pixels, greaterThan(shortcutOffset));
+      expect(guide.hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(guide).dy,
+        lessThan(tester.getTopLeft(tracker).dy),
+      );
+      expect(ModalRoute.of(tester.element(home))!.isFirst, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Home opens sourced prayer and wudu guides', (tester) async {
     await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 8, 7));
     final scrollable =
@@ -810,7 +850,7 @@ void main() {
   testWidgets('Home keeps the mosque unobstructed and groups separated', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 1350);
+    tester.view.physicalSize = const Size(400, 1650);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 26);
     addTearDown(tester.view.resetPhysicalSize);
@@ -848,7 +888,9 @@ void main() {
     final tracker = bounds('home_trackers_dashboard');
     expect(ayah.top - topFeatures.bottom, greaterThanOrEqualTo(12));
     expect(hadith.top - ayah.bottom, greaterThanOrEqualTo(12));
-    expect(tracker.top - hadith.bottom, greaterThanOrEqualTo(12));
+    final guide = bounds('home_worship_guides');
+    expect(guide.top - hadith.bottom, greaterThanOrEqualTo(12));
+    expect(tracker.top - guide.bottom, greaterThanOrEqualTo(12));
     final dashboard = find.byKey(const Key('home_trackers_dashboard'));
     for (final key in [
       'home_prayer_tracker_card',
