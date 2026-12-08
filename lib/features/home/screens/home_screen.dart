@@ -1574,10 +1574,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
-                    child: NoorWorshipGuideCards(language: lang),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
                     child: _HomeSectionSurface(
                       key: const Key('home_trackers_dashboard'),
                       child: Column(
@@ -1689,6 +1685,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ],
                       ),
                     ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
+                    child: NoorWorshipGuideCards(language: lang),
                   ),
                   const SizedBox(height: 20),
                 ],
