@@ -5,7 +5,7 @@ import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 
 const int fridayKahfSurahNumber = 18;
-const fridayKahfDelay = Duration(minutes: 1);
+const fridayKahfDelay = Duration(minutes: 2);
 const fridayKahfShownKey = 'noor_friday_kahf_shown_on';
 
 /// Only read/download via the normal Quran loader, and only after tapping Read.
