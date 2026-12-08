@@ -5,38 +5,54 @@ import '../../shared/widgets/noor_emerald_style.dart';
 import 'guide_content.dart';
 
 class NoorWorshipGuideCards extends StatelessWidget {
-  const NoorWorshipGuideCards({
-    super.key,
-    required this.language,
-    this.ramadan = false,
-  });
+  const NoorWorshipGuideCards.prayer({super.key, required this.language})
+    : _guide = WorshipGuide.prayer;
+  const NoorWorshipGuideCards.wudu({super.key, required this.language})
+    : _guide = WorshipGuide.wudu;
+  const NoorWorshipGuideCards.ramadan({super.key, required this.language})
+    : _guide = null;
+
   final String language;
-  final bool ramadan;
+  final WorshipGuide? _guide;
   @override
   Widget build(BuildContext context) {
     final bn = language == 'bn';
-    if (ramadan) return _FastingGuideDashboard(language: language);
+    final guide = _guide;
+    if (guide == null) return _FastingGuideDashboard(language: language);
+    final prayer = guide == WorshipGuide.prayer;
+    final icon = prayer ? Icons.mosque_outlined : Icons.water_drop_outlined;
     return _GuideFrame(
-      key: const Key('home_worship_guides'),
+      key: Key('home_${guide.name}_guide_dashboard'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               image: DecorationImage(
-                image: AssetImage('assets/images/noor_emerald_mosque.webp'),
+                image: AssetImage(
+                  prayer
+                      ? 'assets/images/noor_emerald_mosque.webp'
+                      : 'assets/images/noor_prayer_dawn.webp',
+                ),
                 fit: BoxFit.cover,
                 alignment: Alignment.centerRight,
               ),
             ),
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    Color(0xFF07392D),
-                    Color(0xF207392D),
-                    Color(0x6007392D),
-                  ],
+                  colors:
+                      prayer
+                          ? const [
+                            Color(0xFF07392D),
+                            Color(0xF207392D),
+                            Color(0x6007392D),
+                          ]
+                          : const [
+                            Color(0xFF103C42),
+                            Color(0xF2103C42),
+                            Color(0x70103C42),
+                          ],
                 ),
               ),
               child: Padding(
@@ -49,13 +65,9 @@ class NoorWorshipGuideCards extends StatelessWidget {
                         borderRadius: BorderRadius.circular(13),
                         border: Border.all(color: const Color(0x70FFDA81)),
                       ),
-                      child: const Padding(
-                        padding: EdgeInsets.all(9),
-                        child: Icon(
-                          Icons.mosque_outlined,
-                          color: noorGold,
-                          size: 24,
-                        ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(9),
+                        child: Icon(icon, color: noorGold, size: 24),
                       ),
                     ),
                     const SizedBox(width: 11),
@@ -64,7 +76,9 @@ class NoorWorshipGuideCards extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            bn ? 'নামাজ ও ওজু শিখুন' : 'Learn prayer and wudu',
+                            prayer
+                                ? (bn ? 'নামাজ শিখুন' : 'Learn to pray')
+                                : (bn ? 'ওজু শিখুন' : 'Learn wudu'),
                             style: const TextStyle(
                               color: noorGold,
                               fontWeight: FontWeight.w800,
@@ -91,28 +105,19 @@ class NoorWorshipGuideCards extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(11),
-            child: Column(
-              children: [
-                _PrayerGuideTile(
-                  guide: WorshipGuide.prayer,
-                  language: language,
-                  icon: Icons.menu_book_rounded,
-                  subtitle:
-                      bn
+            child: _PrayerGuideTile(
+              guide: guide,
+              language: language,
+              icon:
+                  prayer ? Icons.menu_book_rounded : Icons.water_drop_outlined,
+              subtitle:
+                  prayer
+                      ? (bn
                           ? 'গুরুত্ব, পড়ার নিয়ম, নামাজ ছুটলে করণীয় ও ভঙ্গের কারণ'
-                          : 'Why it matters, how to pray, missed prayers and what invalidates prayer',
-                ),
-                const SizedBox(height: 7),
-                _PrayerGuideTile(
-                  guide: WorshipGuide.wudu,
-                  language: language,
-                  icon: Icons.water_drop_outlined,
-                  subtitle:
-                      bn
+                          : 'Why it matters, how to pray, missed prayers and what invalidates prayer')
+                      : (bn
                           ? 'ওজুর ধাপ ও সাধারণ ভুল'
-                          : 'Step-by-step wudu and common mistakes',
-                ),
-              ],
+                          : 'Step-by-step wudu and common mistakes'),
             ),
           ),
         ],
