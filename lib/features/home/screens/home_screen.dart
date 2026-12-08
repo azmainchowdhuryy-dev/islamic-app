@@ -32,6 +32,7 @@ import '../../../shared/widgets/noor_emerald_style.dart' show NoorBrandLockup;
 import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
+import '../widgets/friday_kahf_dialog.dart';
 import '../services/prayer_calculator.dart';
 import 'tahajjud_guide_screen.dart';
 
@@ -42,10 +43,15 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
   String _cityId = 'dhaka';
   int _hijriOffset = 0;
   late DateTime _instant;
+  late DateTime _kahfOpenedAt;
+  bool _kahfPromptPending = false;
+  String? _kahfShownDate;
+  bool _kahfResetOnResume = false;
   Timer? _clock;
   Timer? _prayerSlideTimer;
   Timer? _eidGreetingTimer;
@@ -60,6 +66,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     final clock = ref.read(appClockProvider);
     _instant = clock();
+    _kahfOpenedAt = _instant;
+    WidgetsBinding.instance.addObserver(this);
     final prefs = ref.read(sharedPrefsProvider);
     _cityId = prefs.getString('home_city') ?? 'dhaka';
     _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
@@ -75,10 +83,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
     _prayerSlideTimer?.cancel();
     _eidGreetingTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _kahfResetOnResume = true;
+    } else if (state == AppLifecycleState.resumed && _kahfResetOnResume) {
+      _kahfResetOnResume = false;
+      final instant = ref.read(appClockProvider)();
+      setState(() {
+        _instant = instant;
+        _kahfOpenedAt = instant;
+      });
+    }
+  }
+
+  bool get _canPresentKahf {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return mounted &&
+        (state == null || state == AppLifecycleState.resumed) &&
+        ref.read(mainNavigationIndexProvider) == 0 &&
+        ModalRoute.of(context)?.isCurrent == true;
+  }
+
+  void _considerFridayKahf(String? zone, String language, DateTime localNow) {
+    final date = prayerDate(localNow).toIso8601String().substring(0, 10);
+    final prefs = ref.read(sharedPrefsProvider);
+    if (_kahfPromptPending ||
+        localNow.weekday != DateTime.friday ||
+        _instant.difference(_kahfOpenedAt) < fridayKahfDelay ||
+        _kahfShownDate == date ||
+        prefs.getString(fridayKahfShownKey) == date) {
+      return;
+    }
+    _kahfPromptPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!_canPresentKahf) return;
+        final instant = ref.read(appClockProvider)();
+        final current = prayerClock(instant, zone);
+        if (current.weekday != DateTime.friday ||
+            prayerDate(current).toIso8601String().substring(0, 10) != date ||
+            instant.difference(_kahfOpenedAt) < fridayKahfDelay) {
+          return;
+        }
+        _kahfShownDate = date;
+        final decision = showDialog<bool>(
+          context: context,
+          builder: (_) => FridayKahfDialog(language: language),
+        );
+        unawaited(_persistFridayKahf(date));
+        if (await decision == true && mounted && _canPresentKahf) {
+          await _openTool(context, FridayKahfReader(language: language));
+        }
+      } finally {
+        _kahfPromptPending = false;
+      }
+    });
+  }
+
+  Future<void> _persistFridayKahf(String date) async {
+    try {
+      await ref.read(sharedPrefsProvider).setString(fridayKahfShownKey, date);
+    } catch (_) {
+      // Retain the in-memory dismissal for this session.
+    }
   }
 
   void _scheduleEidGreeting(String language, DateTime eidDate) {
@@ -269,6 +345,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               orElse: () => cities.first,
             );
             final now = prayerClock(_instant, city.timeZone);
+            _considerFridayKahf(city.timeZone, lang, now);
             final options = prayerSettingsFor(
               ref.read(sharedPrefsProvider),
               city,
