@@ -30,6 +30,7 @@ import '../models/home_city.dart';
 import '../widgets/ramadan_home_card.dart';
 import '../../../shared/widgets/hijri_moon_sighting_note.dart';
 import '../../../shared/widgets/noor_emerald_style.dart' show NoorBrandLockup;
+import '../../../shared/widgets/noor_rating_card.dart';
 import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
 import '../../sins_guide/sins_guide_screen.dart';
@@ -1743,6 +1744,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                         ],
                       ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+                    child: NoorRatingCard(
+                      key: const Key('home_rate_noor'),
+                      bengali: lang == 'bn',
+                      onEmeraldSurface: true,
                     ),
                   ),
                   const SizedBox(height: 20),
