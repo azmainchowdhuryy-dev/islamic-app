@@ -560,7 +560,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             final todayKey =
                 '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
             final todayPrefs = ref.read(sharedPrefsProvider);
-            final fastingKey = 'ramadan_fast_completed_$todayKey';
             const validPrayerKeys = {'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'};
             const validDailyAmalKeys = {
               'quran',
@@ -1215,13 +1214,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             hijriDate.month == 9
                                 ? '$ramadanCountdownLabel · ${_countdown(ramadanTarget.difference(now), s)}'
                                 : null,
-                        fastingDone: todayPrefs.getBool(fastingKey) ?? false,
-                        onFastingChanged: () async {
-                          final current =
-                              todayPrefs.getBool(fastingKey) ?? false;
-                          await todayPrefs.setBool(fastingKey, !current);
-                          if (mounted) setState(() {});
-                        },
                         suhoorTime: _withPeriod(
                           beforeIftar ? prayers.fajr : tomorrow.fajr,
                           s,
