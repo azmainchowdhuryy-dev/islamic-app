@@ -213,9 +213,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       language: language,
       selectedCityId: _cityId,
     );
-    if (mounted && selected != null && selected.id != _cityId) {
-      await _saveCity(selected.id);
-    }
+    if (!mounted || selected == null || selected.id == _cityId) return;
+    final bn = language == 'bn';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            key: const Key('home_confirm_profile_location'),
+            title: Text(
+              bn ? 'এই লোকেশনটি সেট করতে চান?' : 'Set this location?',
+            ),
+            content: Text(
+              bn
+                  ? '${selected.name(language)} আপনার প্রোফাইল ও হোমের নামাজের সময়সূচিতে সেট হবে।'
+                  : '${selected.name(language)} will be saved to your profile and used for prayer times on Home.',
+            ),
+            actions: [
+              TextButton(
+                key: const Key('home_cancel_profile_location'),
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(bn ? 'না, আগেরটাই থাক' : 'No, keep current'),
+              ),
+              FilledButton(
+                key: const Key('home_save_profile_location'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(bn ? 'হ্যাঁ, সেট করুন' : 'Yes, set location'),
+              ),
+            ],
+          ),
+    );
+    if (mounted && confirmed == true) await _saveCity(selected.id);
   }
 
   Future<void> _saveAsr(bool value, HomeCity city) async {
@@ -335,7 +362,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     ref.listen<int>(homeCityRevisionProvider, (previous, next) {
       final selected =
           ref.read(sharedPrefsProvider).getString('home_city') ?? 'dhaka';
-      if (mounted && selected != _cityId) setState(() => _cityId = selected);
+      if (mounted) setState(() => _cityId = selected);
     });
     final s = ref.watch(stringsProvider);
     final lang = s.lang;
@@ -876,94 +903,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               ),
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(13, 9, 14, 9),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 5,
-                                  runSpacing: 5,
-                                  children: [
-                                    Text(
-                                      isNextObligatory
-                                          ? (lang == 'bn'
-                                              ? 'পরবর্তী নামাজ:'
-                                              : 'Next prayer:')
-                                          : s.t(displayedCountdown.statusKey),
-                                      key: const Key(
-                                        'next_prayer_remaining_label',
-                                      ),
-                                      style: _dateStyle,
-                                    ),
-                                    Container(
-                                      decoration: _goldFrame(radius: 15),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      child: Text(
-                                        nextName,
-                                        key: const Key('next_prayer_name'),
-                                        style: _goldText.copyWith(fontSize: 17),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (displayedCountdown.detailKey
-                                    case final String detail)
-                                  Text(s.t(detail), style: _dateStyle),
-                                const SizedBox(height: 3),
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.access_time_rounded,
-                                      size: 14,
-                                      color: Color(0xFFEFCB77),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      _withPeriod(displayedCountdown.target, s),
-                                      style: const TextStyle(
-                                        color: AppColors.primaryText,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (isNextObligatory)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const SizedBox(
-                                          width: 146,
-                                          child: Divider(
-                                            height: 3,
-                                            color: Color(0x9AFFD878),
-                                          ),
-                                        ),
-                                        Text(
-                                          lang == 'bn'
-                                              ? 'নামাজের জন্য বাকি'
-                                              : 'Time remaining',
-                                          style: _dateStyle,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  _prayerCountdown(remaining, s),
-                                  key: const Key('next_prayer_countdown'),
-                                  style: _goldText.copyWith(fontSize: 23),
-                                ),
-                              ],
-                            ),
+                          _HomePrayerHeroText(
+                            status:
+                                isNextObligatory
+                                    ? (lang == 'bn'
+                                        ? 'পরবর্তী নামাজ:'
+                                        : 'Next prayer:')
+                                    : s.t(displayedCountdown.statusKey),
+                            prayer: nextName,
+                            time: _withPeriod(displayedCountdown.target, s),
+                            duration: _prayerCountdown(remaining, s),
+                            detail:
+                                displayedCountdown.detailKey == null
+                                    ? null
+                                    : s.t(displayedCountdown.detailKey!),
+                            remainingLabel:
+                                isNextObligatory
+                                    ? (lang == 'bn'
+                                        ? 'নামাজের জন্য বাকি'
+                                        : 'Time remaining')
+                                    : null,
                           ),
                         ],
                       ),
@@ -1874,6 +1833,143 @@ class _HomeDateLine extends StatelessWidget {
       Expanded(child: Text(label, key: labelKey, style: _dateStyle)),
     ],
   );
+}
+
+/// The live prayer card uses phase-independent line slots. Every slide has
+/// the same bounds at a given text scale, even with no subtitle or a long
+/// translated prayer name. Keep text accessible instead of hard-coding a
+/// height for the whole card.
+class _HomePrayerHeroText extends StatelessWidget {
+  const _HomePrayerHeroText({
+    required this.status,
+    required this.prayer,
+    required this.time,
+    required this.duration,
+    this.detail,
+    this.remainingLabel,
+  });
+
+  final String status;
+  final String prayer;
+  final String time;
+  final String duration;
+  final String? detail;
+  final String? remainingLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final statusHeight = scaler.scale(12) * 1.5;
+    final nameHeight = scaler.scale(17) * 1.4 + 6;
+    final timeHeight = scaler.scale(15) * 1.45;
+    final durationHeight = scaler.scale(23) * 1.4;
+
+    Widget line(double height, Widget child) => SizedBox(
+      height: height,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: child,
+        ),
+      ),
+    );
+
+    final statusText = Text(
+      status,
+      key: const Key('next_prayer_remaining_label'),
+      style: _dateStyle,
+    );
+    final prayerBadge = Container(
+      decoration: _goldFrame(radius: 15),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Text(
+        prayer,
+        key: const Key('next_prayer_name'),
+        style: _goldText.copyWith(fontSize: 17),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(13, 9, 14, 9),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackHeading =
+              constraints.maxWidth < 255 || scaler.scale(17) > 22;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (stackHeading) ...[
+                line(statusHeight, statusText),
+                const SizedBox(height: 2),
+                line(nameHeight, prayerBadge),
+              ] else
+                line(
+                  nameHeight,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      statusText,
+                      const SizedBox(width: 5),
+                      prayerBadge,
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 3),
+              line(
+                timeHeight,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 14,
+                      color: Color(0xFFEFCB77),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      time,
+                      style: const TextStyle(
+                        color: AppColors.primaryText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SizedBox(
+                  width: 146,
+                  height: 3,
+                  child:
+                      remainingLabel == null
+                          ? null
+                          : const Divider(height: 3, color: Color(0x9AFFD878)),
+                ),
+              ),
+              if (detail ?? remainingLabel case final String label)
+                line(statusHeight, Text(label, style: _dateStyle))
+              else
+                SizedBox(height: statusHeight),
+              const SizedBox(height: 3),
+              line(
+                durationHeight,
+                Text(
+                  duration,
+                  key: const Key('next_prayer_countdown'),
+                  style: _goldText.copyWith(fontSize: 23),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _HomePrayerPagination extends StatelessWidget {
