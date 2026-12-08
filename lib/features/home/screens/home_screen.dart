@@ -32,6 +32,7 @@ import '../../../shared/widgets/hijri_moon_sighting_note.dart';
 import '../../../shared/widgets/noor_emerald_style.dart' show NoorBrandLockup;
 import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
+import '../../sins_guide/sins_guide_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
 import '../widgets/friday_kahf_dialog.dart';
 import '../widgets/friday_home_card.dart';
@@ -48,10 +49,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
   final _prayerGuideAnchor = GlobalKey();
+  final _wuduGuideAnchor = GlobalKey();
   String _cityId = 'dhaka';
 
-  void _scrollToPrayerGuide() {
-    final target = _prayerGuideAnchor.currentContext;
+  void _scrollToWorshipGuide(GlobalKey anchor) {
+    final target = anchor.currentContext;
     if (target == null) return;
     Scrollable.ensureVisible(
       target,
@@ -1402,6 +1404,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                 children: [
                                   _HomeCircleFeature(
+                                    title: lang == 'bn' ? 'কুরআন' : 'Quran',
+                                    icon: Icons.menu_book_rounded,
+                                    onTap:
+                                        () =>
+                                            ref
+                                                .read(
+                                                  mainNavigationIndexProvider
+                                                      .notifier,
+                                                )
+                                                .state = 2,
+                                  ),
+                                  _HomeCircleFeature(
+                                    key: const Key('home_feature_prayer'),
+                                    title: lang == 'bn' ? 'নামাজ' : 'Prayer',
+                                    icon: Icons.mosque_outlined,
+                                    onTap:
+                                        () => _scrollToWorshipGuide(
+                                          _prayerGuideAnchor,
+                                        ),
+                                  ),
+                                  _HomeCircleFeature(
                                     key: const Key('home_feature_my_amal'),
                                     title:
                                         lang == 'bn' ? 'আমার আমল' : 'My Amal',
@@ -1415,18 +1438,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                         ),
                                   ),
                                   _HomeCircleFeature(
-                                    title: lang == 'bn' ? 'কুরআন' : 'Quran',
-                                    icon: Icons.menu_book_rounded,
-                                    onTap:
-                                        () =>
-                                            ref
-                                                .read(
-                                                  mainNavigationIndexProvider
-                                                      .notifier,
-                                                )
-                                                .state = 2,
-                                  ),
-                                  _HomeCircleFeature(
                                     title: lang == 'bn' ? 'তাসবিহ' : 'Tasbih',
                                     icon: Icons.fingerprint,
                                     onTap:
@@ -1437,6 +1448,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                                       .notifier,
                                                 )
                                                 .state = 3,
+                                  ),
+                                  _HomeCircleFeature(
+                                    key: const Key('home_feature_sins'),
+                                    title:
+                                        lang == 'bn'
+                                            ? 'গুনাহসমূহ'
+                                            : 'Guide to sins',
+                                    icon: Icons.folder_open_outlined,
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          SinsGuideScreen(
+                                            bengali: lang == 'bn',
+                                          ),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_dua'),
@@ -1484,6 +1510,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     onTap: () => _openPrayerCalendar(context),
                                   ),
                                   _HomeCircleFeature(
+                                    title:
+                                        lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
+                                    icon: Icons.bookmark_rounded,
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          const SavedBookmarksScreen(),
+                                        ),
+                                  ),
+                                  _HomeCircleFeature(
                                     key: const Key('home_feature_tahajjud'),
                                     title:
                                         lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
@@ -1516,59 +1552,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     },
                                   ),
                                   _HomeCircleFeature(
-                                    title:
-                                        lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
-                                    icon: Icons.bookmark_rounded,
+                                    key: const Key('home_feature_wudu'),
+                                    title: lang == 'bn' ? 'ওজু' : 'Wudu',
+                                    icon: Icons.water_drop_outlined,
                                     onTap:
-                                        () => _openTool(
-                                          context,
-                                          const SavedBookmarksScreen(),
+                                        () => _scrollToWorshipGuide(
+                                          _wuduGuideAnchor,
                                         ),
                                   ),
                                 ],
-                              ),
-                              const SizedBox(height: 6),
-                              Align(
-                                heightFactor: 1,
-                                alignment: Alignment.center,
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  child: OutlinedButton(
-                                    key: const Key('home_feature_prayer'),
-                                    onPressed: _scrollToPrayerGuide,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: const Color(0xFFFFE3A1),
-                                      backgroundColor: const Color(0x333AAA7F),
-                                      side: const BorderSide(
-                                        color: Color(0xFF8F9E60),
-                                      ),
-                                      minimumSize: const Size(0, 48),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.mosque_outlined,
-                                          size: 21,
-                                        ),
-                                        const SizedBox(width: 9),
-                                        Expanded(
-                                          child: Text(
-                                            lang == 'bn' ? 'নামাজ' : 'Prayer',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                        const Icon(
-                                          Icons.keyboard_arrow_down_rounded,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
                               ),
                             ],
                           ),
@@ -1671,7 +1663,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       Padding(
                         key: _prayerGuideAnchor,
                         padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
-                        child: NoorWorshipGuideCards(language: lang),
+                        child: NoorWorshipGuideCards.prayer(language: lang),
+                      ),
+                      Padding(
+                        key: _wuduGuideAnchor,
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: NoorWorshipGuideCards.wudu(language: lang),
                       ),
                     ],
                   ),
