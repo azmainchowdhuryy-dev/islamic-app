@@ -159,12 +159,12 @@ void main() {
   });
 
   testWidgets(
-    'Friday Kahf waits a full minute and dismiss persists through restart',
+    'Friday Kahf waits two full minutes and dismiss persists through restart',
     (tester) async {
       var now = DateTime.utc(2026, 12, 11, 7);
       final prefs = await _pumpMainShell(tester, clock: () => now);
       final popup = find.byKey(const Key('friday_kahf_popup'));
-      now = now.add(const Duration(seconds: 59));
+      now = now.add(const Duration(seconds: 119));
       await tester.pump(const Duration(seconds: 1));
       expect(popup, findsNothing);
       now = now.add(const Duration(seconds: 1));
@@ -186,7 +186,7 @@ void main() {
         clock: () => now,
         initialPreferences: {fridayKahfShownKey: '2026-12-11'},
       );
-      now = now.add(const Duration(seconds: 65));
+      now = now.add(const Duration(seconds: 125));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(popup, findsNothing);
@@ -219,7 +219,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    now = now.add(const Duration(seconds: 60));
+    now = now.add(const Duration(minutes: 2));
     await tester.pump(const Duration(seconds: 1));
     final popup = find.byKey(const Key('friday_kahf_popup'));
     expect(popup, findsNothing);
@@ -246,15 +246,16 @@ void main() {
     expect(reader.initialAyah, 1);
   });
 
-  testWidgets('Friday Kahf does not show after a minute on another weekday', (
-    tester,
-  ) async {
-    var now = DateTime.utc(2026, 12, 10, 7);
-    await _pumpMainShell(tester, clock: () => now);
-    now = now.add(const Duration(seconds: 65));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('friday_kahf_popup')), findsNothing);
-  });
+  testWidgets(
+    'Friday Kahf does not show after two minutes on another weekday',
+    (tester) async {
+      var now = DateTime.utc(2026, 12, 10, 7);
+      await _pumpMainShell(tester, clock: () => now);
+      now = now.add(const Duration(seconds: 125));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('friday_kahf_popup')), findsNothing);
+    },
+  );
 
   testWidgets(
     'Home hides Fajr until Bangladesh midnight and shows only the active Tahajjud phase',
