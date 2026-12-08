@@ -198,6 +198,86 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Ordinary Friday card opens both guides without a popup', (
+    tester,
+  ) async {
+    const fixture = ShortSurah(
+      number: 18,
+      nameBn: 'আল-কাহফ',
+      nameAr: 'الكهف',
+      ayahCount: 1,
+      verses: [
+        ShortSurahVerse(
+          number: 1,
+          arabic: 'الحمد لله',
+          translation: 'সব প্রশংসা আল্লাহর।',
+          translationNotes: '',
+        ),
+      ],
+    );
+    await _pumpMainShell(
+      tester,
+      clock: () => DateTime.utc(2026, 12, 11, 7),
+      kahf: fixture,
+    );
+    final home = find.byKey(const Key('home_main_scroll_view'));
+    final scroller =
+        find.descendant(of: home, matching: find.byType(Scrollable)).first;
+    final darud = find.byKey(const Key('home_friday_darud'));
+    await tester.scrollUntilVisible(darud, 150, scrollable: scroller);
+    await tester.pump();
+    expect(find.text('আজ পবিত্র জুমার দিন'), findsOneWidget);
+    expect(find.text('সাপ্তাহিক ঈদ'), findsOneWidget);
+    expect(find.text('রমজানের জুমা'), findsNothing);
+    expect(find.byKey(const Key('friday_kahf_popup')), findsNothing);
+    await tester.tap(darud);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    final detail = find.byKey(const Key('friday_darud_screen'));
+    expect(detail, findsOneWidget);
+    expect(find.text('সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম'), findsOneWidget);
+    Navigator.of(tester.element(detail)).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(detail, findsNothing);
+    final kahf = find.byKey(const Key('home_friday_kahf'));
+    await Scrollable.ensureVisible(tester.element(kahf), alignment: .4);
+    await tester.pump();
+    expect(kahf.hitTestable(), findsOneWidget);
+    await tester.tap(kahf);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(
+      tester
+          .widget<ShortSurahDetailScreen>(find.byType(ShortSurahDetailScreen))
+          .surah
+          .number,
+      18,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Ramadan Friday has a distinct badge and the card hides on Saturday',
+    (tester) async {
+      // Dhaka is already Friday while UTC is still Thursday.
+      var instant = DateTime.utc(2026, 3, 5, 19);
+      await _pumpMainShell(tester, clock: () => instant);
+      final home = find.byKey(const Key('home_main_scroll_view'));
+      final scroller =
+          find.descendant(of: home, matching: find.byType(Scrollable)).first;
+      final card = find.byKey(const Key('home_friday_card'));
+      await tester.scrollUntilVisible(card, 140, scrollable: scroller);
+      expect(find.text('রমজানের জুমা'), findsOneWidget);
+      expect(find.text('সাপ্তাহিক ঈদ'), findsOneWidget);
+      instant = instant.add(const Duration(days: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(card, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'Friday Kahf waits two full minutes and dismiss persists through restart',
     (tester) async {
