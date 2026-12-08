@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
+import '../../../shared/widgets/noor_rating_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../../core/localization/bn_digits.dart';
 import '../../../core/services/noor_notification_service.dart';
+import '../../../core/services/friday_reminders.dart';
 import '../../../core/services/prefs.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../shared/widgets/islamic_logo_widget.dart';
@@ -763,7 +765,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                     ),
                                   ],
                                   selected: {s.lang},
-                                  onSelectionChanged: (v) => n.setLang(v.first),
+                                  onSelectionChanged: (v) async {
+                                    n.setLang(v.first);
+                                    if (fridayRemindersEnabled(prefs)) {
+                                      try {
+                                        await NoorNotificationService.instance
+                                            .syncFromPreferences(prefs);
+                                      } catch (error) {
+                                        debugPrint(
+                                          'Noor reminder sync failed: ${error.runtimeType}',
+                                        );
+                                      }
+                                    }
+                                  },
                                 ),
                               ),
                               ListTile(
@@ -826,6 +840,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               ),
                             ],
                           ),
+                          Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: NoorRatingCard(
+                              key: const Key('settings_rate_noor'),
+                              bengali: bn,
+                            ),
+                          ),
                         ],
                         MoreUtility.notifications => [
                           Column(
@@ -866,6 +887,26 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 onChanged:
                                     (value) => _setNotification(
                                       'notifications_adhkar_enabled',
+                                      value,
+                                    ),
+                              ),
+                              const Divider(height: 1),
+                              SwitchListTile(
+                                key: const Key('friday_notifications_switch'),
+                                title: Text(
+                                  bn
+                                      ? 'জুমার দরুদ ও আল-কাহফ'
+                                      : 'Friday salawat and Al-Kahf',
+                                ),
+                                subtitle: Text(
+                                  bn
+                                      ? 'আল-কাহফ: বৃহস্পতিবার রাত ৮টা ও শুক্রবার সকাল ৮টা। দরুদ: শুক্রবার বিকেল ৩টা। নির্বাচিত লোকেশনের সময়।'
+                                      : 'Al-Kahf: Thursday 8 PM and Friday 8 AM. Salawat: Friday 3 PM. Uses your selected location’s time.',
+                                ),
+                                value: fridayRemindersEnabled(prefs),
+                                onChanged:
+                                    (value) => _setNotification(
+                                      fridayReminderPreference,
                                       value,
                                     ),
                               ),
