@@ -28,6 +28,7 @@ import 'package:islamic_app/features/settings/providers/settings_provider.dart';
 import 'package:islamic_app/features/tasbih/screens/tasbih_screen.dart';
 import 'package:islamic_app/features/quran/screens/short_surahs_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamic_app/features/sins_guide/sins_guide_screen.dart';
 
 Future<SharedPreferences> _pumpMainShell(
   WidgetTester tester, {
@@ -127,7 +128,7 @@ void main() {
     }
   });
   testWidgets(
-    'Top Features prayer shortcut scrolls within Home on a short screen',
+    'Prayer and wudu shortcuts scroll to their separate Home dashboards',
     (tester) async {
       tester.view.physicalSize = const Size(360, 670);
       tester.view.devicePixelRatio = 1;
@@ -136,32 +137,48 @@ void main() {
       await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 8, 7));
 
       final home = find.byKey(const Key('home_main_scroll_view'));
-      final shortcut = find.byKey(const Key('home_feature_prayer'));
-      final guide = find.byKey(const Key('home_worship_guides'));
-      final tracker = find.byKey(const Key('home_trackers_dashboard'));
       final scrollable =
           find.descendant(of: home, matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(shortcut, 170, scrollable: scrollable);
-      await tester.ensureVisible(shortcut);
-      await tester.pump();
-      expect(
-        find.descendant(of: shortcut, matching: find.text('নামাজ')),
-        findsOneWidget,
-      );
-      final position = tester.state<ScrollableState>(scrollable).position;
-      final shortcutOffset = position.pixels;
+      for (final (id, label, other) in [
+        ('prayer', 'নামাজ', 'wudu'),
+        ('wudu', 'ওজু', 'prayer'),
+      ]) {
+        final shortcut = find.byKey(Key('home_feature_$id'));
+        final guide = find.byKey(Key('home_${id}_guide_dashboard'));
+        await tester.scrollUntilVisible(shortcut, 160, scrollable: scrollable);
+        await Scrollable.ensureVisible(
+          tester.element(shortcut),
+          alignment: .35,
+        );
+        await tester.pump();
+        expect(
+          find.descendant(of: shortcut, matching: find.text(label)),
+          findsOneWidget,
+        );
+        final position = tester.state<ScrollableState>(scrollable).position;
+        final offset = position.pixels;
 
-      await tester.tap(shortcut);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
-
-      expect(position.pixels, greaterThan(shortcutOffset));
-      expect(guide.hitTestable(), findsOneWidget);
-      expect(
-        tester.getBottomLeft(guide).dy,
-        lessThan(tester.getTopLeft(tracker).dy),
-      );
-      expect(ModalRoute.of(tester.element(home))!.isFirst, isTrue);
+        await tester.tap(shortcut.hitTestable());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+        expect(position.pixels, greaterThan(offset));
+        expect(guide.hitTestable(), findsOneWidget);
+        expect(
+          find.descendant(
+            of: guide,
+            matching: find.byKey(Key('open_worship_guide_$id')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: guide,
+            matching: find.byKey(Key('open_worship_guide_$other')),
+          ),
+          findsNothing,
+        );
+        expect(ModalRoute.of(tester.element(home))!.isFirst, isTrue);
+      }
       expect(tester.takeException(), isNull);
     },
   );
@@ -828,6 +845,7 @@ void main() {
       (w) => w is HadithDuaScreen && w.section == HadithDuaSection.hadith,
     ),
     ('home_feature_calendar', (w) => w is PrayerCalendarScreen),
+    ('home_feature_sins', (w) => w is SinsGuideScreen),
   ];
   for (final (key, predicate) in topFeatureDestinations) {
     testWidgets('Top shortcut opens its dedicated destination: $key', (
@@ -902,15 +920,18 @@ void main() {
       final grid = find.byKey(const Key('home_feature_grid'));
       expect(grid, findsOneWidget);
       final labels = [
-        'আমার আমল',
         'কুরআন',
+        'নামাজ',
+        'আমার আমল',
         'তাসবিহ',
+        'গুনাহসমূহ',
         'দোয়া',
         'হাদিস',
         '৯৯ নাম',
         'ক্যালেন্ডার',
-        'তাহাজ্জুদ',
         'বুকমার্ক',
+        'তাহাজ্জুদ',
+        'ওজু',
       ];
       final items = [
         for (final label in labels)
@@ -919,10 +940,18 @@ void main() {
       for (final item in items) {
         expect(item, findsOneWidget);
       }
-      for (var row = 0; row < 3; row++) {
+      for (var row = 0; row < 4; row++) {
         final y = tester.getCenter(items[row * 3]).dy;
         expect(tester.getCenter(items[row * 3 + 1]).dy, closeTo(y, 1));
         expect(tester.getCenter(items[row * 3 + 2]).dy, closeTo(y, 1));
+        expect(
+          tester.getCenter(items[row * 3]).dx,
+          lessThan(tester.getCenter(items[row * 3 + 1]).dx),
+        );
+        expect(
+          tester.getCenter(items[row * 3 + 1]).dx,
+          lessThan(tester.getCenter(items[row * 3 + 2]).dx),
+        );
       }
     },
   );
@@ -930,7 +959,7 @@ void main() {
   testWidgets('Home keeps the mosque unobstructed and groups separated', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 1650);
+    tester.view.physicalSize = const Size(400, 1850);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 26);
     addTearDown(tester.view.resetPhysicalSize);
@@ -968,9 +997,11 @@ void main() {
     final tracker = bounds('home_trackers_dashboard');
     expect(ayah.top - topFeatures.bottom, greaterThanOrEqualTo(12));
     expect(hadith.top - ayah.bottom, greaterThanOrEqualTo(12));
-    final guide = bounds('home_worship_guides');
-    expect(guide.top - hadith.bottom, greaterThanOrEqualTo(12));
-    expect(tracker.top - guide.bottom, greaterThanOrEqualTo(12));
+    final prayer = bounds('home_prayer_guide_dashboard');
+    final wudu = bounds('home_wudu_guide_dashboard');
+    expect(prayer.top - hadith.bottom, greaterThanOrEqualTo(12));
+    expect(wudu.top - prayer.bottom, greaterThanOrEqualTo(10));
+    expect(tracker.top - wudu.bottom, greaterThanOrEqualTo(12));
     final dashboard = find.byKey(const Key('home_trackers_dashboard'));
     for (final key in [
       'home_prayer_tracker_card',
