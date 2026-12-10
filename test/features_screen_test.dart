@@ -12,12 +12,15 @@ import 'package:islamic_app/features/tools/screens/features_screen.dart';
 import 'package:islamic_app/shared/widgets/noor_emerald_style.dart'
     show noorEmerald;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamic_app/features/sins_guide/sins_content.dart';
+import 'package:islamic_app/features/sins_guide/sins_guide_screen.dart';
 
 Future<void> _openFeature(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.text(label));
-  await tester.tap(find.text(label));
-  await tester.pump(const Duration(milliseconds: 350));
+  final target = find.text(label);
+  await Scrollable.ensureVisible(tester.element(target), alignment: .4);
   await tester.pump();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -82,7 +85,7 @@ void main() {
       );
       final banner = find.byKey(const Key('features_highlight_banner'));
       expect(
-        find.descendant(of: banner, matching: find.text('৭টি ফিচার')),
+        find.descendant(of: banner, matching: find.text('৮টি ফিচার')),
         findsOneWidget,
       );
       expect(
@@ -119,7 +122,83 @@ void main() {
     expect(find.byType(FeaturesScreen), findsNothing);
   });
 
-  testWidgets('All seven tools fit on narrow phones with larger text', (
+  test('Each sins topic has bilingual content and source links', () {
+    expect(sinFolders.map((f) => f.id).toSet(), hasLength(6));
+    final entries = sinFolders.expand((folder) => folder.topics);
+    expect(entries, hasLength(18));
+    for (final (bn, en, bodyBn, bodyEn, sources) in entries) {
+      expect([bn, en, bodyBn, bodyEn].every((s) => s.isNotEmpty), isTrue);
+      expect(sources, isNotEmpty);
+      for (final (label, url) in sources) {
+        expect(label.split(' / '), hasLength(2));
+        final uri = Uri.parse(url);
+        expect(uri.scheme, 'https');
+        expect(uri.host, isIn(['quran.com', 'sunnah.com']));
+      }
+    }
+  });
+
+  testWidgets(
+    'All Features opens all six sins folders and Back returns in order',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 690);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpFeatures(tester, home: const MoreScreen(), textScale: 1.5);
+      await tester.scrollUntilVisible(
+        find.text('সব ফিচার'),
+        130,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _openFeature(tester, 'সব ফিচার');
+      await tester.scrollUntilVisible(
+        find.text('গুনাহসমূহ'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _openFeature(tester, 'গুনাহসমূহ');
+      final dashboard = find.byKey(const Key('sins_guide_dashboard'));
+      final list = find.byKey(const Key('sins_guide_scroll'));
+      expect(dashboard, findsOneWidget);
+
+      for (final folder in sinFolders) {
+        final entry = find.byKey(Key('sins_folder_${folder.id}'));
+        final scroller =
+            find.descendant(of: list, matching: find.byType(Scrollable)).first;
+        await tester.scrollUntilVisible(entry, 130, scrollable: scroller);
+        await Scrollable.ensureVisible(tester.element(entry), alignment: .35);
+        await tester.pump();
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        expect(find.byKey(Key('sins_detail_${folder.id}')), findsOneWidget);
+        expect(find.text(folder.topics.first.$1), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(dashboard, findsOneWidget);
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('all_features_dashboard')), findsOneWidget);
+    },
+  );
+
+  testWidgets('English sins guide displays localized heading and sources', (
+    tester,
+  ) async {
+    await pumpFeatures(
+      tester,
+      themeMode: ThemeMode.dark,
+      home: const SinsGuideScreen(bengali: false),
+    );
+    expect(find.text('Topic folders'), findsOneWidget);
+    await _openFeature(tester, 'Shirk and tawhid');
+    expect(find.text('What is major shirk?'), findsOneWidget);
+    expect(find.text('Quran 31:13'), findsOneWidget);
+  });
+
+  testWidgets('All eight tools fit on narrow phones with larger text', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 660);
@@ -135,6 +214,7 @@ void main() {
       'তাসবিহ',
       'আল-কুরআন',
       'হাদিস ও দোয়া',
+      'গুনাহসমূহ',
     ]) {
       await tester.scrollUntilVisible(
         find.text(title),

@@ -313,6 +313,15 @@ class _MainShellState extends ConsumerState<MainShell>
       return;
     }
 
+    // Do not cover the Friday reading reminder (or another open route).
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      _prayerPromptTimer?.cancel();
+      _prayerPromptTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) unawaited(_showPrayerNotificationPrompt());
+      });
+      return;
+    }
+
     _promptVisible = true;
     final lang = ref.read(stringsProvider).lang;
     final agreed = await showDialog<bool>(

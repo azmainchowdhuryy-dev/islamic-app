@@ -7,6 +7,7 @@ import '../../hadith/screens/hadith_dua_screen.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../../settings/screens/ibadah_tools_screen.dart';
 import '../../tasbih/screens/tasbih_screen.dart';
+import '../../sins_guide/sins_guide_screen.dart';
 import 'ruqyah_screen.dart';
 
 typedef _Feature =
@@ -369,7 +370,7 @@ class FeaturesScreen extends ConsumerWidget {
                           children: [
                             _heroStat(
                               Icons.grid_view_rounded,
-                              bn ? '৭টি ফিচার' : '7 tools',
+                              bn ? '৮টি ফিচার' : '8 tools',
                             ),
                             _heroStat(
                               Icons.layers_outlined,
@@ -456,7 +457,7 @@ class FeaturesScreen extends ConsumerWidget {
               context,
               title: bn ? 'জ্ঞান ও দোয়া' : 'Knowledge and Duas',
               number: bn ? '০৩' : '03',
-              count: bn ? '২টি' : '2 tools',
+              count: bn ? '৩টি' : '3 tools',
               accent: dark ? const Color(0xFFC5D9FD) : const Color(0xFF334F80),
               dark: dark,
               features: [
@@ -477,6 +478,15 @@ class FeaturesScreen extends ConsumerWidget {
                           ? 'বিষয় অনুযায়ী পড়ুন'
                           : 'Browse hadith and duas by topic',
                   page: const HadithDuaScreen(),
+                ),
+                (
+                  icon: Icons.folder_open_outlined,
+                  title: bn ? 'গুনাহসমূহ' : 'Guide to sins',
+                  description:
+                      bn
+                          ? 'শিরক, ছোট-বড় গুনাহ, মানুষের হক ও তওবা'
+                          : 'Shirk, major and minor sins, rights and repentance',
+                  page: SinsGuideScreen(bengali: bn),
                 ),
               ],
             ),

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/bn_digits.dart';
 import '../../quran/screens/short_surahs_screen.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
+import '../services/special_day_reading.dart';
 
 const _rotation = <(int, int, String)>[
   (94, 6, 'Indeed, with hardship comes ease.'),
@@ -28,13 +30,50 @@ final dailyAyahChaptersProvider = FutureProvider<List<ShortSurah>>(
 );
 
 class NoorDailyAyah extends ConsumerWidget {
-  const NoorDailyAyah({super.key, required this.date, required this.language});
+  const NoorDailyAyah({
+    super.key,
+    required this.date,
+    required this.language,
+    this.specialDay,
+  });
 
   final DateTime date;
   final String language;
+  final SpecialDayReading? specialDay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final day = specialDay;
+    final specialVerse = day?.ayah;
+    if (day != null && specialVerse != null) {
+      final bn = language == 'bn';
+      final citation = localizeDigits(
+        '${specialVerse.surah}:${specialVerse.verse}',
+        language,
+      );
+      final source =
+          bn ? '${specialVerse.nameBn} · $citation' : 'Quran · $citation';
+      return NoorDailyCard(
+        key: const Key('home_daily_ayah'),
+        illustration: 'assets/images/noor_home_ayah_lantern.webp',
+        title: '${bn ? 'আজকের আয়াত' : 'Daily Ayah'} · ${day.label(language)}',
+        text: bn ? specialVerse.summaryBn : specialVerse.summaryEn,
+        source: source,
+        action: bn ? 'দেখুন' : 'View',
+        onOpen:
+            () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder:
+                    (_) => _SpecialAyahScreen(
+                      ayah: specialVerse,
+                      day: day,
+                      language: language,
+                      source: source,
+                    ),
+              ),
+            ),
+      );
+    }
     final chapters = ref.watch(dailyAyahChaptersProvider).valueOrNull;
     if (chapters == null) return const SizedBox.shrink();
     final bn = language == 'bn';
@@ -62,6 +101,72 @@ class NoorDailyAyah extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _SpecialAyahScreen extends StatelessWidget {
+  const _SpecialAyahScreen({
+    required this.ayah,
+    required this.day,
+    required this.language,
+    required this.source,
+  });
+  final SpecialAyah ayah;
+  final SpecialDayReading day;
+  final String language, source;
+
+  @override
+  Widget build(BuildContext context) {
+    final bn = language == 'bn';
+    return Scaffold(
+      key: const Key('home_special_ayah_detail'),
+      appBar: noorAppBar(title: day.label(language)),
+      backgroundColor: noorEmerald,
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          DecoratedBox(
+            decoration: noorPanel(selected: true),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    source,
+                    style: const TextStyle(color: noorGold, fontSize: 15),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    ayah.arabic,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(
+                      color: noorIvory,
+                      fontSize: 25,
+                      height: 1.8,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    bn ? 'অর্থ' : 'Meaning',
+                    style: const TextStyle(color: noorGold, fontSize: 15),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    bn ? ayah.meaningBn : ayah.meaningEn,
+                    style: const TextStyle(
+                      color: noorIvory,
+                      fontSize: 17,
+                      height: 1.6,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

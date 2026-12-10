@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
+import '../../../shared/widgets/noor_rating_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
@@ -16,12 +17,15 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/time/bangladesh_clock.dart';
 import '../../../core/localization/bn_digits.dart';
 import '../../../core/services/noor_notification_service.dart';
+import '../../../core/services/friday_reminders.dart';
 import '../../../core/services/prefs.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../shared/widgets/islamic_logo_widget.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/more_utility_panel.dart';
 import 'logo_preview_screen.dart';
+import 'personal_profile_screen.dart';
+import '../models/noor_personal_profile.dart';
 import '../../tools/screens/features_screen.dart';
 import '../../home/models/prayer_location_preferences.dart';
 import '../../home/widgets/prayer_location_screen.dart';
@@ -286,6 +290,45 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     ).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
   }
 
+  Widget _personalProfileEntry(bool bn, SharedPreferences prefs) {
+    final profile = NoorPersonalProfile.read(prefs);
+    return Material(
+      color: const Color(0xFF124632),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(19),
+        side: const BorderSide(color: Color(0xFFC5A65D)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        key: const Key('more_personal_profile'),
+        leading: const Icon(Icons.badge_outlined, color: noorGold),
+        title: Text(
+          bn ? 'ব্যক্তিগত প্রোফাইল' : 'Personal profile',
+          style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text(
+          profile.name.isNotEmpty
+              ? profile.name
+              : (bn
+                  ? 'নাম, মাজহাব ও নামাজের লোকেশন'
+                  : 'Name, madhhab and prayer location'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: noorIvory),
+        ),
+        trailing: const Icon(Icons.chevron_right_rounded, color: noorGold),
+        onTap: () async {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const PersonalProfileScreen(),
+            ),
+          );
+          if (mounted) setState(() {});
+        },
+      ),
+    );
+  }
+
   Widget _accountEntry(bool bn) => DecoratedBox(
     decoration: noorPanel(radius: 20, selected: true),
     child: Padding(
@@ -293,7 +336,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       child: StreamBuilder<User?>(
         stream: NoorAuthService.instance.authStateChanges,
         builder: (context, snapshot) {
-          final user = snapshot.data;
+          final user = snapshot.data ?? NoorAuthService.instance.currentUser;
+          final displayName = noorAccountName(user);
           return Row(
             children: [
               IconButton(
@@ -325,6 +369,17 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (displayName != null)
+                      Text(
+                        displayName,
+                        key: const Key('more_google_account_name'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: noorGold,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     if (user?.email case final email?)
                       Text(
                         email,
@@ -710,7 +765,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                     ),
                                   ],
                                   selected: {s.lang},
-                                  onSelectionChanged: (v) => n.setLang(v.first),
+                                  onSelectionChanged: (v) async {
+                                    n.setLang(v.first);
+                                    if (fridayRemindersEnabled(prefs)) {
+                                      try {
+                                        await NoorNotificationService.instance
+                                            .syncFromPreferences(prefs);
+                                      } catch (error) {
+                                        debugPrint(
+                                          'Noor reminder sync failed: ${error.runtimeType}',
+                                        );
+                                      }
+                                    }
+                                  },
                                 ),
                               ),
                               ListTile(
@@ -773,6 +840,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               ),
                             ],
                           ),
+                          Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: NoorRatingCard(
+                              key: const Key('settings_rate_noor'),
+                              bengali: bn,
+                            ),
+                          ),
                         ],
                         MoreUtility.notifications => [
                           Column(
@@ -813,6 +887,26 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 onChanged:
                                     (value) => _setNotification(
                                       'notifications_adhkar_enabled',
+                                      value,
+                                    ),
+                              ),
+                              const Divider(height: 1),
+                              SwitchListTile(
+                                key: const Key('friday_notifications_switch'),
+                                title: Text(
+                                  bn
+                                      ? 'জুমার দরুদ ও আল-কাহফ'
+                                      : 'Friday salawat and Al-Kahf',
+                                ),
+                                subtitle: Text(
+                                  bn
+                                      ? 'আল-কাহফ: বৃহস্পতিবার রাত ৮টা ও শুক্রবার সকাল ৮টা। দরুদ: শুক্রবার বিকেল ৩টা। নির্বাচিত লোকেশনের সময়।'
+                                      : 'Al-Kahf: Thursday 8 PM and Friday 8 AM. Salawat: Friday 3 PM. Uses your selected location’s time.',
+                                ),
+                                value: fridayRemindersEnabled(prefs),
+                                onChanged:
+                                    (value) => _setNotification(
+                                      fridayReminderPreference,
                                       value,
                                     ),
                               ),
@@ -995,6 +1089,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           padding: const EdgeInsets.fromLTRB(12, 11, 12, 24),
           children: [
             _accountEntry(bn),
+            const SizedBox(height: 9),
+            _personalProfileEntry(bn, prefs),
             const SizedBox(height: 9),
             _progressDashboard(s),
             const SizedBox(height: 9),

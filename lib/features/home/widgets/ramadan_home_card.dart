@@ -13,8 +13,6 @@ class RamadanHomeCard extends StatefulWidget {
     this.cityName,
     this.onLocationTap,
     this.countdownText,
-    this.fastingDone = false,
-    this.onFastingChanged,
   });
 
   final int day;
@@ -26,8 +24,6 @@ class RamadanHomeCard extends StatefulWidget {
   final String? cityName;
   final VoidCallback? onLocationTap;
   final String? countdownText;
-  final bool fastingDone;
-  final VoidCallback? onFastingChanged;
 
   @override
   State<RamadanHomeCard> createState() => _RamadanHomeCardState();
@@ -188,29 +184,6 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       ),
                     ],
                     const SizedBox(height: 10),
-                    if (widget.isRamadan && widget.onFastingChanged != null)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          key: const Key('home_fasting_toggle'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFFFFE8B0),
-                          ),
-                          onPressed: widget.onFastingChanged,
-                          icon: Icon(
-                            widget.fastingDone
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                          ),
-                          label: Text(
-                            widget.fastingDone
-                                ? (bn ? 'রোজা সম্পন্ন' : 'Fast completed')
-                                : (bn
-                                    ? 'রোজা সম্পন্ন হিসেবে রাখুন'
-                                    : 'Mark fast completed'),
-                          ),
-                        ),
-                      ),
                     Row(
                       children: [
                         _RamadanTimeChip(
