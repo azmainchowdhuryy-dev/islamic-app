@@ -142,7 +142,7 @@ void main() {
     await pumpScreen(tester, HadithDuaSection.all);
     await tester.tap(find.byKey(const Key('noor_dua_tab')));
     await tester.pumpAndSettle();
-    final topic = find.widgetWithText(ListTile, 'হিদায়াত ও ঈমান');
+    final topic = find.widgetWithText(InkWell, 'হিদায়াত ও ঈমান');
     await tester.ensureVisible(topic);
     await tester.tap(topic);
     await tester.pumpAndSettle();
