@@ -107,37 +107,17 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0x33F4D58D),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: const Color(0x66F4D58D),
-                                  ),
-                                ),
-                                child: Text(
-                                  bn ? 'রমজান মোবারক' : 'RAMADAN MUBARAK',
-                                  style: const TextStyle(
-                                    color: Color(0xFFFFE8B0),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 9),
                               Text(
-                                bn ? 'রমজানের আমল' : 'Ramadan deeds',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 24,
+                                bn ? 'রমজান মোবারক' : 'Ramadan Mubarak',
+                                key: const Key('home_ramadan_heading'),
+                                style: TextStyle(
+                                  color: const Color(0xFFFFE5AD),
+                                  fontSize: bn ? 29 : 27,
                                   fontWeight: FontWeight.w900,
+                                  height: 1.15,
                                 ),
                               ),
-                              const SizedBox(height: 3),
+                              const SizedBox(height: 7),
                               Text(
                                 widget.isRamadan
                                     ? (bn

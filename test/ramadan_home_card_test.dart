@@ -33,7 +33,12 @@ void main() {
     expect((frameStyle.border! as Border).top.width, 1.6);
     expect(tester.getSize(frame).height, greaterThanOrEqualTo(232));
     expect(find.text('রমজান মোবারক'), findsOneWidget);
-    expect(find.text('রমজানের আমল'), findsOneWidget);
+    expect(find.text('রমজানের আমল'), findsNothing);
+    final heading = tester.widget<Text>(
+      find.byKey(const Key('home_ramadan_heading')),
+    );
+    expect(heading.data, 'রমজান মোবারক');
+    expect(heading.style?.fontSize, greaterThanOrEqualTo(28));
     expect(find.text('আজ ১০তম রোজা'), findsOneWidget);
     expect(find.text('সেহরির শেষ'), findsOneWidget);
     expect(find.text('ইফতার'), findsOneWidget);
@@ -88,8 +93,8 @@ void main() {
       ),
     );
 
-    expect(find.text('RAMADAN MUBARAK'), findsOneWidget);
-    expect(find.text('Ramadan deeds'), findsOneWidget);
+    expect(find.text('Ramadan Mubarak'), findsOneWidget);
+    expect(find.text('Ramadan deeds'), findsNothing);
     expect(find.text('Day 12 of Ramadan'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
