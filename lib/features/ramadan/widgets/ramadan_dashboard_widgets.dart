@@ -1,3 +1,5 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:hijri_date_time/hijri_date_time.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,6 +57,86 @@ String ramadanDate(DateTime date, AppStrings strings) {
   ];
   final month = (strings.lang == 'bn' ? bn : en)[date.month - 1];
   return '${strings.digits(date.day)} $month';
+}
+
+/// Shared status panel for the Home banner and the Ramadan Corner.
+class RamadanStatusPanel extends StatelessWidget {
+  const RamadanStatusPanel({super.key, this.label, this.value, this.location});
+
+  final String? label;
+  final Widget? value;
+  final Widget? location;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasStatus = label != null || value != null;
+    if (!hasStatus) {
+      return Align(alignment: Alignment.centerRight, child: location);
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xBB082D22),
+        border: Border.all(color: const Color(0x88E3BE70)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (label != null)
+                  Text(
+                    label!,
+                    style: const TextStyle(
+                      color: Color(0xFFD3E7DA),
+                      fontSize: 12,
+                    ),
+                  ),
+                if (label != null && value != null) const SizedBox(height: 3),
+                if (value != null)
+                  DefaultTextStyle.merge(
+                    style: const TextStyle(
+                      color: noorGold,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w900,
+                    ),
+                    child: value!,
+                  ),
+              ],
+            ),
+          ),
+          if (location != null) ...[
+            const SizedBox(width: 8),
+            Flexible(flex: 4, child: location!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Scales only when needed so all digits fit beside the location selector.
+class RamadanCountdownText extends StatelessWidget {
+  const RamadanCountdownText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+    ),
+  );
 }
 
 /// Compact location selector beside a Ramadan countdown.

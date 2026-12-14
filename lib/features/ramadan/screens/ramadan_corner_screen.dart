@@ -659,70 +659,38 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                         style: const TextStyle(color: noorIvory, fontSize: 13),
                       ),
                       const SizedBox(height: 14),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          color: const Color(0xBB082D22),
-                          border: Border.all(color: const Color(0x88E3BE70)),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 6,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    isRamadan
-                                        ? targetLabel
-                                        : (bn
-                                            ? 'সম্ভাব্য শুরু'
-                                            : 'Estimated start'),
-                                    style: const TextStyle(
-                                      color: Color(0xFFD3E7DA),
-                                      fontSize: 12,
-                                    ),
+                      RamadanStatusPanel(
+                        key: const Key('ramadan_corner_status_panel'),
+                        label:
+                            isRamadan
+                                ? targetLabel
+                                : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
+                        value:
+                            isRamadan
+                                ? RamadanCountdownText(
+                                  _countdown(target.difference(_now), strings),
+                                  key: const Key(
+                                    'ramadan_corner_primary_status',
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    isRamadan
-                                        ? _countdown(
-                                          target.difference(_now),
-                                          strings,
-                                        )
-                                        : calendar.isNotEmpty
-                                        ? ramadanDate(
-                                          calendar.first.date,
-                                          strings,
-                                        )
-                                        : '–',
-                                    key: const Key(
-                                      'ramadan_corner_primary_status',
-                                    ),
-                                    style: const TextStyle(
-                                      color: noorGold,
-                                      fontSize: 27,
-                                      fontWeight: FontWeight.w900,
-                                    ),
+                                )
+                                : Text(
+                                  calendar.isNotEmpty
+                                      ? ramadanDate(
+                                        calendar.first.date,
+                                        strings,
+                                      )
+                                      : '–',
+                                  key: const Key(
+                                    'ramadan_corner_primary_status',
                                   ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              flex: 4,
-                              child: RamadanLocationChip(
-                                key: const Key('ramadan_corner_location_chip'),
-                                cityName:
-                                    _upazila?.name(strings.lang) ??
-                                    _district?.name(strings.lang) ??
-                                    widget.cityName,
-                                onTap: () => _openLocationOptions(strings),
-                              ),
-                            ),
-                          ],
+                                ),
+                        location: RamadanLocationChip(
+                          key: const Key('ramadan_corner_location_chip'),
+                          cityName:
+                              _upazila?.name(strings.lang) ??
+                              _district?.name(strings.lang) ??
+                              widget.cityName,
+                          onTap: () => _openLocationOptions(strings),
                         ),
                       ),
                     ],

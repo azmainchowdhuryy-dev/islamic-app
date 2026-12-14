@@ -37,6 +37,7 @@ import '../../../shared/widgets/noor_emerald_style.dart' show NoorBrandLockup;
 import '../../../shared/widgets/noor_rating_card.dart';
 import '../widgets/noor_daily_ayah.dart';
 import '../../ramadan/screens/ramadan_corner_screen.dart';
+import '../../ramadan/widgets/ramadan_dashboard_widgets.dart';
 import '../../sins_guide/sins_guide_screen.dart';
 import '../widgets/eid_greeting_dialog.dart';
 import '../widgets/friday_kahf_dialog.dart';
@@ -1259,6 +1260,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         onLocationTap: () => _choosePrayerLocation(lang),
                         language: lang,
                         countdownLabel:
+                            hijriDate.month == 9 ? ramadanCountdownLabel : null,
+                        countdownValue:
                             hijriDate.month != 9
                                 ? null
                                 : ValueListenableBuilder<DateTime>(
@@ -1272,8 +1275,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       ramadanTarget.difference(local),
                                       s,
                                     );
-                                    return Text(
-                                      '$ramadanCountdownLabel · $countdown',
+                                    return RamadanCountdownText(
+                                      countdown,
+                                      key: const Key('home_ramadan_countdown'),
                                     );
                                   },
                                 ),

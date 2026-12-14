@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../lib/features/home/widgets/ramadan_home_card.dart';
+import '../lib/features/ramadan/widgets/ramadan_dashboard_widgets.dart';
+import '../lib/shared/widgets/noor_emerald_style.dart';
 
 void main() {
   testWidgets('Ramadan home card shows Bengali details and responds to tap', (
@@ -97,14 +99,21 @@ void main() {
             suhoorTime: '04:40 AM',
             iftarTime: '06:15 PM',
             onTap: () {},
-            countdownText: 'Until iftar · 01:19:03',
+            countdownLabel: 'Until iftar',
+            countdownValue: const RamadanCountdownText('01:19:03'),
             cityName: 'Mirzapur, Tangail',
             onLocationTap: () {},
           ),
         ),
       ),
     );
-    final counter = find.text('Until iftar · 01:19:03');
+    final label = find.text('Until iftar');
+    final counter = find.text('01:19:03');
+    expect(find.byType(RamadanStatusPanel), findsOneWidget);
+    expect(tester.getRect(label).bottom, lessThan(tester.getRect(counter).top));
+    final numberStyle = DefaultTextStyle.of(tester.element(counter)).style;
+    expect(numberStyle.color, noorGold);
+    expect(numberStyle.fontSize, 27);
     final city = find.byKey(const Key('ramadan_card_location_picker'));
     expect(counter, findsOneWidget);
     expect(
@@ -118,6 +127,55 @@ void main() {
     expect(find.byKey(const Key('home_fasting_toggle')), findsNothing);
     expect(find.text('Mark fast completed'), findsNothing);
     expect(find.text('06:15 PM'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('Bengali suhoor countdown keeps location available at 2x text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 680);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    var locationTapped = false;
+    var cardTapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder:
+            (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(2)),
+              child: child!,
+            ),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: RamadanHomeCard(
+              day: 9,
+              language: 'bn',
+              suhoorTime: '০৪:৪০ AM',
+              iftarTime: '০৬:১৫ PM',
+              onTap: () => cardTapped = true,
+              countdownLabel: 'সেহরির শেষ পর্যন্ত',
+              countdownValue: const RamadanCountdownText('১০:১৯:০৩'),
+              cityName: 'মির্জাপুর, টাঙ্গাইল',
+              onLocationTap: () => locationTapped = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    final number = find.byType(RamadanCountdownText);
+    final location = find.byKey(const Key('ramadan_card_location_picker'));
+    expect(find.text('১০:১৯:০৩'), findsOneWidget);
+    expect(
+      tester.getRect(number).right,
+      lessThan(tester.getRect(location).left),
+    );
+    await tester.tap(location);
+    expect(locationTapped, isTrue);
+    expect(cardTapped, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
