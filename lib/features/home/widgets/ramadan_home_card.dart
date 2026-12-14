@@ -83,60 +83,66 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0x33F4D58D),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: const Color(0x66F4D58D),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0x33F4D58D),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: const Color(0x66F4D58D),
+                                  ),
+                                ),
+                                child: Text(
+                                  bn ? 'রমজান মোবারক' : 'RAMADAN MUBARAK',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFE8B0),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
-                            ),
-                            child: Text(
-                              bn ? 'রমজান মোবারক' : 'RAMADAN MUBARAK',
-                              style: const TextStyle(
-                                color: Color(0xFFFFE8B0),
-                                fontSize: 10,
-                                letterSpacing: .7,
-                                fontWeight: FontWeight.w800,
+                              const SizedBox(height: 7),
+                              Text(
+                                bn ? 'রমজানের আমল' : 'Ramadan deeds',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                            ),
+                              Text(
+                                widget.isRamadan
+                                    ? (bn
+                                        ? 'আজ ${day}তম রোজা'
+                                        : 'Day $day of Ramadan')
+                                    : (bn
+                                        ? 'রমজানের প্রস্তুতি ও আমল'
+                                        : 'Prepare for Ramadan'),
+                                style: const TextStyle(
+                                  color: Color(0xFFD6E8DF),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
+                        _RamadanMoon(day: widget.isRamadan ? widget.day : 1),
                         const Icon(
                           Icons.arrow_forward_rounded,
                           color: Color(0xFFFFE8B0),
-                          size: 19,
+                          size: 18,
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      bn ? 'রমজানের আমল' : 'Ramadan deeds',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      widget.isRamadan
-                          ? (bn ? 'আজ $dayতম রোজা' : 'Day $day of Ramadan')
-                          : (bn
-                              ? 'রমজানের প্রস্তুতি ও আমল'
-                              : 'Prepare for Ramadan'),
-                      style: const TextStyle(
-                        color: Color(0xFFD6E8DF),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
                     ),
                     if (widget.countdownValue != null ||
                         (widget.cityName != null &&
@@ -160,26 +166,25 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       ),
                     ],
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _RamadanTimeChip(
-                          icon: Icons.nights_stay_rounded,
-                          label:
-                              widget.isRamadan
-                                  ? (bn ? 'সেহরির শেষ' : 'Suhoor ends')
-                                  : (bn ? 'ফজর' : 'Fajr'),
-                          time: widget.suhoorTime,
-                        ),
-                        const SizedBox(width: 9),
-                        _RamadanTimeChip(
-                          icon: Icons.wb_twilight_rounded,
-                          label:
-                              widget.isRamadan
-                                  ? (bn ? 'ইফতার' : 'Iftar')
-                                  : (bn ? 'মাগরিব' : 'Maghrib'),
-                          time: widget.iftarTime,
-                        ),
-                      ],
+                    RamadanMealTimes(
+                      suhoorTitle:
+                          widget.isRamadan
+                              ? (bn ? 'সেহরির শেষ' : 'Suhoor ends')
+                              : (bn ? 'ফজর' : 'Fajr'),
+                      suhoorTime: widget.suhoorTime,
+                      suhoorNote:
+                          widget.isRamadan
+                              ? (bn ? 'ফজরের ওয়াক্ত শুরু' : 'Fajr begins')
+                              : null,
+                      iftarTitle:
+                          widget.isRamadan
+                              ? (bn ? 'ইফতার' : 'Iftar')
+                              : (bn ? 'মাগরিব' : 'Maghrib'),
+                      iftarTime: widget.iftarTime,
+                      iftarNote:
+                          widget.isRamadan
+                              ? (bn ? 'মাগরিবের ওয়াক্ত শুরু' : 'Maghrib begins')
+                              : null,
                     ),
                     if (widget.showFastingGuideLabel) ...[
                       const SizedBox(height: 10),
@@ -211,62 +216,92 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
   }
 }
 
-class _RamadanTimeChip extends StatelessWidget {
-  const _RamadanTimeChip({
-    required this.icon,
-    required this.label,
-    required this.time,
-  });
+/// A decorative month-progress illustration, not an astronomical moon phase.
+class _RamadanMoon extends StatelessWidget {
+  const _RamadanMoon({required this.day});
 
-  final IconData icon;
-  final String label;
-  final String time;
+  final int day;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        decoration: BoxDecoration(
-          color: const Color(0x3320312D),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0x447CC1A9)),
-        ),
-        child: Row(
+    final progress = (day.clamp(1, 30) - 1) / 29;
+    final diameter = 42.0 + 36.0 * progress;
+    // Reserve the full space so the title and the countdown never shift.
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 90,
+        height: 90,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Icon(icon, color: const Color(0xFFF4D58D), size: 17),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFFC5DAD0),
-                      fontSize: 9,
-                    ),
-                  ),
-                  Text(
-                    time,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+            const Positioned(
+              top: 9,
+              right: 5,
+              child: Icon(
+                Icons.auto_awesome,
+                color: Color(0xFFF4D58D),
+                size: 13,
               ),
+            ),
+            const Positioned(
+              bottom: 12,
+              left: 3,
+              child: Icon(
+                Icons.auto_awesome,
+                color: Color(0xBFF4D58D),
+                size: 10,
+              ),
+            ),
+            SizedBox.square(
+              key: const Key('home_ramadan_moon'),
+              dimension: diameter,
+              child: const CustomPaint(painter: _RamadanMoonPainter()),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _RamadanMoonPainter extends CustomPainter {
+  const _RamadanMoonPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.shortestSide / 2;
+    final center = size.center(Offset.zero);
+    final circle = Rect.fromCircle(center: center, radius: radius);
+    final cutout = Rect.fromCircle(
+      center: center.translate(radius * .36, -radius * .20),
+      radius: radius * .88,
+    );
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0x36F4D58D), Color(0x05F4D58D)],
+        ).createShader(circle),
+    );
+    final crescent = Path.combine(
+      PathOperation.difference,
+      Path()..addOval(circle),
+      Path()..addOval(cutout),
+    );
+    canvas.drawPath(
+      crescent,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF4CD), Color(0xFFF4CD75), Color(0xFFC99843)],
+        ).createShader(circle),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RamadanMoonPainter oldDelegate) => false;
 }
 
 class _RamadanBackdropPainter extends CustomPainter {
@@ -279,7 +314,6 @@ class _RamadanBackdropPainter extends CustomPainter {
     final width = size.width;
     final height = size.height;
     final gold = const Color(0xFFF4D58D);
-    final ivory = const Color(0xFFFFE9B8);
 
     final background =
         Paint()
@@ -289,29 +323,6 @@ class _RamadanBackdropPainter extends CustomPainter {
             colors: [Color(0xFF0B3B36), Color(0xFF10534A), Color(0xFF092C2A)],
           ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, background);
-
-    final moonCenter = Offset(width * .79, height * .25);
-    final moonGlow =
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              gold.withValues(alpha: .20 + glow * .12),
-              gold.withValues(alpha: .05),
-              Colors.transparent,
-            ],
-          ).createShader(
-            Rect.fromCircle(center: moonCenter, radius: 43 + glow * 8),
-          );
-    canvas.drawCircle(moonCenter, 43 + glow * 8, moonGlow);
-
-    final crescent =
-        Path()
-          ..fillType = PathFillType.evenOdd
-          ..addOval(Rect.fromCircle(center: moonCenter, radius: 16))
-          ..addOval(
-            Rect.fromCircle(center: moonCenter.translate(7, -5), radius: 14),
-          );
-    canvas.drawPath(crescent, Paint()..color = ivory);
 
     final starPaint = Paint()..color = const Color(0xFFDDEBDD);
     const stars = <Offset>[
@@ -457,5 +468,102 @@ class _RamadanBackdropPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _RamadanBackdropPainter oldDelegate) {
     return oldDelegate.glow != glow;
+  }
+}
+
+class RamadanCalendarHomeTile extends StatelessWidget {
+  const RamadanCalendarHomeTile({
+    super.key,
+    required this.language,
+    required this.onTap,
+  });
+
+  final String language;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bn = language == 'bn';
+    return Material(
+      type: MaterialType.transparency,
+      borderRadius: BorderRadius.circular(19),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: const Color(0xB5D7AD62)),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF164D40), Color(0xFF0B3028)],
+          ),
+        ),
+        child: InkWell(
+          key: const Key('home_ramadan_calendar_card'),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 49,
+                  height: 49,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0x99F4D58D)),
+                    color: const Color(0x33F4D58D),
+                  ),
+                  child: const Icon(
+                    Icons.calendar_month_rounded,
+                    color: Color(0xFFFFE5A8),
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bn ? 'রমজানের ক্যালেন্ডার' : 'Ramadan Calendar',
+                        style: const TextStyle(
+                          color: Color(0xFFFFEDBD),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        bn
+                            ? 'দিনভিত্তিক সেহরি ও ইফতারের সময়সূচি'
+                            : 'Daily Suhoor and Iftar timetable',
+                        style: const TextStyle(
+                          color: Color(0xFFD3E7DA),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: const BoxDecoration(
+                    color: Color(0x26F4D58D),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFFFFE5A8),
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

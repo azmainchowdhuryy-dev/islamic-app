@@ -30,6 +30,9 @@ void main() {
     expect(find.text('আজ ১০তম রোজা'), findsOneWidget);
     expect(find.text('সেহরির শেষ'), findsOneWidget);
     expect(find.text('ইফতার'), findsOneWidget);
+    expect(find.byType(RamadanMealTimes), findsOneWidget);
+    expect(find.text('ফজরের ওয়াক্ত শুরু'), findsOneWidget);
+    expect(find.text('মাগরিবের ওয়াক্ত শুরু'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('home_ramadan_card')));
     expect(tapped, isTrue);
@@ -149,18 +152,20 @@ void main() {
               child: child!,
             ),
         home: Scaffold(
-          body: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: RamadanHomeCard(
-              day: 9,
-              language: 'bn',
-              suhoorTime: '০৪:৪০ AM',
-              iftarTime: '০৬:১৫ PM',
-              onTap: () => cardTapped = true,
-              countdownLabel: 'সেহরির শেষ পর্যন্ত',
-              countdownValue: const RamadanCountdownText('১০:১৯:০৩'),
-              cityName: 'মির্জাপুর, টাঙ্গাইল',
-              onLocationTap: () => locationTapped = true,
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: RamadanHomeCard(
+                day: 9,
+                language: 'bn',
+                suhoorTime: '০৪:৪০ AM',
+                iftarTime: '০৬:১৫ PM',
+                onTap: () => cardTapped = true,
+                countdownLabel: 'সেহরির শেষ পর্যন্ত',
+                countdownValue: const RamadanCountdownText('১০:১৯:০৩'),
+                cityName: 'মির্জাপুর, টাঙ্গাইল',
+                onLocationTap: () => locationTapped = true,
+              ),
             ),
           ),
         ),
@@ -178,5 +183,51 @@ void main() {
     expect(cardTapped, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('Ramadan moon grows daily without shifting its center', (
+    tester,
+  ) async {
+    double? previousWidth;
+    Offset? firstCenter;
+    for (var day = 1; day <= 30; day++) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RamadanHomeCard(
+              day: day,
+              language: 'en',
+              suhoorTime: '04:40 AM',
+              iftarTime: '06:15 PM',
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      final moon = tester.getRect(find.byKey(const Key('home_ramadan_moon')));
+      final center = firstCenter ??= moon.center;
+      expect(moon.center.dx, closeTo(center.dx, .001));
+      expect(moon.center.dy, closeTo(center.dy, .001));
+      if (previousWidth != null) expect(moon.width, greaterThan(previousWidth));
+      previousWidth = moon.width;
+    }
+    expect(previousWidth, 78);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Calendar tile opens the Ramadan destination', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RamadanCalendarHomeTile(
+            language: 'bn',
+            onTap: () => tapped = true,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('রমজানের ক্যালেন্ডার'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_ramadan_calendar_card')));
+    expect(tapped, isTrue);
   });
 }

@@ -711,40 +711,13 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           ),
           const SizedBox(height: 8),
           if (isRamadan || calendar.isNotEmpty)
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final stack =
-                    constraints.maxWidth < 294 ||
-                    MediaQuery.textScalerOf(context).scale(16) > 25;
-                final cards = [
-                  _timeCard(
-                    icon: Icons.wb_twilight_rounded,
-                    title: bn ? 'সেহরি শেষ' : 'Suhoor ends',
-                    time: _time(todayTimes.fajr, strings),
-                    note: bn ? 'ফজরের ওয়াক্ত শুরু' : 'Fajr begins',
-                  ),
-                  _timeCard(
-                    icon: Icons.sunny,
-                    title: bn ? 'ইফতার' : 'Iftar',
-                    time: _time(todayTimes.maghrib, strings),
-                    note: bn ? 'মাগরিবের ওয়াক্ত শুরু' : 'Maghrib begins',
-                    sunset: true,
-                  ),
-                ];
-                return stack
-                    ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [cards[0], const SizedBox(height: 8), cards[1]],
-                    )
-                    : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: cards[0]),
-                        const SizedBox(width: 8),
-                        Expanded(child: cards[1]),
-                      ],
-                    );
-              },
+            RamadanMealTimes(
+              suhoorTitle: bn ? 'সেহরি শেষ' : 'Suhoor ends',
+              suhoorTime: _time(todayTimes.fajr, strings),
+              suhoorNote: bn ? 'ফজরের ওয়াক্ত শুরু' : 'Fajr begins',
+              iftarTitle: bn ? 'ইফতার' : 'Iftar',
+              iftarTime: _time(todayTimes.maghrib, strings),
+              iftarNote: bn ? 'মাগরিবের ওয়াক্ত শুরু' : 'Maghrib begins',
             ),
           const SizedBox(height: 9),
           Text(
@@ -967,60 +940,6 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       ),
     ],
   );
-
-  Widget _timeCard({
-    required IconData icon,
-    required String title,
-    required String time,
-    required String note,
-    bool sunset = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: sunset ? const Color(0xFF9C8756) : const Color(0xFF488973),
-        ),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors:
-              sunset
-                  ? const [Color(0xFF554B31), Color(0xFF19382A)]
-                  : const [Color(0xFF175746), Color(0xFF0B382D)],
-        ),
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: noorGold, size: 22),
-          const SizedBox(height: 6),
-          Text(
-            title,
-            style: const TextStyle(
-              color: noorIvory,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            time,
-            style: const TextStyle(
-              color: noorGold,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            note,
-            style: const TextStyle(color: Color(0xFFD2E5D8), fontSize: 11),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _RamadanDay {

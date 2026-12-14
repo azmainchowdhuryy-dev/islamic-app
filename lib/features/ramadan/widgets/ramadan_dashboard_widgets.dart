@@ -188,6 +188,129 @@ class RamadanLocationChip extends StatelessWidget {
   );
 }
 
+/// The same two timetable cards appear in the Home banner and Ramadan Corner.
+class RamadanMealTimes extends StatelessWidget {
+  const RamadanMealTimes({
+    super.key,
+    required this.suhoorTitle,
+    required this.suhoorTime,
+    this.suhoorNote,
+    required this.iftarTitle,
+    required this.iftarTime,
+    this.iftarNote,
+  });
+
+  final String suhoorTitle;
+  final String suhoorTime;
+  final String? suhoorNote;
+  final String iftarTitle;
+  final String iftarTime;
+  final String? iftarNote;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final stack =
+          constraints.maxWidth < 294 ||
+          MediaQuery.textScalerOf(context).scale(16) > 25;
+      final suhoor = _RamadanMealTime(
+        icon: Icons.wb_twilight_rounded,
+        title: suhoorTitle,
+        time: suhoorTime,
+        note: suhoorNote,
+      );
+      final iftar = _RamadanMealTime(
+        icon: Icons.sunny,
+        title: iftarTitle,
+        time: iftarTime,
+        note: iftarNote,
+        sunset: true,
+      );
+      return stack
+          ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [suhoor, const SizedBox(height: 8), iftar],
+          )
+          : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: suhoor),
+              const SizedBox(width: 8),
+              Expanded(child: iftar),
+            ],
+          );
+    },
+  );
+}
+
+class _RamadanMealTime extends StatelessWidget {
+  const _RamadanMealTime({
+    required this.icon,
+    required this.title,
+    required this.time,
+    required this.note,
+    this.sunset = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String time;
+  final String? note;
+  final bool sunset;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: sunset ? const Color(0xFF9C8756) : const Color(0xFF488973),
+      ),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors:
+            sunset
+                ? const [Color(0xFF554B31), Color(0xFF19382A)]
+                : const [Color(0xFF175746), Color(0xFF0B382D)],
+      ),
+    ),
+    padding: const EdgeInsets.all(12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: noorGold, size: 22),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 3),
+        FittedBox(
+          alignment: Alignment.centerLeft,
+          fit: BoxFit.scaleDown,
+          child: Text(
+            time,
+            softWrap: false,
+            style: const TextStyle(
+              color: noorGold,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        if (note != null) ...[
+          const SizedBox(height: 3),
+          Text(
+            note!,
+            style: const TextStyle(color: Color(0xFFD2E5D8), fontSize: 11),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
 class RamadanArtwork extends StatelessWidget {
   const RamadanArtwork({super.key});
 
