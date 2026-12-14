@@ -43,8 +43,8 @@ class NoorNotificationService {
     try {
       await _plugin.initialize(
         settings,
-        onDidReceiveNotificationResponse: (response) =>
-            openNotificationPayload(response.payload),
+        onDidReceiveNotificationResponse:
+            (response) => openNotificationPayload(response.payload),
       );
     } on MissingPluginException {
       // Widget tests and unsupported platforms may not register the Android plugin.
@@ -76,20 +76,21 @@ class NoorNotificationService {
     _pendingPayload = null;
     navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => Consumer(
-          builder: (context, ref, _) {
-            final language = ref.watch(stringsProvider).lang;
-            return switch (payload) {
-              fridayDarudPayload => FridayDarudScreen(
-                bengali: language == 'bn',
-              ),
-              fridayKahfPayload => FridayKahfReader(language: language),
-              _ => const HadithDuaScreen(
-                section: HadithDuaSection.morningEveningDua,
-              ),
-            };
-          },
-        ),
+        builder:
+            (_) => Consumer(
+              builder: (context, ref, _) {
+                final language = ref.watch(stringsProvider).lang;
+                return switch (payload) {
+                  fridayDarudPayload => FridayDarudScreen(
+                    bengali: language == 'bn',
+                  ),
+                  fridayKahfPayload => FridayKahfReader(language: language),
+                  _ => const HadithDuaScreen(
+                    section: HadithDuaSection.morningEveningDua,
+                  ),
+                };
+              },
+            ),
       ),
     );
   }
@@ -102,10 +103,11 @@ class NoorNotificationService {
   Future<bool> requestPermission() async {
     await initialize();
     try {
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
+      final android =
+          _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
       final granted = await android?.requestNotificationsPermission();
       return granted == true;
     } on MissingPluginException {
@@ -129,9 +131,10 @@ class NoorNotificationService {
       final prayerEnabled =
           prefs.getBool('notifications_prayer_enabled') ?? false;
       final weeklyEnabled = fridayRemindersEnabled(prefs);
-      final city = adhkarEnabled || prayerEnabled || weeklyEnabled
-          ? await _selectedCity(prefs)
-          : null;
+      final city =
+          adhkarEnabled || prayerEnabled || weeklyEnabled
+              ? await _selectedCity(prefs)
+              : null;
       if (weeklyEnabled && city != null) {
         await _scheduleFridayReminders(
           city,
@@ -201,9 +204,10 @@ class NoorNotificationService {
       hour: morningHour,
       minute: morningMinute,
       title: bn ? 'সকালের যিকিরের সময়' : 'Morning adhkar reminder',
-      body: bn
-          ? 'সকালের মাসনুন যিকির ও দোয়া পড়ে নিন।'
-          : 'Read the morning adhkar and duas.',
+      body:
+          bn
+              ? 'সকালের মাসনুন যিকির ও দোয়া পড়ে নিন।'
+              : 'Read the morning adhkar and duas.',
       payload: 'morning_evening_adhkar',
       timeZone: timeZone,
     );
@@ -212,9 +216,10 @@ class NoorNotificationService {
       hour: eveningHour,
       minute: eveningMinute,
       title: bn ? 'সন্ধ্যার যিকিরের সময়' : 'Evening adhkar reminder',
-      body: bn
-          ? 'সন্ধ্যার মাসনুন যিকির ও দোয়া পড়ে নিন।'
-          : 'Read the evening adhkar and duas.',
+      body:
+          bn
+              ? 'সন্ধ্যার মাসনুন যিকির ও দোয়া পড়ে নিন।'
+              : 'Read the evening adhkar and duas.',
       payload: 'morning_evening_adhkar',
       timeZone: timeZone,
     );

@@ -9,10 +9,11 @@ Future<HomeCity?> pickPrayerLocation(
   String? selectedCityId,
 }) => Navigator.of(context).push<HomeCity>(
   MaterialPageRoute(
-    builder: (_) => PrayerLocationScreen(
-      language: language,
-      selectedCityId: selectedCityId,
-    ),
+    builder:
+        (_) => PrayerLocationScreen(
+          language: language,
+          selectedCityId: selectedCityId,
+        ),
   ),
 );
 
@@ -62,9 +63,10 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
     final city = _city;
     final compact = MediaQuery.sizeOf(context).height < 560;
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final secondTitle = country?.code == 'BD'
-        ? _s('জেলা বা এলাকা বেছে নাও', 'Choose a district or area')
-        : _s('শহর বেছে নাও', 'Choose a city');
+    final secondTitle =
+        country?.code == 'BD'
+            ? _s('জেলা বা এলাকা বেছে নাও', 'Choose a district or area')
+            : _s('শহর বেছে নাও', 'Choose a city');
     return Scaffold(
       backgroundColor: const Color(0xff082a21),
       appBar: AppBar(
@@ -106,11 +108,12 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                       if (country != null)
                         TextButton.icon(
                           key: const Key('prayer_change_country'),
-                          onPressed: () => setState(() {
-                            _country = null;
-                            _city = null;
-                            _search.clear();
-                          }),
+                          onPressed:
+                              () => setState(() {
+                                _country = null;
+                                _city = null;
+                                _search.clear();
+                              }),
                           icon: const Icon(Icons.swap_horiz, color: gold),
                           label: Text(
                             country.name(widget.language),
@@ -157,18 +160,20 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
             Expanded(
               child: countries.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => Center(
-                  child: TextButton(
-                    onPressed: () => ref.invalidate(prayerCountriesProvider),
-                    child: Text(
-                      _s(
-                        'তালিকা পাওয়া যায়নি। আবার চেষ্টা করো।',
-                        'List unavailable. Try again.',
+                error:
+                    (_, _) => Center(
+                      child: TextButton(
+                        onPressed:
+                            () => ref.invalidate(prayerCountriesProvider),
+                        child: Text(
+                          _s(
+                            'তালিকা পাওয়া যায়নি। আবার চেষ্টা করো।',
+                            'List unavailable. Try again.',
+                          ),
+                          style: const TextStyle(color: gold),
+                        ),
                       ),
-                      style: const TextStyle(color: gold),
                     ),
-                  ),
-                ),
                 data: (all) {
                   final rows = <Widget>[
                     if (country == null)
@@ -180,11 +185,12 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                           icon: Icons.flag_outlined,
                           title: item.name(widget.language),
                           subtitle: _bn ? item.nameEn : null,
-                          onTap: () => setState(() {
-                            _country = item;
-                            _city = null;
-                            _search.clear();
-                          }),
+                          onTap:
+                              () => setState(() {
+                                _country = item;
+                                _city = null;
+                                _search.clear();
+                              }),
                         )
                     else
                       for (final item in country.cities.where(
@@ -207,17 +213,17 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                   ];
                   return rows.isEmpty
                       ? Center(
-                          child: Text(
-                            _s('কোনো ফল পাওয়া যায়নি', 'No matches'),
-                            style: const TextStyle(color: ivory),
-                          ),
-                        )
+                        child: Text(
+                          _s('কোনো ফল পাওয়া যায়নি', 'No matches'),
+                          style: const TextStyle(color: ivory),
+                        ),
+                      )
                       : ListView(
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.fromLTRB(16, 3, 16, 8),
-                          children: rows,
-                        );
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(16, 3, 16, 8),
+                        children: rows,
+                      );
                 },
               ),
             ),
@@ -243,9 +249,10 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                         backgroundColor: gold,
                         foregroundColor: const Color(0xff082a21),
                       ),
-                      onPressed: city == null
-                          ? null
-                          : () => Navigator.pop(context, city),
+                      onPressed:
+                          city == null
+                              ? null
+                              : () => Navigator.pop(context, city),
                       child: Text(_s('চালিয়ে যান', 'Continue')),
                     ),
                   ],
@@ -280,9 +287,13 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
-        subtitle: subtitle == null
-            ? null
-            : Text(subtitle, style: const TextStyle(color: Color(0xffc0d8ce))),
+        subtitle:
+            subtitle == null
+                ? null
+                : Text(
+                  subtitle,
+                  style: const TextStyle(color: Color(0xffc0d8ce)),
+                ),
         trailing: Icon(
           selected ? Icons.check_circle : Icons.chevron_right,
           color: const Color(0xfff1d294),

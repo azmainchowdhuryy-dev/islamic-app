@@ -152,11 +152,13 @@ void main() {
           homeCitiesProvider.overrideWith((_) => const [_dhaka]),
         ],
         child: MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(1.3)),
-            child: child!,
-          ),
+          builder:
+              (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(1.3)),
+                child: child!,
+              ),
           home: const MoreScreen(),
         ),
       ),

@@ -63,9 +63,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     Scrollable.ensureVisible(
       target,
       alignment: 0.04,
-      duration: MediaQuery.disableAnimationsOf(target)
-          ? Duration.zero
-          : const Duration(milliseconds: 420),
+      duration:
+          MediaQuery.disableAnimationsOf(target)
+              ? Duration.zero
+              : const Duration(milliseconds: 420),
       curve: Curves.easeInOutCubic,
     );
   }
@@ -253,27 +254,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final bn = language == 'bn';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('home_confirm_profile_location'),
-        title: Text(bn ? 'এই লোকেশনটি সেট করতে চান?' : 'Set this location?'),
-        content: Text(
-          bn
-              ? '${selected.name(language)} আপনার প্রোফাইল ও হোমের নামাজের সময়সূচিতে সেট হবে।'
-              : '${selected.name(language)} will be saved to your profile and used for prayer times on Home.',
-        ),
-        actions: [
-          TextButton(
-            key: const Key('home_cancel_profile_location'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(bn ? 'না, আগেরটাই থাক' : 'No, keep current'),
+      builder:
+          (context) => AlertDialog(
+            key: const Key('home_confirm_profile_location'),
+            title: Text(
+              bn ? 'এই লোকেশনটি সেট করতে চান?' : 'Set this location?',
+            ),
+            content: Text(
+              bn
+                  ? '${selected.name(language)} আপনার প্রোফাইল ও হোমের নামাজের সময়সূচিতে সেট হবে।'
+                  : '${selected.name(language)} will be saved to your profile and used for prayer times on Home.',
+            ),
+            actions: [
+              TextButton(
+                key: const Key('home_cancel_profile_location'),
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(bn ? 'না, আগেরটাই থাক' : 'No, keep current'),
+              ),
+              FilledButton(
+                key: const Key('home_save_profile_location'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(bn ? 'হ্যাঁ, সেট করুন' : 'Yes, set location'),
+              ),
+            ],
           ),
-          FilledButton(
-            key: const Key('home_save_profile_location'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(bn ? 'হ্যাঁ, সেট করুন' : 'Yes, set location'),
-          ),
-        ],
-      ),
     );
     if (mounted && confirmed == true) await _saveCity(selected.id);
   }
@@ -303,9 +307,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     Set<String> current,
     String dateKey,
   ) async {
-    final base = _homePrayerOverrideDateKey == dateKey
-        ? (_homePrayerDoneOverride ?? current)
-        : current;
+    final base =
+        _homePrayerOverrideDateKey == dateKey
+            ? (_homePrayerDoneOverride ?? current)
+            : current;
     final next = Set<String>.from(base);
     if (!next.add(key)) next.remove(key);
 
@@ -395,12 +400,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         backgroundColor: const Color(0xFF052C23),
         body: citiesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => Center(
-            child: Text(
-              s.t('prayer_error'),
-              style: const TextStyle(color: AppColors.primaryText),
-            ),
-          ),
+          error:
+              (error, stack) => Center(
+                child: Text(
+                  s.t('prayer_error'),
+                  style: const TextStyle(color: AppColors.primaryText),
+                ),
+              ),
           data: (cities) {
             final city = cities.firstWhere(
               (item) => item.id == _cityId,
@@ -512,18 +518,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             widthFactor: .82,
                             heightFactor: 1,
                             child: AnimatedSwitcher(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 420),
+                              duration:
+                                  MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 420),
                               switchInCurve: Curves.easeOut,
                               switchOutCurve: Curves.easeIn,
-                              layoutBuilder: (current, previous) => Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  ...previous,
-                                  if (current != null) current,
-                                ],
-                              ),
+                              layoutBuilder:
+                                  (current, previous) => Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      ...previous,
+                                      if (current != null) current,
+                                    ],
+                                  ),
                               child: Image.asset(
                                 'assets/images/$prayerArtwork',
                                 key: ValueKey(prayerArtwork),
@@ -552,23 +560,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       ),
                       _HomePrayerHeroText(
-                        status: isNextObligatory
-                            ? (lang == 'bn' ? 'পরবর্তী নামাজ:' : 'Next prayer:')
-                            : s.t(displayedCountdown.statusKey),
+                        status:
+                            isNextObligatory
+                                ? (lang == 'bn'
+                                    ? 'পরবর্তী নামাজ:'
+                                    : 'Next prayer:')
+                                : s.t(displayedCountdown.statusKey),
                         prayer: nextName,
                         time: _withPeriod(displayedCountdown.target, s),
                         clock: _liveClock,
                         timeZone: city.timeZone,
                         target: displayedCountdown.target,
                         strings: s,
-                        detail: displayedCountdown.detailKey == null
-                            ? null
-                            : s.t(displayedCountdown.detailKey!),
-                        remainingLabel: isNextObligatory
-                            ? (lang == 'bn'
-                                  ? 'নামাজের জন্য বাকি'
-                                  : 'Time remaining')
-                            : null,
+                        detail:
+                            displayedCountdown.detailKey == null
+                                ? null
+                                : s.t(displayedCountdown.detailKey!),
+                        remainingLabel:
+                            isNextObligatory
+                                ? (lang == 'bn'
+                                    ? 'নামাজের জন্য বাকি'
+                                    : 'Time remaining')
+                                : null,
                       ),
                     ],
                   ),
@@ -639,9 +652,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               'Saturday',
               'Sunday',
             ];
-            final weekdayLabel = lang == 'bn'
-                ? weekdaysBn[now.weekday - 1]
-                : weekdaysEn[now.weekday - 1];
+            final weekdayLabel =
+                lang == 'bn'
+                    ? weekdaysBn[now.weekday - 1]
+                    : weekdaysEn[now.weekday - 1];
             const hijriMonthsAr = [
               'مُحَرَّم',
               'صَفَر',
@@ -670,8 +684,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               'জিলকদ',
               'জিলহজ',
             ];
-            final hijriDate = HijriDateTime.fromGregorian(bangladeshDate)
-                .add(Duration(days: _hijriOffset));
+            final hijriDate = HijriDateTime.fromGregorian(
+              bangladeshDate,
+            ).add(Duration(days: _hijriOffset));
             final tomorrowHijriDate = HijriDateTime.fromGregorian(
               bangladeshDate.add(const Duration(days: 1)),
             ).add(Duration(days: _hijriOffset));
@@ -693,8 +708,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 hijriOffset: _hijriOffset,
                 cities: cities,
                 selectedCity: city,
-                onCityChanged: (selected) =>
-                    _confirmPrayerLocation(selected, lang),
+                onCityChanged:
+                    (selected) => _confirmPrayerLocation(selected, lang),
               ),
             );
             final beforeSuhoor = now.isBefore(prayers.fajr);
@@ -706,23 +721,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               hijriOffset: _hijriOffset,
             );
             final specialHadith = specialReading?.hadith;
-            final ramadanTarget = beforeSuhoor
-                ? prayers.fajr
-                : beforeIftar
-                ? prayers.maghrib
-                : tomorrow.fajr;
-            final ramadanCountdownLabel = beforeSuhoor || !beforeIftar
-                ? (lang == 'bn' ? 'সেহরির শেষ পর্যন্ত' : 'Until suhoor ends')
-                : (lang == 'bn' ? 'ইফতার পর্যন্ত' : 'Until iftar');
-            final hijriDateLabel = lang == 'bn'
-                ? '${localizeDigits(hijriDate.day, 'bn')} ${hijriMonthsBn[hijriDate.month - 1]} ${localizeDigits(hijriDate.year, 'bn')} হিজরি'
-                : '${hijriDate.day} ${hijriMonthsAr[hijriDate.month - 1]} ${hijriDate.year} هـ';
-            final gregorianDateLabel = lang == 'bn'
-                ? '${localizeDigits(now.day, 'bn')} ${gregorianMonthsBn[now.month - 1]} ${localizeDigits(now.year, 'bn')}'
-                : '${now.day} ${gregorianMonthsEn[now.month - 1]} ${now.year}';
-            final banglaDateLabel = lang == 'bn'
-                ? '${s.digits(banglaDate.dayInt)} ${banglaDate.monthName} ${s.digits(banglaDate.yearInt)}'
-                : '${banglaDate.dayInt} ${banglaMonthsEn[banglaDate.monthInt - 1]} ${banglaDate.yearInt}';
+            final ramadanTarget =
+                beforeSuhoor
+                    ? prayers.fajr
+                    : beforeIftar
+                    ? prayers.maghrib
+                    : tomorrow.fajr;
+            final ramadanCountdownLabel =
+                beforeSuhoor || !beforeIftar
+                    ? (lang == 'bn'
+                        ? 'সেহরির শেষ পর্যন্ত'
+                        : 'Until suhoor ends')
+                    : (lang == 'bn' ? 'ইফতার পর্যন্ত' : 'Until iftar');
+            final hijriDateLabel =
+                lang == 'bn'
+                    ? '${localizeDigits(hijriDate.day, 'bn')} ${hijriMonthsBn[hijriDate.month - 1]} ${localizeDigits(hijriDate.year, 'bn')} হিজরি'
+                    : '${hijriDate.day} ${hijriMonthsAr[hijriDate.month - 1]} ${hijriDate.year} هـ';
+            final gregorianDateLabel =
+                lang == 'bn'
+                    ? '${localizeDigits(now.day, 'bn')} ${gregorianMonthsBn[now.month - 1]} ${localizeDigits(now.year, 'bn')}'
+                    : '${now.day} ${gregorianMonthsEn[now.month - 1]} ${now.year}';
+            final banglaDateLabel =
+                lang == 'bn'
+                    ? '${s.digits(banglaDate.dayInt)} ${banglaDate.monthName} ${s.digits(banglaDate.yearInt)}'
+                    : '${banglaDate.dayInt} ${banglaMonthsEn[banglaDate.monthInt - 1]} ${banglaDate.yearInt}';
 
             final todayKey =
                 '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
@@ -740,15 +762,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 (todayPrefs.getStringList('prayer_tracker_$todayKey') ?? [])
                     .where(validPrayerKeys.contains)
                     .toSet();
-            final prayerDoneKeys = _homePrayerOverrideDateKey == todayKey
-                ? Set<String>.from(_homePrayerDoneOverride ?? savedPrayerKeys)
-                : savedPrayerKeys;
+            final prayerDoneKeys =
+                _homePrayerOverrideDateKey == todayKey
+                    ? Set<String>.from(
+                      _homePrayerDoneOverride ?? savedPrayerKeys,
+                    )
+                    : savedPrayerKeys;
             final prayerDone = prayerDoneKeys.length;
             final dailyAmalDone =
                 (todayPrefs.getStringList('daily_amal_$todayKey') ?? [])
                     .where(validDailyAmalKeys.contains)
                     .toSet()
                     .length;
+            final largeHeaderText =
+                MediaQuery.textScalerOf(context).scale(13) >= 20;
             return SafeArea(
               top: false,
               child: ListView(
@@ -784,20 +811,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             const Expanded(child: NoorBrandLockup()),
                             IconButton(
                               key: const Key('home_notification_settings'),
-                              tooltip: lang == 'bn'
-                                  ? 'নোটিফিকেশন সেটিংস'
-                                  : 'Notification settings',
+                              tooltip:
+                                  lang == 'bn'
+                                      ? 'নোটিফিকেশন সেটিংস'
+                                      : 'Notification settings',
                               icon: const Icon(
                                 Icons.notifications_none_outlined,
                                 color: AppColors.primaryText,
                               ),
                               onPressed: () {
                                 ref
-                                        .read(
-                                          mainNavigationIndexProvider.notifier,
-                                        )
-                                        .state =
-                                    4;
+                                    .read(mainNavigationIndexProvider.notifier)
+                                    .state = 4;
                                 ref
                                     .read(moreNotificationJumpProvider.notifier)
                                     .state++;
@@ -809,14 +834,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 Icons.settings_outlined,
                                 color: AppColors.primaryText,
                               ),
-                              onPressed: () =>
-                                  ref
+                              onPressed:
+                                  () =>
+                                      ref
                                           .read(
                                             mainNavigationIndexProvider
                                                 .notifier,
                                           )
-                                          .state =
-                                      4,
+                                          .state = 4,
                             ),
                           ],
                         ),
@@ -828,8 +853,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               onTap: () => _openPrayerCalendar(context),
                               borderRadius: BorderRadius.circular(16),
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(
+                                constraints: BoxConstraints(
                                   minHeight: 48,
+                                  maxWidth:
+                                      largeHeaderText
+                                          ? math.min(
+                                            115.0,
+                                            MediaQuery.sizeOf(context).width *
+                                                .38,
+                                          )
+                                          : double.infinity,
                                 ),
                                 child: CustomPaint(
                                   painter: const _HomeWeekdayPlaque(),
@@ -882,7 +915,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               ),
                             ),
                             // Keep the right-hand mosque clear of live controls.
-                            const SizedBox(width: 86),
+                            if (!largeHeaderText) const SizedBox(width: 86),
                           ],
                         ),
                       ],
@@ -985,42 +1018,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                           initialValue: options.method,
                           onSelected: (method) => _saveMethod(method, city),
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: PrayerCalculation.karachi,
-                              child: Text(s.t('karachi')),
-                            ),
-                            PopupMenuItem(
-                              value: PrayerCalculation.muslimWorldLeague,
-                              child: Text(s.t('mwl')),
-                            ),
-                            PopupMenuItem(
-                              value: PrayerCalculation.egyptian,
-                              child: Text(s.t('egypt')),
-                            ),
-                            PopupMenuItem(
-                              value: PrayerCalculation.dubai,
-                              child: Text(s.t('dubai')),
-                            ),
-                            if (city.countryCode != 'BD') ...[
-                              const PopupMenuItem(
-                                value: PrayerCalculation.ummAlQura,
-                                child: Text('Umm al-Qura'),
-                              ),
-                              const PopupMenuItem(
-                                value: PrayerCalculation.northAmerica,
-                                child: Text('North America'),
-                              ),
-                              const PopupMenuItem(
-                                value: PrayerCalculation.singapore,
-                                child: Text('Singapore'),
-                              ),
-                              const PopupMenuItem(
-                                value: PrayerCalculation.qatar,
-                                child: Text('Qatar'),
-                              ),
-                            ],
-                          ],
+                          itemBuilder:
+                              (context) => [
+                                PopupMenuItem(
+                                  value: PrayerCalculation.karachi,
+                                  child: Text(s.t('karachi')),
+                                ),
+                                PopupMenuItem(
+                                  value: PrayerCalculation.muslimWorldLeague,
+                                  child: Text(s.t('mwl')),
+                                ),
+                                PopupMenuItem(
+                                  value: PrayerCalculation.egyptian,
+                                  child: Text(s.t('egypt')),
+                                ),
+                                PopupMenuItem(
+                                  value: PrayerCalculation.dubai,
+                                  child: Text(s.t('dubai')),
+                                ),
+                                if (city.countryCode != 'BD') ...[
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.ummAlQura,
+                                    child: Text('Umm al-Qura'),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.northAmerica,
+                                    child: Text('North America'),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.singapore,
+                                    child: Text('Singapore'),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: PrayerCalculation.qatar,
+                                    child: Text('Qatar'),
+                                  ),
+                                ],
+                              ],
                         ),
                         PopupMenuButton<bool>(
                           tooltip: s.t('asr_method'),
@@ -1030,16 +1064,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                           initialValue: options.hanafi,
                           onSelected: (hanafi) => _saveAsr(hanafi, city),
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: true,
-                              child: Text(s.t('hanafi')),
-                            ),
-                            PopupMenuItem(
-                              value: false,
-                              child: Text(s.t('shafi')),
-                            ),
-                          ],
+                          itemBuilder:
+                              (context) => [
+                                PopupMenuItem(
+                                  value: true,
+                                  child: Text(s.t('hanafi')),
+                                ),
+                                PopupMenuItem(
+                                  value: false,
+                                  child: Text(s.t('shafi')),
+                                ),
+                              ],
                         ),
                       ],
                     ),
@@ -1083,13 +1118,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                           minHeight: 48,
                                         ),
                                         padding: EdgeInsets.zero,
-                                        tooltip: done
-                                            ? (lang == 'bn'
-                                                  ? 'আদায় করা হয়েছে'
-                                                  : 'Marked complete')
-                                            : (lang == 'bn'
-                                                  ? 'নামাজ আদায় হয়েছে চিহ্নিত করুন'
-                                                  : 'Mark prayer complete'),
+                                        tooltip:
+                                            done
+                                                ? (lang == 'bn'
+                                                    ? 'আদায় করা হয়েছে'
+                                                    : 'Marked complete')
+                                                : (lang == 'bn'
+                                                    ? 'নামাজ আদায় হয়েছে চিহ্নিত করুন'
+                                                    : 'Mark prayer complete'),
                                         icon: DecoratedBox(
                                           decoration: const BoxDecoration(
                                             shape: BoxShape.circle,
@@ -1113,17 +1149,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                             child: Icon(
                                               done ? Icons.check_circle : icon,
                                               size: 21,
-                                              color: done
-                                                  ? AppColors.primaryAccent
-                                                  : const Color(0xFFFFD878),
+                                              color:
+                                                  done
+                                                      ? AppColors.primaryAccent
+                                                      : const Color(0xFFFFD878),
                                             ),
                                           ),
                                         ),
-                                        onPressed: () => _togglePrayerFromHome(
-                                          entry.key,
-                                          prayerDoneKeys,
-                                          todayKey,
-                                        ),
+                                        onPressed:
+                                            () => _togglePrayerFromHome(
+                                              entry.key,
+                                              prayerDoneKeys,
+                                              todayKey,
+                                            ),
                                       ),
                                       Text(
                                         s.t(entry.key),
@@ -1151,11 +1189,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   if (orderedCountdowns.length > 1)
                     ValueListenableBuilder<int>(
                       valueListenable: _prayerSlideIndex,
-                      builder: (_, slide, _) => _HomePrayerPagination(
-                        page: slide % orderedCountdowns.length,
-                        pageCount: orderedCountdowns.length,
-                        lang: lang,
-                      ),
+                      builder:
+                          (_, slide, _) => _HomePrayerPagination(
+                            page: slide % orderedCountdowns.length,
+                            pageCount: orderedCountdowns.length,
+                            lang: lang,
+                          ),
                     ),
                   Container(
                     margin: const EdgeInsets.symmetric(horizontal: 12),
@@ -1194,15 +1233,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: NoorDailyCard(
                         key: const Key('home_eid_greeting_card'),
                         title: lang == 'bn' ? 'ঈদ মোবারক' : 'Eid Mubarak',
-                        text: lang == 'bn'
-                            ? 'ঈদের তারিখ স্থানীয় চাঁদ দেখা ও ঘোষণার ওপর নির্ভর করে।'
-                            : 'The Eid date depends on local moon sighting and announcements.',
+                        text:
+                            lang == 'bn'
+                                ? 'ঈদের তারিখ স্থানীয় চাঁদ দেখা ও ঘোষণার ওপর নির্ভর করে।'
+                                : 'The Eid date depends on local moon sighting and announcements.',
                         source: hijriDateLabel,
                         action: lang == 'bn' ? 'শুভেচ্ছা' : 'Greeting',
-                        onOpen: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => EidGreetingDialog(language: lang),
-                        ),
+                        onOpen:
+                            () => showDialog<void>(
+                              context: context,
+                              builder: (_) => EidGreetingDialog(language: lang),
+                            ),
                       ),
                     ),
                   if (showRamadanHome) ...[
@@ -1215,24 +1256,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         cityName: city.name(lang),
                         onLocationTap: () => _choosePrayerLocation(lang),
                         language: lang,
-                        countdownLabel: hijriDate.month != 9
-                            ? null
-                            : ValueListenableBuilder<DateTime>(
-                                valueListenable: _liveClock,
-                                builder: (_, instant, _) {
-                                  final local = prayerClock(
-                                    instant,
-                                    city.timeZone,
-                                  );
-                                  final countdown = _countdown(
-                                    ramadanTarget.difference(local),
-                                    s,
-                                  );
-                                  return Text(
-                                    '$ramadanCountdownLabel · $countdown',
-                                  );
-                                },
-                              ),
+                        countdownLabel:
+                            hijriDate.month != 9
+                                ? null
+                                : ValueListenableBuilder<DateTime>(
+                                  valueListenable: _liveClock,
+                                  builder: (_, instant, _) {
+                                    final local = prayerClock(
+                                      instant,
+                                      city.timeZone,
+                                    );
+                                    final countdown = _countdown(
+                                      ramadanTarget.difference(local),
+                                      s,
+                                    );
+                                    return Text(
+                                      '$ramadanCountdownLabel · $countdown',
+                                    );
+                                  },
+                                ),
                         suhoorTime: _withPeriod(
                           beforeIftar ? prayers.fajr : tomorrow.fajr,
                           s,
@@ -1289,9 +1331,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                         lang == 'bn'
                                             ? 'পুরো মাসের সেহরি ও ইফতারের সময়সূচি এবং দিনভিত্তিক বিস্তারিত'
                                             : 'Full-month Suhoor and Iftar timetable with daily details',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
+                                        style:
+                                            Theme.of(
+                                              context,
+                                            ).textTheme.bodySmall,
                                       ),
                                     ],
                                   ),
@@ -1312,14 +1355,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         key: const Key('home_friday_card'),
                         bengali: lang == 'bn',
                         ramadan: hijriDate.month == 9,
-                        onDarud: () => _openTool(
-                          context,
-                          FridayDarudScreen(bengali: lang == 'bn'),
-                        ),
-                        onKahf: () => _openTool(
-                          context,
-                          FridayKahfReader(language: lang),
-                        ),
+                        onDarud:
+                            () => _openTool(
+                              context,
+                              FridayDarudScreen(bengali: lang == 'bn'),
+                            ),
+                        onKahf:
+                            () => _openTool(
+                              context,
+                              FridayKahfReader(language: lang),
+                            ),
                       ),
                     ),
                   // The shortcut and its target are laid out together so
@@ -1363,15 +1408,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount:
-                                          MediaQuery.textScalerOf(context)
-                                                  .scale(12) >=
-                                              19
-                                          ? 2
-                                          : 3,
+                                          MediaQuery.textScalerOf(
+                                                    context,
+                                                  ).scale(12) >=
+                                                  19
+                                              ? 2
+                                              : 3,
                                       mainAxisExtent: math.max(
                                         48.0,
-                                        MediaQuery.textScalerOf(context)
-                                                .scale(12) *
+                                        MediaQuery.textScalerOf(
+                                              context,
+                                            ).scale(12) *
                                             2.55,
                                       ),
                                       mainAxisSpacing: 4,
@@ -1381,126 +1428,134 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   _HomeCircleFeature(
                                     title: lang == 'bn' ? 'কুরআন' : 'Quran',
                                     icon: Icons.menu_book_rounded,
-                                    onTap: () =>
-                                        ref
+                                    onTap:
+                                        () =>
+                                            ref
                                                 .read(
                                                   mainNavigationIndexProvider
                                                       .notifier,
                                                 )
-                                                .state =
-                                            2,
+                                                .state = 2,
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_prayer'),
                                     title: lang == 'bn' ? 'নামাজ' : 'Prayer',
                                     icon: Icons.mosque_outlined,
-                                    onTap: () => _scrollToWorshipGuide(
-                                      _prayerGuideAnchor,
-                                    ),
+                                    onTap:
+                                        () => _scrollToWorshipGuide(
+                                          _prayerGuideAnchor,
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_my_amal'),
-                                    title: lang == 'bn'
-                                        ? 'আমার আমল'
-                                        : 'My Amal',
+                                    title:
+                                        lang == 'bn' ? 'আমার আমল' : 'My Amal',
                                     icon: Icons.analytics_rounded,
-                                    onTap: () => _openTool(
-                                      context,
-                                      const IbadahToolsScreen(
-                                        section: IbadahToolsSection.all,
-                                      ),
-                                    ),
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          const IbadahToolsScreen(
+                                            section: IbadahToolsSection.all,
+                                          ),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     title: lang == 'bn' ? 'তাসবিহ' : 'Tasbih',
                                     icon: Icons.fingerprint,
-                                    onTap: () =>
-                                        ref
+                                    onTap:
+                                        () =>
+                                            ref
                                                 .read(
                                                   mainNavigationIndexProvider
                                                       .notifier,
                                                 )
-                                                .state =
-                                            3,
+                                                .state = 3,
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_sins'),
-                                    title: lang == 'bn'
-                                        ? 'গুনাহসমূহ'
-                                        : 'Guide to sins',
+                                    title:
+                                        lang == 'bn'
+                                            ? 'গুনাহসমূহ'
+                                            : 'Guide to sins',
                                     icon: Icons.folder_open_outlined,
-                                    onTap: () => _openTool(
-                                      context,
-                                      SinsGuideScreen(bengali: lang == 'bn'),
-                                    ),
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          SinsGuideScreen(
+                                            bengali: lang == 'bn',
+                                          ),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_dua'),
                                     title: lang == 'bn' ? 'দোয়া' : 'Dua',
                                     icon: Icons.volunteer_activism_outlined,
-                                    onTap: () => _openTool(
-                                      context,
-                                      const HadithDuaScreen(
-                                        section: HadithDuaSection.dua,
-                                      ),
-                                    ),
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          const HadithDuaScreen(
+                                            section: HadithDuaSection.dua,
+                                          ),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_hadith'),
                                     title: lang == 'bn' ? 'হাদিস' : 'Hadith',
                                     icon: Icons.library_books_rounded,
-                                    onTap: () => _openTool(
-                                      context,
-                                      const HadithDuaScreen(
-                                        section: HadithDuaSection.hadith,
-                                      ),
-                                    ),
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          const HadithDuaScreen(
+                                            section: HadithDuaSection.hadith,
+                                          ),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_names'),
                                     title: lang == 'bn' ? '৯৯ নাম' : '99 Names',
                                     icon: Icons.favorite_outline,
-                                    onTap: () => _openTool(
-                                      context,
-                                      const IbadahToolsScreen(
-                                        section: IbadahToolsSection.names,
-                                      ),
-                                    ),
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          const IbadahToolsScreen(
+                                            section: IbadahToolsSection.names,
+                                          ),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_calendar'),
-                                    title: lang == 'bn'
-                                        ? 'ক্যালেন্ডার'
-                                        : 'Calendar',
+                                    title:
+                                        lang == 'bn'
+                                            ? 'ক্যালেন্ডার'
+                                            : 'Calendar',
                                     icon: Icons.calendar_month_rounded,
                                     onTap: () => _openPrayerCalendar(context),
                                   ),
                                   _HomeCircleFeature(
-                                    title: lang == 'bn'
-                                        ? 'বুকমার্ক'
-                                        : 'Bookmarks',
+                                    title:
+                                        lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
                                     icon: Icons.bookmark_rounded,
-                                    onTap: () => _openTool(
-                                      context,
-                                      const SavedBookmarksScreen(),
-                                    ),
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          const SavedBookmarksScreen(),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_tahajjud'),
-                                    title: lang == 'bn'
-                                        ? 'তাহাজ্জুদ'
-                                        : 'Tahajjud',
+                                    title:
+                                        lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
                                     icon: Icons.nights_stay_rounded,
                                     onTap: () {
                                       final beforeFajr = now.isBefore(
                                         prayers.fajr,
                                       );
-                                      final evening = beforeFajr
-                                          ? yesterday
-                                          : prayers;
-                                      final dawn = beforeFajr
-                                          ? prayers.fajr
-                                          : tomorrow.fajr;
+                                      final evening =
+                                          beforeFajr ? yesterday : prayers;
+                                      final dawn =
+                                          beforeFajr
+                                              ? prayers.fajr
+                                              : tomorrow.fajr;
                                       final lastThird =
                                           DailyPrayerTimes.tahajjudStart(
                                             evening.maghrib,
@@ -1522,8 +1577,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     key: const Key('home_feature_wudu'),
                                     title: lang == 'bn' ? 'ওজু' : 'Wudu',
                                     icon: Icons.water_drop_outlined,
-                                    onTap: () =>
-                                        _scrollToWorshipGuide(_wuduGuideAnchor),
+                                    onTap:
+                                        () => _scrollToWorshipGuide(
+                                          _wuduGuideAnchor,
+                                        ),
                                   ),
                                 ],
                               ),
@@ -1541,77 +1598,88 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 13, 12, 0),
-                        child: specialHadith != null
-                            ? NoorDailyCard(
-                                key: const Key('home_daily_hadith'),
-                                illustration:
-                                    'assets/images/noor_hadith_lantern.webp',
-                                title:
-                                    '${s.t('daily_hadith')} · ${specialReading!.label(lang)}',
-                                text: lang == 'bn'
-                                    ? specialHadith.banglaTranslation
-                                    : specialHadith.englishTranslation,
-                                source:
-                                    '${specialHadith.source} · ${s.digits(specialHadith.reference)}',
-                                action: lang == 'bn' ? 'দেখুন' : 'View',
-                                onOpen: () => _openTool(
-                                  context,
-                                  HadithDetailScreen(hadith: specialHadith),
+                        child:
+                            specialHadith != null
+                                ? NoorDailyCard(
+                                  key: const Key('home_daily_hadith'),
+                                  illustration:
+                                      'assets/images/noor_hadith_lantern.webp',
+                                  title:
+                                      '${s.t('daily_hadith')} · ${specialReading!.label(lang)}',
+                                  text:
+                                      lang == 'bn'
+                                          ? specialHadith.banglaTranslation
+                                          : specialHadith.englishTranslation,
+                                  source:
+                                      '${specialHadith.source} · ${s.digits(specialHadith.reference)}',
+                                  action: lang == 'bn' ? 'দেখুন' : 'View',
+                                  onOpen:
+                                      () => _openTool(
+                                        context,
+                                        HadithDetailScreen(
+                                          hadith: specialHadith,
+                                        ),
+                                      ),
+                                )
+                                : hadithAsync.when(
+                                  loading:
+                                      () => const LinearProgressIndicator(),
+                                  error: (_, __) => const SizedBox.shrink(),
+                                  data: (list) {
+                                    final eligible =
+                                        list
+                                            .where(
+                                              (item) =>
+                                                  item.verified &&
+                                                  item.dailyEligible,
+                                            )
+                                            .toList();
+                                    final short =
+                                        eligible
+                                            .where(
+                                              (item) =>
+                                                  item
+                                                          .banglaTranslation
+                                                          .runes
+                                                          .length <=
+                                                      115 &&
+                                                  item
+                                                          .englishTranslation
+                                                          .runes
+                                                          .length <=
+                                                      125,
+                                            )
+                                            .toList();
+                                    final daily =
+                                        short.isNotEmpty ? short : eligible;
+                                    if (daily.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final item =
+                                        daily[dailyHadithIndex(
+                                          now,
+                                          daily.length,
+                                        )];
+                                    return NoorDailyCard(
+                                      key: const Key('home_daily_hadith'),
+                                      illustration:
+                                          'assets/images/noor_hadith_lantern.webp',
+                                      title: s.t('daily_hadith'),
+                                      text:
+                                          lang == 'bn'
+                                              ? item.banglaTranslation
+                                              : item.englishTranslation,
+                                      source:
+                                          '${item.source} · ${s.digits(item.reference)}',
+                                      action: lang == 'bn' ? 'দেখুন' : 'View',
+                                      onOpen:
+                                          () => _openTool(
+                                            context,
+                                            HadithDetailScreen(hadith: item),
+                                          ),
+                                    );
+                                  },
                                 ),
-                              )
-                            : hadithAsync.when(
-                                loading: () => const LinearProgressIndicator(),
-                                error: (_, __) => const SizedBox.shrink(),
-                                data: (list) {
-                                  final eligible = list
-                                      .where(
-                                        (item) =>
-                                            item.verified && item.dailyEligible,
-                                      )
-                                      .toList();
-                                  final short = eligible
-                                      .where(
-                                        (item) =>
-                                            item
-                                                    .banglaTranslation
-                                                    .runes
-                                                    .length <=
-                                                115 &&
-                                            item
-                                                    .englishTranslation
-                                                    .runes
-                                                    .length <=
-                                                125,
-                                      )
-                                      .toList();
-                                  final daily = short.isNotEmpty
-                                      ? short
-                                      : eligible;
-                                  if (daily.isEmpty) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  final item =
-                                      daily[dailyHadithIndex(
-                                        now,
-                                        daily.length,
-                                      )];
-                                  return NoorDailyCard(
-                                    key: const Key('home_daily_hadith'),
-                                    illustration: 'assets/images/noor_hadith_lantern.webp',
-                                    title: s.t('daily_hadith'),
-                                    text: lang == 'bn'
-                                        ? item.banglaTranslation
-                                        : item.englishTranslation,
-                                    source:
-                                        '${item.source} · ${s.digits(item.reference)}',
-                                    action: lang == 'bn' ? 'দেখুন' : 'View',
-                                    onOpen: () => _openTool(
-                                      context,
-                                      HadithDetailScreen(hadith: item),
-                                    ),
-                                  );
-                                },
-                              ),
                       ),
 
                       Padding(
@@ -1661,43 +1729,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               final cards = <Widget>[
                                 _HomeTrackerCard(
                                   key: const Key('home_prayer_tracker_card'),
-                                  title: lang == 'bn'
-                                      ? 'নামাজ ট্র্যাকার'
-                                      : 'Prayer Tracker',
-                                  detail: lang == 'bn'
-                                      ? '${s.digits('$prayerDone / 5')} সম্পন্ন'
-                                      : '$prayerDone / 5 completed',
+                                  title:
+                                      lang == 'bn'
+                                          ? 'নামাজ ট্র্যাকার'
+                                          : 'Prayer Tracker',
+                                  detail:
+                                      lang == 'bn'
+                                          ? '${s.digits('$prayerDone / 5')} সম্পন্ন'
+                                          : '$prayerDone / 5 completed',
                                   done: prayerDone,
                                   total: 5,
                                   icon: Icons.mosque_rounded,
                                   accent: const Color(0xFFFFD878),
-                                  onTap: () => _openTool(
-                                    context,
-                                    const IbadahToolsScreen(
-                                      section: IbadahToolsSection.prayers,
-                                    ),
-                                  ),
+                                  onTap:
+                                      () => _openTool(
+                                        context,
+                                        const IbadahToolsScreen(
+                                          section: IbadahToolsSection.prayers,
+                                        ),
+                                      ),
                                 ),
                                 _HomeTrackerCard(
                                   key: const Key(
                                     'home_daily_amal_tracker_card',
                                   ),
-                                  title: lang == 'bn'
-                                      ? 'দৈনিক আমল'
-                                      : 'Daily Amal',
-                                  detail: lang == 'bn'
-                                      ? '${s.digits('$dailyAmalDone / 6')} সম্পন্ন'
-                                      : '$dailyAmalDone / 6 completed',
+                                  title:
+                                      lang == 'bn' ? 'দৈনিক আমল' : 'Daily Amal',
+                                  detail:
+                                      lang == 'bn'
+                                          ? '${s.digits('$dailyAmalDone / 6')} সম্পন্ন'
+                                          : '$dailyAmalDone / 6 completed',
                                   done: dailyAmalDone,
                                   total: 6,
                                   icon: Icons.checklist_rounded,
                                   accent: const Color(0xFF87E8C3),
-                                  onTap: () => _openTool(
-                                    context,
-                                    const IbadahToolsScreen(
-                                      section: IbadahToolsSection.dailyAmal,
-                                    ),
-                                  ),
+                                  onTap:
+                                      () => _openTool(
+                                        context,
+                                        const IbadahToolsScreen(
+                                          section: IbadahToolsSection.dailyAmal,
+                                        ),
+                                      ),
                                 ),
                               ];
                               if (constraints.maxWidth < 292 ||
@@ -1829,9 +1901,7 @@ class _HomeDateLine extends StatelessWidget {
     children: [
       Icon(icon, size: 11, color: const Color(0xFFFFE9B4)),
       const SizedBox(width: 5),
-      Expanded(
-        child: Text(label, key: labelKey, style: _dateStyle),
-      ),
+      Expanded(child: Text(label, key: labelKey, style: _dateStyle)),
     ],
   );
 }
@@ -1952,9 +2022,10 @@ class _HomePrayerHeroText extends StatelessWidget {
                 child: SizedBox(
                   width: 146,
                   height: 3,
-                  child: remainingLabel == null
-                      ? null
-                      : const Divider(height: 3, color: Color(0x9AFFD878)),
+                  child:
+                      remainingLabel == null
+                          ? null
+                          : const Divider(height: 3, color: Color(0x9AFFD878)),
                 ),
               ),
               if (detail ?? remainingLabel case final String label)
@@ -1968,17 +2039,18 @@ class _HomePrayerHeroText extends StatelessWidget {
                   width: scaler.scale(23) * 6.3,
                   child: ValueListenableBuilder<DateTime>(
                     valueListenable: clock,
-                    builder: (_, instant, _) => Text(
-                      _HomeScreenState._countdown(
-                        target.difference(prayerClock(instant, timeZone)),
-                        strings,
-                      ),
-                      key: const Key('next_prayer_countdown'),
-                      style: _goldText.copyWith(
-                        fontSize: 23,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
+                    builder:
+                        (_, instant, _) => Text(
+                          _HomeScreenState._countdown(
+                            target.difference(prayerClock(instant, timeZone)),
+                            strings,
+                          ),
+                          key: const Key('next_prayer_countdown'),
+                          style: _goldText.copyWith(
+                            fontSize: 23,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
                   ),
                 ),
               ),
@@ -2007,9 +2079,10 @@ class _HomePrayerPagination extends StatelessWidget {
     final total = localizeDigits(pageCount, lang);
     return Semantics(
       key: const Key('home_prayer_pagination'),
-      label: lang == 'bn'
-          ? 'সময় গণনা: ${total}টির মধ্যে $current'
-          : 'Prayer countdown: $current of $total',
+      label:
+          lang == 'bn'
+              ? 'সময় গণনা: ${total}টির মধ্যে $current'
+              : 'Prayer countdown: $current of $total',
       child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 2, 0, 5),
         child: Row(
@@ -2018,16 +2091,18 @@ class _HomePrayerPagination extends StatelessWidget {
             for (var i = 0; i < pageCount; i++)
               AnimatedContainer(
                 key: ValueKey('home_prayer_page_$i'),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 230),
+                duration:
+                    MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 230),
                 width: i == page ? 13 : 6,
                 height: 6,
                 margin: const EdgeInsets.symmetric(horizontal: 2),
                 decoration: BoxDecoration(
-                  color: i == page
-                      ? const Color(0xFFFFD878)
-                      : const Color(0xFF3B876B),
+                  color:
+                      i == page
+                          ? const Color(0xFFFFD878)
+                          : const Color(0xFF3B876B),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -2180,15 +2255,17 @@ class _HomeTrackerCard extends StatelessWidget {
                           right: index == total - 1 ? 0 : 3,
                         ),
                         child: AnimatedContainer(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 200),
+                          duration:
+                              MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 200),
                           height: 5,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(6),
-                            color: index < done
-                                ? accent
-                                : accent.withValues(alpha: .19),
+                            color:
+                                index < done
+                                    ? accent
+                                    : accent.withValues(alpha: .19),
                           ),
                         ),
                       ),
@@ -2213,25 +2290,26 @@ class _HomeWeekdayPlaque extends CustomPainter {
     final w = size.width;
     final h = size.height;
     if (w < 24 || h < 20) return;
-    final path = Path()
-      ..moveTo(w / 2, 2)
-      ..quadraticBezierTo(w * .61, 7, w * .70, 6)
-      ..quadraticBezierTo(w * .80, 5, w * .83, h * .23)
-      ..quadraticBezierTo(w * .92, h * .24, w * .92, h * .40)
-      ..lineTo(w - 2, h * .50)
-      ..lineTo(w * .92, h * .60)
-      ..quadraticBezierTo(w * .92, h * .76, w * .83, h * .77)
-      ..quadraticBezierTo(w * .80, h - 5, w * .70, h - 6)
-      ..quadraticBezierTo(w * .61, h - 7, w / 2, h - 2)
-      ..quadraticBezierTo(w * .39, h - 7, w * .30, h - 6)
-      ..quadraticBezierTo(w * .20, h - 5, w * .17, h * .77)
-      ..quadraticBezierTo(w * .08, h * .76, w * .08, h * .60)
-      ..lineTo(2, h * .50)
-      ..lineTo(w * .08, h * .40)
-      ..quadraticBezierTo(w * .08, h * .24, w * .17, h * .23)
-      ..quadraticBezierTo(w * .20, 5, w * .30, 6)
-      ..quadraticBezierTo(w * .39, 7, w / 2, 2)
-      ..close();
+    final path =
+        Path()
+          ..moveTo(w / 2, 2)
+          ..quadraticBezierTo(w * .61, 7, w * .70, 6)
+          ..quadraticBezierTo(w * .80, 5, w * .83, h * .23)
+          ..quadraticBezierTo(w * .92, h * .24, w * .92, h * .40)
+          ..lineTo(w - 2, h * .50)
+          ..lineTo(w * .92, h * .60)
+          ..quadraticBezierTo(w * .92, h * .76, w * .83, h * .77)
+          ..quadraticBezierTo(w * .80, h - 5, w * .70, h - 6)
+          ..quadraticBezierTo(w * .61, h - 7, w / 2, h - 2)
+          ..quadraticBezierTo(w * .39, h - 7, w * .30, h - 6)
+          ..quadraticBezierTo(w * .20, h - 5, w * .17, h * .77)
+          ..quadraticBezierTo(w * .08, h * .76, w * .08, h * .60)
+          ..lineTo(2, h * .50)
+          ..lineTo(w * .08, h * .40)
+          ..quadraticBezierTo(w * .08, h * .24, w * .17, h * .23)
+          ..quadraticBezierTo(w * .20, 5, w * .30, 6)
+          ..quadraticBezierTo(w * .39, 7, w / 2, 2)
+          ..close();
     canvas.drawPath(
       path,
       Paint()
@@ -2262,12 +2340,13 @@ class _HomeWeekdayPlaque extends CustomPainter {
     );
     for (final y in [h * .20, h * .80]) {
       final center = Offset(w / 2, y);
-      final ornament = Path()
-        ..moveTo(center.dx, y - 1.9)
-        ..lineTo(center.dx + 3.4, y)
-        ..lineTo(center.dx, y + 1.9)
-        ..lineTo(center.dx - 3.4, y)
-        ..close();
+      final ornament =
+          Path()
+            ..moveTo(center.dx, y - 1.9)
+            ..lineTo(center.dx + 3.4, y)
+            ..lineTo(center.dx, y + 1.9)
+            ..lineTo(center.dx - 3.4, y)
+            ..close();
       final gold = Paint()..color = const Color(0xB0F5D183);
       canvas.drawPath(ornament, gold);
       canvas.drawCircle(center.translate(-7, 0), .7, gold);
@@ -2389,11 +2468,12 @@ class _HomeFeatureIcon extends StatelessWidget {
     }
     return ShaderMask(
       blendMode: BlendMode.srcIn,
-      shaderCallback: (bounds) => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFFF0AD), Color(0xFFFFCF66), Color(0xFFE1AA40)],
-      ).createShader(bounds),
+      shaderCallback:
+          (bounds) => const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF0AD), Color(0xFFFFCF66), Color(0xFFE1AA40)],
+          ).createShader(bounds),
       child: Icon(icon, color: Colors.white, size: 21),
     );
   }
@@ -2428,11 +2508,12 @@ class _HomeFeatureHighlight extends CustomPainter {
     final w = size.width;
     if (w < 20) return;
     final bounds = Offset.zero & size;
-    final light = Paint()
-      ..strokeWidth = .9
-      ..shader = const LinearGradient(
-        colors: [Color(0x00FFE1A0), Color(0x88FAD886), Color(0x00FFE1A0)],
-      ).createShader(bounds);
+    final light =
+        Paint()
+          ..strokeWidth = .9
+          ..shader = const LinearGradient(
+            colors: [Color(0x00FFE1A0), Color(0x88FAD886), Color(0x00FFE1A0)],
+          ).createShader(bounds);
     canvas.drawLine(const Offset(8, 1), Offset(w - 8, 1), light);
     final star = Path();
     final center = Offset(w - 14, size.height / 2);

@@ -1,13 +1,14 @@
 import '../worship_guide/guide_content.dart' show GuideEntry;
 
-typedef SinFolder = ({
-  String id,
-  String bn,
-  String en,
-  String summaryBn,
-  String summaryEn,
-  List<GuideEntry> topics,
-});
+typedef SinFolder =
+    ({
+      String id,
+      String bn,
+      String en,
+      String summaryBn,
+      String summaryEn,
+      List<GuideEntry> topics,
+    });
 
 const sinFolders = <SinFolder>[
   (

@@ -63,13 +63,11 @@ void main() {
     expect(find.text('Google দিয়ে লগইন'), findsOneWidget);
 
     // Account and logo occupy one top panel; real progress comes next.
-    final logoY = tester
-        .getTopLeft(find.byKey(const Key('more_logo_preview')))
-        .dy;
+    final logoY =
+        tester.getTopLeft(find.byKey(const Key('more_logo_preview'))).dy;
     final loginY = tester.getTopLeft(find.byKey(const Key('more_login'))).dy;
-    final dashboardY = tester
-        .getTopLeft(find.byKey(const Key('more_progress_dashboard')))
-        .dy;
+    final dashboardY =
+        tester.getTopLeft(find.byKey(const Key('more_progress_dashboard'))).dy;
     expect((loginY - logoY).abs(), lessThan(75));
     expect(dashboardY, greaterThan(loginY));
     expect(find.byKey(const Key('today_quran_reading_card')), findsOneWidget);

@@ -52,7 +52,9 @@ void main() {
     expect(
       rows.map((row) => row.districtId).toSet(),
       districts
-          .where((city) => city.countryCode == 'BD')
+          .where(
+            (city) => city.countryCode == 'BD' && city.parentDistrictId == null,
+          )
           .map((city) => city.id)
           .toSet(),
     );

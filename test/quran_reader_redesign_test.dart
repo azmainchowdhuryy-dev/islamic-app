@@ -248,6 +248,30 @@ void main() {
     },
   );
 
+  testWidgets('Pausing and resuming keeps the same ayah audio source', (
+    tester,
+  ) async {
+    final audio = _ReaderAudioFake();
+    await _open(tester, audio: audio);
+    final control = find.byKey(const Key('quran_reader_play'));
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+    expect(audio.state, PlayerState.playing);
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+    expect(audio.state, PlayerState.paused);
+    expect(find.text('Play'), findsOneWidget);
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+    expect(audio.state, PlayerState.playing);
+    expect(audio.urls, [buildAyahAudioUrl(112, 1)]);
+    await tester.tap(find.byKey(const Key('quran_reader_next')));
+    await tester.pumpAndSettle();
+    expect(audio.state, PlayerState.stopped);
+    expect(find.text('Ayah 2 / 4'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Turning autoplay off preserves manual Play and never advances', (
     tester,
   ) async {

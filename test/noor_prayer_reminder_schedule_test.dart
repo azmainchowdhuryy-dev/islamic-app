@@ -12,10 +12,9 @@ void main() {
   test('selected cities include Mirzapur, Riyadh and Dubai', () async {
     final countries = await loadPrayerCountries();
     final cities = countries.expand((c) => c.cities);
-    expect(
-      cities.singleWhere((c) => c.id == 'mirzapur_tangail').countryCode,
-      'BD',
-    );
+    final mirzapur = cities.singleWhere((c) => c.id == 'mirzapur_tangail');
+    expect(mirzapur.countryCode, 'BD');
+    expect(mirzapur.parentDistrictId, 'tangail');
     expect(
       cities.singleWhere((c) => c.id == 'sa_riyadh').timeZone,
       'Asia/Riyadh',
@@ -64,15 +63,16 @@ void main() {
       '${place.name}: same wall times as Home, no duplicate/past alerts at midnight and Fajr',
       () {
         final zone = prayerZone(place.canonical);
-        List<ScheduledPrayerReminder> plan(DateTime now) => planPrayerReminders(
-          now: now,
-          days: 2,
-          latitude: place.latitude,
-          longitude: place.longitude,
-          hanafi: place.hanafi,
-          method: place.method,
-          timeZone: place.zone,
-        ).toList();
+        List<ScheduledPrayerReminder> plan(DateTime now) =>
+            planPrayerReminders(
+              now: now,
+              days: 2,
+              latitude: place.latitude,
+              longitude: place.longitude,
+              hanafi: place.hanafi,
+              method: place.method,
+              timeZone: place.zone,
+            ).toList();
 
         final beforeMidnight = tz.TZDateTime(zone, 2026, 12, 13, 23, 59, 59);
         final afterMidnight = tz.TZDateTime(zone, 2026, 12, 14, 0, 0, 1);
@@ -95,14 +95,15 @@ void main() {
         );
         expect(plan(after.first.time.toUtc()).first.prayer, 'dhuhr');
 
-        final home = DailyPrayerTimes.calculate(
-          latitude: place.latitude,
-          longitude: place.longitude,
-          date: prayerDate(afterMidnight),
-          hanafi: place.hanafi,
-          method: place.method,
-          timeZone: place.zone,
-        ).entries();
+        final home =
+            DailyPrayerTimes.calculate(
+              latitude: place.latitude,
+              longitude: place.longitude,
+              date: prayerDate(afterMidnight),
+              hanafi: place.hanafi,
+              method: place.method,
+              timeZone: place.zone,
+            ).entries();
         expect(after.take(5).map((r) => r.prayer), home.map((r) => r.key));
         expect(
           after.take(5).map((r) => r.time.hour * 60 + r.time.minute),

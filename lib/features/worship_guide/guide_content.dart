@@ -1,11 +1,12 @@
 typedef GuideSource = (String label, String url);
-typedef GuideEntry = (
-  String titleBn,
-  String titleEn,
-  String textBn,
-  String textEn,
-  List<GuideSource> sources,
-);
+typedef GuideEntry =
+    (
+      String titleBn,
+      String titleEn,
+      String textBn,
+      String textEn,
+      List<GuideSource> sources,
+    );
 
 enum WorshipGuide {
   prayer('নামাজের গাইড', 'Prayer guide'),

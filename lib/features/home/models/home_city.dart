@@ -11,6 +11,7 @@ class HomeCity {
   final double lng;
   final String countryCode;
   final String? timeZone;
+  final String? parentDistrictId;
 
   const HomeCity({
     required this.id,
@@ -20,6 +21,7 @@ class HomeCity {
     required this.lng,
     this.countryCode = 'BD',
     this.timeZone,
+    this.parentDistrictId,
   });
 
   factory HomeCity.fromJson(
@@ -75,6 +77,7 @@ Future<List<PrayerCountry>> loadPrayerCountries() async {
           id: 'mirzapur_tangail',
           nameBn: 'মির্জাপুর, টাঙ্গাইল',
           nameEn: 'Mirzapur, Tangail',
+          parentDistrictId: 'tangail',
           lat: 24.10287,
           lng: 90.09841,
         ),

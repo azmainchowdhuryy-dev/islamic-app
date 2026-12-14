@@ -34,9 +34,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   String _errorDetails(Object error) {
     if (error is FirebaseAuthException) {
       final message = error.message?.trim();
-      final safeMessage = message == null || message.isEmpty
-          ? null
-          : (message.length > 240 ? message.substring(0, 240) : message);
+      final safeMessage =
+          message == null || message.isEmpty
+              ? null
+              : (message.length > 240 ? message.substring(0, 240) : message);
       return '\n\nDiagnostic code: ${error.code}'
           '${safeMessage == null ? '' : '\nFirebase message: $safeMessage'}';
     }
@@ -159,31 +160,32 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final bn = _isBangla;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          bn ? 'Noor অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noor account?',
-        ),
-        content: Text(
-          bn
-              ? 'আপনার Noor-এর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
-              : 'Your Noor Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(bn ? 'ফিরে যান' : 'Cancel'),
-          ),
-          FilledButton(
-            key: const Key('account_delete_confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: Text(
+              bn ? 'Noor অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noor account?',
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(bn ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'),
+            content: Text(
+              bn
+                  ? 'আপনার Noor-এর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
+                  : 'Your Noor Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(bn ? 'ফিরে যান' : 'Cancel'),
+              ),
+              FilledButton(
+                key: const Key('account_delete_confirm'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                  foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+                ),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(bn ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
     if (confirmed != true || !mounted) return;
 
@@ -195,7 +197,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       await NoorAuthService.instance.deleteAccount();
       if (mounted) {
         _showMessage(
-          bn ? 'Noor অ্যাকাউন্ট মুছে ফেলা হয়েছে। ফোনের স্থানীয় ডেটা রয়ে গেছে।' : 'Your Noor account was deleted. Local data on this phone remains.',
+          bn
+              ? 'Noor অ্যাকাউন্ট মুছে ফেলা হয়েছে। ফোনের স্থানীয় ডেটা রয়ে গেছে।'
+              : 'Your Noor account was deleted. Local data on this phone remains.',
         );
       }
     } catch (error) {
@@ -213,8 +217,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     padding: const EdgeInsets.only(top: 18, bottom: 8),
     child: Text(
       text,
-      style: Theme.of(context).textTheme.titleMedium
-          ?.copyWith(fontWeight: FontWeight.w800, color: noorGold),
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: noorGold,
+      ),
     ),
   );
 
@@ -224,13 +230,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       child: OutlinedButton.icon(
         key: const Key('account_google_sign_in'),
         onPressed: enabled && !_googleBusy ? _signInWithGoogle : null,
-        icon: _googleBusy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.account_circle_outlined),
+        icon:
+            _googleBusy
+                ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+                : const Icon(Icons.account_circle_outlined),
         label: Text(
           _googleBusy
               ? (_isBangla ? 'সংযোগ হচ্ছে...' : 'Connecting...')
@@ -275,7 +282,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _localDataNotice(bool bn) => Text(
-    bn ? 'এই ফোনের বুকমার্ক, তাসবিহ ও ট্র্যাকার Google অ্যাকাউন্টে সেভ হয় না।' : 'Bookmarks, Tasbih and tracker data on this phone are not backed up to your Google Account.',
+    bn
+        ? 'এই ফোনের বুকমার্ক, তাসবিহ ও ট্র্যাকার Google অ্যাকাউন্টে সেভ হয় না।'
+        : 'Bookmarks, Tasbih and tracker data on this phone are not backed up to your Google Account.',
     key: const Key('account_local_data_notice'),
     textAlign: TextAlign.center,
     style: Theme.of(context).textTheme.bodySmall,
@@ -297,24 +306,27 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 CircleAvatar(
                   radius: 32,
-                  child: user.photoURL?.isNotEmpty == true
-                      ? ClipOval(
-                          child: Image.network(
-                            user.photoURL!,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const Icon(Icons.person, size: 34),
-                          ),
-                        )
-                      : const Icon(Icons.person, size: 34),
+                  child:
+                      user.photoURL?.isNotEmpty == true
+                          ? ClipOval(
+                            child: Image.network(
+                              user.photoURL!,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                              errorBuilder:
+                                  (_, __, ___) =>
+                                      const Icon(Icons.person, size: 34),
+                            ),
+                          )
+                          : const Icon(Icons.person, size: 34),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   displayName,
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 if (user.email?.isNotEmpty == true) ...[
                   const SizedBox(height: 4),
@@ -353,13 +365,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         OutlinedButton.icon(
           key: const Key('account_delete_account'),
           onPressed: canUseAuth && !_deleteBusy ? _deleteAccount : null,
-          icon: _deleteBusy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.delete_forever_outlined),
+          icon:
+              _deleteBusy
+                  ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                  : const Icon(Icons.delete_forever_outlined),
           label: Text(
             _deleteBusy
                 ? (bn ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...')
@@ -466,7 +479,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 if (snapshot.hasError)
                   Text(
-                    bn ? 'অ্যাকাউন্টের তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।' : 'Unable to load account information. Please try again.',
+                    bn
+                        ? 'অ্যাকাউন্টের তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।'
+                        : 'Unable to load account information. Please try again.',
                   )
                 else if (snapshot.data != null)
                   _signedInView(snapshot.data!)
