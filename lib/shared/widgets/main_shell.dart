@@ -138,8 +138,8 @@ class _MainShellState extends ConsumerState<MainShell>
             ),
             content: Text(
               lang == 'bn'
-                  ? 'নির্বাচিত এলাকার ওয়াক্ত অনুযায়ী Noor মনে করিয়ে দেবে। Android-এর ব্যাটারি সেটিংসের কারণে নোটিফিকেশন দেরিতে আসতে পারে।'
-                  : 'Noor schedules reminders for the prayer times in your selected location. Android battery settings may delay delivery.',
+                  ? 'নির্বাচিত এলাকার ওয়াক্ত অনুযায়ী নূরী মনে করিয়ে দেবে। Android-এর ব্যাটারি সেটিংসের কারণে নোটিফিকেশন দেরিতে আসতে পারে।'
+                  : 'Noori schedules reminders for the prayer times in your selected location. Android battery settings may delay delivery.',
             ),
             actions: [
               TextButton(
@@ -244,8 +244,8 @@ class _MainShellState extends ConsumerState<MainShell>
             ),
             content: Text(
               lang == 'bn'
-                  ? 'প্রতিদিন সকালে ও সন্ধ্যায় মাসনুন যিকির ও দোয়া পড়ার কথা Noor আপনাকে মনে করিয়ে দেবে।'
-                  : 'Noor can remind you to read the morning and evening adhkar every day.',
+                  ? 'প্রতিদিন সকালে ও সন্ধ্যায় মাসনুন যিকির ও দোয়া পড়ার কথা নূরী আপনাকে মনে করিয়ে দেবে।'
+                  : 'Noori can remind you to read the morning and evening adhkar every day.',
             ),
             actions: [
               TextButton(

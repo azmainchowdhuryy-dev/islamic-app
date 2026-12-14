@@ -318,8 +318,8 @@ class NoorNotificationService {
         _prayerIdBase + reminder.dayOffset * 5 + reminder.prayerIndex,
         bn ? 'নামাজের রিমাইন্ডার: $name' : 'Prayer reminder: $name',
         bn
-            ? 'Noor-এ $name ওয়াক্তের সময়সূচি দেখে নিন।'
-            : 'Check the $name prayer time in Noor.',
+            ? 'নূরীতে $name ওয়াক্তের সময়সূচি দেখে নিন।'
+            : 'Check the $name prayer time in Noori.',
         reminder.time,
         _notificationDetails,
         // Inexact alarms work without special exact-alarm permission.
@@ -352,7 +352,7 @@ class NoorNotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'noor_friday_reminders',
-          'Noor Friday Reminders',
+          'Noori Friday Reminders',
           channelDescription: 'Weekly salawat and Surah Al-Kahf reminders',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
@@ -362,7 +362,7 @@ class NoorNotificationService {
   static const NotificationDetails _notificationDetails = NotificationDetails(
     android: AndroidNotificationDetails(
       'noor_reminders',
-      'Noor Reminders',
+      'Noori Reminders',
       channelDescription: 'Prayer time and daily adhkar reminders',
       importance: Importance.high,
       priority: Priority.high,

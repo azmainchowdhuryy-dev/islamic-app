@@ -332,7 +332,7 @@ class FeaturesScreen extends ConsumerWidget {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                bn ? 'নূর টুলকিট' : 'NOOR TOOLKIT',
+                                bn ? 'নূরী টুলকিট' : 'NOORI TOOLKIT',
                                 style: const TextStyle(
                                   color: noorGold,
                                   fontSize: 12,

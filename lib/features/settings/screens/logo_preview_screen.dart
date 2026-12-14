@@ -14,7 +14,7 @@ class LogoPreviewScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: noorEmerald,
         foregroundColor: noorIvory,
-        title: const Text('Noor'),
+        title: Text(bn ? 'নূরী' : 'Noori'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -26,7 +26,7 @@ class LogoPreviewScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    bn ? 'Noor-এর লোগো' : 'The Noor emblem',
+                    bn ? 'নূরীর লোগো' : 'The Noori emblem',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: noorGold,
@@ -42,7 +42,7 @@ class LogoPreviewScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   const Divider(color: noorGold, indent: 45, endIndent: 45),
                   Text(
-                    bn ? 'নামাজের সময় ও দোয়া' : 'Prayer Times & Dua',
+                    bn ? 'কুরআন ও নামাজের সময়' : 'Quran & Prayer Times',
                     style: const TextStyle(color: noorIvory),
                   ),
                 ],

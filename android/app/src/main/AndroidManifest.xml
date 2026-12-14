@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
-        android:label="Noor: Prayer Times &amp; Dua"
+        android:label="Noori: Quran &amp; Prayer Times"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher_v4"
         android:roundIcon="@mipmap/ic_launcher_v4_round">

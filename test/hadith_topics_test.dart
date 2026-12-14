@@ -57,7 +57,8 @@ void main() {
 
     expect(find.text('হাদিসের বিষয়সমূহ'), findsOneWidget);
     expect(find.byKey(const Key('noor_library_header')), findsOneWidget);
-    expect(find.text('Prayer Times & Dua'), findsOneWidget);
+    expect(find.text('Noori'), findsOneWidget);
+    expect(find.text('Quran & Prayer Times'), findsOneWidget);
     expect(find.byKey(const Key('noor_library_search')), findsOneWidget);
     expect(find.byKey(const Key('noor_library_daily_hadith')), findsOneWidget);
     expect(find.text('জনপ্রিয় হাদিস'), findsOneWidget);

@@ -95,7 +95,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                 const Center(child: IslamicAppLogo(size: 72)),
                                 const SizedBox(height: 10),
                                 const Text(
-                                  'Noor',
+                                  'Noori',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 28,

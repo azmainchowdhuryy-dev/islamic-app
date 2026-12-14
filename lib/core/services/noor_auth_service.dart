@@ -3,7 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'firebase_service.dart';
 
-/// Google Authentication entry point for Noor.
+/// Google Authentication entry point for Noori.
 ///
 /// Local prayer times, Quran, Tasbih, bookmarks and preferences remain usable
 /// without signing in. Authentication only manages the user's account.
@@ -18,7 +18,7 @@ class NoorAuthService {
 
   FirebaseAuth get _auth {
     if (!isAvailable) {
-      throw StateError('Firebase is not configured for this Noor installation.');
+      throw StateError('Firebase is not configured for this Noori installation.');
     }
     return FirebaseAuth.instance;
   }
@@ -64,15 +64,15 @@ class NoorAuthService {
     return auth.signInWithCredential(credential);
   }
 
-  /// Deletes the signed-in Noor Firebase Authentication account.
+  /// Deletes the signed-in Noori Firebase Authentication account.
   ///
-  /// Google reauthentication is required before deletion. Local Noor data is
+  /// Google reauthentication is required before deletion. Local Noori data is
   /// intentionally kept on the device because it is not stored in Firebase.
   Future<void> deleteAccount() async {
     final auth = _auth;
     final user = auth.currentUser;
     if (user == null) {
-      throw StateError('There is no signed-in Noor account to delete.');
+      throw StateError('There is no signed-in Noori account to delete.');
     }
 
     final hasGoogleProvider =
@@ -80,7 +80,7 @@ class NoorAuthService {
     if (!hasGoogleProvider) {
       throw FirebaseAuthException(
         code: 'unsupported-provider',
-        message: 'The current Noor account is not linked to Google.',
+        message: 'The current Noori account is not linked to Google.',
       );
     }
 

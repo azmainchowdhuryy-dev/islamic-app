@@ -51,8 +51,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       case 'account-exists-with-different-credential':
       case 'credential-already-in-use':
         return bn
-            ? 'এই Google অ্যাকাউন্টটি অন্য Noor অ্যাকাউন্টের সঙ্গে যুক্ত আছে।'
-            : 'This Google account is already linked to another Noor account.';
+            ? 'এই Google অ্যাকাউন্টটি অন্য নূরী অ্যাকাউন্টের সঙ্গে যুক্ত আছে।'
+            : 'This Google account is already linked to another Noori account.';
       case 'provider-already-linked':
         return bn
             ? 'Google অ্যাকাউন্টটি আগে থেকেই যুক্ত আছে।'
@@ -163,12 +163,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       builder:
           (dialogContext) => AlertDialog(
             title: Text(
-              bn ? 'Noor অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noor account?',
+              bn ? 'নূরী অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noori account?',
             ),
             content: Text(
               bn
-                  ? 'আপনার Noor-এর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
-                  : 'Your Noor Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
+                  ? 'আপনার নূরীর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
+                  : 'Your Noori Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
             ),
             actions: [
               TextButton(
@@ -198,8 +198,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       if (mounted) {
         _showMessage(
           bn
-              ? 'Noor অ্যাকাউন্ট মুছে ফেলা হয়েছে। ফোনের স্থানীয় ডেটা রয়ে গেছে।'
-              : 'Your Noor account was deleted. Local data on this phone remains.',
+              ? 'নূরী অ্যাকাউন্ট মুছে ফেলা হয়েছে। ফোনের স্থানীয় ডেটা রয়ে গেছে।'
+              : 'Your Noori account was deleted. Local data on this phone remains.',
         );
       }
     } catch (error) {
@@ -270,8 +270,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             Expanded(
               child: Text(
                 bn
-                    ? 'Google Login চালু করতে Firebase সেটআপ সম্পন্ন করতে হবে। সেটআপ শেষ না হওয়া পর্যন্ত Noor-এর অফলাইন ফিচারগুলো ব্যবহার করা যাবে।'
-                    : 'Firebase setup is required to enable Google sign-in. Noor’s offline features remain available while setup is pending.',
+                    ? 'Google Login চালু করতে Firebase সেটআপ সম্পন্ন করতে হবে। সেটআপ শেষ না হওয়া পর্যন্ত নূরীর অফলাইন ফিচারগুলো ব্যবহার করা যাবে।'
+                    : 'Firebase setup is required to enable Google sign-in. Noori’s offline features remain available while setup is pending.',
                 style: const TextStyle(color: noorEmerald),
               ),
             ),
@@ -293,7 +293,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget _signedInView(User user) {
     final bn = _isBangla;
     final displayName =
-        noorAccountName(user) ?? (bn ? 'Noor ব্যবহারকারী' : 'Noor user');
+        noorAccountName(user) ?? (bn ? 'নূরী ব্যবহারকারী' : 'Noori user');
     final canUseAuth = NoorFirebase.isInitialized;
 
     return Column(
@@ -376,7 +376,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           label: Text(
             _deleteBusy
                 ? (bn ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...')
-                : (bn ? 'Noor অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Noor account'),
+                : (bn ? 'নূরী অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Noori account'),
           ),
           style: OutlinedButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
@@ -417,7 +417,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  bn ? 'Noor অ্যাকাউন্টে প্রবেশ করুন' : 'Sign in to Noor',
+                  bn ? 'নূরী অ্যাকাউন্টে প্রবেশ করুন' : 'Sign in to Noori',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: noorGold,
@@ -428,8 +428,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 const SizedBox(height: 8),
                 Text(
                   bn
-                      ? 'অ্যাকাউন্ট ঐচ্ছিক। লগইন ছাড়াও Noor-এর মূল ফিচার ব্যবহার করতে পারবেন।'
-                      : 'An account is optional. You can use Noor’s core features without signing in.',
+                      ? 'অ্যাকাউন্ট ঐচ্ছিক। লগইন ছাড়াও নূরীর মূল ফিচার ব্যবহার করতে পারবেন।'
+                      : 'An account is optional. You can use Noori’s core features without signing in.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: noorIvory, height: 1.5),
                 ),

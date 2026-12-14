@@ -24,18 +24,19 @@ class NoorBrandLockup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    final bn = Localizations.localeOf(context).languageCode == 'bn';
+    return Row(
       children: [
-        IslamicAppLogo(size: 45),
-        SizedBox(width: 8),
+        const IslamicAppLogo(size: 45),
+        const SizedBox(width: 8),
         Expanded(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Noor',
-                style: TextStyle(
+                bn ? 'নূরী' : 'Noori',
+                style: const TextStyle(
                   color: noorGold,
                   fontSize: 25,
                   fontWeight: FontWeight.w900,
@@ -46,9 +47,9 @@ class NoorBrandLockup extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Prayer Times & Dua',
+                  bn ? 'কুরআন ও নামাজের সময়' : 'Quran & Prayer Times',
                   maxLines: 1,
-                  style: TextStyle(color: noorIvory, fontSize: 11),
+                  style: const TextStyle(color: noorIvory, fontSize: 11),
                 ),
               ),
             ],

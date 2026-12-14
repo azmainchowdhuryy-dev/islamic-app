@@ -466,11 +466,11 @@ String buildAyahShareText({
       useBengaliTranslation
           ? 'Bengali translation: Dr. Abu Bakr Muhammad Zakaria, QuranEnc.com'
           : isEnglishSummary
-          ? 'Meaning: Noor daily ayah summary'
+          ? 'Meaning: Noori daily ayah summary'
           : isEnglish
           ? 'Translation: Saheeh International, Noor International Center, QuranEnc.com (version 1.1.2)'
           : 'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
-  return '$surahName | $ayahLabel$verseRef\n$arabic\n\n$meaningLabel: $translation\n\n$attribution\n${isEnglish ? 'Shared via' : 'শেয়ার করা হয়েছে'}: Noor: Prayer Times & Dua';
+  return '$surahName | $ayahLabel$verseRef\n$arabic\n\n$meaningLabel: $translation\n\n$attribution\n${isEnglish ? 'Shared via' : 'শেয়ার করা হয়েছে'}: ${isEnglish ? 'Noori: Quran & Prayer Times' : 'নূরী: কুরআন ও নামাজের সময়'}';
 }
 
 String toBengaliDigits(String value) {

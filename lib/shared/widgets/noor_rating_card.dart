@@ -11,7 +11,7 @@ final _noorPlayStoreWeb = Uri.https('play.google.com', '/store/apps/details', {
   'id': 'com.azmain.islamic_app',
 });
 
-/// Open Noor's own listing. Google Play handles review availability and sign-in.
+/// Open Noori's own listing. Google Play handles review availability and sign-in.
 Future<bool> openNoorPlayStoreListing() async {
   for (final uri in [_noorPlayStoreApp, _noorPlayStoreWeb]) {
     try {
@@ -69,7 +69,7 @@ class NoorRatingCard extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.star_outline_rounded, color: accent),
         title: Text(
-          bengali ? 'Noor-কে রেটিং দিন' : 'Rate Noor',
+          bengali ? 'নূরীকে রেটিং দিন' : 'Rate Noori',
           style: TextStyle(color: foreground, fontWeight: FontWeight.w800),
         ),
         subtitle: Text(

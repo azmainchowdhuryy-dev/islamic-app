@@ -354,8 +354,8 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                     const SizedBox(height: 9),
                     Text(
                       bn
-                          ? 'এই তথ্য Noor-এর স্থানীয় প্রোফাইলে থাকে; Google অ্যাকাউন্টের নাম বা ইমেইল বদলায় না।'
-                          : 'These details stay in your local Noor profile and do not change your Google account.',
+                          ? 'এই তথ্য নূরীর স্থানীয় প্রোফাইলে থাকে; Google অ্যাকাউন্টের নাম বা ইমেইল বদলায় না।'
+                          : 'These details stay in your local Noori profile and do not change your Google account.',
                       style: const TextStyle(
                         color: Color(0xFFD3EADB),
                         fontSize: 12,

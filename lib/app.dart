@@ -17,7 +17,7 @@ class IslamicApp extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     return MaterialApp(
       navigatorKey: noorNavigatorKey,
-      title: 'Noor: Prayer Times & Dua',
+      title: 'Noori: Quran & Prayer Times',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

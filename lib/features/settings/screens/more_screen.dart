@@ -344,7 +344,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             children: [
               IconButton(
                 key: const Key('more_logo_preview'),
-                tooltip: bn ? 'Noor লোগো দেখুন' : 'View Noor logo',
+                tooltip: bn ? 'নূরী লোগো দেখুন' : 'View Noori logo',
                 onPressed:
                     () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -364,7 +364,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      bn ? 'Noor অ্যাকাউন্ট' : 'Noor account',
+                      bn ? 'নূরী অ্যাকাউন্ট' : 'Noori account',
                       style: const TextStyle(
                         color: noorIvory,
                         fontSize: 18,
