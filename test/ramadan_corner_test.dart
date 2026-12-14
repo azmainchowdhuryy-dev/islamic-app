@@ -152,13 +152,11 @@ void main() {
           homeCitiesProvider.overrideWith((_) => const [_dhaka]),
         ],
         child: MaterialApp(
-          builder:
-              (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(1.3)),
-                child: child!,
-              ),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!,
+          ),
           home: const MoreScreen(),
         ),
       ),
@@ -193,7 +191,7 @@ void main() {
   });
 
   testWidgets(
-    'Ramadan dashboard keeps fasting progress and timetable details',
+    'Ramadan dashboard has timetable details without a fasting completion control',
     (tester) async {
       tester.view.physicalSize = const Size(320, 720);
       tester.view.devicePixelRatio = 1;
@@ -226,16 +224,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('ইফতার পর্যন্ত বাকি'), findsOneWidget);
-      final tracker = find.byKey(const Key('ramadan_fast_tracker'));
-      await tester.scrollUntilVisible(
-        tracker,
-        120,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(tracker);
-      await tester.pumpAndSettle();
-      expect(prefs.getBool('ramadan_fast_completed_$iso'), isTrue);
+      expect(find.byKey(const Key('ramadan_fast_tracker')), findsNothing);
+      expect(prefs.containsKey('ramadan_fast_completed_$iso'), isFalse);
 
       final calendar = find.byKey(const Key('ramadan_jump_to_calendar'));
       await tester.scrollUntilVisible(

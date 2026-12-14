@@ -64,7 +64,22 @@ Future<List<PrayerCountry>> loadPrayerCountries() async {
     'assets/data/cities_international.json',
   );
   return _cachedCountries = List.unmodifiable([
-    PrayerCountry('BD', 'বাংলাদেশ', 'Bangladesh', districts),
+    PrayerCountry(
+      'BD',
+      'বাংলাদেশ',
+      'Bangladesh',
+      List.unmodifiable([
+        ...districts,
+        // Supplemental town reference point; see GeoNames credit in README.
+        const HomeCity(
+          id: 'mirzapur_tangail',
+          nameBn: 'মির্জাপুর, টাঙ্গাইল',
+          nameEn: 'Mirzapur, Tangail',
+          lat: 24.10287,
+          lng: 90.09841,
+        ),
+      ]),
+    ),
     for (final country
         in (jsonDecode(global) as List).cast<Map<String, dynamic>>())
       PrayerCountry(

@@ -13,6 +13,8 @@ class RamadanHomeCard extends StatefulWidget {
     this.cityName,
     this.onLocationTap,
     this.countdownText,
+    this.countdownLabel,
+    this.showFastingGuideLabel = false,
   });
 
   final int day;
@@ -24,6 +26,8 @@ class RamadanHomeCard extends StatefulWidget {
   final String? cityName;
   final VoidCallback? onLocationTap;
   final String? countdownText;
+  final Widget? countdownLabel;
+  final bool showFastingGuideLabel;
 
   @override
   State<RamadanHomeCard> createState() => _RamadanHomeCardState();
@@ -57,19 +61,16 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
             constraints: const BoxConstraints(minHeight: 188),
             child: AnimatedBuilder(
               animation: _controller,
-              builder:
-                  (context, child) => Stack(
-                    children: [
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _RamadanBackdropPainter(
-                            glow: _controller.value,
-                          ),
-                        ),
-                      ),
-                      child!,
-                    ],
+              builder: (context, child) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _RamadanBackdropPainter(glow: _controller.value),
+                    ),
                   ),
+                  child!,
+                ],
+              ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(17, 15, 15, 13),
                 child: Column(
@@ -164,23 +165,26 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       widget.isRamadan
                           ? (bn ? 'আজ $dayতম রোজা' : 'Day $day of Ramadan')
                           : (bn
-                              ? 'রমজানের প্রস্তুতি ও আমল'
-                              : 'Prepare for Ramadan'),
+                                ? 'রমজানের প্রস্তুতি ও আমল'
+                                : 'Prepare for Ramadan'),
                       style: const TextStyle(
                         color: Color(0xFFD6E8DF),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (widget.countdownText case final String countdown) ...[
+                    if (widget.countdownLabel != null ||
+                        widget.countdownText != null) ...[
                       const SizedBox(height: 7),
-                      Text(
-                        countdown,
+                      DefaultTextStyle.merge(
                         style: const TextStyle(
                           color: Color(0xFFFFE8B0),
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
+                        child:
+                            widget.countdownLabel ??
+                            Text(widget.countdownText!),
                       ),
                     ],
                     const SizedBox(height: 10),
@@ -188,23 +192,33 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       children: [
                         _RamadanTimeChip(
                           icon: Icons.nights_stay_rounded,
-                          label:
-                              widget.isRamadan
-                                  ? (bn ? 'সেহরির শেষ' : 'Suhoor ends')
-                                  : (bn ? 'ফজর' : 'Fajr'),
+                          label: widget.isRamadan
+                              ? (bn ? 'সেহরির শেষ' : 'Suhoor ends')
+                              : (bn ? 'ফজর' : 'Fajr'),
                           time: widget.suhoorTime,
                         ),
                         const SizedBox(width: 9),
                         _RamadanTimeChip(
                           icon: Icons.wb_twilight_rounded,
-                          label:
-                              widget.isRamadan
-                                  ? (bn ? 'ইফতার' : 'Iftar')
-                                  : (bn ? 'মাগরিব' : 'Maghrib'),
+                          label: widget.isRamadan
+                              ? (bn ? 'ইফতার' : 'Iftar')
+                              : (bn ? 'মাগরিব' : 'Maghrib'),
                           time: widget.iftarTime,
                         ),
                       ],
                     ),
+                    if (widget.showFastingGuideLabel) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
+                        key: const Key('home_ramadan_fasting_guide_label'),
+                        style: const TextStyle(
+                          color: Color(0xFFFFE8B0),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -293,19 +307,18 @@ class _RamadanBackdropPainter extends CustomPainter {
     final gold = const Color(0xFFF4D58D);
     final ivory = const Color(0xFFFFE9B8);
 
-    final background =
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0B3B36), Color(0xFF10534A), Color(0xFF092C2A)],
-          ).createShader(Offset.zero & size);
+    final background = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF0B3B36), Color(0xFF10534A), Color(0xFF092C2A)],
+      ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, background);
 
     final moonCenter = Offset(width * .79, height * .25);
-    final moonGlow =
-        Paint()
-          ..shader = RadialGradient(
+    final moonGlow = Paint()
+      ..shader =
+          RadialGradient(
             colors: [
               gold.withValues(alpha: .20 + glow * .12),
               gold.withValues(alpha: .05),
@@ -316,13 +329,12 @@ class _RamadanBackdropPainter extends CustomPainter {
           );
     canvas.drawCircle(moonCenter, 43 + glow * 8, moonGlow);
 
-    final crescent =
-        Path()
-          ..fillType = PathFillType.evenOdd
-          ..addOval(Rect.fromCircle(center: moonCenter, radius: 16))
-          ..addOval(
-            Rect.fromCircle(center: moonCenter.translate(7, -5), radius: 14),
-          );
+    final crescent = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addOval(Rect.fromCircle(center: moonCenter, radius: 16))
+      ..addOval(
+        Rect.fromCircle(center: moonCenter.translate(7, -5), radius: 14),
+      );
     canvas.drawPath(crescent, Paint()..color = ivory);
 
     final starPaint = Paint()..color = const Color(0xFFDDEBDD);
@@ -342,64 +354,61 @@ class _RamadanBackdropPainter extends CustomPainter {
     }
 
     final skylinePaint = Paint()..color = const Color(0xFF092D2A);
-    final skyline =
-        Path()
-          ..moveTo(width * .43, height)
-          ..lineTo(width * .43, height * .78)
-          ..lineTo(width * .48, height * .78)
-          ..lineTo(width * .48, height * .68)
-          ..lineTo(width * .52, height * .68)
-          ..lineTo(width * .52, height * .78)
-          ..lineTo(width * .57, height * .78)
-          ..lineTo(width * .57, height * .62)
-          ..lineTo(width * .61, height * .62)
-          ..lineTo(width * .61, height * .78)
-          ..lineTo(width * .66, height * .78)
-          ..lineTo(width * .66, height * .71)
-          ..lineTo(width * .71, height * .71)
-          ..lineTo(width * .71, height * .78)
-          ..lineTo(width * .76, height * .78)
-          ..lineTo(width * .76, height * .66)
-          ..lineTo(width * .80, height * .66)
-          ..lineTo(width * .80, height * .78)
-          ..lineTo(width * .86, height * .78)
-          ..lineTo(width * .86, height * .73)
-          ..lineTo(width * .91, height * .73)
-          ..lineTo(width * .91, height)
-          ..close();
+    final skyline = Path()
+      ..moveTo(width * .43, height)
+      ..lineTo(width * .43, height * .78)
+      ..lineTo(width * .48, height * .78)
+      ..lineTo(width * .48, height * .68)
+      ..lineTo(width * .52, height * .68)
+      ..lineTo(width * .52, height * .78)
+      ..lineTo(width * .57, height * .78)
+      ..lineTo(width * .57, height * .62)
+      ..lineTo(width * .61, height * .62)
+      ..lineTo(width * .61, height * .78)
+      ..lineTo(width * .66, height * .78)
+      ..lineTo(width * .66, height * .71)
+      ..lineTo(width * .71, height * .71)
+      ..lineTo(width * .71, height * .78)
+      ..lineTo(width * .76, height * .78)
+      ..lineTo(width * .76, height * .66)
+      ..lineTo(width * .80, height * .66)
+      ..lineTo(width * .80, height * .78)
+      ..lineTo(width * .86, height * .78)
+      ..lineTo(width * .86, height * .73)
+      ..lineTo(width * .91, height * .73)
+      ..lineTo(width * .91, height)
+      ..close();
     canvas.drawPath(skyline, skylinePaint);
 
     final mosquePaint = Paint()..color = const Color(0xFF061F20);
-    final mosque =
-        Path()
-          ..moveTo(width * .57, height)
-          ..lineTo(width * .57, height * .75)
-          ..lineTo(width * .63, height * .75)
-          ..cubicTo(
-            width * .63,
-            height * .53,
-            width * .77,
-            height * .53,
-            width * .77,
-            height * .75,
-          )
-          ..lineTo(width * .87, height * .75)
-          ..lineTo(width * .87, height)
-          ..close();
+    final mosque = Path()
+      ..moveTo(width * .57, height)
+      ..lineTo(width * .57, height * .75)
+      ..lineTo(width * .63, height * .75)
+      ..cubicTo(
+        width * .63,
+        height * .53,
+        width * .77,
+        height * .53,
+        width * .77,
+        height * .75,
+      )
+      ..lineTo(width * .87, height * .75)
+      ..lineTo(width * .87, height)
+      ..close();
     canvas.drawPath(mosque, mosquePaint);
 
-    final dome =
-        Path()
-          ..moveTo(width * .65, height * .75)
-          ..cubicTo(
-            width * .65,
-            height * .56,
-            width * .75,
-            height * .56,
-            width * .75,
-            height * .75,
-          )
-          ..close();
+    final dome = Path()
+      ..moveTo(width * .65, height * .75)
+      ..cubicTo(
+        width * .65,
+        height * .56,
+        width * .75,
+        height * .56,
+        width * .75,
+        height * .75,
+      )
+      ..close();
     canvas.drawPath(dome, Paint()..color = const Color(0xFF174B43));
 
     final minaretPaint = Paint()..color = const Color(0xFF061F20);
@@ -425,22 +434,20 @@ class _RamadanBackdropPainter extends CustomPainter {
       );
     }
 
-    final lanternPaint =
-        Paint()
-          ..color = gold.withValues(alpha: .70 + glow * .20)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1;
+    final lanternPaint = Paint()
+      ..color = gold.withValues(alpha: .70 + glow * .20)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
     for (final x in [width * .91, width * .48]) {
       final top = height * .20 + (1 - glow) * 2;
       canvas.drawLine(Offset(x, 0), Offset(x, top), lanternPaint);
-      final lantern =
-          Path()
-            ..moveTo(x - 5, top)
-            ..lineTo(x + 5, top)
-            ..lineTo(x + 4, top + 12)
-            ..lineTo(x, top + 17)
-            ..lineTo(x - 4, top + 12)
-            ..close();
+      final lantern = Path()
+        ..moveTo(x - 5, top)
+        ..lineTo(x + 5, top)
+        ..lineTo(x + 4, top + 12)
+        ..lineTo(x, top + 17)
+        ..lineTo(x - 4, top + 12)
+        ..close();
       canvas.drawPath(lantern, lanternPaint);
       canvas.drawCircle(
         Offset(x, top + 8),
@@ -451,18 +458,17 @@ class _RamadanBackdropPainter extends CustomPainter {
       );
     }
 
-    final foreground =
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              const Color(0xFF0B3B36).withValues(alpha: .98),
-              const Color(0xFF0B3B36).withValues(alpha: .82),
-              Colors.transparent,
-            ],
-            stops: const [0, .54, 1],
-          ).createShader(Offset.zero & size);
+    final foreground = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          const Color(0xFF0B3B36).withValues(alpha: .98),
+          const Color(0xFF0B3B36).withValues(alpha: .82),
+          Colors.transparent,
+        ],
+        stops: const [0, .54, 1],
+      ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, foreground);
   }
 

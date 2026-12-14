@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../time/prayer_clock.dart';
 import '../localization/app_strings.dart';
 import 'friday_reminders.dart';
+import 'prayer_reminder_schedule.dart';
 import '../../features/home/widgets/friday_home_card.dart';
 import '../../features/home/widgets/friday_kahf_dialog.dart';
 import '../../features/home/models/home_city.dart';
@@ -36,15 +37,14 @@ class NoorNotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
     ensurePrayerZones();
-    tz.setLocalLocation(tz.getLocation('Asia/Dhaka'));
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher_v4'),
     );
     try {
       await _plugin.initialize(
         settings,
-        onDidReceiveNotificationResponse:
-            (response) => openNotificationPayload(response.payload),
+        onDidReceiveNotificationResponse: (response) =>
+            openNotificationPayload(response.payload),
       );
     } on MissingPluginException {
       // Widget tests and unsupported platforms may not register the Android plugin.
@@ -76,21 +76,20 @@ class NoorNotificationService {
     _pendingPayload = null;
     navigator.push(
       MaterialPageRoute<void>(
-        builder:
-            (_) => Consumer(
-              builder: (context, ref, _) {
-                final language = ref.watch(stringsProvider).lang;
-                return switch (payload) {
-                  fridayDarudPayload => FridayDarudScreen(
-                    bengali: language == 'bn',
-                  ),
-                  fridayKahfPayload => FridayKahfReader(language: language),
-                  _ => const HadithDuaScreen(
-                    section: HadithDuaSection.morningEveningDua,
-                  ),
-                };
-              },
-            ),
+        builder: (_) => Consumer(
+          builder: (context, ref, _) {
+            final language = ref.watch(stringsProvider).lang;
+            return switch (payload) {
+              fridayDarudPayload => FridayDarudScreen(
+                bengali: language == 'bn',
+              ),
+              fridayKahfPayload => FridayKahfReader(language: language),
+              _ => const HadithDuaScreen(
+                section: HadithDuaSection.morningEveningDua,
+              ),
+            };
+          },
+        ),
       ),
     );
   }
@@ -103,13 +102,12 @@ class NoorNotificationService {
   Future<bool> requestPermission() async {
     await initialize();
     try {
-      final android =
-          _plugin
-              .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin
-              >();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       final granted = await android?.requestNotificationsPermission();
-      return granted ?? true;
+      return granted == true;
     } on MissingPluginException {
       return false;
     }
@@ -131,10 +129,9 @@ class NoorNotificationService {
       final prayerEnabled =
           prefs.getBool('notifications_prayer_enabled') ?? false;
       final weeklyEnabled = fridayRemindersEnabled(prefs);
-      final city =
-          adhkarEnabled || prayerEnabled || weeklyEnabled
-              ? await _selectedCity(prefs)
-              : null;
+      final city = adhkarEnabled || prayerEnabled || weeklyEnabled
+          ? await _selectedCity(prefs)
+          : null;
       if (weeklyEnabled && city != null) {
         await _scheduleFridayReminders(
           city,
@@ -152,6 +149,7 @@ class NoorNotificationService {
           eveningHour: prefs.getInt('adhkar_evening_hour') ?? 18,
           eveningMinute: prefs.getInt('adhkar_evening_minute') ?? 0,
           timeZone: city?.timeZone,
+          bn: prefs.getString('lang') != 'en',
         );
       } else {
         await _plugin.cancel(_morningReminderId);
@@ -195,14 +193,17 @@ class NoorNotificationService {
     required int eveningHour,
     required int eveningMinute,
     String? timeZone,
+    bool bn = true,
   }) async {
     await initialize();
     await _scheduleDaily(
       id: _morningReminderId,
       hour: morningHour,
       minute: morningMinute,
-      title: 'সকালের যিকিরের সময়',
-      body: 'সকালের মাসনুন যিকির ও দোয়া পড়ে নিন।',
+      title: bn ? 'সকালের যিকিরের সময়' : 'Morning adhkar reminder',
+      body: bn
+          ? 'সকালের মাসনুন যিকির ও দোয়া পড়ে নিন।'
+          : 'Read the morning adhkar and duas.',
       payload: 'morning_evening_adhkar',
       timeZone: timeZone,
     );
@@ -210,8 +211,10 @@ class NoorNotificationService {
       id: _eveningReminderId,
       hour: eveningHour,
       minute: eveningMinute,
-      title: 'সন্ধ্যার যিকিরের সময়',
-      body: 'সন্ধ্যার মাসনুন যিকির ও দোয়া পড়ে নিন।',
+      title: bn ? 'সন্ধ্যার যিকিরের সময়' : 'Evening adhkar reminder',
+      body: bn
+          ? 'সন্ধ্যার মাসনুন যিকির ও দোয়া পড়ে নিন।'
+          : 'Read the evening adhkar and duas.',
       payload: 'morning_evening_adhkar',
       timeZone: timeZone,
     );
@@ -279,6 +282,7 @@ class NoorNotificationService {
       hanafi: options.hanafi,
       method: options.method,
       timeZone: city.timeZone,
+      bn: prefs.getString('lang') != 'en',
     );
   }
 
@@ -288,66 +292,46 @@ class NoorNotificationService {
     required bool hanafi,
     required PrayerCalculation method,
     String? timeZone,
+    bool bn = true,
   }) async {
     await initialize();
+    final reminders = planPrayerReminders(
+      now: DateTime.now(),
+      latitude: latitude,
+      longitude: longitude,
+      hanafi: hanafi,
+      method: method,
+      days: _prayerScheduleDays,
+      timeZone: timeZone,
+    ).toList(growable: false);
     await _cancelPrayerNotifications();
-    final now = prayerClock(DateTime.now(), timeZone);
-    final zone = prayerZone(timeZone ?? 'Asia/Dhaka');
-
-    for (var dayOffset = 0; dayOffset < _prayerScheduleDays; dayOffset++) {
-      final date = prayerDate(now, dayOffset);
-      final prayers = DailyPrayerTimes.calculate(
-        latitude: latitude,
-        longitude: longitude,
-        date: date,
-        hanafi: hanafi,
-        method: method,
-        timeZone: timeZone,
+    for (final reminder in reminders) {
+      // Do not recreate a prayer that elapsed while replacing the schedule.
+      if (!reminder.time.isAfter(DateTime.now())) continue;
+      final name = _prayerName(reminder.prayer, bn);
+      await _plugin.zonedSchedule(
+        _prayerIdBase + reminder.dayOffset * 5 + reminder.prayerIndex,
+        bn ? 'নামাজের রিমাইন্ডার: $name' : 'Prayer reminder: $name',
+        bn
+            ? 'Noor-এ $name ওয়াক্তের সময়সূচি দেখে নিন।'
+            : 'Check the $name prayer time in Noor.',
+        reminder.time,
+        _notificationDetails,
+        // Inexact alarms work without special exact-alarm permission.
+        // Android may delay delivery during battery-saving modes.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
-      final entries = prayers.entries();
-      for (var index = 0; index < entries.length; index++) {
-        final entry = entries[index];
-        final time = entry.value;
-        final scheduled =
-            timeZone == null
-                ? tz.TZDateTime(
-                  zone,
-                  time.year,
-                  time.month,
-                  time.day,
-                  time.hour,
-                  time.minute,
-                )
-                : tz.TZDateTime.from(time, zone);
-        if (!scheduled.isAfter(tz.TZDateTime.now(zone))) continue;
-        await _plugin.zonedSchedule(
-          _prayerIdBase + dayOffset * 5 + index,
-          'নামাজের সময়: ${_prayerName(entry.key)}',
-          '${_prayerName(entry.key)}-এর ওয়াক্ত শুরু হয়েছে। নামাজ আদায় করুন।',
-          scheduled,
-          _notificationDetails,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
     }
   }
 
-  String _prayerName(String key) {
-    switch (key) {
-      case 'fajr':
-        return 'ফজর';
-      case 'dhuhr':
-        return 'যোহর';
-      case 'asr':
-        return 'আসর';
-      case 'maghrib':
-        return 'মাগরিব';
-      case 'isha':
-        return 'ইশা';
-      default:
-        return key;
-    }
-  }
+  String _prayerName(String key, bool bn) => switch (key) {
+    'fajr' => bn ? 'ফজর' : 'Fajr',
+    'dhuhr' => bn ? 'যোহর' : 'Dhuhr',
+    'asr' => bn ? 'আসর' : 'Asr',
+    'maghrib' => bn ? 'মাগরিব' : 'Maghrib',
+    'isha' => bn ? 'ইশা' : 'Isha',
+    _ => key,
+  };
 
   Future<void> _cancelPrayerNotifications() async {
     final pending = await _plugin.pendingNotificationRequests();

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/quran_streak_dialog.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
+
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
@@ -77,8 +78,12 @@ class ShortSurah {
         .map((item) => ShortSurahVerse.fromJson(item as Map<String, dynamic>))
         .toList(growable: false);
     if (verses.length != json['ayah_count'] ||
-        verses.asMap().entries.any((entry) => entry.value.number != entry.key + 1)) {
-      throw FormatException('Invalid ayah sequence for surah ${json['number']}');
+        verses.asMap().entries.any(
+          (entry) => entry.value.number != entry.key + 1,
+        )) {
+      throw FormatException(
+        'Invalid ayah sequence for surah ${json['number']}',
+      );
     }
     return ShortSurah(
       number: json['number'] as int,
@@ -90,25 +95,31 @@ class ShortSurah {
   }
 
   Map<String, dynamic> toJson() => {
-        'number': number,
-        'name_bn': nameBn,
-        'name_ar': nameAr,
-        'ayah_count': ayahCount,
-        'verses': verses.map((verse) => {
-              'number': verse.number,
-              'arabic': verse.arabic,
-              'translation': verse.translation,
-              'translation_notes': verse.translationNotes,
-              if (verse.translationEn != null) 'translation_en': verse.translationEn,
-              if (verse.translationNotesEn != null) 'translation_notes_en': verse.translationNotesEn,
-              if (verse.sourceSurahNumber != null)
-                'source_surah_number': verse.sourceSurahNumber,
-              if (verse.sourceSurahNameBn != null)
-                'source_surah_name_bn': verse.sourceSurahNameBn,
-              if (verse.sourceSurahNameAr != null)
-                'source_surah_name_ar': verse.sourceSurahNameAr,
-            }).toList(growable: false),
-      };
+    'number': number,
+    'name_bn': nameBn,
+    'name_ar': nameAr,
+    'ayah_count': ayahCount,
+    'verses': verses
+        .map(
+          (verse) => {
+            'number': verse.number,
+            'arabic': verse.arabic,
+            'translation': verse.translation,
+            'translation_notes': verse.translationNotes,
+            if (verse.translationEn != null)
+              'translation_en': verse.translationEn,
+            if (verse.translationNotesEn != null)
+              'translation_notes_en': verse.translationNotesEn,
+            if (verse.sourceSurahNumber != null)
+              'source_surah_number': verse.sourceSurahNumber,
+            if (verse.sourceSurahNameBn != null)
+              'source_surah_name_bn': verse.sourceSurahNameBn,
+            if (verse.sourceSurahNameAr != null)
+              'source_surah_name_ar': verse.sourceSurahNameAr,
+          },
+        )
+        .toList(growable: false),
+  };
 }
 
 class _LocalizedSurahNames {
@@ -120,26 +131,35 @@ class _LocalizedSurahNames {
 Future<_LocalizedSurahNames>? _localizedSurahNamesFuture;
 
 Future<_LocalizedSurahNames> _loadLocalizedSurahNames() {
-  return _localizedSurahNamesFuture ??= () async {
-    final responses = await Future.wait([
-      http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
-        'iso_code': 'ar',
-      })).timeout(const Duration(seconds: 20)),
-      http.get(Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
-        'iso_code': 'bn',
-      })).timeout(const Duration(seconds: 20)),
-    ]);
-    if (responses.any((response) => response.statusCode != 200)) {
-      throw HttpException('Could not load localized surah names.');
-    }
-    return _LocalizedSurahNames(
-      jsonDecode(responses[0].body) as Map<String, dynamic>,
-      jsonDecode(responses[1].body) as Map<String, dynamic>,
-    );
-  }().catchError((Object error) {
-    _localizedSurahNamesFuture = null;
-    throw error;
-  });
+  return _localizedSurahNamesFuture ??=
+      () async {
+        final responses = await Future.wait([
+          http
+              .get(
+                Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+                  'iso_code': 'ar',
+                }),
+              )
+              .timeout(const Duration(seconds: 20)),
+          http
+              .get(
+                Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
+                  'iso_code': 'bn',
+                }),
+              )
+              .timeout(const Duration(seconds: 20)),
+        ]);
+        if (responses.any((response) => response.statusCode != 200)) {
+          throw HttpException('Could not load localized surah names.');
+        }
+        return _LocalizedSurahNames(
+          jsonDecode(responses[0].body) as Map<String, dynamic>,
+          jsonDecode(responses[1].body) as Map<String, dynamic>,
+        );
+      }().catchError((Object error) {
+        _localizedSurahNamesFuture = null;
+        throw error;
+      });
 }
 
 Future<void> downloadAllSurahsForOffline({
@@ -169,8 +189,10 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
       final surah = ShortSurah.fromJson(cached);
       if (surah.number != number ||
           surah.ayahCount != _allSurahs[number - 1].ayahCount ||
-          surah.verses.any((verse) =>
-              verse.arabic.trim().isEmpty || verse.translation.trim().isEmpty)) {
+          surah.verses.any(
+            (verse) =>
+                verse.arabic.trim().isEmpty || verse.translation.trim().isEmpty,
+          )) {
         throw FormatException('Invalid cached Quran text for surah $number.');
       }
       return surah;
@@ -193,29 +215,42 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
   final rows = decoded['result'] as List<dynamic>;
   if (rows.isEmpty) throw const FormatException('QuranEnc returned no ayahs.');
 
-  final verses = rows.map((item) {
-    final row = item as Map<String, dynamic>;
-    return ShortSurahVerse(
-      number: int.parse(row['aya'].toString()),
-      arabic: row['arabic_text'] as String? ?? '',
-      translation: row['translation'] as String? ?? '',
-      translationNotes: row['footnotes'] as String? ?? '',
-    );
-  }).toList(growable: false);
+  final verses = rows
+      .map((item) {
+        final row = item as Map<String, dynamic>;
+        if (int.tryParse(row['sura'].toString()) != number) {
+          throw FormatException(
+            'QuranEnc returned the wrong surah for $number.',
+          );
+        }
+        return ShortSurahVerse(
+          number: int.parse(row['aya'].toString()),
+          arabic: row['arabic_text'] as String? ?? '',
+          translation: row['translation'] as String? ?? '',
+          translationNotes: row['footnotes'] as String? ?? '',
+        );
+      })
+      .toList(growable: false);
 
   if (verses.length != _allSurahs[number - 1].ayahCount ||
-      verses.asMap().entries.any((entry) =>
-          entry.value.number != entry.key + 1 ||
-          entry.value.arabic.trim().isEmpty ||
-          entry.value.translation.trim().isEmpty)) {
-    throw FormatException('Incomplete or invalid QuranEnc data for surah $number.');
+      verses.asMap().entries.any(
+        (entry) =>
+            entry.value.number != entry.key + 1 ||
+            entry.value.arabic.trim().isEmpty ||
+            entry.value.translation.trim().isEmpty,
+      )) {
+    throw FormatException(
+      'Incomplete or invalid QuranEnc data for surah $number.',
+    );
   }
 
   final localizedNames = await _loadLocalizedSurahNames();
   final arabicName = localizedNames.arabic[number.toString()] as String?;
   final bengaliName = localizedNames.bengali[number.toString()] as String?;
-  if (arabicName == null || arabicName.trim().isEmpty ||
-      bengaliName == null || bengaliName.trim().isEmpty) {
+  if (arabicName == null ||
+      arabicName.trim().isEmpty ||
+      bengaliName == null ||
+      bengaliName.trim().isEmpty) {
     throw FormatException('Localized name is missing for surah $number.');
   }
 
@@ -230,27 +265,104 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
   return surah;
 }
 
-
 Future<ShortSurah> loadEnglishTranslationForSurah(ShortSurah surah) async {
-  if (surah.verses.every((v) => v.translationEn != null && v.translationEn!.trim().isNotEmpty)) return surah;
-  final cache = <int, Map<String,String>>{};
-  final cachedJson = await AppDatabase.instance.getCachedSurahJson(surah.number);
+  if (surah.verses.every(
+    (v) => v.translationEn != null && v.translationEn!.trim().isNotEmpty,
+  ))
+    return surah;
+  final cache = <int, Map<String, String>>{};
+  final cachedJson = await AppDatabase.instance.getCachedSurahJson(
+    surah.number,
+  );
   if (cachedJson != null) {
     try {
-      final rows=(jsonDecode(cachedJson) as Map<String,dynamic>)['verses'] as List<dynamic>;
-      for(final item in rows){final row=item as Map<String,dynamic>;final t=row['translation_en'] as String?;if(t!=null&&t.trim().isNotEmpty)cache[row['number'] as int]={'translation':t,'notes':row['translation_notes_en'] as String? ?? ''};}
-    } catch (_) { cache.clear(); }
+      final rows =
+          (jsonDecode(cachedJson) as Map<String, dynamic>)['verses']
+              as List<dynamic>;
+      for (final item in rows) {
+        final row = item as Map<String, dynamic>;
+        final t = row['translation_en'] as String?;
+        if (t != null && t.trim().isNotEmpty)
+          cache[row['number'] as int] = {
+            'translation': t,
+            'notes': row['translation_notes_en'] as String? ?? '',
+          };
+      }
+    } catch (_) {
+      cache.clear();
+    }
   }
-  if(surah.verses.any((v)=>!cache.containsKey(v.number))){
-    final response=await http.get(Uri.https('quranenc.com','/api/v1/translation/sura/english_saheeh/${surah.number}'),headers:const {'Accept':'application/json'}).timeout(const Duration(seconds:25));
-    if(response.statusCode!=200)throw HttpException('QuranEnc English translation returned HTTP ${response.statusCode}');
-    final rows=(jsonDecode(response.body) as Map<String,dynamic>)['result'] as List<dynamic>;
-    if(rows.length!=surah.ayahCount)throw FormatException('Incomplete English translation for surah ${surah.number}.');
-    for(final item in rows){final row=item as Map<String,dynamic>;final ayah=int.parse(row['aya'].toString());final t=row['translation'] as String? ?? '';if(ayah<1||ayah>surah.ayahCount||t.trim().isEmpty)throw FormatException('Invalid English translation at ${surah.number}:$ayah.');cache[ayah]={'translation':t,'notes':row['footnotes'] as String? ?? ''};}
+  if (surah.verses.any((v) => !cache.containsKey(v.number))) {
+    final response = await http
+        .get(
+          Uri.https(
+            'quranenc.com',
+            '/api/v1/translation/sura/english_saheeh/${surah.number}',
+          ),
+          headers: const {'Accept': 'application/json'},
+        )
+        .timeout(const Duration(seconds: 25));
+    if (response.statusCode != 200)
+      throw HttpException(
+        'QuranEnc English translation returned HTTP ${response.statusCode}',
+      );
+    final rows =
+        (jsonDecode(response.body) as Map<String, dynamic>)['result']
+            as List<dynamic>;
+    if (rows.length != surah.ayahCount)
+      throw FormatException(
+        'Incomplete English translation for surah ${surah.number}.',
+      );
+    final fetched = <int, Map<String, String>>{};
+    for (final item in rows) {
+      final row = item as Map<String, dynamic>;
+      final ayah = int.parse(row['aya'].toString());
+      final translation = row['translation'] as String? ?? '';
+      if (int.tryParse(row['sura'].toString()) != surah.number ||
+          ayah < 1 ||
+          ayah > surah.ayahCount ||
+          fetched.containsKey(ayah) ||
+          translation.trim().isEmpty) {
+        throw FormatException(
+          'Invalid English translation at ${surah.number}:$ayah.',
+        );
+      }
+      fetched[ayah] = {
+        'translation': translation,
+        'notes': row['footnotes'] as String? ?? '',
+      };
+    }
+    cache.addAll(fetched);
   }
-  final verses=surah.verses.map((v){final en=cache[v.number];if(en==null||en['translation']==null)throw FormatException('Missing English translation at ${surah.number}:${v.number}.');return ShortSurahVerse(number:v.number,arabic:v.arabic,translation:v.translation,translationNotes:v.translationNotes,translationEn:en['translation'],translationNotesEn:en['notes']??'',sourceSurahNumber:v.sourceSurahNumber,sourceSurahNameBn:v.sourceSurahNameBn,sourceSurahNameAr:v.sourceSurahNameAr);}).toList(growable:false);
-  final updated=ShortSurah(number:surah.number,nameBn:surah.nameBn,nameAr:surah.nameAr,ayahCount:surah.ayahCount,verses:verses);
-  await AppDatabase.instance.cacheSurahJson(surah.number,updated.toJson());return updated;
+  final verses = surah.verses
+      .map((v) {
+        final en = cache[v.number];
+        if (en == null || en['translation'] == null)
+          throw FormatException(
+            'Missing English translation at ${surah.number}:${v.number}.',
+          );
+        return ShortSurahVerse(
+          number: v.number,
+          arabic: v.arabic,
+          translation: v.translation,
+          translationNotes: v.translationNotes,
+          translationEn: en['translation'],
+          translationNotesEn: en['notes'] ?? '',
+          sourceSurahNumber: v.sourceSurahNumber,
+          sourceSurahNameBn: v.sourceSurahNameBn,
+          sourceSurahNameAr: v.sourceSurahNameAr,
+        );
+      })
+      .toList(growable: false);
+  final updated = ShortSurah(
+    number: surah.number,
+    nameBn: surah.nameBn,
+    nameAr: surah.nameAr,
+    ayahCount: surah.ayahCount,
+    verses: verses,
+  );
+  await AppDatabase.instance.cacheSurahJson(surah.number, updated.toJson());
+  return updated;
 }
 
 /// An unavailable translation must not block reading saved Arabic text.
@@ -301,7 +413,9 @@ Future<List<ShortSurah>> loadShortSurahs() async {
   };
   final expectedNumbers = expectedAyahCounts.keys.toList(growable: false);
   if (surahs.length != expectedNumbers.length) {
-    throw const FormatException('Short surah dataset has an unexpected number of surahs.');
+    throw const FormatException(
+      'Short surah dataset has an unexpected number of surahs.',
+    );
   }
   for (var index = 0; index < surahs.length; index++) {
     final surah = surahs[index];
@@ -309,9 +423,12 @@ Future<List<ShortSurah>> loadShortSurahs() async {
     if (surah.number != expectedNumber ||
         surah.ayahCount != expectedAyahCounts[expectedNumber] ||
         surah.verses.any(
-          (verse) => verse.arabic.trim().isEmpty || verse.translation.trim().isEmpty,
+          (verse) =>
+              verse.arabic.trim().isEmpty || verse.translation.trim().isEmpty,
         )) {
-      throw FormatException('Short surah dataset failed validation at surah $expectedNumber.');
+      throw FormatException(
+        'Short surah dataset failed validation at surah $expectedNumber.',
+      );
     }
   }
   return surahs;
@@ -326,25 +443,32 @@ String buildAyahAudioUrl(int surahNumber, int ayahNumber) {
 String buildAyahShareText({
   required String surahName,
   required int ayahNumber,
+  int? surahNumber,
   required String arabic,
   required String translation,
   bool isEnglish = false,
   bool isEnglishSummary = false,
+  bool useBengaliTranslation = false,
 }) {
   final ayahLabel = isEnglish
       ? 'Ayah $ayahNumber'
       : 'আয়াত ${toBengaliDigits(ayahNumber.toString())}';
-  final meaningLabel = isEnglishSummary
+  final verseRef = surahNumber == null ? '' : ' ($surahNumber:$ayahNumber)';
+  final meaningLabel = useBengaliTranslation
+      ? 'Bengali meaning'
+      : isEnglishSummary
       ? 'Concise English meaning'
       : isEnglish
-          ? 'English meaning'
-          : 'বাংলা অর্থ';
-  final attribution = isEnglishSummary
+      ? 'English meaning'
+      : 'বাংলা অর্থ';
+  final attribution = useBengaliTranslation
+      ? 'Bengali translation: Dr. Abu Bakr Muhammad Zakaria, QuranEnc.com'
+      : isEnglishSummary
       ? 'Meaning: Noor daily ayah summary'
       : isEnglish
-          ? 'Translation: Saheeh International, Noor International Center, QuranEnc.com (version 1.1.2)'
-          : 'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
-  return '$surahName | $ayahLabel\n$arabic\n\n$meaningLabel: $translation\n\n$attribution\nসূত্র: Noor: Prayer Times & Dua';
+      ? 'Translation: Saheeh International, Noor International Center, QuranEnc.com (version 1.1.2)'
+      : 'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (সংস্করণ 1.1.1)';
+  return '$surahName | $ayahLabel$verseRef\n$arabic\n\n$meaningLabel: $translation\n\n$attribution\n${isEnglish ? 'Shared via' : 'শেয়ার করা হয়েছে'}: Noor: Prayer Times & Dua';
 }
 
 String toBengaliDigits(String value) {
@@ -381,7 +505,9 @@ List<TextSpan> buildTranslationNoteSpans(String note, TextStyle? baseStyle) {
       spans.add(
         TextSpan(
           text: note.substring(cursor, match.start),
-          style: isBold ? baseStyle?.copyWith(fontWeight: FontWeight.bold) : baseStyle,
+          style: isBold
+              ? baseStyle?.copyWith(fontWeight: FontWeight.bold)
+              : baseStyle,
         ),
       );
     }
@@ -393,7 +519,9 @@ List<TextSpan> buildTranslationNoteSpans(String note, TextStyle? baseStyle) {
     spans.add(
       TextSpan(
         text: note.substring(cursor),
-        style: isBold ? baseStyle?.copyWith(fontWeight: FontWeight.bold) : baseStyle,
+        style: isBold
+            ? baseStyle?.copyWith(fontWeight: FontWeight.bold)
+            : baseStyle,
       ),
     );
   }
@@ -413,11 +541,11 @@ Uri buildQuranDivisionUri({
     throw RangeError.range(page, 1, 20, 'page');
   }
   final segment = isJuz ? 'juz' : 'page';
-  return Uri.https(
-    'api.quran.com',
-    '/api/v4/verses/by_${segment}/$number',
-    {'fields': 'chapter_id,verse_key', 'per_page': '50', 'page': '$page'},
-  );
+  return Uri.https('api.quran.com', '/api/v4/verses/by_${segment}/$number', {
+    'fields': 'chapter_id,verse_key',
+    'per_page': '50',
+    'page': '$page',
+  });
 }
 
 List<int> parseQuranVerseKey(String verseKey) {
@@ -427,22 +555,82 @@ List<int> parseQuranVerseKey(String verseKey) {
   }
   final surah = int.tryParse(parts[0]);
   final ayah = int.tryParse(parts[1]);
-  if (surah == null || ayah == null ||
-      surah < 1 || surah > 114 || ayah < 1) {
+  if (surah == null ||
+      ayah == null ||
+      surah < 1 ||
+      surah > 114 ||
+      ayah < 1 ||
+      ayah > _surahInfo(surah).ayahCount) {
     throw const FormatException('Invalid Quran verse key.');
   }
   return [surah, ayah];
+}
+
+/// Uses bundled Tanzil reference metadata (no Quran.com request).
+Future<List<(int, int)>> loadQuranDivisionLocations({
+  required bool isJuz,
+  required int number,
+}) async {
+  final key = isJuz ? 'juzs' : 'pages';
+  final maximum = isJuz ? 30 : 604;
+  if (number < 1 || number > maximum) {
+    throw RangeError.range(number, 1, maximum, 'number');
+  }
+  final chunks = await (_quranDivisions ??= _loadQuranDivisionOffsets());
+  final starts = chunks[key]!;
+  final start = starts[number - 1];
+  final end = number == starts.length ? _quranAyahCount : starts[number];
+  final locations = <(int, int)>[];
+  var firstOffset = 0;
+  for (final chapter in _allSurahs) {
+    final nextOffset = firstOffset + chapter.ayahCount;
+    if (firstOffset >= end) break;
+    if (nextOffset > start) {
+      for (
+        var index = math.max(start, firstOffset);
+        index < math.min(end, nextOffset);
+        index++
+      ) {
+        locations.add((chapter.number, index - firstOffset + 1));
+      }
+    }
+    firstOffset = nextOffset;
+  }
+  if (locations.length != end - start) {
+    throw const FormatException('Incomplete Quran division.');
+  }
+  return locations;
+}
+
+const _quranAyahCount = 6236;
+Future<Map<String, List<int>>>? _quranDivisions;
+
+Future<Map<String, List<int>>> _loadQuranDivisionOffsets() async {
+  final raw = await rootBundle.loadString(
+    'assets/data/quran_division_offsets.json',
+  );
+  final decoded = jsonDecode(raw) as Map<String, dynamic>;
+  final divisions = <String, List<int>>{};
+  for (final entry in const {'juzs': 30, 'pages': 604}.entries) {
+    final values = (decoded[entry.key] as List<dynamic>).cast<int>();
+    if (values.length != entry.value || values.first != 0) {
+      throw const FormatException('Invalid Quran division offsets.');
+    }
+    for (var i = 1; i < values.length; i++) {
+      if (values[i] <= values[i - 1] || values[i] >= _quranAyahCount) {
+        throw const FormatException('Out-of-order Quran division offsets.');
+      }
+    }
+    divisions[entry.key] = values;
+  }
+  return divisions;
 }
 
 class ShortSurahsScreen extends StatefulWidget {
   final bool backActive;
   final VoidCallback? onRootBack;
 
-  const ShortSurahsScreen({
-    super.key,
-    this.backActive = true,
-    this.onRootBack,
-  });
+  const ShortSurahsScreen({super.key, this.backActive = true, this.onRootBack});
   @override
   State<ShortSurahsScreen> createState() => _ShortSurahsScreenState();
 }
@@ -585,67 +773,151 @@ const Map<int, String> _canonicalBengaliSurahNames = {
 // Revelation-place classification follows the commonly used 86 Makki /
 // 28 Madani chapter classification. A few individual ayahs may differ.
 const Set<int> _madaniSurahNumbers = {
-  2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 83, 98, 99, 110
+  2,
+  3,
+  4,
+  5,
+  8,
+  9,
+  13,
+  22,
+  24,
+  33,
+  47,
+  48,
+  49,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  76,
+  83,
+  98,
+  99,
+  110,
 };
 
 const List<_SurahInfo> _allSurahs = [
-  _SurahInfo(1, 'Al-Fatihah', 7), _SurahInfo(2, 'Al-Baqarah', 286),
-  _SurahInfo(3, 'Al-Imran', 200), _SurahInfo(4, 'An-Nisa', 176),
-  _SurahInfo(5, 'Al-Maidah', 120), _SurahInfo(6, 'Al-Anam', 165),
-  _SurahInfo(7, 'Al-Araf', 206), _SurahInfo(8, 'Al-Anfal', 75),
-  _SurahInfo(9, 'At-Tawbah', 129), _SurahInfo(10, 'Yunus', 109),
-  _SurahInfo(11, 'Hud', 123), _SurahInfo(12, 'Yusuf', 111),
-  _SurahInfo(13, 'Ar-Rad', 43), _SurahInfo(14, 'Ibrahim', 52),
-  _SurahInfo(15, 'Al-Hijr', 99), _SurahInfo(16, 'An-Nahl', 128),
-  _SurahInfo(17, 'Al-Isra', 111), _SurahInfo(18, 'Al-Kahf', 110),
-  _SurahInfo(19, 'Maryam', 98), _SurahInfo(20, 'Ta-Ha', 135),
-  _SurahInfo(21, 'Al-Anbiya', 112), _SurahInfo(22, 'Al-Hajj', 78),
-  _SurahInfo(23, 'Al-Muminun', 118), _SurahInfo(24, 'An-Nur', 64),
-  _SurahInfo(25, 'Al-Furqan', 77), _SurahInfo(26, 'Ash-Shuara', 227),
-  _SurahInfo(27, 'An-Naml', 93), _SurahInfo(28, 'Al-Qasas', 88),
-  _SurahInfo(29, 'Al-Ankabut', 69), _SurahInfo(30, 'Ar-Rum', 60),
-  _SurahInfo(31, 'Luqman', 34), _SurahInfo(32, 'As-Sajdah', 30),
-  _SurahInfo(33, 'Al-Ahzab', 73), _SurahInfo(34, 'Saba', 54),
-  _SurahInfo(35, 'Fatir', 45), _SurahInfo(36, 'Ya-Sin', 83),
-  _SurahInfo(37, 'As-Saffat', 182), _SurahInfo(38, 'Sad', 88),
-  _SurahInfo(39, 'Az-Zumar', 75), _SurahInfo(40, 'Ghafir', 85),
-  _SurahInfo(41, 'Fussilat', 54), _SurahInfo(42, 'Ash-Shura', 53),
-  _SurahInfo(43, 'Az-Zukhruf', 89), _SurahInfo(44, 'Ad-Dukhan', 59),
-  _SurahInfo(45, 'Al-Jathiyah', 37), _SurahInfo(46, 'Al-Ahqaf', 35),
-  _SurahInfo(47, 'Muhammad', 38), _SurahInfo(48, 'Al-Fath', 29),
-  _SurahInfo(49, 'Al-Hujurat', 18), _SurahInfo(50, 'Qaf', 45),
-  _SurahInfo(51, 'Adh-Dhariyat', 60), _SurahInfo(52, 'At-Tur', 49),
-  _SurahInfo(53, 'An-Najm', 62), _SurahInfo(54, 'Al-Qamar', 55),
-  _SurahInfo(55, 'Ar-Rahman', 78), _SurahInfo(56, 'Al-Waqiah', 96),
-  _SurahInfo(57, 'Al-Hadid', 29), _SurahInfo(58, 'Al-Mujadilah', 22),
-  _SurahInfo(59, 'Al-Hashr', 24), _SurahInfo(60, 'Al-Mumtahanah', 13),
-  _SurahInfo(61, 'As-Saff', 14), _SurahInfo(62, 'Al-Jumuah', 11),
-  _SurahInfo(63, 'Al-Munafiqun', 11), _SurahInfo(64, 'At-Taghabun', 18),
-  _SurahInfo(65, 'At-Talaq', 12), _SurahInfo(66, 'At-Tahrim', 12),
-  _SurahInfo(67, 'Al-Mulk', 30), _SurahInfo(68, 'Al-Qalam', 52),
-  _SurahInfo(69, 'Al-Haqqah', 52), _SurahInfo(70, 'Al-Maarij', 44),
-  _SurahInfo(71, 'Nuh', 28), _SurahInfo(72, 'Al-Jinn', 28),
-  _SurahInfo(73, 'Al-Muzzammil', 20), _SurahInfo(74, 'Al-Muddaththir', 56),
-  _SurahInfo(75, 'Al-Qiyamah', 40), _SurahInfo(76, 'Al-Insan', 31),
-  _SurahInfo(77, 'Al-Mursalat', 50), _SurahInfo(78, 'An-Naba', 40),
-  _SurahInfo(79, 'An-Naziat', 46), _SurahInfo(80, 'Abasa', 42),
-  _SurahInfo(81, 'At-Takwir', 29), _SurahInfo(82, 'Al-Infitar', 19),
-  _SurahInfo(83, 'Al-Mutaffifin', 36), _SurahInfo(84, 'Al-Inshiqaq', 25),
-  _SurahInfo(85, 'Al-Buruj', 22), _SurahInfo(86, 'At-Tariq', 17),
-  _SurahInfo(87, 'Al-Ala', 19), _SurahInfo(88, 'Al-Ghashiyah', 26),
-  _SurahInfo(89, 'Al-Fajr', 30), _SurahInfo(90, 'Al-Balad', 20),
-  _SurahInfo(91, 'Ash-Shams', 15), _SurahInfo(92, 'Al-Layl', 21),
-  _SurahInfo(93, 'Ad-Duha', 11), _SurahInfo(94, 'Ash-Sharh', 8),
-  _SurahInfo(95, 'At-Tin', 8), _SurahInfo(96, 'Al-Alaq', 19),
-  _SurahInfo(97, 'Al-Qadr', 5), _SurahInfo(98, 'Al-Bayyinah', 8),
-  _SurahInfo(99, 'Az-Zalzalah', 8), _SurahInfo(100, 'Al-Adiyat', 11),
-  _SurahInfo(101, 'Al-Qariah', 11), _SurahInfo(102, 'At-Takathur', 8),
-  _SurahInfo(103, 'Al-Asr', 3), _SurahInfo(104, 'Al-Humazah', 9),
-  _SurahInfo(105, 'Al-Fil', 5), _SurahInfo(106, 'Quraysh', 4),
-  _SurahInfo(107, 'Al-Maun', 7), _SurahInfo(108, 'Al-Kawthar', 3),
-  _SurahInfo(109, 'Al-Kafirun', 6), _SurahInfo(110, 'An-Nasr', 3),
-  _SurahInfo(111, 'Al-Masad', 5), _SurahInfo(112, 'Al-Ikhlas', 4),
-  _SurahInfo(113, 'Al-Falaq', 5), _SurahInfo(114, 'An-Nas', 6),
+  _SurahInfo(1, 'Al-Fatihah', 7),
+  _SurahInfo(2, 'Al-Baqarah', 286),
+  _SurahInfo(3, 'Al-Imran', 200),
+  _SurahInfo(4, 'An-Nisa', 176),
+  _SurahInfo(5, 'Al-Maidah', 120),
+  _SurahInfo(6, 'Al-Anam', 165),
+  _SurahInfo(7, 'Al-Araf', 206),
+  _SurahInfo(8, 'Al-Anfal', 75),
+  _SurahInfo(9, 'At-Tawbah', 129),
+  _SurahInfo(10, 'Yunus', 109),
+  _SurahInfo(11, 'Hud', 123),
+  _SurahInfo(12, 'Yusuf', 111),
+  _SurahInfo(13, 'Ar-Rad', 43),
+  _SurahInfo(14, 'Ibrahim', 52),
+  _SurahInfo(15, 'Al-Hijr', 99),
+  _SurahInfo(16, 'An-Nahl', 128),
+  _SurahInfo(17, 'Al-Isra', 111),
+  _SurahInfo(18, 'Al-Kahf', 110),
+  _SurahInfo(19, 'Maryam', 98),
+  _SurahInfo(20, 'Ta-Ha', 135),
+  _SurahInfo(21, 'Al-Anbiya', 112),
+  _SurahInfo(22, 'Al-Hajj', 78),
+  _SurahInfo(23, 'Al-Muminun', 118),
+  _SurahInfo(24, 'An-Nur', 64),
+  _SurahInfo(25, 'Al-Furqan', 77),
+  _SurahInfo(26, 'Ash-Shuara', 227),
+  _SurahInfo(27, 'An-Naml', 93),
+  _SurahInfo(28, 'Al-Qasas', 88),
+  _SurahInfo(29, 'Al-Ankabut', 69),
+  _SurahInfo(30, 'Ar-Rum', 60),
+  _SurahInfo(31, 'Luqman', 34),
+  _SurahInfo(32, 'As-Sajdah', 30),
+  _SurahInfo(33, 'Al-Ahzab', 73),
+  _SurahInfo(34, 'Saba', 54),
+  _SurahInfo(35, 'Fatir', 45),
+  _SurahInfo(36, 'Ya-Sin', 83),
+  _SurahInfo(37, 'As-Saffat', 182),
+  _SurahInfo(38, 'Sad', 88),
+  _SurahInfo(39, 'Az-Zumar', 75),
+  _SurahInfo(40, 'Ghafir', 85),
+  _SurahInfo(41, 'Fussilat', 54),
+  _SurahInfo(42, 'Ash-Shura', 53),
+  _SurahInfo(43, 'Az-Zukhruf', 89),
+  _SurahInfo(44, 'Ad-Dukhan', 59),
+  _SurahInfo(45, 'Al-Jathiyah', 37),
+  _SurahInfo(46, 'Al-Ahqaf', 35),
+  _SurahInfo(47, 'Muhammad', 38),
+  _SurahInfo(48, 'Al-Fath', 29),
+  _SurahInfo(49, 'Al-Hujurat', 18),
+  _SurahInfo(50, 'Qaf', 45),
+  _SurahInfo(51, 'Adh-Dhariyat', 60),
+  _SurahInfo(52, 'At-Tur', 49),
+  _SurahInfo(53, 'An-Najm', 62),
+  _SurahInfo(54, 'Al-Qamar', 55),
+  _SurahInfo(55, 'Ar-Rahman', 78),
+  _SurahInfo(56, 'Al-Waqiah', 96),
+  _SurahInfo(57, 'Al-Hadid', 29),
+  _SurahInfo(58, 'Al-Mujadilah', 22),
+  _SurahInfo(59, 'Al-Hashr', 24),
+  _SurahInfo(60, 'Al-Mumtahanah', 13),
+  _SurahInfo(61, 'As-Saff', 14),
+  _SurahInfo(62, 'Al-Jumuah', 11),
+  _SurahInfo(63, 'Al-Munafiqun', 11),
+  _SurahInfo(64, 'At-Taghabun', 18),
+  _SurahInfo(65, 'At-Talaq', 12),
+  _SurahInfo(66, 'At-Tahrim', 12),
+  _SurahInfo(67, 'Al-Mulk', 30),
+  _SurahInfo(68, 'Al-Qalam', 52),
+  _SurahInfo(69, 'Al-Haqqah', 52),
+  _SurahInfo(70, 'Al-Maarij', 44),
+  _SurahInfo(71, 'Nuh', 28),
+  _SurahInfo(72, 'Al-Jinn', 28),
+  _SurahInfo(73, 'Al-Muzzammil', 20),
+  _SurahInfo(74, 'Al-Muddaththir', 56),
+  _SurahInfo(75, 'Al-Qiyamah', 40),
+  _SurahInfo(76, 'Al-Insan', 31),
+  _SurahInfo(77, 'Al-Mursalat', 50),
+  _SurahInfo(78, 'An-Naba', 40),
+  _SurahInfo(79, 'An-Naziat', 46),
+  _SurahInfo(80, 'Abasa', 42),
+  _SurahInfo(81, 'At-Takwir', 29),
+  _SurahInfo(82, 'Al-Infitar', 19),
+  _SurahInfo(83, 'Al-Mutaffifin', 36),
+  _SurahInfo(84, 'Al-Inshiqaq', 25),
+  _SurahInfo(85, 'Al-Buruj', 22),
+  _SurahInfo(86, 'At-Tariq', 17),
+  _SurahInfo(87, 'Al-Ala', 19),
+  _SurahInfo(88, 'Al-Ghashiyah', 26),
+  _SurahInfo(89, 'Al-Fajr', 30),
+  _SurahInfo(90, 'Al-Balad', 20),
+  _SurahInfo(91, 'Ash-Shams', 15),
+  _SurahInfo(92, 'Al-Layl', 21),
+  _SurahInfo(93, 'Ad-Duha', 11),
+  _SurahInfo(94, 'Ash-Sharh', 8),
+  _SurahInfo(95, 'At-Tin', 8),
+  _SurahInfo(96, 'Al-Alaq', 19),
+  _SurahInfo(97, 'Al-Qadr', 5),
+  _SurahInfo(98, 'Al-Bayyinah', 8),
+  _SurahInfo(99, 'Az-Zalzalah', 8),
+  _SurahInfo(100, 'Al-Adiyat', 11),
+  _SurahInfo(101, 'Al-Qariah', 11),
+  _SurahInfo(102, 'At-Takathur', 8),
+  _SurahInfo(103, 'Al-Asr', 3),
+  _SurahInfo(104, 'Al-Humazah', 9),
+  _SurahInfo(105, 'Al-Fil', 5),
+  _SurahInfo(106, 'Quraysh', 4),
+  _SurahInfo(107, 'Al-Maun', 7),
+  _SurahInfo(108, 'Al-Kawthar', 3),
+  _SurahInfo(109, 'Al-Kafirun', 6),
+  _SurahInfo(110, 'An-Nasr', 3),
+  _SurahInfo(111, 'Al-Masad', 5),
+  _SurahInfo(112, 'Al-Ikhlas', 4),
+  _SurahInfo(113, 'Al-Falaq', 5),
+  _SurahInfo(114, 'An-Nas', 6),
 ];
 
 _SurahInfo _surahInfo(int number) {
@@ -675,8 +947,13 @@ Future<void> _restoreQuranLocation() async {
     }
     final chapter = int.tryParse(parts.first);
     final ayah = int.tryParse(parts.last);
-    if (chapter == null || chapter < 1 || chapter > 114 ||
-        ayah == null || ayah < 1 || ayah > _surahInfo(chapter).ayahCount) return;
+    if (chapter == null ||
+        chapter < 1 ||
+        chapter > 114 ||
+        ayah == null ||
+        ayah < 1 ||
+        ayah > _surahInfo(chapter).ayahCount)
+      return;
     _lastQuranLocation.value = (chapter, ayah);
   } catch (_) {
     // The reader is still usable when preferences are unavailable.
@@ -684,7 +961,11 @@ Future<void> _restoreQuranLocation() async {
 }
 
 Future<void> _saveQuranLocation(int chapter, int ayah) async {
-  if (chapter < 1 || chapter > 114 || ayah < 1 || ayah > _surahInfo(chapter).ayahCount) return;
+  if (chapter < 1 ||
+      chapter > 114 ||
+      ayah < 1 ||
+      ayah > _surahInfo(chapter).ayahCount)
+    return;
   final location = (chapter, ayah);
   _lastQuranLocation.value = location;
   try {
@@ -698,7 +979,10 @@ Future<void> _saveQuranLocation(int chapter, int ayah) async {
 }
 
 int _readAyahCount(Map<int, Set<int>> read, int chapter) =>
-    read[chapter]?.where((ayah) => ayah <= _surahInfo(chapter).ayahCount).length ?? 0;
+    read[chapter]
+        ?.where((ayah) => ayah <= _surahInfo(chapter).ayahCount)
+        .length ??
+    0;
 
 class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   Set<int> _readSurahs = const {};
@@ -708,10 +992,13 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       final read = await QuranActivityTracker.instance.readAyahsBySurah();
       if (!mounted) return;
       // Ignore legacy chapter flags that may have been set after a partial read.
-      setState(() => _readSurahs = {
-        for (final surah in _allSurahs)
-          if (_readAyahCount(read, surah.number) == surah.ayahCount) surah.number,
-      });
+      setState(
+        () => _readSurahs = {
+          for (final surah in _allSurahs)
+            if (_readAyahCount(read, surah.number) == surah.ayahCount)
+              surah.number,
+        },
+      );
     } catch (_) {
       // Read markers are optional, not a prerequisite for browsing Quran.
     }
@@ -735,13 +1022,17 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     _refreshDownloadedAudio();
     unawaited(_restoreQuranLocation());
     _refreshReadSurahs();
-    QuranActivityTracker.instance.progressRevision.addListener(_refreshReadSurahs);
+    QuranActivityTracker.instance.progressRevision.addListener(
+      _refreshReadSurahs,
+    );
   }
 
   Future<void> _refreshDownloadedAudio() async {
     final results = await Future.wait(
-      _allSurahs.map((surah) =>
-          SurahAudioDownloadService.instance.isDownloaded(surah.number)),
+      _allSurahs.map(
+        (surah) =>
+            SurahAudioDownloadService.instance.isDownloaded(surah.number),
+      ),
     );
     if (!mounted) return;
     setState(() {
@@ -767,7 +1058,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   Future<void> _downloadSingleSurah(_SurahInfo info) async {
     if (_downloadingSingleSurah != null ||
-        _downloadedAudioSurahs.contains(info.number)) return;
+        _downloadedAudioSurahs.contains(info.number))
+      return;
     setState(() {
       _downloadingSingleSurah = info.number;
       _singleDownloadProgress = 0;
@@ -787,14 +1079,22 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       );
       if (!mounted) return;
       setState(() => _downloadedAudioSurahs.add(info.number));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${info.number}. ${info.displayName} অডিও অফলাইনে সংরক্ষণ হয়েছে।'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${info.number}. ${info.displayName} অডিও অফলাইনে সংরক্ষণ হয়েছে।',
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('অডিও ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'অডিও ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
+          ),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -829,60 +1129,39 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         },
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(bn
-            ? '১১৪টি সূরার আরবি পাঠ ও বাংলা অর্থ অফলাইনে পড়া যাবে।'
-            : 'Arabic text and English translations for all 114 surahs are ready for offline reading.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            bn
+                ? '১১৪টি সূরার আরবি পাঠ ও বাংলা অর্থ অফলাইনে পড়া যাবে। অডিও আলাদা করে নামাতে হবে।'
+                : 'Arabic text and English translations for all 114 surahs are ready for offline reading. Audio is a separate download.',
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(bn
-            ? 'ডাউনলোড অসম্পূর্ণ। বাকি সূরাগুলোর জন্য ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।'
-            : 'Download incomplete. Reconnect and retry to save the remaining surahs.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            bn
+                ? 'ডাউনলোড অসম্পূর্ণ। বাকি সূরাগুলোর জন্য ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।'
+                : 'Download incomplete. Reconnect and retry to save the remaining surahs.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _downloadingAll = false);
     }
   }
+
   Future<void> _openDivision(int number, {required bool isJuz}) async {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     try {
-      final divisionVerses = <Map<String, dynamic>>[];
-      for (var page = 1; page <= 20; page++) {
-        final response = await http.get(
-          buildQuranDivisionUri(
-            isJuz: isJuz,
-            number: number,
-            page: page,
-          ),
-          headers: const {'Accept': 'application/json'},
-        ).timeout(const Duration(seconds: 20));
-        if (response.statusCode != 200) {
-          throw HttpException('Quran division lookup failed: ${response.statusCode}');
-        }
-        final body = jsonDecode(response.body) as Map<String, dynamic>;
-        final verses = body['verses'] as List<dynamic>?;
-        if (verses == null || verses.isEmpty) break;
-        divisionVerses.addAll(verses.cast<Map<String, dynamic>>());
-        if (!isJuz) break;
-        final pagination = body['pagination'] as Map<String, dynamic>?;
-        final nextPage = pagination?['next_page'];
-        if (nextPage is int) {
-          page = nextPage - 1;
-        } else if (verses.length < 50) {
-          break;
-        }
-      }
-      if (divisionVerses.isEmpty) {
-        throw const FormatException('No verses returned for this division.');
-      }
-
-      final locations = divisionVerses.map((item) {
-        final location = parseQuranVerseKey(item['verse_key'] as String);
-        return (surah: location[0], ayah: location[1]);
-      }).toList(growable: false);
-      final surahNumbers = locations.map((item) => item.surah).toSet();
+      final locations = await loadQuranDivisionLocations(
+        isJuz: isJuz,
+        number: number,
+      );
+      final surahNumbers = locations.map((item) => item.$1).toSet();
       final surahCache = <int, ShortSurah>{};
       for (final surahNumber in surahNumbers) {
         var sourceSurah = await loadSurahByNumber(surahNumber);
@@ -892,27 +1171,26 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
       final combinedVerses = <ShortSurahVerse>[];
       for (final location in locations) {
-        final source = surahCache[location.surah]!;
-        final matching = source.verses.where((verse) => verse.number == location.ayah);
-        if (matching.isEmpty) {
-          throw FormatException('Missing translation for ${location.surah}:${location.ayah}');
-        }
-        final verse = matching.first;
-        combinedVerses.add(ShortSurahVerse(
-          number: verse.number,
-          arabic: verse.arabic,
-          translation: verse.translation,
-          translationNotes: verse.translationNotes,
-          translationEn: verse.translationEn,
-          translationNotesEn: verse.translationNotesEn,
-          sourceSurahNumber: source.number,
-          sourceSurahNameBn: getBengaliSurahName(source.number),
-          sourceSurahNameAr: source.nameAr,
-        ));
+        final source = surahCache[location.$1]!;
+        final verse = source.verses[location.$2 - 1];
+        combinedVerses.add(
+          ShortSurahVerse(
+            number: verse.number,
+            arabic: verse.arabic,
+            translation: verse.translation,
+            translationNotes: verse.translationNotes,
+            translationEn: verse.translationEn,
+            translationNotesEn: verse.translationNotesEn,
+            sourceSurahNumber: source.number,
+            sourceSurahNameBn: getBengaliSurahName(source.number),
+            sourceSurahNameAr: source.nameAr,
+          ),
+        );
       }
 
-      final title = isJuz ? 'জুজ ${toBengaliDigits(number.toString())}' :
-          'পারা/পৃষ্ঠা ${toBengaliDigits(number.toString())}';
+      final title = isEnglish
+          ? '${isJuz ? 'Juz' : 'Page'} $number'
+          : '${isJuz ? 'পারা' : 'পৃষ্ঠা'} ${toBengaliDigits(number.toString())}';
       final reader = ShortSurah(
         number: 1,
         nameBn: title,
@@ -923,18 +1201,20 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       final markedSurah = await Navigator.of(context).push<int>(
         MaterialPageRoute<int>(
-          builder: (_) => ShortSurahDetailScreen(
-            surah: reader,
-            openedFromCatalog: true,
-          ),
+          builder: (_) =>
+              ShortSurahDetailScreen(surah: reader, openedFromCatalog: true),
         ),
       );
       _returnToCatalog(markedSurah);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('কুরআনের অংশটি সম্পূর্ণ লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'),
+        SnackBar(
+          content: Text(
+            isEnglish
+                ? 'If the surah text has not been saved, reconnect and download it for offline reading.'
+                : 'সূরার পাঠ সংরক্ষিত না থাকলে ইন্টারনেটে সংযোগ দিয়ে অফলাইনে পড়ার জন্য নামিয়ে নিন।',
+          ),
         ),
       );
     }
@@ -959,17 +1239,20 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('সূরার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।')),
+        const SnackBar(
+          content: Text('সূরার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।'),
+        ),
       );
     }
   }
-
 
   final _query = TextEditingController();
 
   @override
   void dispose() {
-    QuranActivityTracker.instance.progressRevision.removeListener(_refreshReadSurahs);
+    QuranActivityTracker.instance.progressRevision.removeListener(
+      _refreshReadSurahs,
+    );
     _query.dispose();
     super.dispose();
   }
@@ -979,7 +1262,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   bool _matches(_SurahInfo info, String query) =>
       '${info.name} ${info.displayNameBn} ${info.number} ${_number(info.number, true)}'
-          .toLowerCase().contains(query);
+          .toLowerCase()
+          .contains(query);
 
   @override
   Widget build(BuildContext context) {
@@ -990,102 +1274,152 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     final surahs = isSurah
         ? _allSurahs.where((info) => _matches(info, query)).toList()
         : const <_SurahInfo>[];
-    final divisions = isSurah ? const <int>[] : [
-      for (var i = 1; i <= count; i++)
-        if ('$i ${_number(i, true)}'.contains(query)) i,
-    ];
+    final divisions = isSurah
+        ? const <int>[]
+        : [
+            for (var i = 1; i <= count; i++)
+              if ('$i ${_number(i, true)}'.contains(query)) i,
+          ];
     final empty = isSurah ? surahs.isEmpty : divisions.isEmpty;
     final screen = Scaffold(
       backgroundColor: const Color(0xFF05291E),
-      appBar: noorAppBar(title: bn ? 'আল-কুরআন' : 'Al Quran', actions: [
-        IconButton(
-          key: const Key('quran_download_all'),
-          tooltip: bn ? '১১৪ সূরা অফলাইনে পড়ার জন্য নামান' : 'Download all 114 surahs for offline reading',
-          onPressed: _downloadingAll ? null : _downloadAllSurahs,
-          icon: const Icon(Icons.download_for_offline_outlined),
-        ),
-      ]),
-      body: SafeArea(top: false, child: CustomScrollView(
-        key: const Key('quran_browse_scroll'),
-        slivers: [
-          SliverToBoxAdapter(child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            child: Column(children: [
-              TextField(
-                key: const Key('quran_browse_search'),
-                controller: _query,
-                onChanged: (_) => setState(() {}),
-                style: const TextStyle(color: noorIvory),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: switch (_selectedTab) {
-                    _QuranBrowseTab.surah => bn ? 'সূরা খুঁজুন' : 'Search surah',
-                    _QuranBrowseTab.juz => bn ? 'পারা নম্বর' : 'Juz number',
-                    _QuranBrowseTab.page => bn ? 'পৃষ্ঠা নম্বর' : 'Page number',
-                  },
-                  hintStyle: const TextStyle(color: Color(0xFFD5E8DD)),
-                  prefixIcon: const Icon(Icons.search, color: noorGold),
-                  suffixIcon: query.isEmpty ? null : IconButton(
-                    tooltip: bn ? 'খোঁজ মুছুন' : 'Clear search',
-                    color: noorGold,
-                    onPressed: () => setState(_query.clear),
-                    icon: const Icon(Icons.close),
-                  ),
-                  filled: true,
-                  fillColor: const Color(0xFF0B3D2B),
-                  enabledBorder: _searchBorder(noorGold),
-                  focusedBorder: _searchBorder(noorIvory),
+      appBar: noorAppBar(
+        title: bn ? 'আল-কুরআন' : 'Al Quran',
+        actions: [
+          IconButton(
+            key: const Key('quran_download_all'),
+            tooltip: bn
+                ? '১১৪ সূরা অফলাইনে পড়ার জন্য নামান'
+                : 'Download all 114 surahs for offline reading',
+            onPressed: _downloadingAll ? null : _downloadAllSurahs,
+            icon: const Icon(Icons.download_for_offline_outlined),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: CustomScrollView(
+          key: const Key('quran_browse_scroll'),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Column(
+                  children: [
+                    TextField(
+                      key: const Key('quran_browse_search'),
+                      controller: _query,
+                      onChanged: (_) => setState(() {}),
+                      style: const TextStyle(color: noorIvory),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: switch (_selectedTab) {
+                          _QuranBrowseTab.surah =>
+                            bn ? 'সূরা খুঁজুন' : 'Search surah',
+                          _QuranBrowseTab.juz =>
+                            bn ? 'পারা নম্বর' : 'Juz number',
+                          _QuranBrowseTab.page =>
+                            bn ? 'পৃষ্ঠা নম্বর' : 'Page number',
+                        },
+                        hintStyle: const TextStyle(color: Color(0xFFD5E8DD)),
+                        prefixIcon: const Icon(Icons.search, color: noorGold),
+                        suffixIcon: query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: bn ? 'খোঁজ মুছুন' : 'Clear search',
+                                color: noorGold,
+                                onPressed: () => setState(_query.clear),
+                                icon: const Icon(Icons.close),
+                              ),
+                        filled: true,
+                        fillColor: const Color(0xFF0B3D2B),
+                        enabledBorder: _searchBorder(noorGold),
+                        focusedBorder: _searchBorder(noorIvory),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    DecoratedBox(
+                      decoration: noorPanel(radius: 18),
+                      child: Row(
+                        children: [
+                          _buildTab(
+                            bn ? 'সূরা' : 'Surah',
+                            _QuranBrowseTab.surah,
+                          ),
+                          _buildTab(bn ? 'পারা' : 'Juz', _QuranBrowseTab.juz),
+                          _buildTab(
+                            bn ? 'পৃষ্ঠা' : 'Page',
+                            _QuranBrowseTab.page,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_downloadingAll) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: _downloadedSurahs / 114,
+                        color: noorGold,
+                      ),
+                      Text(
+                        '${_number(_downloadedSurahs, bn)} / ${_number(114, bn)}',
+                        style: const TextStyle(color: noorIvory),
+                      ),
+                    ],
+                    if (isSurah && query.isEmpty) ...[
+                      const SizedBox(height: 12),
+                      ValueListenableBuilder<(int, int)?>(
+                        valueListenable: _lastQuranLocation,
+                        builder: (context, location, child) =>
+                            _resumeCard(location, bn),
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(height: 10),
-              DecoratedBox(decoration: noorPanel(radius: 18), child: Row(children: [
-                _buildTab(bn ? 'সূরা' : 'Surah', _QuranBrowseTab.surah),
-                _buildTab(bn ? 'পারা' : 'Juz', _QuranBrowseTab.juz),
-                _buildTab(bn ? 'পৃষ্ঠা' : 'Page', _QuranBrowseTab.page),
-              ])),
-              if (_downloadingAll) ...[
-                const SizedBox(height: 8),
-                LinearProgressIndicator(value: _downloadedSurahs / 114, color: noorGold),
-                Text('${_number(_downloadedSurahs, bn)} / ${_number(114, bn)}',
-                  style: const TextStyle(color: noorIvory)),
-              ],
-              if (isSurah && query.isEmpty) ...[
-                const SizedBox(height: 12),
-                ValueListenableBuilder<(int, int)?>(
-                  valueListenable: _lastQuranLocation,
-                  builder: (context, location, child) => _resumeCard(location, bn),
-                ),
-              ],
-            ]),
-          )),
-          if (empty)
-            SliverToBoxAdapter(child: Center(child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(bn ? 'কোনো ফল পাওয়া যায়নি।' : 'No results found.',
-                style: const TextStyle(color: noorIvory)),
-            )))
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 22),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  mainAxisExtent: (isSurah ? 92.0 : 65.0) +
-                      48.0 * math.max(0.0, MediaQuery.textScalerOf(context).scale(1) - 1),
-                ),
-                delegate: SliverChildBuilderDelegate((context, index) => isSurah
-                    ? _surahCard(surahs[index], bn)
-                    : _divisionCard(divisions[index], bn),
-                  childCount: isSurah ? surahs.length : divisions.length),
               ),
             ),
-        ],
-      )),
+            if (empty)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      bn ? 'কোনো ফল পাওয়া যায়নি।' : 'No results found.',
+                      style: const TextStyle(color: noorIvory),
+                    ),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 22),
+                sliver: SliverGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    mainAxisExtent:
+                        (isSurah ? 92.0 : 65.0) +
+                        48.0 *
+                            math.max(
+                              0.0,
+                              MediaQuery.textScalerOf(context).scale(1) - 1,
+                            ),
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => isSurah
+                        ? _surahCard(surahs[index], bn)
+                        : _divisionCard(divisions[index], bn),
+                    childCount: isSurah ? surahs.length : divisions.length,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
 
-    final intercept = widget.backActive &&
+    final intercept =
+        widget.backActive &&
         (_query.text.isNotEmpty || !isSurah || widget.onRootBack != null);
     return PopScope<Object?>(
       canPop: !intercept,
@@ -1111,33 +1445,47 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
 
   Widget _buildTab(String label, _QuranBrowseTab tab) {
     final selected = _selectedTab == tab;
-    return Expanded(child: Semantics(selected: selected, button: true, child: InkWell(
-      key: ValueKey('quran_tab_${tab.name}'),
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => setState(() {
-        _selectedTab = tab;
-        _query.clear();
-        FocusScope.of(context).unfocus();
-      }),
-      child: Container(
-        decoration: selected
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: noorGold, width: 1.5),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF49762F), Color(0xFF0A4326), Color(0xFF416213)],
-                ),
-              )
-            : null,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        child: Text(label, style: TextStyle(
-          color: selected ? noorGold : noorIvory, fontWeight: FontWeight.w800,
-        )),
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          key: ValueKey('quran_tab_${tab.name}'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => setState(() {
+            _selectedTab = tab;
+            _query.clear();
+            FocusScope.of(context).unfocus();
+          }),
+          child: Container(
+            decoration: selected
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: noorGold, width: 1.5),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFF49762F),
+                        Color(0xFF0A4326),
+                        Color(0xFF416213),
+                      ],
+                    ),
+                  )
+                : null,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? noorGold : noorIvory,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
       ),
-    )));
+    );
   }
 
   Widget _resumeCard((int, int)? location, bool bn) {
@@ -1160,58 +1508,95 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 13, 10, 13),
-            child: Row(children: [
-              const ExcludeSemantics(
-                child: CustomPaint(
-                  size: Size(102, 58),
-                  painter: _QuranResumeArt(),
+            child: Row(
+              children: [
+                const ExcludeSemantics(
+                  child: CustomPaint(
+                    size: Size(102, 58),
+                    painter: _QuranResumeArt(),
+                  ),
                 ),
-              ),
-              const SizedBox(
-                height: 43,
-                width: 12,
-                child: VerticalDivider(
+                const SizedBox(
+                  height: 43,
                   width: 12,
-                  color: Color(0xFFB39548),
-                  thickness: 1,
+                  child: VerticalDivider(
+                    width: 12,
+                    color: Color(0xFFB39548),
+                    thickness: 1,
+                  ),
                 ),
-              ),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(location == null
-                    ? (bn ? 'পড়া শুরু করুন' : 'Start reading')
-                    : (bn ? 'পড়া চালিয়ে যান' : 'Continue reading'),
-                  style: const TextStyle(color: noorGold, fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('${bn ? info.nameBn : info.name} · ${bn ? 'আয়াত' : 'Ayah'} ${_number(location?.$2 ?? 1, bn)}',
-                  key: const Key('quran_resume_location'),
-                  style: const TextStyle(color: noorIvory)),
-              ])),
-              const Icon(Icons.arrow_circle_right_outlined, color: noorGold),
-            ]),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        location == null
+                            ? (bn ? 'পড়া শুরু করুন' : 'Start reading')
+                            : (bn ? 'পড়া চালিয়ে যান' : 'Continue reading'),
+                        style: const TextStyle(
+                          color: noorGold,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${bn ? info.nameBn : info.name} · ${bn ? 'আয়াত' : 'Ayah'} ${_number(location?.$2 ?? 1, bn)}',
+                        key: const Key('quran_resume_location'),
+                        style: const TextStyle(color: noorIvory),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_circle_right_outlined, color: noorGold),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _tile({required Key key, required VoidCallback onTap, required Widget child}) =>
-      Material(color: Colors.transparent, child: Ink(
-        decoration: noorPanel(radius: 14, selected: true),
-        child: InkWell(key: key, borderRadius: BorderRadius.circular(14), onTap: onTap,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: child)),
-      ));
+  Widget _tile({
+    required Key key,
+    required VoidCallback onTap,
+    required Widget child,
+  }) => Material(
+    color: Colors.transparent,
+    child: Ink(
+      decoration: noorPanel(radius: 14, selected: true),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: child,
+        ),
+      ),
+    ),
+  );
 
   Widget _divisionCard(int n, bool bn) {
     final juz = _selectedTab == _QuranBrowseTab.juz;
     return _tile(
       key: ValueKey('quran_division_${_selectedTab.name}_$n'),
       onTap: () => _openDivision(n, isJuz: juz),
-      child: Row(children: [
-        const Icon(Icons.menu_book_outlined, color: noorGold, size: 18),
-        const SizedBox(width: 6),
-        Flexible(child: Text('${juz ? (bn ? 'পারা' : 'Juz') : (bn ? 'পৃষ্ঠা' : 'Page')} ${_number(n, bn)}',
-          style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w800))),
-      ]),
+      child: Row(
+        children: [
+          const Icon(Icons.menu_book_outlined, color: noorGold, size: 18),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              '${juz ? (bn ? 'পারা' : 'Juz') : (bn ? 'পৃষ্ঠা' : 'Page')} ${_number(n, bn)}',
+              style: const TextStyle(
+                color: noorIvory,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1221,54 +1606,107 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     return _tile(
       key: ValueKey('quran_surah_${info.number}'),
       onTap: () => _openSurah(info),
-      child: Row(children: [
-        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Icon(Icons.menu_book_outlined, color: noorGold, size: 14),
-              const SizedBox(width: 4),
-              Text(_number(info.number, bn),
-                style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800)),
-              if (_readSurahs.contains(info.number)) ...[
-                const SizedBox(width: 5),
-                Tooltip(
-                  key: ValueKey('quran_surah_read_${info.number}'),
-                  message: bn ? 'পড়া হয়েছে' : 'Marked as read',
-                  child: const Icon(Icons.check_circle_outline, color: noorGold, size: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.menu_book_outlined,
+                      color: noorGold,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _number(info.number, bn),
+                      style: const TextStyle(
+                        color: noorGold,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (_readSurahs.contains(info.number)) ...[
+                      const SizedBox(width: 5),
+                      Tooltip(
+                        key: ValueKey('quran_surah_read_${info.number}'),
+                        message: bn ? 'পড়া হয়েছে' : 'Marked as read',
+                        child: const Icon(
+                          Icons.check_circle_outline,
+                          color: noorGold,
+                          size: 14,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
+                Text(
+                  bn ? info.displayNameBn : info.displayName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: noorIvory,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                  ),
+                ),
+                Text(
+                  bn
+                      ? '${info.revelationBn} · ${_number(info.ayahCount, bn)} আয়াত'
+                      : '${info.revelationEn} · ${info.ayahCount} ayahs',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFD5E8DD),
+                    fontSize: 10,
+                  ),
+                ),
+                if (downloading)
+                  LinearProgressIndicator(
+                    key: const Key('surah_audio_download_progress'),
+                    value: _singleDownloadProgress,
+                    color: noorGold,
+                    minHeight: 2,
+                  ),
               ],
-            ]),
-            Text(bn ? info.displayNameBn : info.displayName, maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w800, height: 1.15)),
-            Text(
-              bn ? '${info.revelationBn} · ${_number(info.ayahCount, bn)} আয়াত'
-                 : '${info.revelationEn} · ${info.ayahCount} ayahs',
-              maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFFD5E8DD), fontSize: 10),
             ),
-            if (downloading) LinearProgressIndicator(
-              key: const Key('surah_audio_download_progress'),
-              value: _singleDownloadProgress, color: noorGold, minHeight: 2,
-            ),
-          ]),
-        ),
-        SizedBox(width: 38, child: IconButton(
-          key: downloading ? const Key('surah_audio_download_pause_resume')
-              : Key('surah_audio_download_${info.number}'),
-          tooltip: downloading
-              ? (_singleDownloadPaused ? (bn ? 'আবার চালু করুন' : 'Resume download') : (bn ? 'বিরতি' : 'Pause download'))
-              : downloaded ? (bn ? 'অফলাইনে সংরক্ষিত' : 'Saved offline')
+          ),
+          SizedBox(
+            width: 38,
+            child: IconButton(
+              key: downloading
+                  ? const Key('surah_audio_download_pause_resume')
+                  : Key('surah_audio_download_${info.number}'),
+              tooltip: downloading
+                  ? (_singleDownloadPaused
+                        ? (bn ? 'আবার চালু করুন' : 'Resume download')
+                        : (bn ? 'বিরতি' : 'Pause download'))
+                  : downloaded
+                  ? (bn ? 'অফলাইনে সংরক্ষিত' : 'Saved offline')
                   : (bn ? 'সূরার অডিও নামান' : 'Download full-surah audio'),
-          onPressed: downloading ? _toggleSingleDownloadPause
-              : downloaded || _downloadingSingleSurah != null ? null : () => _downloadSingleSurah(info),
-          iconSize: 19,
-          padding: EdgeInsets.zero,
-          icon: Icon(downloading
-              ? (_singleDownloadPaused ? Icons.play_arrow_rounded : Icons.pause_rounded)
-              : downloaded ? Icons.download_done_rounded : Icons.download_rounded, color: noorGold),
-        )),
-      ]),
+              onPressed: downloading
+                  ? _toggleSingleDownloadPause
+                  : downloaded || _downloadingSingleSurah != null
+                  ? null
+                  : () => _downloadSingleSurah(info),
+              iconSize: 19,
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                downloading
+                    ? (_singleDownloadPaused
+                          ? Icons.play_arrow_rounded
+                          : Icons.pause_rounded)
+                    : downloaded
+                    ? Icons.download_done_rounded
+                    : Icons.download_rounded,
+                color: noorGold,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1337,10 +1775,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _currentIndex =
-        (widget.initialAyah - 1)
-            .clamp(0, widget.surah.verses.length - 1)
-            .toInt();
+    _currentIndex = (widget.initialAyah - 1)
+        .clamp(0, widget.surah.verses.length - 1)
+        .toInt();
     _pageController = PageController(initialPage: _currentIndex);
     _audioPlayer = widget.createAudioPlayer?.call() ?? AudioPlayer();
     unawaited(_loadAutoplay());
@@ -1405,14 +1842,20 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         await run(operationId);
       } catch (_) {
         if (!mounted || operationId != _audioOperationId) return;
+        final localAudio = _offlineAudioActive;
+        _offlineAudioActive = false;
         _playingAyahIndex = null;
         final english = Localizations.localeOf(context).languageCode == 'en';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              english
-                  ? 'Could not play the audio. Check your connection and try again.'
-                  : 'অডিও চালানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।',
+              localAudio
+                  ? (english
+                        ? 'Could not play the saved audio.'
+                        : 'সংরক্ষিত অডিও চালানো যায়নি।')
+                  : (english
+                        ? 'Ayah audio streams online. Reconnect, or play previously downloaded surah audio.'
+                        : 'আয়াতের অডিও ইন্টারনেট থেকে চলে। সংযোগ দিন অথবা আগে নামানো সূরার অডিও চালান।'),
             ),
           ),
         );
@@ -1469,12 +1912,11 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     try {
       await showDialog<void>(
         context: context,
-        builder:
-            (_) => QuranStreakDialog(
-              streak: celebration.streak,
-              isMilestone: celebration.isMilestone,
-              bengali: bengali,
-            ),
+        builder: (_) => QuranStreakDialog(
+          streak: celebration.streak,
+          isMilestone: celebration.isMilestone,
+          bengali: bengali,
+        ),
       );
     } finally {
       _streakDialogVisible = false;
@@ -1670,8 +2112,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       if (!mounted) return;
       if (completed < total) {
         final bn = Localizations.localeOf(context).languageCode == 'bn';
-        final progress =
-            bn ? toBengaliDigits('$completed/$total') : '$completed/$total';
+        final progress = bn
+            ? toBengaliDigits('$completed/$total')
+            : '$completed/$total';
         setState(() {
           _markingRead = false;
           _readAyahs = readAyahs;
@@ -1777,28 +2220,31 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
 
   String? _englishSummaryFor(ShortSurahVerse verse) =>
       verse.translationEn == null && verse.number == widget.initialAyah
-          ? widget.initialAyahEnglishSummary
-          : null;
+      ? widget.initialAyahEnglishSummary
+      : null;
 
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final summary = isEnglish ? _englishSummaryFor(verse) : null;
+    final englishTranslation = verse.translationEn;
+    final useBengali =
+        isEnglish &&
+        (englishTranslation == null || englishTranslation.trim().isEmpty) &&
+        summary == null;
     final text = buildAyahShareText(
-      surahName:
-          isEnglish
-              ? _allSurahs[_currentSurahNumber - 1].displayName
-              : 'সূরা $_currentSurahNameBn',
+      surahName: isEnglish
+          ? _allSurahs[_currentSurahNumber - 1].displayName
+          : 'সূরা $_currentSurahNameBn',
       ayahNumber: verse.number,
+      surahNumber: _currentSurahNumber,
       arabic: verse.arabic,
-      translation:
-          isEnglish
-              ? (verse.translationEn ??
-                  summary ??
-                  'English translation unavailable.')
-              : verse.translation,
+      translation: !isEnglish || useBengali
+          ? verse.translation
+          : summary ?? englishTranslation!,
       isEnglish: isEnglish,
       isEnglishSummary: summary != null,
+      useBengaliTranslation: useBengali,
     );
     try {
       await SharePlus.instance.share(ShareParams(text: text));
@@ -1841,33 +2287,31 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder:
-          (context) => StatefulBuilder(
-            builder:
-                (context, updateSheet) => SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          english ? 'Reading text size' : 'পড়ার লেখার আকার',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        _ReaderZoomControls(
-                          scale: _readerScale,
-                          english: english,
-                          ink: Theme.of(context).colorScheme.onSurface,
-                          onChange: (value) {
-                            _setReaderScale(value);
-                            updateSheet(() {});
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, updateSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  english ? 'Reading text size' : 'পড়ার লেখার আকার',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
+                _ReaderZoomControls(
+                  scale: _readerScale,
+                  english: english,
+                  ink: Theme.of(context).colorScheme.onSurface,
+                  onChange: (value) {
+                    _setReaderScale(value);
+                    updateSheet(() {});
+                  },
+                ),
+              ],
+            ),
           ),
+        ),
+      ),
     );
   }
 
@@ -1901,10 +2345,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         scrolledUnderElevation: 0,
         actions: [
           IconButton(
-            tooltip:
-                _isBookmarked
-                    ? (english ? 'Remove bookmark' : 'বুকমার্ক সরান')
-                    : (english ? 'Bookmark' : 'বুকমার্ক'),
+            tooltip: _isBookmarked
+                ? (english ? 'Remove bookmark' : 'বুকমার্ক সরান')
+                : (english ? 'Bookmark' : 'বুকমার্ক'),
             onPressed: _bookmarkLoading ? null : _toggleBookmark,
             icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
           ),
@@ -1932,31 +2375,28 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   );
               }
             },
-            itemBuilder:
-                (context) => [
-                  if (canDownload)
-                    PopupMenuItem(
-                      value: 'offline',
-                      enabled: !_audioDownloading && !_audioLoading,
-                      child: Text(
-                        _audioDownloading
-                            ? (english ? 'Downloading…' : 'নামানো হচ্ছে…')
-                            : _hasOfflineSurahAudio
-                            ? (english
-                                ? 'Play saved Surah audio'
-                                : 'সংরক্ষিত সূরা শুনুন')
-                            : (english
-                                ? 'Download Surah audio'
-                                : 'সূরার অডিও নামান'),
-                      ),
-                    ),
-                  PopupMenuItem(
-                    value: 'sources',
-                    child: Text(
-                      english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
-                    ),
+            itemBuilder: (context) => [
+              if (canDownload)
+                PopupMenuItem(
+                  value: 'offline',
+                  enabled: !_audioDownloading && !_audioLoading,
+                  child: Text(
+                    _audioDownloading
+                        ? (english ? 'Downloading…' : 'নামানো হচ্ছে…')
+                        : _hasOfflineSurahAudio
+                        ? (english
+                              ? 'Play saved Surah audio'
+                              : 'সংরক্ষিত সূরা শুনুন')
+                        : (english
+                              ? 'Download Surah audio'
+                              : 'সূরার অডিও নামান'),
                   ),
-                ],
+                ),
+              PopupMenuItem(
+                value: 'sources',
+                child: Text(english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব'),
+              ),
+            ],
           ),
         ],
       ),
@@ -1972,10 +2412,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
               onPointerCancel: _readerPointerEnd,
               child: PageView.builder(
                 controller: _pageController,
-                physics:
-                    _isPinching
-                        ? const NeverScrollableScrollPhysics()
-                        : const PageScrollPhysics(),
+                physics: _isPinching
+                    ? const NeverScrollableScrollPhysics()
+                    : const PageScrollPhysics(),
                 itemCount: total,
                 onPageChanged: _onVerseChanged,
                 itemBuilder: (context, index) {
@@ -1983,29 +2422,25 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   final chapter =
                       verse.sourceSurahNumber ?? widget.surah.number;
                   final info = _surahInfo(chapter);
-                  final note =
-                      english
-                          ? (verse.translationNotesEn ?? '')
-                          : verse.translationNotes;
+                  final note = english
+                      ? (verse.translationNotesEn ?? '')
+                      : verse.translationNotes;
                   final summary = english ? _englishSummaryFor(verse) : null;
-                  final translation =
-                      english
-                          ? (verse.translationEn ??
-                              summary ??
-                              'English translation unavailable. Connect to the internet and reopen this surah.')
-                          : verse.translation;
-                  final positionText =
-                      english
-                          ? 'Ayah ${verse.number} / ${info.ayahCount}'
-                          : 'আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
+                  final translation = english
+                      ? (verse.translationEn ??
+                            summary ??
+                            'English translation unavailable. Connect to the internet and reopen this surah.')
+                      : verse.translation;
+                  final positionText = english
+                      ? 'Ayah ${verse.number} / ${info.ayahCount}'
+                      : 'আয়াত ${toBengaliDigits('${verse.number} / ${info.ayahCount}')}';
                   return ListView(
                     key: ValueKey(
                       'quran-reader-$chapter-${verse.number}-$index',
                     ),
-                    physics:
-                        _isPinching
-                            ? const NeverScrollableScrollPhysics()
-                            : null,
+                    physics: _isPinching
+                        ? const NeverScrollableScrollPhysics()
+                        : null,
                     padding: const EdgeInsets.only(bottom: 18),
                     children: [
                       CustomPaint(
@@ -2035,10 +2470,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                 runSpacing: 5,
                                 children: [
                                   _ReaderStatusPill(
-                                    text:
-                                        english
-                                            ? info.revelationEn
-                                            : info.revelationBn,
+                                    text: english
+                                        ? info.revelationEn
+                                        : info.revelationBn,
                                     fill: panel,
                                     ink: muted,
                                     border: stroke,
@@ -2217,10 +2651,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             ),
                           ),
                           Semantics(
-                            label:
-                                english
-                                    ? 'Auto-play next ayah'
-                                    : 'পরের আয়াত অটো-প্লে',
+                            label: english
+                                ? 'Auto-play next ayah'
+                                : 'পরের আয়াত অটো-প্লে',
                             child: Switch(
                               key: const Key('quran_reader_autoplay'),
                               value: _autoPlayNextAyah,
@@ -2245,10 +2678,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                 border: stroke,
                                 foreground: ink,
                                 background: paper,
-                                onPressed:
-                                    _currentIndex == 0 || _markingRead
-                                        ? null
-                                        : _skipPreviousAyah,
+                                onPressed: _currentIndex == 0 || _markingRead
+                                    ? null
+                                    : _skipPreviousAyah,
                               ),
                             ),
                             Expanded(
@@ -2256,24 +2688,21 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                               child: _ReaderPlaybackButton(
                                 primary: true,
                                 key: const Key('quran_reader_play'),
-                                label:
-                                    _audioLoading
-                                        ? (english ? 'Loading…' : 'লোড হচ্ছে…')
-                                        : _playerState == PlayerState.playing
-                                        ? (english ? 'Pause' : 'বিরতি')
-                                        : (english ? 'Play' : 'প্লে'),
-                                icon:
-                                    _playerState == PlayerState.playing
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
+                                label: _audioLoading
+                                    ? (english ? 'Loading…' : 'লোড হচ্ছে…')
+                                    : _playerState == PlayerState.playing
+                                    ? (english ? 'Pause' : 'বিরতি')
+                                    : (english ? 'Play' : 'প্লে'),
+                                icon: _playerState == PlayerState.playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
                                 border: stroke,
                                 foreground: onAccent,
                                 background: accent,
                                 loading: _audioLoading,
-                                onPressed:
-                                    _audioLoading || _markingRead
-                                        ? null
-                                        : _toggleAudio,
+                                onPressed: _audioLoading || _markingRead
+                                    ? null
+                                    : _toggleAudio,
                               ),
                             ),
                             Expanded(
@@ -2287,8 +2716,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                 background: paper,
                                 onPressed:
                                     _currentIndex == total - 1 || _markingRead
-                                        ? null
-                                        : _skipNextAyah,
+                                    ? null
+                                    : _skipNextAyah,
                               ),
                             ),
                           ],
@@ -2564,18 +2993,14 @@ class _SourceAttribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface,
-          height: 1.6,
-        );
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurface, height: 1.6);
     final linkStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-          decoration: TextDecoration.underline,
-        );
+      color: Theme.of(context).colorScheme.primary,
+      decoration: TextDecoration.underline,
+    );
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sources & Copyright'),
-      ),
+      appBar: AppBar(title: const Text('Sources & Copyright')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
@@ -2585,11 +3010,15 @@ class _SourceAttribution extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Arabic Quran Text', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Bundled Arabic Quran Text',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. '
-                    'মূল আরবি পাঠ অপরিবর্তিত রাখা হয়েছে।',
+                    'অ্যাপের সঙ্গে থাকা আরবি পাঠ অপরিবর্তিত রাখা হয়েছে। '
+                    'ইন্টারনেট থেকে নামানো আরবি পাঠ QuranEnc.com থেকে আসে।',
                     style: style,
                   ),
                   const SizedBox(height: 8),
@@ -2598,7 +3027,10 @@ class _SourceAttribution extends StatelessWidget {
                     child: Text('https://tanzil.net', style: linkStyle),
                   ),
                   const SizedBox(height: 18),
-                  Text('Bengali Translation & Notes', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Bengali Translation & Notes',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com, সংস্করণ 1.1.1। '
@@ -2607,11 +3039,19 @@ class _SourceAttribution extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   InkWell(
-                    onTap: () => _openSource('https://quranenc.com/bn/browse/bengali_zakaria'),
-                    child: Text('https://quranenc.com/bn/browse/bengali_zakaria', style: linkStyle),
+                    onTap: () => _openSource(
+                      'https://quranenc.com/bn/browse/bengali_zakaria',
+                    ),
+                    child: Text(
+                      'https://quranenc.com/bn/browse/bengali_zakaria',
+                      style: linkStyle,
+                    ),
                   ),
                   const SizedBox(height: 18),
-                  Text('English Translation', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'English Translation',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'Saheeh International, published by Noor International Center, QuranEnc.com, version 1.1.2. The published translation and footnotes are shown unchanged.',
@@ -2619,11 +3059,28 @@ class _SourceAttribution extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   InkWell(
-                    onTap: () => _openSource('https://quranenc.com/en/browse/english_saheeh'),
-                    child: Text('https://quranenc.com/en/browse/english_saheeh', style: linkStyle),
+                    onTap: () => _openSource(
+                      'https://quranenc.com/en/browse/english_saheeh',
+                    ),
+                    child: Text(
+                      'https://quranenc.com/en/browse/english_saheeh',
+                      style: linkStyle,
+                    ),
                   ),
                   const SizedBox(height: 18),
-                  Text('Full-surah Audio', style: Theme.of(context).textTheme.titleMedium),
+                  InkWell(
+                    onTap: () =>
+                        _openSource('https://tanzil.net/docs/quran_metadata'),
+                    child: Text(
+                      'Juz and Madina page index: Tanzil Quran Metadata (CC BY)',
+                      style: linkStyle,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Full-surah Audio',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'তিলাওয়াত: Mishary Rashid Alafasy। অডিও উৎস: MP3Quran.net.',
@@ -2673,8 +3130,12 @@ class _SourceAttribution extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   InkWell(
-                    onTap: () => _openSource('https://tanzil.net/docs/Text_License'),
-                    child: Text('License page: https://tanzil.net/docs/Text_License', style: linkStyle),
+                    onTap: () =>
+                        _openSource('https://tanzil.net/docs/Text_License'),
+                    child: Text(
+                      'License page: https://tanzil.net/docs/Text_License',
+                      style: linkStyle,
+                    ),
                   ),
                 ],
               ),
@@ -2687,7 +3148,10 @@ class _SourceAttribution extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Translation Usage Information', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Translation Usage Information',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'QuranEnc-এর প্রকাশিত অনুবাদ ও টীকা তাদের নির্ধারিত শর্ত অনুযায়ী '

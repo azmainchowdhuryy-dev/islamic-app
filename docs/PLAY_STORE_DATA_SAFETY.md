@@ -1,54 +1,32 @@
-# Noor Play Console Data Safety Preparation Notes
+# Noor Play Console Data Safety review
 
-**Application ID:** `com.azmain.islamic_app`  
-**App version currently prepared:** `1.0.7+8`  
-**Last reviewed:** 5 December 2026
+- Application ID: `com.azmain.islamic_app`
+- Source baseline reviewed: `1.0.20+21` (`main` at `edb1b8e`); review changes are not a submitted artifact.
+- Play Console comparison: 14 December 2026, **Data safety → Store listing preview**. Read only; no changes saved or submitted.
+- Scope: confirm against the **exact signed AAB** and saved answers before the next submission. This is a reconciliation checklist, not a declaration of compliance.
 
-These notes are a preparation aid for the Play Console Data Safety form. The Play Console answers must match the exact AAB submitted and the SDK disclosure guidance. Review this file again whenever Firebase or other dependencies change.
+## Saved answers versus the reviewed implementation
 
-## Current implementation
+| Saved answer / category | Evidence and next check |
+| --- | --- |
+| Collects data: Yes. Account creation: OAuth. | Main uses optional Google Sign-In with Firebase Authentication; no password or phone OTP account creation. |
+| Personal info collected: Name, Email address, User IDs. | Account displays Google name and email from Firebase; Firebase issues a user ID. Review optionality and account-management purpose against the exact AAB. |
+| Diagnostics collected. | The direct dependencies do not include Crashlytics or a dedicated analytics SDK. Firebase Auth sends platform, SDK and security metadata: reconcile Diagnostics against the resolved Android libraries and their actual data, not merely whether there is a crash-report SDK. |
+| App interactions collected and shared. | Online readers send requested surah/ayah/section IDs to their content providers. Verify actual payloads, provider retention and on whose behalf each provider processes the requests. Keep local bookmarks, Quran progress, prayer logs and Tasbih out of this category unless an actual transfer is observed. Do not assume the third parties qualify for the service-provider exemption or that their processing is ephemeral. |
+| No Photos or Device or other IDs shown in preview. | When signed in, Account has access to the Google profile photo URL and fetches the image from Google's image host. Firebase Auth also sends IP and the Firebase Android App ID and user-agent metadata; these are not all automatically user/device IDs. Check whether the exact payloads and SDK behavior meet Play's Photos / Device or other IDs definitions. Do not mark or unmark these solely from this preview. |
+| Encrypted in transit: Yes. | Auth and expected Quran text/audio endpoints use HTTPS. Verify effective release network configuration/redirects, including Google profile-photo requests. |
+| External account deletion URL supplied. Data-only deletion: No. | In-app path: More → Account → Delete Noor account. The linked page directs users to request removal outside the app. Confirm both flows on a disposable test account. Local reading history, bookmarks, Tasbih, tracker and downloaded audio are not cloud-synced or removed by Firebase account deletion. Check both public policy/deletion URLs signed out. |
 
-- Google Sign-In is optional and uses Firebase Authentication.
-- Noor reads the Google display name, email address and profile photo for the Account screen.
-- Firebase Authentication generates a Firebase user ID and manages the account sign-in session.
-- Firebase Authentication automatically processes IP address, authentication user-agent information and Firebase Android App ID. Its user-agent information includes the authentication SDK version and device platform. The Firebase user agent may also include device metadata and Firebase SDK versions.
-- The app does not include Firebase Analytics, Crashlytics, AdMob, Firestore, Firebase Storage or Firebase Cloud Messaging in the current dependency list.
-- Noor does not request GPS permission. The user selects a district manually and its reference coordinates are saved locally.
-- Bookmarks, Tasbih counts, prayer logs, Quran reading activity, settings, cached Quran data and downloaded audio are stored on the device.
-- Quran content and translations are requested from `quranenc.com`; Juz/page verse references are requested from `api.quran.com`.
-- Individual-ayah audio is streamed from `verses.quran.foundation`. Complete Surah audio is downloaded only when requested, from `server8.mp3quran.net`.
-- Google profile pictures are loaded from the photo URL returned by Google when the signed-in account has a profile photo.
-- When users choose Share, Android passes the selected content to the destination app they choose.
+## Network and local data boundaries
 
-## Data types to review in the Play Console form
+- `quranenc.com`: Arabic verses, translations and footnotes; published `1.0.20+21` baseline may request Juz/page references from `api.quran.com` (this review candidate uses bundled Tanzil offsets instead); `verses.quran.foundation`: ayah audio streamed from a specific verse URL; `server8.mp3quran.net` (may redirect to `cdn.mp3quran.net`): full-surah audio downloads. Those services can receive the reference requested and ordinary connection metadata. No third-party retention guarantees have been verified.
+- Manually selected city/area and calculation method plus profile preferences are stored locally. The app does not request device GPS in its Android manifest. Review the merged manifest of the exact artifact.
+- Google login does not back up Noor data. Android Share hands content the user selected to the destination the user chose. No live-device counter has been added in this review; review that separately for Version 2.
 
-The following are likely relevant and must be checked against the current Play Console form labels:
+## Release verification still needed
 
-| Data | Why it is handled | When |
-|---|---|---|
-| Name | Google profile display name shown on the account screen | Optional Google sign-in |
-| Email address | Google account identity and sign-in | Optional Google sign-in |
-| User IDs | Firebase Authentication user identifier | Optional Google sign-in |
-| IP address | Firebase Authentication security and abuse prevention | Authentication requests |
-| Device/app technical information | Firebase authentication user-agent and Firebase Android App ID | Authentication requests |
-| User-selected Quran/audio content | Sent only when the user explicitly chooses Android Share | User-initiated sharing |
-| Network request information | QuranEnc receives text/translation requests; Quran.com receives Juz/page lookups; the audio hosts receive streaming or download requests | Quran reader and user-initiated audio |
-| Profile image request | Google's image host receives a request for the Google profile photo | Signed-in user with a profile photo |
+1. Check the resolved Flutter lockfile and Android dependency tree/merged manifest for the signed AAB, not only the constraints in `pubspec.yaml`.
+2. Record actual categories, collection/share purposes, optionality and retention with evidence from the exact release. Check the interpretation of Diagnostics, App interactions, Google profile photo and Firebase technical data before making any change to the live answers.
+3. Verify delete-account URLs and end-to-end deletion, plus offline/device-only behavior. Submit no revised declaration until the reviewed answers and release match.
 
-Do not mark the user's selected district as device location collection. Noor uses a manually selected district and does not request device GPS permission. Do not mark local-only bookmarks, Tasbih or prayer logs as transmitted to Noor's server.
-
-## Items to confirm before submission
-
-1. Review the current Firebase Authentication disclosure for the exact versions resolved in `pubspec.lock`.
-2. Check whether Google Play classifies the Firebase IP address and technical identifiers under the current "Device or other IDs" and related data categories.
-3. Answer collection and sharing questions based on the current Play Console definitions. Treat Google's Firebase SDK as a service provider and follow Google's current SDK guidance, rather than guessing at the sharing answer.
-4. Confirm the form's encryption-in-transit and deletion answers. Firebase Authentication uses HTTPS. Audio downloads use HTTPS. The account deletion path is available in app and through the public deletion request page.
-5. Confirm that the Privacy Policy and external deletion page are live and use their final public URLs.
-6. Re-check the Data Safety form whenever a dependency or feature changes.
-
-## Official references
-
-- [Firebase for Android: Google Play data disclosure](https://firebase.google.com/docs/android/play-data-disclosure)
-- [Firebase privacy and security](https://firebase.google.com/support/privacy)
-- [Google Play: Data Safety requirements](https://support.google.com/googleplay/android-developer/answer/10787469)
-- [Google Play: User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)
+Official references: [Firebase for Android data disclosures](https://firebase.google.com/docs/android/play-data-disclosure), [Google Play Data Safety](https://support.google.com/googleplay/android-developer/answer/10787469), [account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111).

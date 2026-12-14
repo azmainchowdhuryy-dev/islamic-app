@@ -43,9 +43,9 @@ If you grant notification permission and enable reminders, Noor schedules local 
 When you browse or open Quran content, Noor connects to these third-party services as needed:
 
 - `quranenc.com` provides the Arabic/Bengali Surah names and Quran text with Bengali or English translations and footnotes.
-- `api.quran.com` provides the verse references used to open a selected Juz or page.
+- Older Noor builds may request verse references from `api.quran.com` when opening a Juz or page. Builds with the bundled Juz/page index resolve those references on your device instead.
 - `verses.quran.foundation` provides streamed ayah recitation audio when you play an individual ayah.
-- `server8.mp3quran.net` provides complete Surah recitation files when you choose to download audio for offline use.
+- `server8.mp3quran.net` (which may redirect to `cdn.mp3quran.net`) provides complete Surah recitation files when you choose to download audio for offline use.
 
 These requests can include the Surah, verse, Juz or page reference needed to retrieve the content, along with ordinary connection information such as your IP address and request metadata. They do not send your bookmarks, Tasbih counts, prayer logs or Google account password. Downloaded Quran text and audio are cached locally on your device. The third parties' own privacy practices apply to their services.
 

@@ -20,3 +20,8 @@ flutter pub get && flutter run
 ## Geographic data
 The additional Bangladesh district records and reference coordinates in `assets/data/cities_bd.json` use Open Admin Data's [Bangladesh Administrative Divisions dataset](https://github.com/open-admin-data/bangladesh-administrative-divisions), licensed under CC BY 4.0. Coordinates are representative district reference points and are not precise user-location coordinates.
 
+
+The Mirzapur, Tangail town reference point is from [GeoNames](https://www.geonames.org/1185165/mirzapur.html) (CC BY 4.0). This is a calculation reference point, not a device location.
+
+## Quran division index
+The offline Juz and Madina page offsets are derived from [Tanzil Quran Metadata](https://tanzil.net/docs/quran_metadata) under the Creative Commons Attribution (CC BY) license identified in the source XML. Noor converted the published XML boundaries to zero-based JSON offsets; this metadata contains no translation.

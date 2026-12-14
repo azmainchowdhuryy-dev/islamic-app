@@ -1,12 +1,11 @@
 typedef GuideSource = (String label, String url);
-typedef GuideEntry =
-    (
-      String titleBn,
-      String titleEn,
-      String textBn,
-      String textEn,
-      List<GuideSource> sources,
-    );
+typedef GuideEntry = (
+  String titleBn,
+  String titleEn,
+  String textBn,
+  String textEn,
+  List<GuideSource> sources,
+);
 
 enum WorshipGuide {
   prayer('নামাজের গাইড', 'Prayer guide'),
@@ -62,8 +61,8 @@ const _prayer = <GuideEntry>[
   (
     'ধাপে ধাপে নামাজ',
     'The basic prayer sequence',
-    '১. দাঁড়িয়ে তাকবির বলে শুরু করো। সূরা আল-ফাতিহা পড়ো। প্রথম দুই রাকাতে ফাতিহার পর কুরআন থেকে আরও কিছু পড়া হয়।\n২. ধীরস্থিরভাবে রুকু করো, তারপর সোজা হয়ে দাঁড়াও।\n৩. সিজদা করো, উঠে শান্তভাবে বসো, এরপর দ্বিতীয় সিজদা করো। এভাবে এক রাকাত পূর্ণ।\n৪. পরের রাকাতও একইভাবে পড়ো। দুই রাকাতের পর বসে তাশাহহুদ পড়ো। নামাজে আরও রাকাত থাকলে উঠে বাকি রাকাত পড়ো। শেষ বৈঠকে তাশাহহুদ ও দরুদ পড়ে সালাম দিয়ে শেষ করো।',
-    '1. Stand and begin with the takbir. Recite Al-Fatihah. In the first two units, additional Quran is recited after Al-Fatihah.\n2. Bow calmly, then stand upright again.\n3. Prostrate, sit calmly, then prostrate again. This completes one unit.\n4. Repeat for the next unit. After two units sit for the tashahhud. If more units remain, stand to complete them. In the final sitting recite the tashahhud and blessings upon the Prophet, then end with salam.',
+    '১. দাঁড়িয়ে তাকবির বলে শুরু করো। সূরা আল-ফাতিহা পড়ো। প্রথম দুই রাকাতে ফাতিহার পর কুরআন থেকে আরও কিছু পড়া হয়।\n২. ধীরস্থিরভাবে রুকু করো, তারপর সোজা হয়ে দাঁড়াও।\n৩. সিজদা করো, উঠে শান্তভাবে বসো, এরপর দ্বিতীয় সিজদা করো। এভাবে এক রাকাত পূর্ণ।\n৪. পরের রাকাতও একইভাবে পড়ো। দুই রাকাতের পর বসে তাশাহহুদ পড়ো। নামাজে আরও রাকাত থাকলে উঠে বাকি রাকাত পড়ো। শেষ বৈঠকে তাশাহহুদ ও দরুদ পড়ে সালাম দিয়ে শেষ করো। এটি একা পড়ার সাধারণ ধাপ। ইমামের পেছনে কী পড়তে হবে এবং হাত বাঁধা বা বসার কিছু ভঙ্গিতে মাজহাবভেদে পার্থক্য আছে।',
+    '1. Stand and begin with the takbir. Recite Al-Fatihah. In the first two units, additional Quran is recited after Al-Fatihah.\n2. Bow calmly, then stand upright again.\n3. Prostrate, sit calmly, then prostrate again. This completes one unit.\n4. Repeat for the next unit. After two units sit for the tashahhud. If more units remain, stand to complete them. In the final sitting recite the tashahhud and blessings upon the Prophet, then end with salam. This outlines praying alone. What to recite behind an imam and some hand and sitting positions differ among schools of law.',
     [
       ('বুখারি ৭৫৭ / Bukhari 757', 'https://sunnah.com/bukhari:757'),
       ('বুখারি ৭৫৬ / Bukhari 756', 'https://sunnah.com/bukhari:756'),
@@ -90,8 +89,8 @@ const _wudu = <GuideEntry>[
   (
     'ওজুর মূল ধাপ',
     'Essentials of wudu',
-    'মনে পবিত্রতা অর্জনের নিয়ত করো। মুখমণ্ডল ও দুই হাত কনুইসহ ধোও, ভেজা হাতে মাথা মাসেহ করো, তারপর দুই পা টাখনুসহ ধোও। ধোয়ার অংশে পানি যেন সব জায়গায় পৌঁছায়।',
-    'Intend purification. Wash the face and both arms including elbows, wipe the head with wet hands, then wash both feet including ankles. Make sure water reaches all areas that must be washed.',
+    'মনে পবিত্রতা অর্জনের নিয়ত করো। মুখমণ্ডল ও দুই হাত কনুইসহ ধোও, ভেজা হাতে মাথা মাসেহ করো, তারপর দুই পা টাখনুসহ ধোও। ধোয়ার অংশে পানি যেন সব জায়গায় পৌঁছায়। নিয়ত, ধাপের ক্রম ও মাথার কতটুকু মাসেহ করতে হয়, এসবের আবশ্যকতা বা পরিমাণে মাজহাবভেদে পার্থক্য আছে।',
+    'Intend purification. Wash the face and both arms including elbows, wipe the head with wet hands, then wash both feet including ankles. Make sure water reaches all areas that must be washed. The schools differ on which details are obligatory, including intention, sequence and how much of the head to wipe.',
     [('কুরআন ৫:৬ / Quran 5:6', 'https://quran.com/5/6')],
   ),
   (
@@ -127,14 +126,25 @@ const _fastingVirtues = <GuideEntry>[
       ('বুখারি ১৮৯৪ / Bukhari 1894', 'https://sunnah.com/bukhari:1894'),
     ],
   ),
+  (
+    'সেহরি ও ইফতার',
+    'Suhoor and iftar',
+    'সেহরি খাওয়া বরকতের কাজ। ফজর শুরু হলে খাওয়া-পান করা বন্ধ করতে হয়। সূর্য ডুবে মাগরিবের ওয়াক্ত হলে ইফতার করো। নির্ভরযোগ্য স্থানীয় সময়সূচির সঙ্গে অ্যাপের সময় মিলিয়ে নিতে পারো।',
+    'Suhoor is a blessed meal. Stop eating and drinking when Fajr begins. Break the fast when the sun sets and Maghrib begins. You can cross-check the app’s times with a reliable local timetable.',
+    [
+      ('কুরআন ২:১৮৭ / Quran 2:187', 'https://quran.com/2/187'),
+      ('বুখারি ১৯২৩ / Bukhari 1923', 'https://sunnah.com/bukhari:1923'),
+      ('বুখারি ১৯৫৪ / Bukhari 1954', 'https://sunnah.com/bukhari:1954'),
+    ],
+  ),
 ];
 
 const _fastingBreakers = <GuideEntry>[
   (
     'জেনে-শুনে খাওয়া, পান করা বা সহবাস',
     'Deliberate eating, drinking or intercourse',
-    'রোজার সময় ফজর থেকে রাত শুরু হওয়া পর্যন্ত জেনে-শুনে খাবার বা পানীয় গ্রহণে রোজা ভেঙে যায়। দিনের রোজা চলাকালে সহবাসেও রোজা ভাঙে। কাজা বা কাফফারার বিধান কারণ ও পরিস্থিতি অনুযায়ী আলাদা; ব্যক্তিগত ক্ষেত্রে বিশ্বস্ত আলেমের পরামর্শ নাও।',
-    'Deliberately eating or drinking during the fast, from dawn until nightfall, invalidates it. Sexual intercourse during the daytime fast also invalidates it. Making up the fast and expiation depend on the cause and circumstances; ask a trusted scholar about individual cases.',
+    'রোজার সময় ফজর থেকে রাত শুরু হওয়া পর্যন্ত জেনে-শুনে খাবার বা পানীয় গ্রহণে রোজা ভেঙে যায়। দিনের রোজা চলাকালে সহবাসেও রোজা ভাঙে। কাজা বা কাফফারার বিধান কারণ, পরিস্থিতি ও মাজহাবভেদে আলাদা; ব্যক্তিগত ক্ষেত্রে বিশ্বস্ত আলেমের পরামর্শ নাও।',
+    'Deliberately eating or drinking during the fast, from dawn until nightfall, invalidates it. Sexual intercourse during the daytime fast also invalidates it. Making up the fast and expiation depend on the cause, circumstances and school of law; ask a trusted scholar about individual cases.',
     [
       ('কুরআন ২:১৮৭ / Quran 2:187', 'https://quran.com/2/187'),
       ('বুখারি ১৯৩৬ / Bukhari 1936', 'https://sunnah.com/bukhari:1936'),
