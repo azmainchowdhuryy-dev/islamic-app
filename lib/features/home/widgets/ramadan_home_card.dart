@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../ramadan/widgets/ramadan_dashboard_widgets.dart';
@@ -225,7 +227,6 @@ class _RamadanMoon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = (day.clamp(1, 30) - 1) / 29;
-    final diameter = 42.0 + 36.0 * progress;
     // Reserve the full space so the title and the countdown never shift.
     return ExcludeSemantics(
       child: SizedBox(
@@ -254,8 +255,8 @@ class _RamadanMoon extends StatelessWidget {
             ),
             SizedBox.square(
               key: const Key('home_ramadan_moon'),
-              dimension: diameter,
-              child: const CustomPaint(painter: _RamadanMoonPainter()),
+              dimension: 78,
+              child: CustomPaint(painter: _RamadanMoonPainter(progress)),
             ),
           ],
         ),
@@ -265,17 +266,15 @@ class _RamadanMoon extends StatelessWidget {
 }
 
 class _RamadanMoonPainter extends CustomPainter {
-  const _RamadanMoonPainter();
+  const _RamadanMoonPainter(this.progress);
+
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
     final radius = size.shortestSide / 2;
     final center = size.center(Offset.zero);
     final circle = Rect.fromCircle(center: center, radius: radius);
-    final cutout = Rect.fromCircle(
-      center: center.translate(radius * .36, -radius * .20),
-      radius: radius * .88,
-    );
     canvas.drawCircle(
       center,
       radius,
@@ -284,11 +283,18 @@ class _RamadanMoonPainter extends CustomPainter {
           colors: [Color(0x36F4D58D), Color(0x05F4D58D)],
         ).createShader(circle),
     );
-    final crescent = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(circle),
-      Path()..addOval(cutout),
+    // Both outlines use the same tips. Only the horizontal curvature of
+    // the inner arc changes, revealing more gold inside the fixed disc.
+    final innerCurve = Rect.fromCenter(
+      center: center,
+      width: circle.width * (.88 - .74 * progress),
+      height: circle.height,
     );
+    final crescent =
+        Path()
+          ..arcTo(circle, -math.pi / 2, -math.pi, true)
+          ..arcTo(innerCurve, math.pi / 2, math.pi, false)
+          ..close();
     canvas.drawPath(
       crescent,
       Paint()
@@ -301,7 +307,8 @@ class _RamadanMoonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RamadanMoonPainter oldDelegate) => false;
+  bool shouldRepaint(_RamadanMoonPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class _RamadanBackdropPainter extends CustomPainter {

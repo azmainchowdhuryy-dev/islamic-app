@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -184,11 +186,12 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
-  testWidgets('Ramadan moon grows daily without shifting its center', (
+  testWidgets('Golden crescent gets thicker inside a fixed moon', (
     tester,
   ) async {
-    double? previousWidth;
-    Offset? firstCenter;
+    const moonKey = Key('home_ramadan_moon');
+    Rect? firstRect;
+    int? previousThickness;
     for (var day = 1; day <= 30; day++) {
       await tester.pumpWidget(
         MaterialApp(
@@ -203,14 +206,51 @@ void main() {
           ),
         ),
       );
-      final moon = tester.getRect(find.byKey(const Key('home_ramadan_moon')));
-      final center = firstCenter ??= moon.center;
-      expect(moon.center.dx, closeTo(center.dx, .001));
-      expect(moon.center.dy, closeTo(center.dy, .001));
-      if (previousWidth != null) expect(moon.width, greaterThan(previousWidth));
-      previousWidth = moon.width;
+      final finder = find.byKey(moonKey);
+      final rect = tester.getRect(finder);
+      expect(rect, firstRect ??= rect);
+      expect(rect.size, const Size(78, 78));
+      final painter =
+          tester
+              .widget<CustomPaint>(
+                find.descendant(of: finder, matching: find.byType(CustomPaint)),
+              )
+              .painter!;
+
+      final thickness =
+          (await tester.runAsync(() async {
+            const scale = 3;
+            final side = (rect.width * scale).round();
+            final recorder = ui.PictureRecorder();
+            painter.paint(
+              ui.Canvas(recorder)..scale(scale.toDouble()),
+              rect.size,
+            );
+            final picture = recorder.endRecording();
+            final image = picture.toImageSync(side, side);
+            try {
+              final pixels = (await image.toByteData())!;
+              var gold = 0;
+              final centerRow = side ~/ 2;
+              for (var x = 0; x < side; x++) {
+                final offset = (centerRow * side + x) * 4;
+                if (pixels.getUint8(offset) > 150) gold++;
+              }
+              return gold;
+            } finally {
+              image.dispose();
+              picture.dispose();
+            }
+          }))!;
+      if (previousThickness != null) {
+        expect(
+          thickness,
+          greaterThan(previousThickness),
+          reason: 'Ramadan day $day',
+        );
+      }
+      previousThickness = thickness;
     }
-    expect(previousWidth, 78);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
