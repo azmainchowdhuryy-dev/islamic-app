@@ -932,49 +932,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             bengali: lang == 'bn',
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        InkWell(
-                          key: const Key('home_location_dropdown'),
-                          onTap: () => _choosePrayerLocation(lang),
-                          child: SizedBox(
-                            height: 48,
-                            width: 97,
-                            child: Center(
-                              child: Container(
-                                key: const Key('home_location_chip'),
-                                height: 30,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                                decoration: _goldFrame(radius: 12),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.place_outlined,
-                                      color: Color(0xFFFFD878),
-                                      size: 15,
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Expanded(
-                                      child: Text(
-                                        city.name(lang),
-                                        key: const Key('home_location_name'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: _dateStyle,
+                        if (!showRamadanHome) ...[
+                          const SizedBox(width: 10),
+                          InkWell(
+                            key: const Key('home_location_dropdown'),
+                            onTap: () => _choosePrayerLocation(lang),
+                            child: SizedBox(
+                              height: 48,
+                              width: 97,
+                              child: Center(
+                                child: Container(
+                                  key: const Key('home_location_chip'),
+                                  height: 30,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  decoration: _goldFrame(radius: 12),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.place_outlined,
+                                        color: Color(0xFFFFD878),
+                                        size: 15,
                                       ),
-                                    ),
-                                    const Icon(
-                                      Icons.expand_more,
-                                      color: AppColors.primaryText,
-                                      size: 15,
-                                    ),
-                                  ],
+                                      const SizedBox(width: 2),
+                                      Expanded(
+                                        child: Text(
+                                          city.name(lang),
+                                          key: const Key('home_location_name'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: _dateStyle,
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.expand_more,
+                                        color: AppColors.primaryText,
+                                        size: 15,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -1426,6 +1428,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                 children: [
                                   _HomeCircleFeature(
+                                    key: const Key('home_feature_quran'),
                                     title: lang == 'bn' ? 'কুরআন' : 'Quran',
                                     icon: Icons.menu_book_rounded,
                                     onTap:
@@ -1447,29 +1450,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                         ),
                                   ),
                                   _HomeCircleFeature(
-                                    key: const Key('home_feature_my_amal'),
+                                    key: const Key('home_feature_names'),
                                     title:
-                                        lang == 'bn' ? 'আমার আমল' : 'My Amal',
-                                    icon: Icons.analytics_rounded,
+                                        lang == 'bn'
+                                            ? 'আল্লাহর ৯৯ নাম'
+                                            : '99 Names of Allah',
+                                    icon: Icons.favorite_outline,
                                     onTap:
                                         () => _openTool(
                                           context,
                                           const IbadahToolsScreen(
-                                            section: IbadahToolsSection.all,
+                                            section: IbadahToolsSection.names,
                                           ),
                                         ),
                                   ),
                                   _HomeCircleFeature(
-                                    title: lang == 'bn' ? 'তাসবিহ' : 'Tasbih',
-                                    icon: Icons.fingerprint,
+                                    key: const Key('home_feature_hadith'),
+                                    title: lang == 'bn' ? 'হাদিস' : 'Hadith',
+                                    icon: Icons.library_books_rounded,
                                     onTap:
-                                        () =>
-                                            ref
-                                                .read(
-                                                  mainNavigationIndexProvider
-                                                      .notifier,
-                                                )
-                                                .state = 3,
+                                        () => _openTool(
+                                          context,
+                                          const HadithDuaScreen(
+                                            section: HadithDuaSection.hadith,
+                                          ),
+                                        ),
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_sins'),
@@ -1496,49 +1501,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                           const HadithDuaScreen(
                                             section: HadithDuaSection.dua,
                                           ),
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_hadith'),
-                                    title: lang == 'bn' ? 'হাদিস' : 'Hadith',
-                                    icon: Icons.library_books_rounded,
-                                    onTap:
-                                        () => _openTool(
-                                          context,
-                                          const HadithDuaScreen(
-                                            section: HadithDuaSection.hadith,
-                                          ),
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_names'),
-                                    title: lang == 'bn' ? '৯৯ নাম' : '99 Names',
-                                    icon: Icons.favorite_outline,
-                                    onTap:
-                                        () => _openTool(
-                                          context,
-                                          const IbadahToolsScreen(
-                                            section: IbadahToolsSection.names,
-                                          ),
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_calendar'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'ক্যালেন্ডার'
-                                            : 'Calendar',
-                                    icon: Icons.calendar_month_rounded,
-                                    onTap: () => _openPrayerCalendar(context),
-                                  ),
-                                  _HomeCircleFeature(
-                                    title:
-                                        lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
-                                    icon: Icons.bookmark_rounded,
-                                    onTap:
-                                        () => _openTool(
-                                          context,
-                                          const SavedBookmarksScreen(),
                                         ),
                                   ),
                                   _HomeCircleFeature(
@@ -1574,12 +1536,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     },
                                   ),
                                   _HomeCircleFeature(
-                                    key: const Key('home_feature_wudu'),
-                                    title: lang == 'bn' ? 'ওজু' : 'Wudu',
-                                    icon: Icons.water_drop_outlined,
+                                    key: const Key('home_feature_calendar'),
+                                    title:
+                                        lang == 'bn'
+                                            ? 'ক্যালেন্ডার'
+                                            : 'Calendar',
+                                    icon: Icons.calendar_month_rounded,
+                                    onTap: () => _openPrayerCalendar(context),
+                                  ),
+                                  _HomeCircleFeature(
+                                    key: const Key('home_feature_bookmarks'),
+                                    title:
+                                        lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
+                                    icon: Icons.bookmark_rounded,
                                     onTap:
-                                        () => _scrollToWorshipGuide(
-                                          _wuduGuideAnchor,
+                                        () => _openTool(
+                                          context,
+                                          const SavedBookmarksScreen(),
                                         ),
                                   ),
                                 ],

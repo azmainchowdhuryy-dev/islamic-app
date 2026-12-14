@@ -271,7 +271,24 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     }
   }
 
-  Widget _locationPanel(AppStrings strings) {
+  Future<void> _openLocationOptions(AppStrings strings) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder:
+          (sheetContext) => SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+              child: _locationPanel(strings, sheetContext),
+            ),
+          ),
+    );
+    if (!mounted) return;
+    if (choice == 'district') await _chooseDistrict(strings);
+    if (choice == 'upazila') await _chooseUpazila(strings);
+  }
+
+  Widget _locationPanel(AppStrings strings, BuildContext sheetContext) {
     final bn = strings.lang == 'bn';
     final districtName = _district?.name(strings.lang) ?? widget.cityName;
     final areaName =
@@ -368,7 +385,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   onTap:
                       widget.cities.isEmpty
                           ? null
-                          : () => _chooseDistrict(strings),
+                          : () => Navigator.of(sheetContext).pop('district'),
                 );
                 if (international || areaSelected) return district;
                 final upazila = button(
@@ -376,7 +393,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   icon: Icons.place_outlined,
                   label: bn ? 'উপজেলা' : 'Upazila',
                   value: areaName,
-                  onTap: canPickUpazila ? () => _chooseUpazila(strings) : null,
+                  onTap:
+                      canPickUpazila
+                          ? () => Navigator.of(sheetContext).pop('upazila')
+                          : null,
                 );
                 if (constraints.maxWidth < 270 ||
                     MediaQuery.textScalerOf(context).scale(14) > 20) {
@@ -647,30 +667,59 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                           color: const Color(0xBB082D22),
                           border: Border.all(color: const Color(0x88E3BE70)),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            Text(
-                              isRamadan
-                                  ? targetLabel
-                                  : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
-                              style: const TextStyle(
-                                color: Color(0xFFD3E7DA),
-                                fontSize: 12,
+                            Expanded(
+                              flex: 6,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isRamadan
+                                        ? targetLabel
+                                        : (bn
+                                            ? 'সম্ভাব্য শুরু'
+                                            : 'Estimated start'),
+                                    style: const TextStyle(
+                                      color: Color(0xFFD3E7DA),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    isRamadan
+                                        ? _countdown(
+                                          target.difference(_now),
+                                          strings,
+                                        )
+                                        : calendar.isNotEmpty
+                                        ? ramadanDate(
+                                          calendar.first.date,
+                                          strings,
+                                        )
+                                        : '–',
+                                    key: const Key(
+                                      'ramadan_corner_primary_status',
+                                    ),
+                                    style: const TextStyle(
+                                      color: noorGold,
+                                      fontSize: 27,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              isRamadan
-                                  ? _countdown(target.difference(_now), strings)
-                                  : calendar.isNotEmpty
-                                  ? ramadanDate(calendar.first.date, strings)
-                                  : '–',
-                              key: const Key('ramadan_corner_primary_status'),
-                              style: const TextStyle(
-                                color: noorGold,
-                                fontSize: 27,
-                                fontWeight: FontWeight.w900,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              flex: 4,
+                              child: RamadanLocationChip(
+                                key: const Key('ramadan_corner_location_chip'),
+                                cityName:
+                                    _upazila?.name(strings.lang) ??
+                                    _district?.name(strings.lang) ??
+                                    widget.cityName,
+                                onTap: () => _openLocationOptions(strings),
                               ),
                             ),
                           ],
@@ -682,8 +731,6 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 11),
-          _locationPanel(strings),
           const SizedBox(height: 15),
           _sectionTitle(
             icon: Icons.schedule_rounded,

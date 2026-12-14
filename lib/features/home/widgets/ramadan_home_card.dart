@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ramadan/widgets/ramadan_dashboard_widgets.dart';
+
 /// Ramadan home banner with a lightweight, animated vector illustration.
 class RamadanHomeCard extends StatefulWidget {
   const RamadanHomeCard({
@@ -103,56 +105,11 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                           ),
                         ),
                         const Spacer(),
-                        if (widget.cityName != null &&
-                            widget.onLocationTap != null)
-                          InkWell(
-                            key: const Key('ramadan_card_location_picker'),
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: widget.onLocationTap,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 5,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    color: Color(0xFFFFE8B0),
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 104,
-                                    ),
-                                    child: Text(
-                                      widget.cityName!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                  const Icon(
-                                    Icons.expand_more_rounded,
-                                    color: Color(0xFFFFE8B0),
-                                    size: 19,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        else
-                          const Icon(
-                            Icons.arrow_forward_rounded,
-                            color: Color(0xFFFFE8B0),
-                            size: 19,
-                          ),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Color(0xFFFFE8B0),
+                          size: 19,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 7),
@@ -177,17 +134,40 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                       ),
                     ),
                     if (widget.countdownLabel != null ||
-                        widget.countdownText != null) ...[
+                        widget.countdownText != null ||
+                        (widget.cityName != null &&
+                            widget.onLocationTap != null)) ...[
                       const SizedBox(height: 7),
-                      DefaultTextStyle.merge(
-                        style: const TextStyle(
-                          color: Color(0xFFFFE8B0),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        child:
-                            widget.countdownLabel ??
-                            Text(widget.countdownText!),
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 6,
+                            child: DefaultTextStyle.merge(
+                              style: const TextStyle(
+                                color: Color(0xFFFFE8B0),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              child:
+                                  widget.countdownLabel ??
+                                  (widget.countdownText == null
+                                      ? const SizedBox.shrink()
+                                      : Text(widget.countdownText!)),
+                            ),
+                          ),
+                          if (widget.cityName != null &&
+                              widget.onLocationTap != null) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              flex: 4,
+                              child: RamadanLocationChip(
+                                key: const Key('ramadan_card_location_picker'),
+                                cityName: widget.cityName!,
+                                onTap: widget.onLocationTap!,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                     const SizedBox(height: 10),

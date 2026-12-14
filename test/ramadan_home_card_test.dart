@@ -98,11 +98,23 @@ void main() {
             iftarTime: '06:15 PM',
             onTap: () {},
             countdownText: 'Until iftar · 01:19:03',
+            cityName: 'Mirzapur, Tangail',
+            onLocationTap: () {},
           ),
         ),
       ),
     );
-    expect(find.text('Until iftar · 01:19:03'), findsOneWidget);
+    final counter = find.text('Until iftar · 01:19:03');
+    final city = find.byKey(const Key('ramadan_card_location_picker'));
+    expect(counter, findsOneWidget);
+    expect(
+      tester.getRect(city).left,
+      greaterThanOrEqualTo(tester.getRect(counter).right),
+    );
+    expect(
+      tester.getRect(city).overlaps(tester.getRect(counter).inflate(10)),
+      isTrue,
+    );
     expect(find.byKey(const Key('home_fasting_toggle')), findsNothing);
     expect(find.text('Mark fast completed'), findsNothing);
     expect(find.text('06:15 PM'), findsOneWidget);

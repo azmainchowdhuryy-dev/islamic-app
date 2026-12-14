@@ -57,6 +57,55 @@ String ramadanDate(DateTime date, AppStrings strings) {
   return '${strings.digits(date.day)} $month';
 }
 
+/// Compact location selector beside a Ramadan countdown.
+class RamadanLocationChip extends StatelessWidget {
+  const RamadanLocationChip({
+    super.key,
+    required this.cityName,
+    required this.onTap,
+  });
+  final String cityName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xEE0C342B),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: Color(0x80E3BE70)),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44, maxWidth: 145),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+          child: Row(
+            children: [
+              const Icon(Icons.location_on_outlined, color: noorGold, size: 16),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  cityName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: noorIvory,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Icon(Icons.expand_more_rounded, color: noorGold, size: 16),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class RamadanArtwork extends StatelessWidget {
   const RamadanArtwork({super.key});
 

@@ -117,6 +117,15 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
+    final chip = find.byKey(const Key('ramadan_corner_location_chip'));
+    final countdown = find.byKey(const Key('ramadan_corner_primary_status'));
+    expect(find.byKey(const Key('ramadan_location_panel')), findsNothing);
+    expect(
+      tester.getRect(chip).left,
+      greaterThan(tester.getRect(countdown).left),
+    );
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('ramadan_change_district')), findsOneWidget);
     expect(find.textContaining('ঢাকা'), findsWidgets);
 
