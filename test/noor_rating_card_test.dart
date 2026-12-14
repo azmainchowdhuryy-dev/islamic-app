@@ -86,14 +86,14 @@ Future<void> _seek(WidgetTester tester, Finder card, String scrollKey) async {
 }
 
 void main() {
-  testWidgets('Home rating card opens Noor directly in the Play Store', (
+  testWidgets('Home rating card opens Noori directly in the Play Store', (
     tester,
   ) async {
     final calls = _mockLaunches(tester, (_) => true);
     await _mount(tester);
     final card = find.byKey(const Key('home_rate_noor'));
     await _seek(tester, card, 'home_main_scroll_view');
-    expect(find.text('Noor-কে রেটিং দিন'), findsOneWidget);
+    expect(find.text('নূরীকে রেটিং দিন'), findsOneWidget);
     await tester.tap(card);
     await tester.pump();
     expect(calls, [_market]);
@@ -113,7 +113,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     final card = find.byKey(const Key('settings_rate_noor'));
     await _seek(tester, card, 'more_utility_settings');
-    expect(find.text('Rate Noor'), findsOneWidget);
+    expect(find.text('Rate Noori'), findsOneWidget);
     await tester.tap(card);
     await tester.pump();
     expect(calls, [_market, _web]);
