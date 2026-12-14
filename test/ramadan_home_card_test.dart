@@ -27,6 +27,11 @@ void main() {
       ),
     );
 
+    final frame = find.byKey(const Key('home_ramadan_frame'));
+    final frameStyle =
+        tester.widget<Container>(frame).foregroundDecoration as BoxDecoration;
+    expect((frameStyle.border! as Border).top.width, 1.6);
+    expect(tester.getSize(frame).height, greaterThanOrEqualTo(232));
     expect(find.text('রমজান মোবারক'), findsOneWidget);
     expect(find.text('রমজানের আমল'), findsOneWidget);
     expect(find.text('আজ ১০তম রোজা'), findsOneWidget);

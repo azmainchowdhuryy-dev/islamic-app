@@ -54,15 +54,32 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
   Widget build(BuildContext context) {
     final bn = widget.language == 'bn';
     final day = bn ? _toBengaliDigits(widget.day) : widget.day.toString();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
+    final borderRadius = BorderRadius.circular(26);
+    return Container(
+      key: const Key('home_ramadan_frame'),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        color: const Color(0xFF0B3B36),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22061310),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: borderRadius,
+        border: Border.all(color: const Color(0xFFDAB56B), width: 1.6),
+      ),
       child: Material(
         color: const Color(0xFF0B3B36),
         child: InkWell(
           key: const Key('home_ramadan_card'),
           onTap: widget.onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 188),
+            constraints: const BoxConstraints(minHeight: 232),
             child: AnimatedBuilder(
               animation: _controller,
               builder:
@@ -79,7 +96,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                     ],
                   ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(17, 15, 15, 13),
+                padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -111,15 +128,16 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 7),
+                              const SizedBox(height: 9),
                               Text(
                                 bn ? 'রমজানের আমল' : 'Ramadan deeds',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
+                              const SizedBox(height: 3),
                               Text(
                                 widget.isRamadan
                                     ? (bn
@@ -130,7 +148,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                                         : 'Prepare for Ramadan'),
                                 style: const TextStyle(
                                   color: Color(0xFFD6E8DF),
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -149,7 +167,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                     if (widget.countdownValue != null ||
                         (widget.cityName != null &&
                             widget.onLocationTap != null)) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 15),
                       RamadanStatusPanel(
                         key: const Key('home_ramadan_status_panel'),
                         label: widget.countdownLabel,
@@ -167,7 +185,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                                 : null,
                       ),
                     ],
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     RamadanMealTimes(
                       suhoorTitle:
                           widget.isRamadan
@@ -189,7 +207,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                               : null,
                     ),
                     if (widget.showFastingGuideLabel) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 13),
                       Text(
                         bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
                         key: const Key('home_ramadan_fasting_guide_label'),
@@ -287,7 +305,7 @@ class _RamadanMoonPainter extends CustomPainter {
     // the inner arc changes, revealing more gold inside the fixed disc.
     final innerCurve = Rect.fromCenter(
       center: center,
-      width: circle.width * (.88 - .74 * progress),
+      width: circle.width * (.88 - .52 * progress),
       height: circle.height,
     );
     final crescent =
@@ -295,6 +313,10 @@ class _RamadanMoonPainter extends CustomPainter {
           ..arcTo(circle, -math.pi / 2, -math.pi, true)
           ..arcTo(innerCurve, math.pi / 2, math.pi, false)
           ..close();
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-math.pi / 12);
+    canvas.translate(-center.dx, -center.dy);
     canvas.drawPath(
       crescent,
       Paint()
@@ -304,6 +326,7 @@ class _RamadanMoonPainter extends CustomPainter {
           colors: [Color(0xFFFFF4CD), Color(0xFFF4CD75), Color(0xFFC99843)],
         ).createShader(circle),
     );
+    canvas.restore();
   }
 
   @override
