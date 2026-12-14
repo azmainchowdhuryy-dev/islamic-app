@@ -52,7 +52,9 @@ void main() {
     expect(
       rows.map((row) => row.districtId).toSet(),
       districts
-          .where((city) => city.countryCode == 'BD')
+          .where(
+            (city) => city.countryCode == 'BD' && city.parentDistrictId == null,
+          )
           .map((city) => city.id)
           .toSet(),
     );
@@ -132,6 +134,9 @@ void main() {
       expect(upazilaTime, isNot(districtTime));
       await open();
       expect(find.text(districtTime), findsWidgets);
+      final chip = find.byKey(const Key('ramadan_corner_location_chip'));
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
       final picker = find.byKey(const Key('ramadan_change_upazila'));
       await tester.tap(picker);
       await tester.pumpAndSettle();
@@ -171,10 +176,12 @@ void main() {
       await tester.pump();
       await open();
       expect(
-        find.descendant(of: picker, matching: find.text('মির্জাপুর')),
+        find.descendant(of: chip, matching: find.text('মির্জাপুর')),
         findsOneWidget,
       );
       expect(find.text(upazilaTime), findsWidgets);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
       await tester.tap(picker);
       await tester.pumpAndSettle();
       await tester.tap(find.text('শুধু জেলা'));

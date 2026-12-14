@@ -1,6 +1,7 @@
 import '../../../core/time/prayer_clock.dart';
 import '../../home/models/prayer_location_preferences.dart';
 import '../../home/widgets/prayer_location_screen.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -270,7 +271,24 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     }
   }
 
-  Widget _locationPanel(AppStrings strings) {
+  Future<void> _openLocationOptions(AppStrings strings) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder:
+          (sheetContext) => SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+              child: _locationPanel(strings, sheetContext),
+            ),
+          ),
+    );
+    if (!mounted) return;
+    if (choice == 'district') await _chooseDistrict(strings);
+    if (choice == 'upazila') await _chooseUpazila(strings);
+  }
+
+  Widget _locationPanel(AppStrings strings, BuildContext sheetContext) {
     final bn = strings.lang == 'bn';
     final districtName = _district?.name(strings.lang) ?? widget.cityName;
     final areaName =
@@ -353,26 +371,32 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   ),
                 );
                 final international = _district?.timeZone != null;
+                final areaSelected = _district?.parentDistrictId != null;
                 final district = button(
                   key: const Key('ramadan_change_district'),
                   icon: Icons.map_outlined,
                   label:
                       international
                           ? (bn ? 'শহর' : 'City')
+                          : areaSelected
+                          ? (bn ? 'উপজেলা' : 'Upazila')
                           : (bn ? 'জেলা' : 'District'),
                   value: districtName,
                   onTap:
                       widget.cities.isEmpty
                           ? null
-                          : () => _chooseDistrict(strings),
+                          : () => Navigator.of(sheetContext).pop('district'),
                 );
-                if (international) return district;
+                if (international || areaSelected) return district;
                 final upazila = button(
                   key: const Key('ramadan_change_upazila'),
                   icon: Icons.place_outlined,
                   label: bn ? 'উপজেলা' : 'Upazila',
                   value: areaName,
-                  onTap: canPickUpazila ? () => _chooseUpazila(strings) : null,
+                  onTap:
+                      canPickUpazila
+                          ? () => Navigator.of(sheetContext).pop('upazila')
+                          : null,
                 );
                 if (constraints.maxWidth < 270 ||
                     MediaQuery.textScalerOf(context).scale(14) > 20) {
@@ -515,12 +539,6 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     );
   }
 
-  String _fastingKey(DateTime day) {
-    final month = day.month.toString().padLeft(2, '0');
-    final date = day.day.toString().padLeft(2, '0');
-    return 'ramadan_fast_completed_${day.year}-$month-$date';
-  }
-
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
@@ -564,9 +582,6 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             ? (bn ? 'ইফতার পর্যন্ত বাকি' : 'Time until Iftar')
             : (bn ? 'সেহরি শেষ হতে বাকি' : 'Time until Suhoor ends');
 
-    final prefs = ref.watch(sharedPrefsProvider);
-    final fastingKey = _fastingKey(today);
-    final completed = prefs.getBool(fastingKey) ?? false;
     final note =
         _district?.timeZone != null
             ? (bn
@@ -644,41 +659,38 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                         style: const TextStyle(color: noorIvory, fontSize: 13),
                       ),
                       const SizedBox(height: 14),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          color: const Color(0xBB082D22),
-                          border: Border.all(color: const Color(0x88E3BE70)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isRamadan
-                                  ? targetLabel
-                                  : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
-                              style: const TextStyle(
-                                color: Color(0xFFD3E7DA),
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              isRamadan
-                                  ? _countdown(target.difference(_now), strings)
-                                  : calendar.isNotEmpty
-                                  ? ramadanDate(calendar.first.date, strings)
-                                  : '–',
-                              key: const Key('ramadan_corner_primary_status'),
-                              style: const TextStyle(
-                                color: noorGold,
-                                fontSize: 27,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
+                      RamadanStatusPanel(
+                        key: const Key('ramadan_corner_status_panel'),
+                        label:
+                            isRamadan
+                                ? targetLabel
+                                : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
+                        value:
+                            isRamadan
+                                ? RamadanCountdownText(
+                                  _countdown(target.difference(_now), strings),
+                                  key: const Key(
+                                    'ramadan_corner_primary_status',
+                                  ),
+                                )
+                                : Text(
+                                  calendar.isNotEmpty
+                                      ? ramadanDate(
+                                        calendar.first.date,
+                                        strings,
+                                      )
+                                      : '–',
+                                  key: const Key(
+                                    'ramadan_corner_primary_status',
+                                  ),
+                                ),
+                        location: RamadanLocationChip(
+                          key: const Key('ramadan_corner_location_chip'),
+                          cityName:
+                              _upazila?.name(strings.lang) ??
+                              _district?.name(strings.lang) ??
+                              widget.cityName,
+                          onTap: () => _openLocationOptions(strings),
                         ),
                       ),
                     ],
@@ -687,8 +699,6 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 11),
-          _locationPanel(strings),
           const SizedBox(height: 15),
           _sectionTitle(
             icon: Icons.schedule_rounded,
@@ -701,73 +711,14 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           ),
           const SizedBox(height: 8),
           if (isRamadan || calendar.isNotEmpty)
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final stack =
-                    constraints.maxWidth < 294 ||
-                    MediaQuery.textScalerOf(context).scale(16) > 25;
-                final cards = [
-                  _timeCard(
-                    icon: Icons.wb_twilight_rounded,
-                    title: bn ? 'সেহরি শেষ' : 'Suhoor ends',
-                    time: _time(todayTimes.fajr, strings),
-                    note: bn ? 'ফজরের ওয়াক্ত শুরু' : 'Fajr begins',
-                  ),
-                  _timeCard(
-                    icon: Icons.sunny,
-                    title: bn ? 'ইফতার' : 'Iftar',
-                    time: _time(todayTimes.maghrib, strings),
-                    note: bn ? 'মাগরিবের ওয়াক্ত শুরু' : 'Maghrib begins',
-                    sunset: true,
-                  ),
-                ];
-                return stack
-                    ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [cards[0], const SizedBox(height: 8), cards[1]],
-                    )
-                    : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: cards[0]),
-                        const SizedBox(width: 8),
-                        Expanded(child: cards[1]),
-                      ],
-                    );
-              },
+            RamadanMealTimes(
+              suhoorTitle: bn ? 'সেহরি শেষ' : 'Suhoor ends',
+              suhoorTime: _time(todayTimes.fajr, strings),
+              suhoorNote: bn ? 'ফজরের ওয়াক্ত শুরু' : 'Fajr begins',
+              iftarTitle: bn ? 'ইফতার' : 'Iftar',
+              iftarTime: _time(todayTimes.maghrib, strings),
+              iftarNote: bn ? 'মাগরিবের ওয়াক্ত শুরু' : 'Maghrib begins',
             ),
-          if (isRamadan) ...[
-            const SizedBox(height: 10),
-            Container(
-              decoration: noorPanel(radius: 15, selected: completed),
-              child: SwitchListTile(
-                key: const Key('ramadan_fast_tracker'),
-                activeThumbColor: noorGold,
-                activeTrackColor: const Color(0xFF28856B),
-                inactiveThumbColor: const Color(0xFFC6DDCF),
-                inactiveTrackColor: const Color(0xFF284C40),
-                trackOutlineColor: const WidgetStatePropertyAll(
-                  Color(0xFF78A894),
-                ),
-                value: completed,
-                secondary: const Icon(
-                  Icons.check_circle_outline,
-                  color: noorGold,
-                ),
-                title: Text(
-                  bn ? 'আজকের রোজা সম্পন্ন' : 'Today’s fast completed',
-                  style: const TextStyle(
-                    color: noorIvory,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                onChanged: (value) async {
-                  await prefs.setBool(fastingKey, value);
-                  if (mounted) setState(() {});
-                },
-              ),
-            ),
-          ],
           const SizedBox(height: 9),
           Text(
             bn
@@ -989,60 +940,6 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       ),
     ],
   );
-
-  Widget _timeCard({
-    required IconData icon,
-    required String title,
-    required String time,
-    required String note,
-    bool sunset = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: sunset ? const Color(0xFF9C8756) : const Color(0xFF488973),
-        ),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors:
-              sunset
-                  ? const [Color(0xFF554B31), Color(0xFF19382A)]
-                  : const [Color(0xFF175746), Color(0xFF0B382D)],
-        ),
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: noorGold, size: 22),
-          const SizedBox(height: 6),
-          Text(
-            title,
-            style: const TextStyle(
-              color: noorIvory,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            time,
-            style: const TextStyle(
-              color: noorGold,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            note,
-            style: const TextStyle(color: Color(0xFFD2E5D8), fontSize: 11),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _RamadanDay {

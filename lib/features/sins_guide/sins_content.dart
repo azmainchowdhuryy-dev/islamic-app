@@ -224,7 +224,7 @@ const sinFolders = <SinFolder>[
   ),
   (
     id: "repent",
-    bn: "তওবা ও সংশোধন",
+    bn: "তওবা ও করণীয়",
     en: "Repentance and making amends",
     summaryBn: "আশা রাখুন, ভুল ছাড়ুন, হক ফিরিয়ে দিন",
     summaryEn: "Keep hope, stop wrongdoing and restore rights",

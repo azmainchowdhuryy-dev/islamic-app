@@ -21,6 +21,7 @@ void main() {
   for (final (language, width, scale) in [
     ('bn', 400.0, 1.0),
     ('bn', 320.0, 1.0),
+    ('bn', 320.0, 2.0),
     ('en', 320.0, 1.5),
   ]) {
     testWidgets(
@@ -83,6 +84,15 @@ void main() {
           expect(tester.getTopLeft(schedule).dy, initialScheduleTop);
           expect(tester.takeException(), isNull);
         }
+
+        final scheduleBeforeTick = tester.widget(schedule);
+        final heroWidthBeforeTick = tester.getSize(duration).width;
+        instant = instant.add(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.widget<Text>(duration).data, isNot(hours));
+        expect(identical(tester.widget(schedule), scheduleBeforeTick), isTrue);
+        expect(tester.getSize(duration).width, heroWidthBeforeTick);
+        expectStable();
 
         instant = dhuhrUtc.subtract(const Duration(minutes: 4, seconds: 30));
         await tester.pump(const Duration(seconds: 1));

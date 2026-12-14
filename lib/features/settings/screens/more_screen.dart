@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../../shared/widgets/noor_rating_card.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../core/database/app_database.dart';
 import '../../home/models/home_city.dart';
 import '../services/quran_activity_tracker.dart';
@@ -860,8 +862,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 ),
                                 subtitle: Text(
                                   s.lang == 'bn'
-                                      ? 'প্রতিটি ওয়াক্ত শুরু হলে জানাবে'
-                                      : 'Alert when each prayer time begins',
+                                      ? 'নির্বাচিত এলাকার ওয়াক্ত অনুযায়ী। Android-এর ব্যাটারি সেটিংসের কারণে দেরি হতে পারে।'
+                                      : 'Follows the selected location’s prayer times. Android battery settings can delay delivery.',
                                 ),
                                 value: prayerEnabled,
                                 onChanged:

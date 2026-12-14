@@ -86,6 +86,18 @@ class EidGreetingDialog extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      Text(
+                        isBangla
+                            ? 'ঈদের তারিখ স্থানীয় চাঁদ দেখা ও ঘোষণার ওপর নির্ভর করে। অ্যাপের হিসাব স্থানীয় ঘোষণার সঙ্গে মিলিয়ে নিন।'
+                            : 'The Eid date depends on local moon sighting and announcements. Confirm the app’s estimate with your local announcement.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFFF2F5E9),
+                          fontSize: 13,
+                          height: 1.5,
+                        ),
+                      ),
                       const SizedBox(height: 24),
                       Container(
                         width: double.infinity,

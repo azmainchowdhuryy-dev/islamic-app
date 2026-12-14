@@ -9,15 +9,18 @@ import 'package:islamic_app/shared/widgets/islamic_logo_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('More screen uses the approved app logo and keeps settings',
-      (tester) async {
+  testWidgets('More screen uses the approved app logo and keeps settings', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
-      child: const MaterialApp(home: MoreScreen()),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+        child: const MaterialApp(home: MoreScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final accountLogo = find.descendant(
@@ -26,10 +29,7 @@ void main() {
     );
     expect(accountLogo, findsOneWidget);
     final logoImage = tester.widget<Image>(
-      find.descendant(
-        of: accountLogo,
-        matching: find.byType(Image),
-      ),
+      find.descendant(of: accountLogo, matching: find.byType(Image)),
     );
     expect(logoImage.image, isA<AssetImage>());
     expect(
@@ -63,9 +63,11 @@ void main() {
     expect(find.text('Google দিয়ে লগইন'), findsOneWidget);
 
     // Account and logo occupy one top panel; real progress comes next.
-    final logoY = tester.getTopLeft(find.byKey(const Key('more_logo_preview'))).dy;
+    final logoY =
+        tester.getTopLeft(find.byKey(const Key('more_logo_preview'))).dy;
     final loginY = tester.getTopLeft(find.byKey(const Key('more_login'))).dy;
-    final dashboardY = tester.getTopLeft(find.byKey(const Key('more_progress_dashboard'))).dy;
+    final dashboardY =
+        tester.getTopLeft(find.byKey(const Key('more_progress_dashboard'))).dy;
     expect((loginY - logoY).abs(), lessThan(75));
     expect(dashboardY, greaterThan(loginY));
     expect(find.byKey(const Key('today_quran_reading_card')), findsOneWidget);
@@ -75,8 +77,12 @@ void main() {
     await tester.tap(find.byKey(const Key('more_login')));
     await tester.pumpAndSettle();
     expect(find.byType(AccountScreen), findsOneWidget);
-    expect(find.textContaining('Firebase সেটআপ সম্পন্ন করতে হবে'), findsOneWidget);
+    expect(
+      find.textContaining('Firebase সেটআপ সম্পন্ন করতে হবে'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('account_google_sign_in')), findsOneWidget);
+    expect(find.byKey(const Key('account_local_data_notice')), findsOneWidget);
     expect(find.text('Google দিয়ে চালিয়ে যান'), findsOneWidget);
     Navigator.of(tester.element(find.byType(AccountScreen))).pop();
     await tester.pumpAndSettle();
@@ -89,12 +95,22 @@ void main() {
       'donate': find.text('bKash'),
     };
     for (final entry in entries.entries) {
-      final tile = find.descendant(of: dashboard, matching: find.byKey(Key('more_${entry.key}')));
-      await tester.scrollUntilVisible(tile, 120, scrollable: find.byType(Scrollable).first);
+      final tile = find.descendant(
+        of: dashboard,
+        matching: find.byKey(Key('more_${entry.key}')),
+      );
+      await tester.scrollUntilVisible(
+        tile,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(tile);
       await tester.pumpAndSettle();
       for (var i = 0; i < 4 && tile.hitTestable().evaluate().isEmpty; i++) {
-        await tester.drag(find.byKey(const Key('more_scroll')), const Offset(0, -140));
+        await tester.drag(
+          find.byKey(const Key('more_scroll')),
+          const Offset(0, -140),
+        );
         await tester.pumpAndSettle();
       }
       await tester.tap(tile);

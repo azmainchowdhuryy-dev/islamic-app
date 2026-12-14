@@ -127,61 +127,54 @@ void main() {
       expect(city.lng, inInclusiveRange(-180, 180));
     }
   });
-  testWidgets(
-    'Prayer and wudu shortcuts scroll to their separate Home dashboards',
-    (tester) async {
-      tester.view.physicalSize = const Size(360, 670);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 8, 7));
+  testWidgets('Prayer shortcut scrolls to its separate Home dashboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 670);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 8, 7));
 
-      final home = find.byKey(const Key('home_main_scroll_view'));
-      final scrollable =
-          find.descendant(of: home, matching: find.byType(Scrollable)).first;
-      for (final (id, label, other) in [
-        ('prayer', 'নামাজ', 'wudu'),
-        ('wudu', 'ওজু', 'prayer'),
-      ]) {
-        final shortcut = find.byKey(Key('home_feature_$id'));
-        final guide = find.byKey(Key('home_${id}_guide_dashboard'));
-        await tester.scrollUntilVisible(shortcut, 160, scrollable: scrollable);
-        await Scrollable.ensureVisible(
-          tester.element(shortcut),
-          alignment: .35,
-        );
-        await tester.pump();
-        expect(
-          find.descendant(of: shortcut, matching: find.text(label)),
-          findsOneWidget,
-        );
-        final position = tester.state<ScrollableState>(scrollable).position;
-        final offset = position.pixels;
+    final home = find.byKey(const Key('home_main_scroll_view'));
+    final scrollable =
+        find.descendant(of: home, matching: find.byType(Scrollable)).first;
+    for (final (id, label, other) in [('prayer', 'নামাজ', 'wudu')]) {
+      final shortcut = find.byKey(Key('home_feature_$id'));
+      final guide = find.byKey(Key('home_${id}_guide_dashboard'));
+      await tester.scrollUntilVisible(shortcut, 160, scrollable: scrollable);
+      await Scrollable.ensureVisible(tester.element(shortcut), alignment: .35);
+      await tester.pump();
+      expect(
+        find.descendant(of: shortcut, matching: find.text(label)),
+        findsOneWidget,
+      );
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final offset = position.pixels;
 
-        await tester.tap(shortcut.hitTestable());
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 450));
-        expect(position.pixels, greaterThan(offset));
-        expect(guide.hitTestable(), findsOneWidget);
-        expect(
-          find.descendant(
-            of: guide,
-            matching: find.byKey(Key('open_worship_guide_$id')),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: guide,
-            matching: find.byKey(Key('open_worship_guide_$other')),
-          ),
-          findsNothing,
-        );
-        expect(ModalRoute.of(tester.element(home))!.isFirst, isTrue);
-      }
-      expect(tester.takeException(), isNull);
-    },
-  );
+      await tester.tap(shortcut.hitTestable());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(position.pixels, greaterThan(offset));
+      expect(guide.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: guide,
+          matching: find.byKey(Key('open_worship_guide_$id')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: guide,
+          matching: find.byKey(Key('open_worship_guide_$other')),
+        ),
+        findsNothing,
+      );
+      expect(ModalRoute.of(tester.element(home))!.isFirst, isTrue);
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Home opens sourced prayer and wudu guides', (tester) async {
     await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 8, 7));
@@ -829,10 +822,6 @@ void main() {
 
   final topFeatureDestinations = <(String, bool Function(Widget))>[
     (
-      'home_feature_my_amal',
-      (w) => w is IbadahToolsScreen && w.section == IbadahToolsSection.all,
-    ),
-    (
       'home_feature_names',
       (w) => w is IbadahToolsScreen && w.section == IbadahToolsSection.names,
     ),
@@ -922,17 +911,19 @@ void main() {
       final labels = [
         'কুরআন',
         'নামাজ',
-        'আমার আমল',
-        'তাসবিহ',
+        'আল্লাহর ৯৯ নাম',
+        'হাদিস',
         'গুনাহসমূহ',
         'দোয়া',
-        'হাদিস',
-        '৯৯ নাম',
+        'তাহাজ্জুদ',
         'ক্যালেন্ডার',
         'বুকমার্ক',
-        'তাহাজ্জুদ',
-        'ওজু',
       ];
+      final featureGrid = tester.widget<GridView>(grid);
+      expect(
+        (featureGrid.childrenDelegate as SliverChildListDelegate).children,
+        hasLength(9),
+      );
       final items = [
         for (final label in labels)
           find.descendant(of: grid, matching: find.text(label)),
@@ -940,7 +931,7 @@ void main() {
       for (final item in items) {
         expect(item, findsOneWidget);
       }
-      for (var row = 0; row < 4; row++) {
+      for (var row = 0; row < 3; row++) {
         final y = tester.getCenter(items[row * 3]).dy;
         expect(tester.getCenter(items[row * 3 + 1]).dy, closeTo(y, 1));
         expect(tester.getCenter(items[row * 3 + 2]).dy, closeTo(y, 1));
@@ -989,7 +980,7 @@ void main() {
     expect(location.top, greaterThan(header.bottom));
 
     final title = tester.getRect(find.text('টপ ফিচার'));
-    final tile = bounds('home_feature_my_amal');
+    final tile = bounds('home_feature_quran');
     expect(tile.top - title.bottom, inInclusiveRange(0, 5));
     final topFeatures = bounds('home_top_features_panel');
     final ayah = bounds('home_daily_ayah');

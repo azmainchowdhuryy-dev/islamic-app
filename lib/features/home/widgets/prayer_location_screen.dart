@@ -65,7 +65,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final secondTitle =
         country?.code == 'BD'
-            ? _s('জেলা বেছে নাও', 'Choose a district')
+            ? _s('জেলা বা এলাকা বেছে নাও', 'Choose a district or area')
             : _s('শহর বেছে নাও', 'Choose a city');
     return Scaffold(
       backgroundColor: const Color(0xff082a21),

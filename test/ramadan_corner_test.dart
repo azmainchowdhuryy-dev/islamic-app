@@ -117,6 +117,15 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
+    final chip = find.byKey(const Key('ramadan_corner_location_chip'));
+    final countdown = find.byKey(const Key('ramadan_corner_primary_status'));
+    expect(find.byKey(const Key('ramadan_location_panel')), findsNothing);
+    expect(
+      tester.getRect(chip).left,
+      greaterThan(tester.getRect(countdown).left),
+    );
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('ramadan_change_district')), findsOneWidget);
     expect(find.textContaining('ঢাকা'), findsWidgets);
 
@@ -193,7 +202,7 @@ void main() {
   });
 
   testWidgets(
-    'Ramadan dashboard keeps fasting progress and timetable details',
+    'Ramadan dashboard has timetable details without a fasting completion control',
     (tester) async {
       tester.view.physicalSize = const Size(320, 720);
       tester.view.devicePixelRatio = 1;
@@ -226,16 +235,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('ইফতার পর্যন্ত বাকি'), findsOneWidget);
-      final tracker = find.byKey(const Key('ramadan_fast_tracker'));
-      await tester.scrollUntilVisible(
-        tracker,
-        120,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(tracker);
-      await tester.pumpAndSettle();
-      expect(prefs.getBool('ramadan_fast_completed_$iso'), isTrue);
+      expect(find.byKey(const Key('ramadan_fast_tracker')), findsNothing);
+      expect(prefs.containsKey('ramadan_fast_completed_$iso'), isFalse);
 
       final calendar = find.byKey(const Key('ramadan_jump_to_calendar'));
       await tester.scrollUntilVisible(

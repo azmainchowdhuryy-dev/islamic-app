@@ -281,6 +281,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
+  Widget _localDataNotice(bool bn) => Text(
+    bn
+        ? 'এই ফোনের বুকমার্ক, তাসবিহ ও ট্র্যাকার Google অ্যাকাউন্টে সেভ হয় না।'
+        : 'Bookmarks, Tasbih and tracker data on this phone are not backed up to your Google Account.',
+    key: const Key('account_local_data_notice'),
+    textAlign: TextAlign.center,
+    style: Theme.of(context).textTheme.bodySmall,
+  );
+
   Widget _signedInView(User user) {
     final bn = _isBangla;
     final displayName =
@@ -332,6 +341,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        _localDataNotice(bn),
         const SizedBox(height: 22),
         OutlinedButton.icon(
           key: const Key('account_sign_out'),
@@ -426,6 +437,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        _localDataNotice(bn),
         if (!enabled) ...[const SizedBox(height: 14), _configurationNotice()],
         _sectionTitle(bn ? 'Google দিয়ে প্রবেশ করুন' : 'Continue with Google'),
         _googleButton(
