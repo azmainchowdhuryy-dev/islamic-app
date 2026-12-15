@@ -3,7 +3,7 @@
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@color/noor_splash_background</item>
         <item name="android:windowSplashScreenBackground">@color/noor_splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/noor_splash_mark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/noori_splash_mark</item>
         <item name="android:statusBarColor">@color/noor_splash_background</item>
         <item name="android:navigationBarColor">@color/noor_splash_background</item>
         <item name="android:windowLightStatusBar">false</item>
