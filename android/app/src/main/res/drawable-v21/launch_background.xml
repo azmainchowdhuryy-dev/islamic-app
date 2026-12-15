@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/noor_splash_background" />
-    <item>
-        <bitmap android:src="@drawable/noor_splash_mark" android:gravity="center" />
-    </item>
+    <item android:drawable="@drawable/noori_splash_mark" android:width="288dp"
+        android:height="288dp" android:gravity="center" />
 </layer-list>
