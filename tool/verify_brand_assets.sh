@@ -33,11 +33,19 @@ grep -Fq 'android:startColor="#07553C"' "$resources/drawable/noor_launcher_backg
 grep -Fq 'android:endColor="#05291E"' "$resources/drawable/noor_launcher_background.xml" || fail "Wrong lower launcher background color"
 for variant in values-v31 values-night-v31; do
   style="$resources/$variant/styles.xml"
-  grep -Fq 'name="android:windowSplashScreenAnimatedIcon">@drawable/noor_splash_mark' "$style" || fail "Missing system splash mark"
+  grep -Fq 'name="android:windowSplashScreenAnimatedIcon">@drawable/noori_splash_mark' "$style" || fail "Missing system splash mark"
 done
 for variant in drawable drawable-v21; do
-  grep -Fq 'android:src="@drawable/noor_splash_mark" android:gravity="center"' "$resources/$variant/launch_background.xml" || fail "Missing centered legacy splash logo and title"
+  grep -Fq 'android:drawable="@drawable/noori_splash_mark"' "$resources/$variant/launch_background.xml" || fail "Missing centered legacy splash logo and title"
 done
+
+splash="$resources/drawable/noori_splash_mark.xml"
+grep -Fq '@mipmap/ic_launcher_v4' "$splash" || fail "Splash emblem is missing"
+grep -Fq '@drawable/noori_splash_wordmark' "$splash" || fail "Centered Noori wordmark is missing"
+grep -Fq 'Noori: Quran &amp; Prayer Times' "$resources/drawable/noori_splash_wordmark.xml" || fail "Wrong Noori splash identity"
+if grep -Fq '@drawable/noor_splash_mark' "$resources/drawable/launch_background.xml" "$resources/drawable-v21/launch_background.xml" "$resources/values-v31/styles.xml" "$resources/values-night-v31/styles.xml"; then
+  fail "Startup wiring still references the legacy Noor artwork"
+fi
 
 grep -Fq "assets/images/noor_mosque_roundel.webp" "lib/shared/widgets/islamic_logo_widget.dart" || fail "In-app logo widget does not use the gold mosque badge"
 version="$(awk '/^version:/{print $2; exit}' pubspec.yaml)"
