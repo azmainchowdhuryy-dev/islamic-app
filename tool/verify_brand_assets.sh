@@ -36,12 +36,32 @@ for variant in values-v31 values-night-v31; do
   grep -Fq 'name="android:windowSplashScreenAnimatedIcon">@drawable/noori_splash_mark' "$style" || fail "Missing system splash mark"
 done
 for variant in drawable drawable-v21; do
-  grep -Fq 'android:drawable="@drawable/noori_splash_mark"' "$resources/$variant/launch_background.xml" || fail "Missing centered legacy splash logo and title"
+  grep -Fq 'android:drawable="@drawable/noori_splash_mark"' "$resources/$variant/launch_background.xml" || fail "Missing legacy splash emblem"
 done
 
 splash="$resources/drawable/noori_splash_mark.xml"
-grep -Fq '@mipmap/ic_launcher_v4' "$splash" || fail "Splash emblem is missing"
-grep -Fq '@drawable/noori_splash_wordmark' "$splash" || fail "Centered Noori wordmark is missing"
+# Android masks the system splash icon. Keep the approved emblem inside
+# the safe area and reject text layers that would be clipped on launch.
+python3 - "$splash" <<'PYTHON'
+import sys
+import xml.etree.ElementTree as ET
+
+android = "{http://schemas.android.com/apk/res/android}"
+layers = ET.parse(sys.argv[1]).getroot()
+items = layers.findall("item")
+if layers.tag != "layer-list" or len(items) != 2:
+    sys.exit("Expected a transparent canvas and only the Noori emblem")
+size = items[0].find("shape/size")
+solid = items[0].find("shape/solid")
+if (size is None or solid is None
+        or solid.get(android + "color") != "@android:color/transparent"
+        or any(size.get(android + axis) != "288dp" for axis in ("width", "height"))):
+    sys.exit("Incorrect Noori splash canvas")
+expected = {"drawable": "@mipmap/ic_launcher_v4", "gravity": "center",
+            "width": "104dp", "height": "104dp", "bottom": "36dp"}
+if items[1].attrib != {android + k: v for k, v in expected.items()}:
+    sys.exit("Noori splash emblem or placement changed")
+PYTHON
 grep -Fq 'Noori: Quran &amp; Prayer Times' "$resources/drawable/noori_splash_wordmark.xml" || fail "Wrong Noori splash identity"
 if grep -Fq '@drawable/noor_splash_mark' "$resources/drawable/launch_background.xml" "$resources/drawable-v21/launch_background.xml" "$resources/values-v31/styles.xml" "$resources/values-night-v31/styles.xml"; then
   fail "Startup wiring still references the legacy Noor artwork"
