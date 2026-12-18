@@ -39,7 +39,7 @@ void main() {
       expect(ayatulKursi['verified_by'], contains('quran.com/2/255'));
 
       final hadiths = await container.read(hadithListProvider.future);
-      expect(hadiths, hasLength(206));
+      expect(hadiths, hasLength(197));
       final intentions = hadiths.singleWhere(
         (hadith) => hadith.id == 'bukhari-1',
       );

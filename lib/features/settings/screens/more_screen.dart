@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'noori_backup_panel.dart';
+import 'prayer_tools.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -9,8 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../quran/screens/short_surahs_screen.dart' show QuranSources;
 import '../../../core/database/app_database.dart';
 import '../../home/models/home_city.dart';
 import '../services/quran_activity_tracker.dart';
@@ -696,6 +700,90 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
   bool _utilityOpen = false;
 
+  Future<void> _reportContentError(bool bn) async {
+    final reference = TextEditingController();
+    final detail = TextEditingController();
+    final ready = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              bn ? 'ধর্মীয় তথ্যের ভুল জানান' : 'Report a content error',
+            ),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: reference,
+                    decoration: InputDecoration(
+                      labelText:
+                          bn
+                              ? 'সূরা/আয়াত বা হাদিসের নম্বর'
+                              : 'Surah/ayah or Hadith reference',
+                    ),
+                  ),
+                  TextField(
+                    controller: detail,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText:
+                          bn ? 'কী ভুল মনে হচ্ছে' : 'What seems incorrect',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(bn ? 'বাতিল' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(bn ? 'রিপোর্ট শেয়ার করুন' : 'Share report'),
+              ),
+            ],
+          ),
+    );
+    if (ready == true &&
+        reference.text.trim().isNotEmpty &&
+        detail.text.trim().isNotEmpty) {
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            subject:
+                bn
+                    ? 'Noori কনটেন্ট সংশোধনের অনুরোধ'
+                    : 'Noori content correction',
+            text:
+                'Noori content report' +
+                String.fromCharCode(10) +
+                'Reference: ' +
+                reference.text.trim() +
+                String.fromCharCode(10) +
+                'Details: ' +
+                detail.text.trim(),
+          ),
+        );
+      } catch (_) {
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                bn
+                    ? 'রিপোর্ট শেয়ার করা যায়নি'
+                    : 'Could not open the share sheet',
+              ),
+            ),
+          );
+      }
+    }
+    reference.dispose();
+    detail.dispose();
+  }
+
   Future<void> _openUtility(MoreUtility entry) async {
     if (!mounted || _utilityOpen) return;
     _utilityOpen = true;
@@ -723,6 +811,43 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       bengali: bn,
                       sections: switch (entry) {
                         MoreUtility.settings => [
+                          ListTile(
+                            leading: const Icon(Icons.bar_chart),
+                            title: Text(
+                              bn
+                                  ? 'আমার আমল ও জামাত'
+                                  : 'My worship and congregation',
+                            ),
+                            onTap:
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => PersonalReport(prefs, bn),
+                                  ),
+                                ),
+                          ),
+                          SwitchListTile(
+                            title: Text(bn ? 'বড় লেখা' : 'Large text'),
+                            value: s.fontScale >= 1.3,
+                            onChanged:
+                                (value) => n.setFontScale(value ? 1.35 : 1.0),
+                          ),
+                          NooriBackupPanel(
+                            prefs: prefs,
+                            bengali: bn,
+                            onRestored: () {
+                              n.reload();
+                              ref
+                                  .read(homeCityRevisionProvider.notifier)
+                                  .state++;
+                              ref
+                                  .read(
+                                    notificationSettingsRevisionProvider
+                                        .notifier,
+                                  )
+                                  .state++;
+                            },
+                          ),
                           Column(
                             children: [
                               Consumer(
@@ -873,6 +998,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                     ),
                               ),
                               const Divider(height: 1),
+                              PrayerTools(prefs, bn),
                               SwitchListTile(
                                 key: const Key('adhkar_notifications_switch'),
                                 title: Text(
@@ -949,6 +1075,35 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           ),
                         ],
                         MoreUtility.help => [
+                          ListTile(
+                            leading: const Icon(Icons.menu_book),
+                            title: Text(
+                              bn
+                                  ? 'কুরআন ও তিলাওয়াতের তথ্যসূত্র'
+                                  : 'Quran and recitation sources',
+                            ),
+                            onTap:
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const QuranSources(),
+                                  ),
+                                ),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.flag_outlined),
+                            title: Text(
+                              bn
+                                  ? 'কুরআন, হাদিস বা দোয়ার ভুল জানান'
+                                  : 'Report Quran, Hadith or Dua text',
+                            ),
+                            subtitle: Text(
+                              bn
+                                  ? 'বিষয় ও নম্বর লিখে শেয়ার করুন'
+                                  : 'Share the item and reference for review',
+                            ),
+                            onTap: () => _reportContentError(bn),
+                          ),
                           Column(
                             children: [
                               ListTile(

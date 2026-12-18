@@ -1,3 +1,5 @@
+import 'dart:convert';
+import '../localization/bn_digits.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -115,6 +117,70 @@ class NoorNotificationService {
     }
   }
 
+  Future<bool> testAlert(bool bn) async {
+    if (!await requestPermission()) return false;
+    await _plugin.show(
+      39991,
+      'Noori',
+      bn ? 'পরীক্ষামূলক রিমাইন্ডার' : 'Test reminder',
+      _notificationDetails,
+    );
+    return true;
+  }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+  Future<bool> exactAllowed() async =>
+      await _android?.canScheduleExactNotifications() ?? false;
+  Future<bool> requestExact() async =>
+      await _android?.requestExactAlarmsPermission() ?? false;
+
+  Future<void> updateWidget(SharedPreferences prefs, HomeCity city) async {
+    final opts = prayerSettingsFor(prefs, city);
+    final bn = prefs.getString('lang') != 'en';
+    final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
+    final now = tz.TZDateTime.now(zone);
+    final days = <Map<String, Object>>[];
+    for (var i = 0; i < 32; i++) {
+      final date = prayerDate(now, i);
+      final start = tz.TZDateTime(zone, date.year, date.month, date.day);
+      final end = tz.TZDateTime(zone, date.year, date.month, date.day + 1);
+      final entries =
+          DailyPrayerTimes.calculate(
+            latitude: city.lat,
+            longitude: city.lng,
+            date: date,
+            hanafi: opts.hanafi,
+            method: opts.method,
+            timeZone: zone.name,
+          ).entries();
+      final events = <Map<String, Object>>[];
+      for (final e in entries) {
+        final t = e.value;
+        final formatted =
+            '${t.hour.toString().padLeft(2, "0")}:${t.minute.toString().padLeft(2, "0")}';
+        events.add({
+          'at': t.millisecondsSinceEpoch,
+          'label':
+              '${_prayerName(e.key, bn)} ${localizeDigits(formatted, bn ? "bn" : "en")}',
+        });
+      }
+      days.add({
+        'start': start.millisecondsSinceEpoch,
+        'end': end.millisecondsSinceEpoch,
+        'events': events,
+        'line': events.map((e) => e['label']).join('   '),
+      });
+    }
+    await const MethodChannel('noori/widget').invokeMethod<void>(
+      'update',
+      jsonEncode({'bn': bn, 'city': city.name(bn ? 'bn' : 'en'), 'days': days}),
+    );
+  }
+
   Future<void> syncFromPreferences(SharedPreferences prefs) {
     // Do not let an earlier city/method sync recreate reminders after a
     // later sync has disabled them or moved them to another time zone.
@@ -131,11 +197,15 @@ class NoorNotificationService {
       final prayerEnabled =
           prefs.getBool('notifications_prayer_enabled') ?? false;
       final weeklyEnabled = fridayRemindersEnabled(prefs);
-      final city =
-          adhkarEnabled || prayerEnabled || weeklyEnabled
-              ? await _selectedCity(prefs)
-              : null;
-      if (weeklyEnabled && city != null) {
+      final city = await _selectedCity(prefs);
+      try {
+        await updateWidget(prefs, city);
+      } on MissingPluginException {
+        // The home screen widget is Android-only.
+      } on PlatformException {
+        debugPrint('Widget update unavailable');
+      }
+      if (weeklyEnabled) {
         await _scheduleFridayReminders(
           city,
           bn: prefs.getString('lang') != 'en',
@@ -151,7 +221,7 @@ class NoorNotificationService {
           morningMinute: prefs.getInt('adhkar_morning_minute') ?? 0,
           eveningHour: prefs.getInt('adhkar_evening_hour') ?? 18,
           eveningMinute: prefs.getInt('adhkar_evening_minute') ?? 0,
-          timeZone: city?.timeZone,
+          timeZone: city.timeZone,
           bn: prefs.getString('lang') != 'en',
         );
       } else {
@@ -159,7 +229,7 @@ class NoorNotificationService {
         await _plugin.cancel(_eveningReminderId);
       }
 
-      if (prayerEnabled && city != null) {
+      if (prayerEnabled) {
         await _schedulePrayerNotificationsFromPreferences(prefs, city);
       } else {
         await _cancelPrayerNotifications();
@@ -282,6 +352,11 @@ class NoorNotificationService {
   ) async {
     final options = prayerSettingsFor(prefs, city);
     await schedulePrayerNotifications(
+      disabled: {
+        for (final key in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+          if (prefs.getBool('alert_$key') == false) key,
+      },
+      lead: prefs.getInt('alert_lead') ?? 0,
       latitude: city.lat,
       longitude: city.lng,
       hanafi: options.hanafi,
@@ -292,6 +367,8 @@ class NoorNotificationService {
   }
 
   Future<void> schedulePrayerNotifications({
+    Set<String> disabled = const {},
+    int lead = 0,
     required double latitude,
     required double longitude,
     required bool hanafi,
@@ -310,22 +387,33 @@ class NoorNotificationService {
       timeZone: timeZone,
     ).toList(growable: false);
     await _cancelPrayerNotifications();
+    var exact = await exactAllowed();
     for (final reminder in reminders) {
+      if (disabled.contains(reminder.prayer)) continue;
+      final at = reminder.time.subtract(Duration(minutes: lead));
       // Do not recreate a prayer that elapsed while replacing the schedule.
-      if (!reminder.time.isAfter(DateTime.now())) continue;
+      if (!at.isAfter(DateTime.now())) continue;
       final name = _prayerName(reminder.prayer, bn);
-      await _plugin.zonedSchedule(
+      Future<void> schedule(bool precise) => _plugin.zonedSchedule(
         _prayerIdBase + reminder.dayOffset * 5 + reminder.prayerIndex,
         bn ? 'নামাজের রিমাইন্ডার: $name' : 'Prayer reminder: $name',
         bn
             ? 'নূরীতে $name ওয়াক্তের সময়সূচি দেখে নিন।'
             : 'Check the $name prayer time in Noori.',
-        reminder.time,
+        at,
         _notificationDetails,
-        // Inexact alarms work without special exact-alarm permission.
-        // Android may delay delivery during battery-saving modes.
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode:
+            precise
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                : AndroidScheduleMode.inexactAllowWhileIdle,
       );
+      try {
+        await schedule(exact);
+      } on PlatformException catch (e) {
+        if (!exact || e.code != 'exact_alarms_not_permitted') rethrow;
+        exact = false;
+        await schedule(false);
+      }
     }
   }
 

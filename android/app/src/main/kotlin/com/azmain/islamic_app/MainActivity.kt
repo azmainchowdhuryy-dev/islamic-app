@@ -11,12 +11,62 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val compass by lazy { Compass(this) }
+    private var backupReply: MethodChannel.Result? = null
+    private var pendingBackupJson: String? = null
     private val feedbackChannel = "com.azmain.islamic_app/feedback"
     private val startupChannel = "com.azmain.islamic_app/startup"
     private var toneGenerator: ToneGenerator? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"noori/backup").setMethodCallHandler { call, result ->
+            if(backupReply!=null){ result.error("busy","A document picker is already open",null); return@setMethodCallHandler }
+            backupReply=result
+            when(call.method){
+                "save" -> {
+                    pendingBackupJson=call.arguments as? String
+                    if(pendingBackupJson==null){backupReply=null;result.error("invalid","Backup is empty",null)}
+                    else startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        type="application/json"
+                        putExtra(android.content.Intent.EXTRA_TITLE,"Noori-Backup.json")
+                    },713)
+                }
+                "restore" -> startActivityForResult(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                    type="application/json"
+                },714)
+                else->{backupReply=null;result.notImplemented()}
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"noori/widget").setMethodCallHandler { call, result ->
+            if(call.method == "update") {
+                getSharedPreferences("noori_widget",0).edit().putString("data",call.arguments as String).apply()
+                PrayerWidget.refresh(this)
+                result.success(null)
+            } else result.notImplemented()
+        }
+        io.flutter.plugin.common.EventChannel(flutterEngine.dartExecutor.binaryMessenger, "noori/heading").setStreamHandler(compass)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"noori/location").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "request" -> {
+                    if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION),712)
+                    }
+                    result.success(null)
+                }
+                "settings" -> {
+                    startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    result.success(null)
+                }
+                "permissions" -> {
+                    startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -94,7 +144,34 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    @Deprecated("Compatibility with Android document picker")
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:android.content.Intent?){
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==712)return
+        if(requestCode !in 713..714)return
+        val pending=backupReply ?: return
+        backupReply=null
+        if(resultCode!=android.app.Activity.RESULT_OK||data?.data==null){pending.success(null);pendingBackupJson=null;return}
+        try{
+            if(requestCode==713){
+                val stream=contentResolver.openOutputStream(data.data!!) ?: error("Cannot write backup")
+                stream.bufferedWriter(Charsets.UTF_8).use{it.write(pendingBackupJson ?: error("Backup expired"))}
+                pending.success(true)
+            }else{
+                val text=contentResolver.openInputStream(data.data!!)!!.bufferedReader(Charsets.UTF_8).use{it.readText()}
+                pending.success(text)
+            }
+        }catch(e:Exception){pending.error("document_error",e.message,null)}
+        finally{pendingBackupJson=null}
+    }
+
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==712)compass.onPermissionResult(grantResults.firstOrNull()==android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+
     override fun onDestroy() {
+        compass.onCancel(null)
         toneGenerator?.release()
         toneGenerator = null
         super.onDestroy()

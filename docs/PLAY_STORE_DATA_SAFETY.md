@@ -20,7 +20,7 @@
 ## Network and local data boundaries
 
 - `quranenc.com`: Arabic verses, translations and footnotes; published `1.0.20+21` baseline may request Juz/page references from `api.quran.com` (this review candidate uses bundled Tanzil offsets instead); `verses.quran.foundation`: ayah audio streamed from a specific verse URL; `server8.mp3quran.net` (may redirect to `cdn.mp3quran.net`): full-surah audio downloads. Those services can receive the reference requested and ordinary connection metadata. No third-party retention guarantees have been verified.
-- Manually selected city/area and calculation method plus profile preferences are stored locally. The app does not request device GPS in its Android manifest. Review the merged manifest of the exact artifact.
+- Manually selected city/area and calculation method plus profile preferences are stored locally. The Qibla compass requests foreground fine and coarse location. Coordinates are processed locally without persistence or transmission. A user may export selected settings and app records as a JSON backup through Android’s document picker. Noori does not upload backup data to its own server. Review the merged manifest of the exact artifact.
 - Google login does not back up Noori data. Android Share hands content the user selected to the destination the user chose. No live-device counter has been added in this review; review that separately for Version 2.
 
 ## Release verification still needed

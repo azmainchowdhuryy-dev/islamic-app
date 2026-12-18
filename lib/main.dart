@@ -14,9 +14,25 @@ Future<void> main() async {
   // A missing Firebase config must never block Noor's offline features.
   await NoorFirebase.initialize();
   final prefs = await SharedPreferences.getInstance();
+  final saved = prefs.getStringList('noor_saved_hadith_ids');
+  if (saved != null && saved.contains('bukhari-6116')) {
+    await prefs.setStringList(
+      'noor_saved_hadith_ids',
+      (saved.toSet()
+            ..remove('bukhari-6116')
+            ..add('nawawi-16'))
+          .toList(),
+    );
+  }
   final showLanguagePicker = await needsFirstRunLanguagePicker(prefs);
   await NoorNotificationService.instance.initialize();
-  await NoorNotificationService.instance.syncFromPreferences(prefs);
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    try {
+      await NoorNotificationService.instance.syncFromPreferences(prefs);
+    } catch (e) {
+      debugPrint('Reminder refresh failed: ${e.runtimeType}');
+    }
+  });
   runApp(
     ProviderScope(
       overrides: [sharedPrefsProvider.overrideWithValue(prefs)],

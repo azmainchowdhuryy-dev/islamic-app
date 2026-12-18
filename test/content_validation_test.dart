@@ -132,24 +132,10 @@ void main() {
         jsonDecode(File('assets/data/hadith.json').readAsStringSync()) as List;
     final duas =
         jsonDecode(File('assets/data/dua.json').readAsStringSync()) as List;
-    expect(hadith.length, 206);
-    final december = hadith.where(
-      (item) => item['collection_batch'] == 'noor-eight-bukhari-2026-12-06',
-    );
-    expect(december.map((item) => item['id']).toSet(), {
-      'bukhari-1403',
-      'bukhari-1410',
-      'bukhari-1411',
-      'bukhari-1418',
-      'bukhari-1419',
-      'bukhari-1422',
-      'bukhari-1425',
-      'bukhari-6005',
-    });
-    for (final item in december) {
-      expect(item['verified'], isTrue);
-      expect(item['verified_by'], contains('https://sunnah.com/bukhari:'));
-    }
+    expect(hadith.length,197);
+    expect(hadith.map((h)=>h['arabic_text']).toSet(),hasLength(hadith.length));
+    expect(hadith.where((h)=>h['collection_batch']=='noor-eight-bukhari-2026-12-06'),isEmpty);
+    expect(hadith.singleWhere((h)=>h['id']=='nawawi-16')['reference'],contains('৬১১৬'));
     expect(
       hadith.any((item) => item['id'] == 'bukhari-1401'),
       isFalse,
@@ -189,7 +175,7 @@ void main() {
                   item['collection_batch'] == 'expanded-50-hadith-2026-11-21',
             )
             .toList();
-    expect(newHadith, hasLength(50));
+    expect(newHadith, hasLength(49));
     for (final item in newHadith) {
       expect(
         (item['verified_by'] as String).contains('https://sunnah.com/bukhari:'),

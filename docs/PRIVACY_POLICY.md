@@ -32,7 +32,7 @@ This information is kept in the app's local database, app preferences and privat
 
 ### Location
 
-Noori does not request GPS or precise device-location permission. You select a district or city manually from the in-app list. Noori uses the selected area's reference coordinates to calculate prayer times and schedule local prayer notifications. The selected location is stored on your device.
+The Qibla compass optionally requests precise foreground GPS while its screen is open. It computes direction on device and never saves or uploads GPS coordinates. Without permission, the compass is unavailable. You select a district or city manually from the in-app list. Noori uses the selected area's reference coordinates to calculate prayer times and schedule local prayer notifications. The selected location is stored on your device.
 
 ### Notifications
 
@@ -77,7 +77,7 @@ We do not sell or rent personal information. Noori does not currently include ad
 
 ## 4. Cloud storage and backup
 
-Noori currently has no Noori-operated cloud database, cloud backup, cross-device synchronization or restore feature. Firebase is used for authentication only. Your bookmarks, Tasbih counts, prayer tracker, reading activity, settings and downloaded audio remain on your device.
+Noori has no Noori-operated cloud database or automatic cross-device synchronization. You can create or restore an optional JSON backup through Android’s document picker. The file contains selected settings, bookmarks, Tasbih counters and prayer records. It excludes Google sign-in credentials, GPS coordinates and downloaded Quran audio. Noori does not upload this file to a Noori server. The file is not encrypted by Noori. You choose where Android saves or opens it, including a cloud storage provider installed on your device. The provider’s privacy rules apply.
 
 Do not uninstall the app or clear its storage if you need to keep local information that has not been exported.
 

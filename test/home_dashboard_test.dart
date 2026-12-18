@@ -903,7 +903,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('টপ ফিচার'), findsOneWidget);
-      expect(find.text('কিবলা'), findsNothing);
+      expect(find.text('কিবলা কম্পাস'), findsOneWidget);
 
       // Top feature items keep their three-column arrangement without tracker tiles.
       final grid = find.byKey(const Key('home_feature_grid'));
@@ -917,12 +917,12 @@ void main() {
         'দোয়া',
         'তাহাজ্জুদ',
         'ক্যালেন্ডার',
-        'বুকমার্ক',
+        'বুকমার্ক', 'কিবলা কম্পাস',
       ];
       final featureGrid = tester.widget<GridView>(grid);
       expect(
         (featureGrid.childrenDelegate as SliverChildListDelegate).children,
-        hasLength(9),
+        hasLength(10),
       );
       final items = [
         for (final label in labels)
@@ -950,7 +950,7 @@ void main() {
   testWidgets('Home keeps the mosque unobstructed and groups separated', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 1850);
+    tester.view.physicalSize = const Size(400, 2200);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 26);
     addTearDown(tester.view.resetPhysicalSize);
@@ -1218,11 +1218,11 @@ void main() {
   });
 
   final prayerScenes = <(String, DateTime)>[
-    ('noor_prayer_dawn.webp', DateTime.utc(2026, 12, 6, 21, 30)),
+    ('noor_prayer_dawn.webp', DateTime.utc(2026, 12, 6, 23, 40)),
     ('noor_prayer_day.webp', DateTime.utc(2026, 12, 6, 4, 15)),
-    ('noor_prayer_afternoon.webp', DateTime.utc(2026, 12, 6, 8)),
-    ('noor_prayer_horizon.webp', DateTime.utc(2026, 12, 6, 10, 25)),
-    ('noor_prayer_night.webp', DateTime.utc(2026, 12, 6, 11, 35)),
+    ('noor_prayer_afternoon.webp', DateTime.utc(2026, 12, 6, 10)),
+    ('noor_maghrib.webp', DateTime.utc(2026, 12, 6, 11, 30)),
+    ('noor_prayer_night.webp', DateTime.utc(2026, 12, 6, 14)),
   ];
   for (final (asset, now) in prayerScenes) {
     testWidgets('Prayer hero selects its local-time scene: $asset', (

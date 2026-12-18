@@ -49,6 +49,10 @@ class SettingsNotifier extends Notifier<SettingsState> {
     );
   }
 
+  void reload() {
+    state = build();
+  }
+
   void setLang(String lang) {
     final safeLang = lang == 'en' ? 'en' : 'bn';
     ref.read(sharedPrefsProvider).setString('lang', safeLang);

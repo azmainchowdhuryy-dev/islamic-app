@@ -1,3 +1,4 @@
+import 'qibla_screen.dart';
 import '../models/prayer_location_preferences.dart';
 import '../widgets/prayer_location_screen.dart';
 import '../../../core/time/prayer_clock.dart';
@@ -463,8 +464,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ];
             _nextHomeBoundary = null;
             for (final target in [
-              prayers.fajr,
-              prayers.maghrib,
+              prayers.sunrise,
+              for (final entry in todayEntries) entry.value,
               for (final entry in orderedCountdowns) entry.target,
             ]) {
               final previous = _nextHomeBoundary;
@@ -480,19 +481,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   displayedCountdown.statusKey == 'starts_in' &&
                   fivePrayers.contains(displayedCountdown.nameKey);
               final nextName = s.t(displayedCountdown.nameKey);
-              final prayerArtwork = switch (displayedCountdown.nameKey) {
-                'fajr' || 'sunrise' || 'duha' => 'noor_prayer_dawn.webp',
-                'dhuhr' => 'noor_prayer_day.webp',
-                'asr' => 'noor_prayer_afternoon.webp',
-                'maghrib' || 'prohibited_time' => 'noor_prayer_horizon.webp',
-                _ => 'noor_prayer_night.webp',
-              };
-
+              final prayerArtwork =
+                  now.isBefore(prayers.fajr)
+                      ? 'noor_prayer_night.webp'
+                      : now.isBefore(prayers.sunrise)
+                      ? 'noor_prayer_dawn.webp'
+                      : now.isBefore(prayers.asr)
+                      ? 'noor_prayer_day.webp'
+                      : now.isBefore(prayers.maghrib)
+                      ? 'noor_prayer_afternoon.webp'
+                      : now.isBefore(prayers.isha)
+                      ? 'noor_maghrib.webp'
+                      : 'noor_prayer_night.webp';
               final prayerSceneAccent = switch (prayerArtwork) {
                 'noor_prayer_dawn.webp' => const Color(0xFFBDB6ED),
                 'noor_prayer_day.webp' => const Color(0xFFB4E2CF),
                 'noor_prayer_afternoon.webp' => const Color(0xFFFFCE79),
-                'noor_prayer_horizon.webp' => const Color(0xFFFFDB85),
+                'noor_maghrib.webp' => const Color(0xFFFFDB85),
                 _ => const Color(0xFF94BAE2),
               };
               return Padding(
@@ -1501,6 +1506,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                         () => _openTool(
                                           context,
                                           const SavedBookmarksScreen(),
+                                        ),
+                                  ),
+                                  _HomeCircleFeature(
+                                    key: const Key('home_feature_qibla'),
+                                    title:
+                                        lang == 'bn'
+                                            ? 'কিবলা কম্পাস'
+                                            : 'Qibla compass',
+                                    icon: Icons.explore_rounded,
+                                    onTap:
+                                        () => _openTool(
+                                          context,
+                                          QiblaScreen(lang),
                                         ),
                                   ),
                                 ],

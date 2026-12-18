@@ -13,7 +13,7 @@ import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart' show compute;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/database/app_database.dart';
@@ -122,43 +122,51 @@ class ShortSurah {
   };
 }
 
-class _LocalizedSurahNames {
-  const _LocalizedSurahNames(this.arabic, this.bengali);
-  final Map<String, dynamic> arabic;
-  final Map<String, dynamic> bengali;
-}
-
-Future<_LocalizedSurahNames>? _localizedSurahNamesFuture;
-
-Future<_LocalizedSurahNames> _loadLocalizedSurahNames() {
-  return _localizedSurahNamesFuture ??= () async {
-    final responses = await Future.wait([
-      http
-          .get(
-            Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
-              'iso_code': 'ar',
-            }),
-          )
-          .timeout(const Duration(seconds: 20)),
-      http
-          .get(
-            Uri.https('quranenc.com', '/api/v1/translations/sowar_names', {
-              'iso_code': 'bn',
-            }),
-          )
-          .timeout(const Duration(seconds: 20)),
-    ]);
-    if (responses.any((response) => response.statusCode != 200)) {
-      throw HttpException('Could not load localized surah names.');
-    }
-    return _LocalizedSurahNames(
-      jsonDecode(responses[0].body) as Map<String, dynamic>,
-      jsonDecode(responses[1].body) as Map<String, dynamic>,
+Map<String, dynamic> _unpack(List<int> bytes) =>
+    jsonDecode(utf8.decode(gzip.decode(bytes))) as Map<String, dynamic>;
+int? _lastPart;
+Map<String, dynamic>? _lastChapters;
+Future<ShortSurah> _offlineChapter(int n) async {
+  final part = const [
+    3,
+    6,
+    10,
+    15,
+    19,
+    23,
+    27,
+    35,
+    39,
+    47,
+    56,
+    73,
+    85,
+    114,
+  ].firstWhere((end) => n <= end);
+  if (_lastPart != part) {
+    final buffer = await rootBundle.load('assets/data/mushaf_$part.json.gz');
+    final chapters = await compute(
+      _unpack,
+      buffer.buffer.asUint8List(buffer.offsetInBytes, buffer.lengthInBytes),
     );
-  }().catchError((Object error) {
-    _localizedSurahNamesFuture = null;
-    throw error;
-  });
+    _lastPart = part;
+    _lastChapters = chapters;
+  }
+  final chapter = ShortSurah.fromJson(
+    _lastChapters![n.toString()] as Map<String, dynamic>,
+  );
+  if (chapter.number != n ||
+      chapter.ayahCount != _surahInfo(n).ayahCount ||
+      chapter.verses.length != chapter.ayahCount ||
+      chapter.verses.any(
+        (v) =>
+            v.arabic.trim().isEmpty ||
+            v.translation.trim().isEmpty ||
+            (v.translationEn ?? '').trim().isEmpty,
+      )) {
+    throw FormatException('Invalid offline surah $n');
+  }
+  return chapter;
 }
 
 Future<void> downloadAllSurahsForOffline({
@@ -166,7 +174,7 @@ Future<void> downloadAllSurahsForOffline({
   bool includeEnglish = false,
 }) async {
   for (var index = 0; index < _allSurahs.length; index++) {
-    final surah = await loadSurahByNumber(_allSurahs[index].number);
+    final surah = await _offlineChapter(_allSurahs[index].number);
     if (includeEnglish) await loadEnglishTranslationForSurah(surah);
     onProgress?.call(index + 1, _allSurahs.length);
   }
@@ -181,187 +189,14 @@ Future<ShortSurah> loadSurahByNumber(int number) async {
     if (surah.number == number) return surah;
   }
 
-  final cachedJson = await AppDatabase.instance.getCachedSurahJson(number);
-  if (cachedJson != null) {
-    try {
-      final cached = jsonDecode(cachedJson) as Map<String, dynamic>;
-      final surah = ShortSurah.fromJson(cached);
-      if (surah.number != number ||
-          surah.ayahCount != _allSurahs[number - 1].ayahCount ||
-          surah.verses.any(
-            (verse) =>
-                verse.arabic.trim().isEmpty || verse.translation.trim().isEmpty,
-          )) {
-        throw FormatException('Invalid cached Quran text for surah $number.');
-      }
-      return surah;
-    } on FormatException {
-      // A damaged cache is replaced with a fresh, validated QuranEnc response.
-    } on TypeError {
-      // A damaged cache is replaced with a fresh, validated QuranEnc response.
-    }
-  }
-
-  final uri = Uri.https(
-    'quranenc.com',
-    '/api/v1/translation/sura/bengali_zakaria/$number',
-  );
-  final response = await http.get(uri).timeout(const Duration(seconds: 25));
-  if (response.statusCode != 200) {
-    throw HttpException('QuranEnc returned HTTP ${response.statusCode}');
-  }
-  final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-  final rows = decoded['result'] as List<dynamic>;
-  if (rows.isEmpty) throw const FormatException('QuranEnc returned no ayahs.');
-
-  final verses = rows
-      .map((item) {
-        final row = item as Map<String, dynamic>;
-        if (int.tryParse(row['sura'].toString()) != number) {
-          throw FormatException(
-            'QuranEnc returned the wrong surah for $number.',
-          );
-        }
-        return ShortSurahVerse(
-          number: int.parse(row['aya'].toString()),
-          arabic: row['arabic_text'] as String? ?? '',
-          translation: row['translation'] as String? ?? '',
-          translationNotes: row['footnotes'] as String? ?? '',
-        );
-      })
-      .toList(growable: false);
-
-  if (verses.length != _allSurahs[number - 1].ayahCount ||
-      verses.asMap().entries.any(
-        (entry) =>
-            entry.value.number != entry.key + 1 ||
-            entry.value.arabic.trim().isEmpty ||
-            entry.value.translation.trim().isEmpty,
-      )) {
-    throw FormatException(
-      'Incomplete or invalid QuranEnc data for surah $number.',
-    );
-  }
-
-  final localizedNames = await _loadLocalizedSurahNames();
-  final arabicName = localizedNames.arabic[number.toString()] as String?;
-  final bengaliName = localizedNames.bengali[number.toString()] as String?;
-  if (arabicName == null ||
-      arabicName.trim().isEmpty ||
-      bengaliName == null ||
-      bengaliName.trim().isEmpty) {
-    throw FormatException('Localized name is missing for surah $number.');
-  }
-
-  final surah = ShortSurah(
-    number: number,
-    nameBn: bengaliName,
-    nameAr: arabicName,
-    ayahCount: verses.length,
-    verses: verses,
-  );
-  await AppDatabase.instance.cacheSurahJson(number, surah.toJson());
-  return surah;
+  return _offlineChapter(number);
 }
 
 Future<ShortSurah> loadEnglishTranslationForSurah(ShortSurah surah) async {
-  if (surah.verses.every(
-    (v) => v.translationEn != null && v.translationEn!.trim().isNotEmpty,
-  ))
+  if (surah.verses.every((v) => v.translationEn?.isNotEmpty == true))
     return surah;
-  final cache = <int, Map<String, String>>{};
-  final cachedJson = await AppDatabase.instance.getCachedSurahJson(
-    surah.number,
-  );
-  if (cachedJson != null) {
-    try {
-      final rows =
-          (jsonDecode(cachedJson) as Map<String, dynamic>)['verses']
-              as List<dynamic>;
-      for (final item in rows) {
-        final row = item as Map<String, dynamic>;
-        final t = row['translation_en'] as String?;
-        if (t != null && t.trim().isNotEmpty)
-          cache[row['number'] as int] = {
-            'translation': t,
-            'notes': row['translation_notes_en'] as String? ?? '',
-          };
-      }
-    } catch (_) {
-      cache.clear();
-    }
-  }
-  if (surah.verses.any((v) => !cache.containsKey(v.number))) {
-    final response = await http
-        .get(
-          Uri.https(
-            'quranenc.com',
-            '/api/v1/translation/sura/english_saheeh/${surah.number}',
-          ),
-          headers: const {'Accept': 'application/json'},
-        )
-        .timeout(const Duration(seconds: 25));
-    if (response.statusCode != 200)
-      throw HttpException(
-        'QuranEnc English translation returned HTTP ${response.statusCode}',
-      );
-    final rows =
-        (jsonDecode(response.body) as Map<String, dynamic>)['result']
-            as List<dynamic>;
-    if (rows.length != surah.ayahCount)
-      throw FormatException(
-        'Incomplete English translation for surah ${surah.number}.',
-      );
-    final fetched = <int, Map<String, String>>{};
-    for (final item in rows) {
-      final row = item as Map<String, dynamic>;
-      final ayah = int.parse(row['aya'].toString());
-      final translation = row['translation'] as String? ?? '';
-      if (int.tryParse(row['sura'].toString()) != surah.number ||
-          ayah < 1 ||
-          ayah > surah.ayahCount ||
-          fetched.containsKey(ayah) ||
-          translation.trim().isEmpty) {
-        throw FormatException(
-          'Invalid English translation at ${surah.number}:$ayah.',
-        );
-      }
-      fetched[ayah] = {
-        'translation': translation,
-        'notes': row['footnotes'] as String? ?? '',
-      };
-    }
-    cache.addAll(fetched);
-  }
-  final verses = surah.verses
-      .map((v) {
-        final en = cache[v.number];
-        if (en == null || en['translation'] == null)
-          throw FormatException(
-            'Missing English translation at ${surah.number}:${v.number}.',
-          );
-        return ShortSurahVerse(
-          number: v.number,
-          arabic: v.arabic,
-          translation: v.translation,
-          translationNotes: v.translationNotes,
-          translationEn: en['translation'],
-          translationNotesEn: en['notes'] ?? '',
-          sourceSurahNumber: v.sourceSurahNumber,
-          sourceSurahNameBn: v.sourceSurahNameBn,
-          sourceSurahNameAr: v.sourceSurahNameAr,
-        );
-      })
-      .toList(growable: false);
-  final updated = ShortSurah(
-    number: surah.number,
-    nameBn: surah.nameBn,
-    nameAr: surah.nameAr,
-    ayahCount: surah.ayahCount,
-    verses: verses,
-  );
-  await AppDatabase.instance.cacheSurahJson(surah.number, updated.toJson());
-  return updated;
+  if (surah.verses.any((v) => v.sourceSurahNumber != null)) return surah;
+  return _offlineChapter(surah.number);
 }
 
 /// An unavailable translation must not block reading saved Arabic text.
@@ -1130,7 +965,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     });
     try {
       await downloadAllSurahsForOffline(
-        includeEnglish: !bn,
+        includeEnglish: true,
         onProgress: (completed, total) {
           if (mounted) setState(() => _downloadedSurahs = completed);
         },
@@ -1140,8 +975,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         SnackBar(
           content: Text(
             bn
-                ? '১১৪টি সূরার আরবি পাঠ ও বাংলা অর্থ অফলাইনে পড়া যাবে। অডিও আলাদা করে নামাতে হবে।'
-                : 'Arabic text and English translations for all 114 surahs are ready for offline reading. Audio is a separate download.',
+                ? '১১৪টি সূরার আরবি পাঠ ও বাংলা অর্থ অফলাইনে প্রস্তুত। ইংরেজি অর্থও অফলাইনে আছে। অডিও আলাদা করে নামাতে হবে.'
+                : 'Arabic text and both translations for all 114 surahs are ready offline. Audio is a separate download.',
           ),
         ),
       );
@@ -1151,8 +986,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         SnackBar(
           content: Text(
             bn
-                ? 'ডাউনলোড অসম্পূর্ণ। বাকি সূরাগুলোর জন্য ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।'
-                : 'Download incomplete. Reconnect and retry to save the remaining surahs.',
+                ? 'অফলাইন পাঠ যাচাই করা যায়নি। অ্যাপ হালনাগাদ করুন।'
+                : 'Offline verification failed. Please update Noori.',
           ),
         ),
       );
@@ -1304,8 +1139,8 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
             key: const Key('quran_download_all'),
             tooltip:
                 bn
-                    ? '১১৪ সূরা অফলাইনে পড়ার জন্য নামান'
-                    : 'Download all 114 surahs for offline reading',
+                    ? 'অফলাইনে ১১৪ সূরা যাচাই করুন'
+                    : 'Check all 114 offline surahs',
             onPressed: _downloadingAll ? null : _downloadAllSurahs,
             icon: const Icon(Icons.download_for_offline_outlined),
           ),
@@ -1791,8 +1626,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       _currentVerse.sourceSurahNumber ?? widget.surah.number;
   String get _currentSurahNameBn => getBengaliSurahName(_currentSurahNumber);
   String get _bookmarkId => '$_currentSurahNumber:${_currentVerse.number}';
+  Timer? _sleep;
+  bool _husary = false;
   String get _audioUrl =>
-      buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
+      _husary
+          ? 'https://everyayah.com/data/Husary_128kbps/${_currentSurahNumber.toString().padLeft(3, "0")}${_currentVerse.number.toString().padLeft(3, "0")}.mp3'
+          : buildAyahAudioUrl(_currentSurahNumber, _currentVerse.number);
 
   @override
   void initState() {
@@ -1805,6 +1644,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     _pageController = PageController(initialPage: _currentIndex);
     _audioPlayer = widget.createAudioPlayer?.call() ?? AudioPlayer();
     unawaited(_loadAutoplay());
+    unawaited(_loadSelectedReciter());
     _loadBookmark();
     _loadOfflineSurahAudio();
     // The underlying catalog may still be mounted while this route builds.
@@ -1821,6 +1661,12 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     _audioCompletionSubscription = _audioPlayer.onPlayerComplete.listen(
       (_) => _onAudioComplete(),
     );
+  }
+
+  Future<void> _loadSelectedReciter() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted)
+      setState(() => _husary = prefs.getBool('quran_reciter_husary') ?? false);
   }
 
   Future<void> _loadAutoplay() async {
@@ -2287,6 +2133,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     WidgetsBinding.instance.removeObserver(this);
     QuranActivityTracker.instance.stopReading();
     ++_audioOperationId;
+    _sleep?.cancel();
     _playerStateSubscription.cancel();
     _audioCompletionSubscription.cancel();
     _pageController.dispose();
@@ -2390,6 +2237,34 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
             icon: Icon(Icons.more_horiz, color: muted),
             onSelected: (value) {
               switch (value) {
+                case 'voice':
+                  _husary = !_husary;
+                  unawaited(
+                    SharedPreferences.getInstance().then(
+                      (prefs) => prefs.setBool('quran_reciter_husary', _husary),
+                    ),
+                  );
+                  unawaited(
+                    _withAudio((_) async {
+                      await _audioPlayer.stop();
+                      if (mounted) setState(() => _offlineAudioActive = false);
+                    }),
+                  );
+                case 'sleep':
+                  _sleep?.cancel();
+                  setState(() {});
+                case 'sleep_10':
+                case 'sleep_20':
+                case 'sleep_30':
+                case 'sleep_45':
+                case 'sleep_60':
+                  _sleep?.cancel();
+                  final minutes = int.parse(value.substring(6));
+                  _sleep = Timer(Duration(minutes: minutes), () {
+                    if (mounted)
+                      unawaited(_withAudio((_) => _audioPlayer.stop()));
+                  });
+                  setState(() {});
                 case 'offline':
                   if (_hasOfflineSurahAudio) {
                     _playOfflineSurahAudio();
@@ -2399,13 +2274,41 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                 case 'sources':
                   Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
-                      builder: (_) => const _SourceAttribution(),
+                      builder: (_) => const QuranSources(),
                     ),
                   );
               }
             },
             itemBuilder:
                 (context) => [
+                  PopupMenuItem(
+                    value: 'voice',
+                    child: Text(
+                      _husary
+                          ? (english
+                              ? 'Stream Alafasy'
+                              : 'আয়াত শুনুন • আলাফাসি')
+                          : (english
+                              ? 'Stream Al-Husary'
+                              : 'আয়াত শুনুন • আল-হুসারি'),
+                    ),
+                  ),
+                  for (final minutes in [10, 20, 30, 45, 60])
+                    PopupMenuItem(
+                      value: 'sleep_$minutes',
+                      child: Text(
+                        english
+                            ? 'Sleep timer · $minutes min'
+                            : 'স্লিপ টাইমার · $minutes মিনিট',
+                      ),
+                    ),
+                  if (_sleep?.isActive == true)
+                    PopupMenuItem(
+                      value: 'sleep',
+                      child: Text(
+                        english ? 'Cancel sleep timer' : 'স্লিপ টাইমার বাতিল',
+                      ),
+                    ),
                   if (canDownload)
                     PopupMenuItem(
                       value: 'offline',
@@ -3037,8 +2940,8 @@ class _QuietSurahCover extends CustomPainter {
       old.chapter != chapter || old.dark != dark;
 }
 
-class _SourceAttribution extends StatelessWidget {
-  const _SourceAttribution();
+class QuranSources extends StatelessWidget {
+  const QuranSources();
 
   Future<void> _openSource(String url) async {
     final uri = Uri.parse(url);
@@ -3073,8 +2976,8 @@ class _SourceAttribution extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. '
-                    'অ্যাপের সঙ্গে থাকা আরবি পাঠ অপরিবর্তিত রাখা হয়েছে। '
-                    'ইন্টারনেট থেকে নামানো আরবি পাঠ QuranEnc.com থেকে আসে।',
+                    'অ্যাপে থাকা তানযিলের আরবি পাঠ অপরিবর্তিত রাখা হয়েছে। '
+                    'অ্যাপে থাকা ২৬টি সূরার আরবি তানযিল থেকে। বাকি সূরার আরবি QuranEnc.com থেকে।',
                     style: style,
                   ),
                   const SizedBox(height: 8),
