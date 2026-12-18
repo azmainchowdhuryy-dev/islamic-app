@@ -59,7 +59,10 @@ class PrayerWidget : AppWidgetProvider() {
                     v.setChronometerCountDown(R.id.remaining,true)
                     v.setChronometer(R.id.remaining,SystemClock.elapsedRealtime()+target-now,null,true)
                 } else v.setViewVisibility(R.id.remaining,View.GONE)
-                v.setOnClickPendingIntent(R.id.card,PendingIntent.getActivity(c,418,Intent(c,MainActivity::class.java),flags))
+                val openApp = Intent(c,MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                }
+                v.setOnClickPendingIntent(R.id.card,PendingIntent.getActivity(c,418,openApp,flags))
                 manager.updateAppWidget(id,v)
             }
         }
