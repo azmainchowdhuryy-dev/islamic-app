@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Keep all visible elements inside the Android 12 centered splash icon safe area. -->
+    <!-- Android splash icons are clipped to a centered safe area. Keep only the mark here. -->
     <item>
         <shape android:shape="rectangle">
             <size android:width="288dp" android:height="288dp" />
@@ -12,11 +12,5 @@
         android:width="104dp"
         android:height="104dp"
         android:bottom="36dp"
-        android:gravity="center" />
-    <item
-        android:drawable="@drawable/noori_splash_wordmark"
-        android:width="176dp"
-        android:height="52dp"
-        android:top="128dp"
         android:gravity="center" />
 </layer-list>
