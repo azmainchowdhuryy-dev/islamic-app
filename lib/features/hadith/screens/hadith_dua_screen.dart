@@ -1113,8 +1113,14 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               hadiths!.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error:
-                    (error, stack) =>
-                        Text(strings.t('daily_hadith_empty'), style: heading),
+                    (error, stack) => Text(
+                      _local(
+                        lang,
+                        'হাদিস লোড করা যায়নি। আবার অ্যাপ খুলে দেখুন।',
+                        'Hadith could not be loaded. Reopen the app and try again.',
+                      ),
+                      style: heading,
+                    ),
                 data: (items) {
                   final published =
                       items.where((item) => item.verified).toList();
