@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'noori_backup_panel.dart';
 import 'prayer_tools.dart';
+import 'amal_dashboard.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -811,21 +812,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       bengali: bn,
                       sections: switch (entry) {
                         MoreUtility.settings => [
-                          ListTile(
-                            leading: const Icon(Icons.bar_chart),
-                            title: Text(
-                              bn
-                                  ? 'আমার আমল ও জামাত'
-                                  : 'My worship and congregation',
-                            ),
-                            onTap:
-                                () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => PersonalReport(prefs, bn),
-                                  ),
-                                ),
-                          ),
                           SwitchListTile(
                             title: Text(bn ? 'বড় লেখা' : 'Large text'),
                             value: s.fontScale >= 1.3,
@@ -1248,6 +1234,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             _accountEntry(bn),
             const SizedBox(height: 9),
             _personalProfileEntry(bn, prefs),
+            const SizedBox(height: 9),
+            AmalCard(prefs: prefs, bn: bn),
             const SizedBox(height: 9),
             _progressDashboard(s),
             const SizedBox(height: 9),

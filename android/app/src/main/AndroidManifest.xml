@@ -9,14 +9,22 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher_v4"
         android:roundIcon="@mipmap/ic_launcher_v4_round">
-        <receiver android:name=".PrayerWidget" android:exported="false" android:label="Noori">
+        <receiver android:name=".PrayerWidget" android:exported="false" android:label="@string/widget_wide">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget" />
+        </receiver>
+        <receiver android:name=".CompactPrayerWidget" android:exported="false" android:label="@string/widget_small">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_small" />
         </receiver>
         <activity
             android:name=".MainActivity"

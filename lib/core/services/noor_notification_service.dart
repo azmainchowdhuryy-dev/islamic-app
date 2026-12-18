@@ -160,19 +160,18 @@ class NoorNotificationService {
       final events = <Map<String, Object>>[];
       for (final e in entries) {
         final t = e.value;
-        final formatted =
-            '${t.hour.toString().padLeft(2, "0")}:${t.minute.toString().padLeft(2, "0")}';
+        final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+        final clock = '$hour:${t.minute.toString().padLeft(2, "0")}';
         events.add({
           'at': t.millisecondsSinceEpoch,
-          'label':
-              '${_prayerName(e.key, bn)} ${localizeDigits(formatted, bn ? "bn" : "en")}',
+          'name': _prayerName(e.key, bn),
+          'time': localizeDigits(clock, bn ? 'bn' : 'en'),
         });
       }
       days.add({
         'start': start.millisecondsSinceEpoch,
         'end': end.millisecondsSinceEpoch,
         'events': events,
-        'line': events.map((e) => e['label']).join('   '),
       });
     }
     await const MethodChannel('noori/widget').invokeMethod<void>(
@@ -422,7 +421,7 @@ class NoorNotificationService {
     'dhuhr' => bn ? 'যোহর' : 'Dhuhr',
     'asr' => bn ? 'আসর' : 'Asr',
     'maghrib' => bn ? 'মাগরিব' : 'Maghrib',
-    'isha' => bn ? 'ইশা' : 'Isha',
+    'isha' => bn ? 'এশা' : 'Isha',
     _ => key,
   };
 

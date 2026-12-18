@@ -1,9 +1,100 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/card"
- android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical"
- android:background="@drawable/prayer_bg" android:orientation="vertical" android:paddingHorizontal="12dp">
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
- <TextView android:id="@+id/next_prayer" android:text="Noori" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="16sp" android:textStyle="bold" android:textColor="#FFE19D" />
- <Chronometer android:id="@+id/remaining" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#AAFFDA" android:textSize="15sp"/>
- </LinearLayout>
- <TextView android:id="@+id/times" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFFFFF"/>
-</LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/prayer_bg"
+    android:clipToOutline="true"
+    android:padding="1dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <ImageView
+                android:id="@+id/sky"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                android:src="@drawable/noor_prayer_night" />
+            <LinearLayout
+                android:id="@+id/hero"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_scrim"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="13dp"
+                android:paddingRight="13dp">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <LinearLayout
+                        android:id="@+id/caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical">
+                        <TextView
+                            android:id="@+id/next_label"
+                            style="@style/WidgetCaption"
+                            android:text="Noori" />
+                        <TextView
+                            android:id="@+id/city"
+                            style="@style/WidgetCaption"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_marginLeft="5dp"
+                            android:gravity="end"
+                            android:textColor="#FFFCED"
+                            android:shadowColor="#FF031D12"
+                            android:shadowRadius="6"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/next_prayer"
+                        style="@style/WidgetCaption"
+                        android:layout_width="match_parent"
+                        android:textColor="#FFFAEA"
+                        android:textSize="24sp" />
+                    <Chronometer
+                        android:id="@+id/remaining"
+                        style="@style/WidgetCaption"
+                        android:textColor="#FFF7DA"
+                        android:textSize="16sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+                <Chronometer
+                    android:id="@+id/compact_remaining"
+                    style="@style/WidgetCaption"
+                    android:background="@drawable/widget_clock"
+                    android:gravity="center"
+                    android:paddingLeft="7dp"
+                    android:paddingRight="7dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:singleLine="false"
+                    android:maxLines="2"
+                    android:textColor="#FFFAEA"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </FrameLayout>
+        <LinearLayout
+            android:id="@+id/times"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:orientation="horizontal"
+            android:background="#093F31"
+            android:padding="3dp">
+            <TextView android:id="@+id/cell_fajr" style="@style/WidgetPrayerCell" />
+            <TextView android:id="@+id/cell_dhuhr" style="@style/WidgetPrayerCell" />
+            <TextView android:id="@+id/cell_asr" style="@style/WidgetPrayerCell" />
+            <TextView android:id="@+id/cell_maghrib" style="@style/WidgetPrayerCell" />
+            <TextView android:id="@+id/cell_isha" style="@style/WidgetPrayerCell" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

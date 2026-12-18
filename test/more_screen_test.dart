@@ -59,17 +59,25 @@ void main() {
     expect(find.text('আরও'), findsNothing);
     expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNull);
     expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
-    expect(find.byKey(const Key('more_ramadan_corner')), findsOneWidget);
+    expect(find.byKey(const Key('more_amal_dashboard')), findsOneWidget);
     expect(find.text('Google দিয়ে লগইন'), findsOneWidget);
 
-    // Account and logo occupy one top panel; real progress comes next.
+    // The new summary is between profile and the existing activity panel.
     final logoY =
         tester.getTopLeft(find.byKey(const Key('more_logo_preview'))).dy;
     final loginY = tester.getTopLeft(find.byKey(const Key('more_login'))).dy;
     final dashboardY =
         tester.getTopLeft(find.byKey(const Key('more_progress_dashboard'))).dy;
     expect((loginY - logoY).abs(), lessThan(75));
-    expect(dashboardY, greaterThan(loginY));
+    final cardY =
+        tester.getTopLeft(find.byKey(const Key('more_amal_dashboard'))).dy;
+    expect(
+      cardY,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const Key('more_personal_profile'))).dy,
+      ),
+    );
+    expect(dashboardY, greaterThan(cardY));
     expect(find.byKey(const Key('today_quran_reading_card')), findsOneWidget);
     expect(find.byKey(const Key('saved_bookmarks_entry')), findsOneWidget);
     expect(find.text('Noor Pro'), findsNothing);
@@ -87,6 +95,14 @@ void main() {
     Navigator.of(tester.element(find.byType(AccountScreen))).pop();
     await tester.pumpAndSettle();
 
+    final teaser = find.byKey(const Key('more_ramadan_corner'));
+    await tester.scrollUntilVisible(
+      teaser,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(teaser, findsOneWidget);
     final dashboard = find.byKey(const Key('more_utility_dashboard'));
     final entries = {
       'settings': find.text('ভাষা'),
@@ -118,6 +134,7 @@ void main() {
       expect(find.byKey(Key('more_utility_${entry.key}')), findsOneWidget);
       expect(entry.value, findsOneWidget);
       if (entry.key == 'settings') {
+        expect(find.text('আমার আমল ও জামাত'), findsNothing);
         expect(find.text('থিম'), findsOneWidget);
         expect(find.text('ফন্টের আকার'), findsOneWidget);
       }
