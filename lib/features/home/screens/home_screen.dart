@@ -1378,7 +1378,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       mainAxisSpacing: 4,
                                       crossAxisSpacing: 6,
                                     ),
-                                children: [
+                                children: <Widget>[
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_quran'),
                                     title: lang == 'bn' ? 'কুরআন' : 'Quran',
@@ -1507,7 +1507,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                           const SavedBookmarksScreen(),
                                         ),
                                   ),
-                                  if (false) const SizedBox.shrink(),
                                 ],
                               ),
                             ],
