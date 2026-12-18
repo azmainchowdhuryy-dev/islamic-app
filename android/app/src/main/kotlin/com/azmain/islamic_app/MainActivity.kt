@@ -11,7 +11,6 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private val compass by lazy { Compass(this) }
     private var backupReply: MethodChannel.Result? = null
     private var pendingBackupJson: String? = null
     private val feedbackChannel = "com.azmain.islamic_app/feedback"
@@ -47,27 +46,6 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             } else result.notImplemented()
         }
-        io.flutter.plugin.common.EventChannel(flutterEngine.dartExecutor.binaryMessenger, "noori/heading").setStreamHandler(compass)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"noori/location").setMethodCallHandler { call, result ->
-            when (call.method) {
-                "request" -> {
-                    if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION),712)
-                    }
-                    result.success(null)
-                }
-                "settings" -> {
-                    startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                    result.success(null)
-                }
-                "permissions" -> {
-                    startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
-                    result.success(null)
-                }
-                else -> result.notImplemented()
-            }
-        }
-
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             startupChannel,
@@ -165,13 +143,7 @@ class MainActivity : FlutterActivity() {
         finally{pendingBackupJson=null}
     }
 
-    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
-        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
-        if(requestCode==712)compass.onPermissionResult(grantResults.firstOrNull()==android.content.pm.PackageManager.PERMISSION_GRANTED)
-    }
-
     override fun onDestroy() {
-        compass.onCancel(null)
         toneGenerator?.release()
         toneGenerator = null
         super.onDestroy()
