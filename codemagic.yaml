@@ -103,7 +103,7 @@ workflows:
       - build/app/outputs/bundle/release/*.aab
 
   android-apk-preview:
-    name: Android Release APK Preview (debug-signed)
+    name: Android Debug APK Preview
     max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
@@ -112,9 +112,9 @@ workflows:
       - name: Get packages
         script: flutter pub get
       - name: Build installable APK
-        script: flutter build apk --release
+        script: flutter build apk --debug
     artifacts:
-      - build/app/outputs/flutter-apk/app-release.apk
+      - build/app/outputs/flutter-apk/app-debug.apk
 
   android-keystore-generation:
     name: Generate Noor Android Release Keystore
