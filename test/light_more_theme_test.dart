@@ -37,7 +37,12 @@ void main() {
 
     Future<void> openTile(String name) async {
       final tile = find.byKey(Key('more_$name'));
-      await tester.ensureVisible(tile);
+      final list = find.descendant(
+        of: find.byKey(const Key('more_scroll')),
+        matching: find.byType(Scrollable),
+      ).first;
+      await tester.scrollUntilVisible(tile, 120, scrollable: list);
+      await Scrollable.ensureVisible(tester.element(tile), alignment: .5);
       await renderTransition();
       await tester.tap(tile);
       await renderTransition();

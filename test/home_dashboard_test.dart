@@ -903,7 +903,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('টপ ফিচার'), findsOneWidget);
-      expect(find.text('কিবলা কম্পাস'), findsOneWidget);
+      expect(find.text('কিবলা কম্পাস'), findsNothing);
 
       // Top feature items keep their three-column arrangement without tracker tiles.
       final grid = find.byKey(const Key('home_feature_grid'));
@@ -917,12 +917,12 @@ void main() {
         'দোয়া',
         'তাহাজ্জুদ',
         'ক্যালেন্ডার',
-        'বুকমার্ক', 'কিবলা কম্পাস',
+        'বুকমার্ক',
       ];
       final featureGrid = tester.widget<GridView>(grid);
       expect(
         (featureGrid.childrenDelegate as SliverChildListDelegate).children,
-        hasLength(10),
+        hasLength(labels.length),
       );
       final items = [
         for (final label in labels)
