@@ -489,7 +489,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   : now.isBefore(prayers.maghrib)
                   ? ('afternoon', 'noor_prayer_afternoon.webp')
                   : now.isBefore(prayers.isha)
-                  ? ('dusk', 'noor_maghrib.webp')
+                  ? ('dusk', 'noor_prayer_dawn.webp')
                   : ('night', 'noor_prayer_night.webp');
               final (startLabel, sunriseLabel) = switch (lang) {
                 'bn' => ('শুরু', 'সূর্যোদয়ে শেষ'),
@@ -547,13 +547,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   ),
                               child: KeyedSubtree(
                                 key: ValueKey('prayer_scene_$prayerSky'),
-                                child: Image.asset(
-                                  'assets/images/$prayerArtwork',
-                                  key: const Key('prayer_scene_mosque'),
-                                  gaplessPlayback: true,
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.bottomRight,
-                                  excludeFromSemantics: true,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.asset(
+                                      'assets/images/$prayerArtwork',
+                                      key: const Key('prayer_scene_mosque'),
+                                      gaplessPlayback: true,
+                                      fit: BoxFit.cover,
+                                      alignment: Alignment.bottomRight,
+                                      excludeFromSemantics: true,
+                                    ),
+                                    if (prayerSky == 'dusk')
+                                      const DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topRight,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Color(0x65D65E43),
+                                              Color(0x34E47856),
+                                              Color(0x00E47856),
+                                            ],
+                                            stops: [0, .54, .84],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
