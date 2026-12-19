@@ -530,45 +530,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: FractionallySizedBox(
-                            widthFactor: .55,
-                            heightFactor: 1,
-                            child: ShaderMask(
-                              blendMode: BlendMode.dstIn,
-                              shaderCallback: (bounds) => const LinearGradient(
-                                colors: [
-                                  Color(0x00000000),
-                                  Color(0xC0000000),
-                                  Color(0xFF000000),
-                                ],
-                                stops: [0, .29, .59],
-                              ).createShader(bounds),
-                              child: AnimatedSwitcher(
-                                duration: sceneDuration,
-                                layoutBuilder: (current, previous) => Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    ...previous,
-                                    if (current != null) current,
-                                  ],
-                                ),
-                                child: Stack(
-                                  key: ValueKey(
-                                    'prayer_scene_${prayerSky.name}',
-                                  ),
-                                  fit: StackFit.expand,
-                                  children: [
-                                    CustomPaint(
-                                      painter: _PrayerSkyPainter(prayerSky),
-                                      child: const SizedBox.expand(),
-                                    ),
-                                    _MaghribMosqueArtwork(prayerSky),
-                                  ],
-                                ),
+                        child: AnimatedSwitcher(
+                          duration: sceneDuration,
+                          layoutBuilder: (current, previous) => Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              ...previous,
+                              if (current != null) current,
+                            ],
+                          ),
+                          child: Stack(
+                            key: ValueKey('prayer_scene_${prayerSky.name}'),
+                            fit: StackFit.expand,
+                            children: [
+                              CustomPaint(
+                                painter: _PrayerSkyPainter(prayerSky),
+                                child: const SizedBox.expand(),
                               ),
-                            ),
+                              _MaghribMosqueArtwork(prayerSky),
+                            ],
                           ),
                         ),
                       ),
@@ -579,11 +559,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             gradient: LinearGradient(
                               colors: [
                                 Color(0xFF061E17),
-                                Color(0xF5062119),
+                                Color(0xFC062119),
                                 Color(0x6609231A),
                                 Color(0x0009231A),
                               ],
-                              stops: [0, .42, .51, .66],
+                              stops: [0, .34, .49, .63],
                             ),
                           ),
                         ),
@@ -2159,7 +2139,7 @@ class _PrayerSkyPainter extends CustomPainter {
     }
 
     if (sky == _PrayerSky.night) {
-      final at = Offset(w * .59, h * .23);
+      final at = Offset(w * .76, h * .23);
       glow(at, radius * 2.2, const Color(0x5597BCF4));
       final moon = Path()
         ..addOval(Rect.fromCircle(center: at, radius: radius));
@@ -2184,7 +2164,7 @@ class _PrayerSkyPainter extends CustomPainter {
       }
     } else if (sky == _PrayerSky.day || sky == _PrayerSky.afternoon) {
       final daytime = sky == _PrayerSky.day;
-      final at = Offset(w * (daytime ? .68 : .58), h * (daytime ? .18 : .31));
+      final at = Offset(w * (daytime ? .81 : .76), h * (daytime ? .18 : .31));
       glow(at, radius * 2.5, const Color(0x99FFE6A0));
       canvas.drawCircle(
         at,
