@@ -535,28 +535,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           child: FractionallySizedBox(
                             widthFactor: .55,
                             heightFactor: 1,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                AnimatedSwitcher(
-                                  duration: sceneDuration,
-                                  layoutBuilder: (current, previous) => Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      ...previous,
-                                      if (current != null) current,
-                                    ],
-                                  ),
-                                  child: CustomPaint(
-                                    key: ValueKey(
-                                      'prayer_scene_${prayerSky.name}',
-                                    ),
-                                    painter: _PrayerSkyPainter(prayerSky),
-                                    child: const SizedBox.expand(),
-                                  ),
+                            child: ShaderMask(
+                              blendMode: BlendMode.dstIn,
+                              shaderCallback: (bounds) => const LinearGradient(
+                                colors: [
+                                  Color(0x00000000),
+                                  Color(0xC0000000),
+                                  Color(0xFF000000),
+                                ],
+                                stops: [0, .29, .59],
+                              ).createShader(bounds),
+                              child: AnimatedSwitcher(
+                                duration: sceneDuration,
+                                layoutBuilder: (current, previous) => Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ...previous,
+                                    if (current != null) current,
+                                  ],
                                 ),
-                                const _MaghribMosqueArtwork(),
-                              ],
+                                child: Stack(
+                                  key: ValueKey(
+                                    'prayer_scene_${prayerSky.name}',
+                                  ),
+                                  fit: StackFit.expand,
+                                  children: [
+                                    CustomPaint(
+                                      painter: _PrayerSkyPainter(prayerSky),
+                                      child: const SizedBox.expand(),
+                                    ),
+                                    _MaghribMosqueArtwork(prayerSky),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -572,7 +583,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 Color(0x6609231A),
                                 Color(0x0009231A),
                               ],
-                              stops: [0, .45, .52, .64],
+                              stops: [0, .42, .51, .66],
                             ),
                           ),
                         ),
@@ -1987,7 +1998,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 }
 
 class _MaghribMosqueArtwork extends StatelessWidget {
-  const _MaghribMosqueArtwork();
+  const _MaghribMosqueArtwork(this.sky);
+
+  final _PrayerSky sky;
+
+  // Cool over-bright amber highlights in daylight, including the reflections.
+  // The evening source is already warm; night keeps lamps warm and dims stone.
+  ColorFilter get _lighting => switch (sky) {
+    _PrayerSky.day => const ColorFilter.matrix([
+      -.13, .30, .45, 0, 28,
+      -.38, .88, .25, 0, 31,
+      -.43, .54, .82, 0, 42,
+      0, 0, 0, 1, 0,
+    ]),
+    _PrayerSky.afternoon => const ColorFilter.matrix([
+      .30, .47, .20, 0, 12,
+      -.28, .85, .35, 0, 23,
+      -.41, .53, .81, 0, 32,
+      0, 0, 0, 1, 0,
+    ]),
+    _PrayerSky.dawn => const ColorFilter.matrix([
+      .44, .28, .13, 0, 3,
+      -.05, .71, .17, 0, 7,
+      -.09, .19, .77, 0, 16,
+      0, 0, 0, 1, 0,
+    ]),
+    _PrayerSky.dusk => const ColorFilter.matrix([
+      .97, 0, 0, 0, 0,
+      0, .88, 0, 0, 0,
+      0, 0, .81, 0, 0,
+      0, 0, 0, 1, 0,
+    ]),
+    _PrayerSky.night => const ColorFilter.matrix([
+      .88, 0, 0, 0, -12,
+      .04, .71, 0, 0, -7,
+      -.06, .08, .80, 0, 8,
+      0, 0, 0, 1, 0,
+    ]),
+  };
 
   @override
   Widget build(BuildContext context) => FittedBox(
@@ -1998,11 +2046,14 @@ class _MaghribMosqueArtwork extends StatelessWidget {
       height: 846,
       child: ClipPath(
         clipper: const _MaghribForegroundClipper(),
-        child: Image.asset(
-          'assets/images/noor_maghrib.webp',
-          key: const Key('prayer_scene_mosque'),
-          fit: BoxFit.fill,
-          excludeFromSemantics: true,
+        child: ColorFiltered(
+          colorFilter: _lighting,
+          child: Image.asset(
+            'assets/images/noor_maghrib.webp',
+            key: const Key('prayer_scene_mosque'),
+            fit: BoxFit.fill,
+            excludeFromSemantics: true,
+          ),
         ),
       ),
     ),
@@ -2108,7 +2159,7 @@ class _PrayerSkyPainter extends CustomPainter {
     }
 
     if (sky == _PrayerSky.night) {
-      final at = Offset(w * .20, h * .29);
+      final at = Offset(w * .59, h * .23);
       glow(at, radius * 2.2, const Color(0x5597BCF4));
       final moon = Path()
         ..addOval(Rect.fromCircle(center: at, radius: radius));
@@ -2133,7 +2184,7 @@ class _PrayerSkyPainter extends CustomPainter {
       }
     } else if (sky == _PrayerSky.day || sky == _PrayerSky.afternoon) {
       final daytime = sky == _PrayerSky.day;
-      final at = Offset(w * .22, h * (daytime ? .23 : .35));
+      final at = Offset(w * (daytime ? .68 : .58), h * (daytime ? .18 : .31));
       glow(at, radius * 2.5, const Color(0x99FFE6A0));
       canvas.drawCircle(
         at,
