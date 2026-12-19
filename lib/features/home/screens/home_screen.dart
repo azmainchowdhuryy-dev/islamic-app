@@ -492,29 +492,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       : now.isBefore(prayers.isha)
                       ? _PrayerSky.dusk
                       : _PrayerSky.night;
-              final (prayerSceneBase, prayerSceneAccent) =
-                  switch (prayerSky) {
-                    _PrayerSky.dawn => (
-                      const Color(0xFF30264D),
-                      const Color(0xFFCEC1FF),
-                    ),
-                    _PrayerSky.day => (
-                      const Color(0xFF104657),
-                      const Color(0xFFAFE4ED),
-                    ),
-                    _PrayerSky.afternoon => (
-                      const Color(0xFF573916),
-                      const Color(0xFFFFCE79),
-                    ),
-                    _PrayerSky.dusk => (
-                      const Color(0xFF612D38),
-                      const Color(0xFFFFCAAA),
-                    ),
-                    _PrayerSky.night => (
-                      const Color(0xFF141F42),
-                      const Color(0xFF94BAE2),
-                    ),
-                  };
               final sceneDuration = MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 420);
@@ -522,15 +499,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 3),
                 child: Container(
                   key: const Key('next_prayer_arc'),
-                  decoration: BoxDecoration(
-                    color: prayerSceneBase,
-                    borderRadius: const BorderRadius.all(Radius.circular(18)),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF08291F),
+                    borderRadius: BorderRadius.all(Radius.circular(18)),
                   ),
                   foregroundDecoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: prayerSceneAccent.withValues(alpha: .87),
-                    ),
+                    border: Border.all(color: const Color(0xFFAF8A43)),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
@@ -562,20 +537,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                         ),
                       ),
-                      Positioned.fill(
-                        child: AnimatedContainer(
-                          key: const Key('prayer_scene_tint'),
-                          duration: sceneDuration,
-                          curve: Curves.easeInOut,
+                      const Positioned.fill(
+                        child: DecoratedBox(
+                          key: Key('prayer_scene_tint'),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                prayerSceneBase,
-                                prayerSceneBase.withValues(alpha: .96),
-                                prayerSceneBase.withValues(alpha: .48),
-                                prayerSceneBase.withValues(alpha: 0),
+                                Color(0xFF061E17),
+                                Color(0xF5062119),
+                                Color(0x6609231A),
+                                Color(0x0009231A),
                               ],
-                              stops: const [0, .28, .54, .77],
+                              stops: [0, .28, .54, .77],
                             ),
                           ),
                         ),
