@@ -2032,16 +2032,16 @@ class _MaghribMosqueArtwork extends StatelessWidget {
         ).createShader(bounds),
         child: ClipPath(
           clipper: const _MaghribForegroundClipper(),
-        child: ColorFiltered(
-          colorFilter: _lighting,
-          child: Image.asset(
-            'assets/images/noor_maghrib.webp',
-            key: const Key('prayer_scene_mosque'),
-            fit: BoxFit.contain,
-            excludeFromSemantics: true,
+          child: ColorFiltered(
+            colorFilter: _lighting,
+            child: Image.asset(
+              'assets/images/noor_maghrib.webp',
+              key: const Key('prayer_scene_mosque'),
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+            ),
           ),
         ),
-      ),
       ),
     ),
   );
