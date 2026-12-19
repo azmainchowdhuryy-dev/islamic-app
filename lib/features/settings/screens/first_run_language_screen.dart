@@ -149,6 +149,14 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                   subtitle: 'ইংরেজি',
                                   onTap: _saving ? null : () => _choose('en'),
                                 ),
+                                const SizedBox(height: 12),
+                                _LanguageCard(
+                                  key: const Key('first_run_ur'),
+                                  glyph: 'ا',
+                                  label: 'اردو',
+                                  subtitle: 'Urdu',
+                                  onTap: _saving ? null : () => _choose('ur'),
+                                ),
                                 const SizedBox(height: 24),
                                 if (_showError) ...[
                                   const Text(

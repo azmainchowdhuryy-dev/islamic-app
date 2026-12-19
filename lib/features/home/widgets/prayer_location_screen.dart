@@ -10,9 +10,13 @@ Future<HomeCity?> pickPrayerLocation(
 }) => Navigator.of(context).push<HomeCity>(
   MaterialPageRoute(
     builder:
-        (_) => PrayerLocationScreen(
-          language: language,
-          selectedCityId: selectedCityId,
+        (context) => Directionality(
+          textDirection:
+              language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
+          child: PrayerLocationScreen(
+            language: language,
+            selectedCityId: selectedCityId,
+          ),
         ),
   ),
 );
@@ -36,7 +40,26 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
   HomeCity? _city;
   final _search = TextEditingController();
   bool get _bn => widget.language == 'bn';
-  String _s(String bn, String en) => _bn ? bn : en;
+  String _s(String bn, String en) =>
+      _bn
+          ? bn
+          : widget.language != 'ur'
+          ? en
+          : switch (en) {
+            'Choose a district or area' => 'ضلع یا علاقہ منتخب کریں',
+            'Choose a city' => 'شہر منتخب کریں',
+            'Prayer location' => 'نماز کا مقام',
+            'Choose a country' => 'ملک منتخب کریں',
+            'Prayer times follow the location you select.' =>
+              'نماز کے اوقات منتخب مقام کے مطابق ہوں گے۔',
+            'Search in Bangla or English' => 'ملک یا شہر تلاش کریں',
+            'List unavailable. Try again.' =>
+              'فہرست دستیاب نہیں۔ دوبارہ کوشش کریں۔',
+            'No matches' => 'کوئی نتیجہ نہیں ملا',
+            'Continue' => 'آگے بڑھیں',
+            _ =>
+              'نماز کے اوقات ${_city?.name("ur") ?? ""} کے مقامی وقت کے مطابق ہوں گے۔',
+          };
 
   @override
   void dispose() {
@@ -46,7 +69,8 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
 
   bool _matches(String bn, String en, [String code = '']) {
     final query = _search.text.trim().toLowerCase();
-    return bn.toLowerCase().contains(query) ||
+    return (urduPlaces[en]?.contains(query) ?? false) ||
+        bn.toLowerCase().contains(query) ||
         en.toLowerCase().contains(query) ||
         code.toLowerCase().contains(query) ||
         (code == 'US' && 'usa'.contains(query)) ||

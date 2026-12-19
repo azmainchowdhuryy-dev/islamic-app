@@ -569,6 +569,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             isNextObligatory
                                 ? (lang == 'bn'
                                     ? 'পরবর্তী নামাজ:'
+                                    : lang == 'ur'
+                                    ? 'اگلی نماز:'
                                     : 'Next prayer:')
                                 : s.t(displayedCountdown.statusKey),
                         prayer: nextName,
@@ -585,6 +587,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             isNextObligatory
                                 ? (lang == 'bn'
                                     ? 'নামাজের জন্য বাকি'
+                                    : lang == 'ur'
+                                    ? 'باقی وقت'
                                     : 'Time remaining')
                                 : null,
                       ),
@@ -736,8 +740,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 beforeSuhoor || !beforeIftar
                     ? (lang == 'bn'
                         ? 'সেহরির শেষ পর্যন্ত'
+                        : lang == 'ur'
+                        ? 'سحری ختم ہونے تک'
                         : 'Until suhoor ends')
-                    : (lang == 'bn' ? 'ইফতার পর্যন্ত' : 'Until iftar');
+                    : (lang == 'bn'
+                        ? 'ইফতার পর্যন্ত'
+                        : lang == 'ur'
+                        ? 'افطار تک'
+                        : 'Until iftar');
             final hijriDateLabel =
                 lang == 'bn'
                     ? '${localizeDigits(hijriDate.day, 'bn')} ${hijriMonthsBn[hijriDate.month - 1]} ${localizeDigits(hijriDate.year, 'bn')} হিজরি'
@@ -819,6 +829,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               tooltip:
                                   lang == 'bn'
                                       ? 'নোটিফিকেশন সেটিংস'
+                                      : lang == 'ur'
+                                      ? 'اطلاعات کی ترتیبات'
                                       : 'Notification settings',
                               icon: const Icon(
                                 Icons.notifications_none_outlined,
@@ -834,7 +846,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               },
                             ),
                             IconButton(
-                              tooltip: lang == 'bn' ? 'সেটিংস' : 'Settings',
+                              tooltip:
+                                  lang == 'bn'
+                                      ? 'সেটিংস'
+                                      : lang == 'ur'
+                                      ? 'ترتیبات'
+                                      : 'Settings',
                               icon: const Icon(
                                 Icons.settings_outlined,
                                 color: AppColors.primaryText,
@@ -991,6 +1008,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Text(
                         lang == 'bn'
                             ? 'স্থানীয় সময়ে গণনা করা। স্থানীয় প্রকাশিত ওয়াক্তের সঙ্গে মিলিয়ে নিন।'
+                            : lang == 'ur'
+                            ? 'اوقات مقامی وقت کے مطابق ہیں۔ مقامی مسجد کے اوقات سے تصدیق کریں۔'
                             : 'Calculated in local time. Check against your local prayer timetable.',
                         style: const TextStyle(
                           color: AppColors.secondaryText,
@@ -1009,7 +1028,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       children: [
                         Expanded(
                           child: Text(
-                            lang == 'bn' ? 'নামাজের সময়সূচি' : 'Prayer Times',
+                            lang == 'bn'
+                                ? 'নামাজের সময়সূচি'
+                                : lang == 'ur'
+                                ? 'اوقات نماز'
+                                : 'Prayer Times',
                             style: const TextStyle(
                               color: AppColors.primaryText,
                               fontSize: 14,
@@ -1129,9 +1152,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                             done
                                                 ? (lang == 'bn'
                                                     ? 'আদায় করা হয়েছে'
+                                                    : lang == 'ur'
+                                                    ? 'ادا ہو گئی'
                                                     : 'Marked complete')
                                                 : (lang == 'bn'
                                                     ? 'নামাজ আদায় হয়েছে চিহ্নিত করুন'
+                                                    : lang == 'ur'
+                                                    ? 'نماز ادا ہونے کا نشان لگائیں'
                                                     : 'Mark prayer complete'),
                                         icon: DecoratedBox(
                                           decoration: const BoxDecoration(
@@ -1212,7 +1239,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           child: _HomeInfoChip(
                             key: const Key('home_sunrise_chip'),
                             icon: Icons.wb_sunny,
-                            label: lang == 'bn' ? 'সূর্যোদয়' : 'Sunrise',
+                            label:
+                                lang == 'bn'
+                                    ? 'সূর্যোদয়'
+                                    : lang == 'ur'
+                                    ? 'طلوع آفتاب'
+                                    : 'Sunrise',
                             value: _withPeriod(prayers.sunrise, s),
                           ),
                         ),
@@ -1227,7 +1259,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           child: _HomeInfoChip(
                             key: const Key('home_sunset_chip'),
                             icon: Icons.wb_twilight,
-                            label: lang == 'bn' ? 'সূর্যাস্ত' : 'Sunset',
+                            label:
+                                lang == 'bn'
+                                    ? 'সূর্যাস্ত'
+                                    : lang == 'ur'
+                                    ? 'غروب آفتاب'
+                                    : 'Sunset',
                             value: _withPeriod(prayers.maghrib, s),
                           ),
                         ),
@@ -1239,13 +1276,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 5),
                       child: NoorDailyCard(
                         key: const Key('home_eid_greeting_card'),
-                        title: lang == 'bn' ? 'ঈদ মোবারক' : 'Eid Mubarak',
+                        title:
+                            lang == 'bn'
+                                ? 'ঈদ মোবারক'
+                                : lang == 'ur'
+                                ? 'عید مبارک'
+                                : 'Eid Mubarak',
                         text:
                             lang == 'bn'
                                 ? 'ঈদের তারিখ স্থানীয় চাঁদ দেখা ও ঘোষণার ওপর নির্ভর করে।'
                                 : 'The Eid date depends on local moon sighting and announcements.',
                         source: hijriDateLabel,
-                        action: lang == 'bn' ? 'শুভেচ্ছা' : 'Greeting',
+                        action:
+                            lang == 'bn'
+                                ? 'শুভেচ্ছা'
+                                : lang == 'ur'
+                                ? 'مبارک باد'
+                                : 'Greeting',
                         onOpen:
                             () => showDialog<void>(
                               context: context,
@@ -1344,6 +1391,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     child: Text(
                                       lang == 'bn'
                                           ? 'টপ ফিচার'
+                                          : lang == 'ur'
+                                          ? 'اہم خصوصیات'
                                           : 'Top Features',
                                       style: _goldText.copyWith(fontSize: 17),
                                     ),
@@ -1381,7 +1430,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 children: <Widget>[
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_quran'),
-                                    title: lang == 'bn' ? 'কুরআন' : 'Quran',
+                                    title:
+                                        lang == 'bn'
+                                            ? 'কুরআন'
+                                            : lang == 'ur'
+                                            ? 'قرآن'
+                                            : 'Quran',
                                     icon: Icons.menu_book_rounded,
                                     onTap:
                                         () =>
@@ -1394,7 +1448,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_prayer'),
-                                    title: lang == 'bn' ? 'নামাজ' : 'Prayer',
+                                    title:
+                                        lang == 'bn'
+                                            ? 'নামাজ'
+                                            : lang == 'ur'
+                                            ? 'نماز'
+                                            : 'Prayer',
                                     icon: Icons.mosque_outlined,
                                     onTap:
                                         () => _scrollToWorshipGuide(
@@ -1406,6 +1465,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'আল্লাহর ৯৯ নাম'
+                                            : lang == 'ur'
+                                            ? 'اللہ کے ۹۹ نام'
                                             : '99 Names of Allah',
                                     icon: Icons.favorite_outline,
                                     onTap:
@@ -1418,7 +1479,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_hadith'),
-                                    title: lang == 'bn' ? 'হাদিস' : 'Hadith',
+                                    title:
+                                        lang == 'bn'
+                                            ? 'হাদিস'
+                                            : lang == 'ur'
+                                            ? 'حدیث'
+                                            : 'Hadith',
                                     icon: Icons.library_books_rounded,
                                     onTap:
                                         () => _openTool(
@@ -1433,6 +1499,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'গুনাহসমূহ'
+                                            : lang == 'ur'
+                                            ? 'گناہوں کی رہنمائی'
                                             : 'Guide to sins',
                                     icon: Icons.folder_open_outlined,
                                     onTap:
@@ -1445,7 +1513,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   ),
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_dua'),
-                                    title: lang == 'bn' ? 'দোয়া' : 'Dua',
+                                    title:
+                                        lang == 'bn'
+                                            ? 'দোয়া'
+                                            : lang == 'ur'
+                                            ? 'دعا'
+                                            : 'Dua',
                                     icon: Icons.volunteer_activism_outlined,
                                     onTap:
                                         () => _openTool(
@@ -1458,7 +1531,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_tahajjud'),
                                     title:
-                                        lang == 'bn' ? 'তাহাজ্জুদ' : 'Tahajjud',
+                                        lang == 'bn'
+                                            ? 'তাহাজ্জুদ'
+                                            : lang == 'ur'
+                                            ? 'تہجد'
+                                            : 'Tahajjud',
                                     icon: Icons.nights_stay_rounded,
                                     onTap: () {
                                       final beforeFajr = now.isBefore(
@@ -1492,6 +1569,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'ক্যালেন্ডার'
+                                            : lang == 'ur'
+                                            ? 'کیلنڈر'
                                             : 'Calendar',
                                     icon: Icons.calendar_month_rounded,
                                     onTap: () => _openPrayerCalendar(context),
@@ -1499,7 +1578,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   _HomeCircleFeature(
                                     key: const Key('home_feature_bookmarks'),
                                     title:
-                                        lang == 'bn' ? 'বুকমার্ক' : 'Bookmarks',
+                                        lang == 'bn'
+                                            ? 'বুকমার্ক'
+                                            : lang == 'ur'
+                                            ? 'محفوظ صفحات'
+                                            : 'Bookmarks',
                                     icon: Icons.bookmark_rounded,
                                     onTap:
                                         () => _openTool(
@@ -1537,7 +1620,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                           : specialHadith.englishTranslation,
                                   source:
                                       '${specialHadith.source} · ${s.digits(specialHadith.reference)}',
-                                  action: lang == 'bn' ? 'দেখুন' : 'View',
+                                  action:
+                                      lang == 'bn'
+                                          ? 'দেখুন'
+                                          : lang == 'ur'
+                                          ? 'دیکھیں'
+                                          : 'View',
                                   onOpen:
                                       () => _openTool(
                                         context,
@@ -1596,7 +1684,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                               : item.englishTranslation,
                                       source:
                                           '${item.source} · ${s.digits(item.reference)}',
-                                      action: lang == 'bn' ? 'দেখুন' : 'View',
+                                      action:
+                                          lang == 'bn'
+                                              ? 'দেখুন'
+                                              : lang == 'ur'
+                                              ? 'دیکھیں'
+                                              : 'View',
                                       onOpen:
                                           () => _openTool(
                                             context,
@@ -1657,6 +1750,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   title:
                                       lang == 'bn'
                                           ? 'নামাজ ট্র্যাকার'
+                                          : lang == 'ur'
+                                          ? 'نماز کا ریکارڈ'
                                           : 'Prayer Tracker',
                                   detail:
                                       lang == 'bn'
@@ -1679,7 +1774,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     'home_daily_amal_tracker_card',
                                   ),
                                   title:
-                                      lang == 'bn' ? 'দৈনিক আমল' : 'Daily Amal',
+                                      lang == 'bn'
+                                          ? 'দৈনিক আমল'
+                                          : lang == 'ur'
+                                          ? 'روزانہ اعمال'
+                                          : 'Daily Amal',
                                   detail:
                                       lang == 'bn'
                                           ? '${s.digits('$dailyAmalDone / 6')} সম্পন্ন'

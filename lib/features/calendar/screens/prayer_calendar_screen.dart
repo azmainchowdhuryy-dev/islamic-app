@@ -176,7 +176,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     );
     final options = prayerSettingsFor(prefs, city);
     setState(() {
-      _bn = prefs.getString('lang') != 'en';
+      _bn = (prefs.getString('lang') ?? 'bn') == 'bn';
       _districtId = city.id;
       _timeZone = city.timeZone;
       _selectedDate = _today;

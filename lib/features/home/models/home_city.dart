@@ -3,6 +3,63 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+// Additional IN and PK coordinates: GeoNames cities15000, CC BY 4.0.
+// https://download.geonames.org/export/dump/
+const urduPlaces = <String, String>{
+  'India': 'بھارت',
+  'Pakistan': 'پاکستان',
+  'Bangladesh': 'بنگلہ دیش',
+  'Dhaka': 'ڈھاکہ',
+  'New Delhi': 'نئی دہلی',
+  'Kolkata': 'کولکاتا',
+  'Mumbai': 'ممبئی',
+  'Hyderabad': 'حیدرآباد',
+  'Bengaluru': 'بنگلورو',
+  'Karachi': 'کراچی',
+  'Lahore': 'لاہور',
+  'Islamabad': 'اسلام آباد',
+  'Peshawar': 'پشاور',
+  'Ahmedabad': 'احمد آباد',
+  'Chennai': 'چنئی',
+  'Surat': 'سورت',
+  'Pune': 'پونے',
+  'Jaipur': 'جے پور',
+  'Kanpur': 'کانپور',
+  'Lucknow': 'لکھنؤ',
+  'Nagpur': 'ناگپور',
+  'Indore': 'اندور',
+  'Bhopal': 'بھوپال',
+  'Patna': 'پٹنہ',
+  'Agra': 'آگرہ',
+  'Guwahati': 'گوہاٹی',
+  'Siliguri': 'سلی گوڑی',
+  'Srinagar': 'سرینگر',
+  'Amritsar': 'امرتسر',
+  'Ranchi': 'رانچی',
+  'Varanasi': 'وارانسی',
+  'Mysuru': 'میسور',
+  'Kochi': 'کوچی',
+  'Faisalabad': 'فیصل آباد',
+  'Rawalpindi': 'راولپنڈی',
+  'Gujranwala': 'گوجرانوالہ',
+  'Multan': 'ملتان',
+  'Quetta': 'کوئٹہ',
+  'Sargodha': 'سرگودھا',
+  'Sialkot': 'سیالکوٹ',
+  'Bahawalpur': 'بہاولپور',
+  'Muzaffarabad': 'مظفرآباد',
+  'Gujrat': 'گجرات',
+  'Sukkur': 'سکھر',
+  'Sahiwal': 'ساہیوال',
+  'Okara': 'اوکاڑہ',
+  'Rahim Yar Khan': 'رحیم یار خان',
+  'Kasur': 'قصور',
+  'Dera Ghazi Khan': 'ڈیرہ غازی خان',
+  'Dera Ismail Khan': 'ڈیرہ اسماعیل خان',
+  'Bannu': 'بنوں',
+  'Abbottabad': 'ایبٹ آباد',
+};
+
 class HomeCity {
   final String id;
   final String nameBn;
@@ -37,7 +94,12 @@ class HomeCity {
     timeZone: json['timezone'] as String?,
   );
 
-  String name(String lang) => lang == 'bn' ? nameBn : nameEn;
+  String name(String lang) =>
+      lang == 'bn'
+          ? nameBn
+          : lang == 'ur'
+          ? urduPlaces[nameEn] ?? nameEn
+          : nameEn;
 }
 
 class PrayerCountry {
@@ -48,7 +110,12 @@ class PrayerCountry {
 
   const PrayerCountry(this.code, this.nameBn, this.nameEn, this.cities);
 
-  String name(String lang) => lang == 'bn' ? nameBn : nameEn;
+  String name(String lang) =>
+      lang == 'bn'
+          ? nameBn
+          : lang == 'ur'
+          ? urduPlaces[nameEn] ?? nameEn
+          : nameEn;
 }
 
 List<PrayerCountry>? _cachedCountries;

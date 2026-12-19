@@ -23,13 +23,15 @@ class IslamicApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: s.themeMode,
       locale: Locale(s.lang),
-      supportedLocales: const [Locale('bn'), Locale('en')],
+      supportedLocales: const [Locale('bn'), Locale('en'), Locale('ur')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(s.fontScale)),
-        child: child!,
-      ),
+      builder:
+          (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(s.fontScale)),
+            child: child!,
+          ),
       home: FirstRunLanguageGate(
         enabled: showLanguagePicker,
         child: const MainShell(),

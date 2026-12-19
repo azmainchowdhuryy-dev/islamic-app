@@ -493,7 +493,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  bn ? 'আমার ইবাদতের অগ্রগতি' : 'My activity',
+                  bn
+                      ? 'আমার ইবাদতের অগ্রগতি'
+                      : s.lang == 'ur'
+                      ? 'میری سرگرمی'
+                      : 'My activity',
                   style: const TextStyle(
                     color: noorGold,
                     fontSize: 19,
@@ -523,7 +527,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         _metricTile(
                           key: const Key('today_quran_reading_card'),
                           label:
-                              bn ? 'আজকের কুরআন পাঠ' : 'Today’s Quran reading',
+                              bn
+                                  ? 'আজকের কুরআন পাঠ'
+                                  : s.lang == 'ur'
+                                  ? 'آج کی تلاوت'
+                                  : 'Today’s Quran reading',
                           value: today == null ? '—' : _duration(today, bn),
                           icon: Icons.menu_book_rounded,
                           onTap:
@@ -535,7 +543,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                       .state = 2,
                         ),
                         _metricTile(
-                          label: bn ? 'ধারাবাহিক দিন' : 'Current streak',
+                          label:
+                              bn
+                                  ? 'ধারাবাহিক দিন'
+                                  : s.lang == 'ur'
+                                  ? 'مسلسل دن'
+                                  : 'Current streak',
                           value:
                               streak == null
                                   ? '—'
@@ -544,7 +557,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         ),
                         _metricTile(
                           key: const Key('saved_bookmarks_entry'),
-                          label: bn ? 'বুকমার্ক' : 'Bookmarks',
+                          label:
+                              bn
+                                  ? 'বুকমার্ক'
+                                  : s.lang == 'ur'
+                                  ? 'محفوظ صفحات'
+                                  : 'Bookmarks',
                           value:
                               bookmarks == null
                                   ? '—'
@@ -813,7 +831,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       sections: switch (entry) {
                         MoreUtility.settings => [
                           SwitchListTile(
-                            title: Text(bn ? 'বড় লেখা' : 'Large text'),
+                            title: Text(
+                              bn
+                                  ? 'বড় লেখা'
+                                  : s.lang == 'ur'
+                                  ? 'بڑی تحریر'
+                                  : 'Large text',
+                            ),
                             value: s.fontScale >= 1.3,
                             onChanged:
                                 (value) => n.setFontScale(value ? 1.35 : 1.0),
@@ -852,6 +876,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                     title: Text(
                                       s.lang == 'bn'
                                           ? 'দেশ / শহর / জেলা'
+                                          : s.lang == 'ur'
+                                          ? 'ملک، شہر یا ضلع'
                                           : 'Country / city / district',
                                     ),
                                     subtitle: Text(name),
@@ -876,11 +902,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                       value: 'en',
                                       label: Text('EN'),
                                     ),
+                                    ButtonSegment(
+                                      value: 'ur',
+                                      label: Text('اردو'),
+                                    ),
                                   ],
                                   selected: {s.lang},
                                   onSelectionChanged: (v) async {
                                     n.setLang(v.first);
-                                    if (fridayRemindersEnabled(prefs)) {
+                                    if (fridayRemindersEnabled(prefs) ||
+                                        prefs.getBool(
+                                              'notifications_prayer_enabled',
+                                            ) ==
+                                            true) {
                                       try {
                                         await NoorNotificationService.instance
                                             .syncFromPreferences(prefs);
@@ -969,6 +1003,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 title: Text(
                                   s.lang == 'bn'
                                       ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
+                                      : s.lang == 'ur'
+                                      ? 'پانچ نمازوں کی اطلاعات'
                                       : 'Five daily prayer notifications',
                                 ),
                                 subtitle: Text(
@@ -990,6 +1026,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 title: Text(
                                   s.lang == 'bn'
                                       ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
+                                      : s.lang == 'ur'
+                                      ? 'صبح و شام کے اذکار'
                                       : 'Morning and evening adhkar reminders',
                                 ),
                                 subtitle: Text(
@@ -1010,6 +1048,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 title: Text(
                                   bn
                                       ? 'জুমার দরুদ ও আল-কাহফ'
+                                      : s.lang == 'ur'
+                                      ? 'جمعہ کا درود اور سورۃ الکہف'
                                       : 'Friday salawat and Al-Kahf',
                                 ),
                                 subtitle: Text(
@@ -1066,6 +1106,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             title: Text(
                               bn
                                   ? 'কুরআন ও তিলাওয়াতের তথ্যসূত্র'
+                                  : s.lang == 'ur'
+                                  ? 'قرآن اور تلاوت کے ماخذ'
                                   : 'Quran and recitation sources',
                             ),
                             onTap:
@@ -1242,7 +1284,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             _ramadanEntry(s, prefs),
             const SizedBox(height: 7),
             _toolRow(
-              title: bn ? 'সব ফিচার' : 'All Features',
+              title:
+                  bn
+                      ? 'সব ফিচার'
+                      : s.lang == 'ur'
+                      ? 'تمام خصوصیات'
+                      : 'All Features',
               icon: Icons.apps_rounded,
               onTap:
                   () => Navigator.of(context).push(

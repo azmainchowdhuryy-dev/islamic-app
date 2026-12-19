@@ -19,21 +19,38 @@ extension MoreUtilityLabel on MoreUtility {
     MoreUtility.donate => const Color(0xFFF4BDB3),
   };
 
-  String title(bool bn) => switch (this) {
-    MoreUtility.settings => bn ? 'অ্যাপ সেটিংস' : 'App settings',
-    MoreUtility.notifications => bn ? 'নোটিফিকেশন' : 'Notifications',
-    MoreUtility.help => bn ? 'সহায়তা' : 'Help',
-    MoreUtility.donate => bn ? 'দান করুন' : 'Donate',
-  };
+  String title(bool bn, {bool ur = false}) =>
+      ur
+          ? switch (this) {
+            MoreUtility.settings => 'ایپ کی ترتیبات',
+            MoreUtility.notifications => 'اطلاعات',
+            MoreUtility.help => 'مدد',
+            MoreUtility.donate => 'عطیہ دیں',
+          }
+          : switch (this) {
+            MoreUtility.settings => bn ? 'অ্যাপ সেটিংস' : 'App settings',
+            MoreUtility.notifications => bn ? 'নোটিফিকেশন' : 'Notifications',
+            MoreUtility.help => bn ? 'সহায়তা' : 'Help',
+            MoreUtility.donate => bn ? 'দান করুন' : 'Donate',
+          };
 
-  String subtitle(bool bn) => switch (this) {
-    MoreUtility.settings =>
-      bn ? 'ভাষা, থিম ও জেলা' : 'Language, theme and district',
-    MoreUtility.notifications =>
-      bn ? 'নামাজ ও আমলের স্মরণিকা' : 'Prayer and adhkar reminders',
-    MoreUtility.help => bn ? 'যোগাযোগ ও গোপনীয়তা' : 'Contact and privacy',
-    MoreUtility.donate => bn ? 'অনুদানের মাধ্যম' : 'Donation methods',
-  };
+  String subtitle(bool bn, {bool ur = false}) =>
+      ur
+          ? switch (this) {
+            MoreUtility.settings => 'زبان، تھیم اور ضلع',
+            MoreUtility.notifications => 'نماز اور اذکار کی یاد دہانی',
+            MoreUtility.help => 'رابطہ اور رازداری',
+            MoreUtility.donate => 'عطیہ دینے کے طریقے',
+          }
+          : switch (this) {
+            MoreUtility.settings =>
+              bn ? 'ভাষা, থিম ও জেলা' : 'Language, theme and district',
+            MoreUtility.notifications =>
+              bn ? 'নামাজ ও আমলের স্মরণিকা' : 'Prayer and adhkar reminders',
+            MoreUtility.help =>
+              bn ? 'যোগাযোগ ও গোপনীয়তা' : 'Contact and privacy',
+            MoreUtility.donate => bn ? 'অনুদানের মাধ্যম' : 'Donation methods',
+          };
 }
 
 BoxDecoration _utilityPanel(BuildContext context, double radius) {
@@ -184,7 +201,10 @@ class _UtilityTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  entry.title(bengali),
+                  entry.title(
+                    bengali,
+                    ur: Localizations.localeOf(context).languageCode == 'ur',
+                  ),
                   style: TextStyle(
                     color: dark ? noorIvory : colors.onSurface,
                     fontSize: 14,
@@ -193,7 +213,10 @@ class _UtilityTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  entry.subtitle(bengali),
+                  entry.subtitle(
+                    bengali,
+                    ur: Localizations.localeOf(context).languageCode == 'ur',
+                  ),
                   style: TextStyle(
                     color:
                         dark
@@ -234,7 +257,12 @@ class MoreUtilityPage extends StatelessWidget {
         foregroundColor: dark ? noorIvory : theme.colorScheme.onSurface,
         surfaceTintColor: Colors.transparent,
         leading: BackButton(key: const Key('more_utility_back')),
-        title: Text(entry.title(bengali)),
+        title: Text(
+          entry.title(
+            bengali,
+            ur: Localizations.localeOf(context).languageCode == 'ur',
+          ),
+        ),
       ),
       body: ListView(
         key: Key('more_utility_${entry.name}'),
@@ -261,7 +289,10 @@ class MoreUtilityPage extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    entry.subtitle(bengali),
+                    entry.subtitle(
+                      bengali,
+                      ur: Localizations.localeOf(context).languageCode == 'ur',
+                    ),
                     style: const TextStyle(
                       color: noorIvory,
                       fontSize: 17,

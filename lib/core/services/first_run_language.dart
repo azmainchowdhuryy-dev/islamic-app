@@ -11,7 +11,9 @@ Future<bool> saveFirstRunSetup(
   String language,
   String city,
 ) async {
-  if ((language != 'bn' && language != 'en') || city.isEmpty) return false;
+  if ((language != 'bn' && language != 'en' && language != 'ur') ||
+      city.isEmpty)
+    return false;
   if (!await prefs.setStringList(_pendingSetupKey, [language, city]))
     return false;
   return _finishSetup(prefs, language, city);
@@ -32,10 +34,9 @@ Future<bool> _finishSetup(
 /// older versions that used the default language without saving its value.
 Future<bool> needsFirstRunLanguagePicker(SharedPreferences prefs) async {
   final pending = prefs.get(_pendingSetupKey);
-  if (pending case [
-    final String language,
-    final String city,
-  ] when (language == 'bn' || language == 'en') && city.isNotEmpty) {
+  if (pending case [final String language, final String city]
+      when (language == 'bn' || language == 'en' || language == 'ur') &&
+          city.isNotEmpty) {
     try {
       // The process may have shut down between writing location and language.
       return !await _finishSetup(prefs, language, city);

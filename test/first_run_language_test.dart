@@ -1,3 +1,4 @@
+import 'package:islamic_app/app.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:islamic_app/shared/widgets/noori_launch.dart';
 import 'package:islamic_app/shared/widgets/islamic_logo_widget.dart';
@@ -24,6 +25,34 @@ void main() {
     await tester.pumpWidget(const NooriLaunch());
     expect(find.byType(IslamicAppLogo), findsOneWidget);
     expect(find.text('Noori'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Urdu home is RTL and opens More in Urdu', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({
+      'lang': 'ur',
+      'home_city': 'pk_multan',
+    });
+    final data = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPrefsProvider.overrideWithValue(data)],
+        child: const IslamicApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    final more = find.text('مزید');
+    expect(Directionality.of(tester.element(more)), TextDirection.rtl);
+    await tester.tap(find.byKey(const Key('noor-nav-4')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.byKey(const Key('more_scaffold')), findsOneWidget);
+    expect(find.text('میری سرگرمی'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -93,7 +122,7 @@ void main() {
     expect(await needsFirstRunLanguagePicker(await prefs({})), isFalse);
   });
 
-  for (final language in ['bn', 'en']) {
+  for (final language in ['bn', 'en', 'ur']) {
     test('saved $language skips first-run selection on relaunch', () async {
       mockInstall(fresh: true);
       final saved = await prefs({'lang': language});
@@ -118,7 +147,20 @@ void main() {
       await tester.tap(target);
       await tester.pumpAndSettle();
       expect(data.getString('lang'), isNull);
-      if (language == 'en') {
+      if (language == 'ur') {
+        expect(find.text('ملک منتخب کریں'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('prayer_country_PK')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('prayer_location_search')),
+          'ملتان',
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('prayer_city_pk_multan')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('prayer_location_confirm')));
+        await tester.pumpAndSettle();
+      } else if (language == 'en') {
         final search = find.byKey(const Key('prayer_location_search'));
         await tester.enterText(search, 'Saudi');
         await tester.pumpAndSettle();
@@ -153,7 +195,11 @@ void main() {
       }
       expect(
         data.getString('home_city'),
-        language == 'en' ? 'sa_makkah' : 'dhaka',
+        language == 'ur'
+            ? 'pk_multan'
+            : language == 'en'
+            ? 'sa_makkah'
+            : 'dhaka',
       );
       expect(find.text('actual-home-$language'), findsOneWidget);
       expect(find.text('Choose your language'), findsNothing);

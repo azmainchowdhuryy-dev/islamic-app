@@ -140,7 +140,7 @@ class NoorNotificationService {
 
   Future<void> updateWidget(SharedPreferences prefs, HomeCity city) async {
     final opts = prayerSettingsFor(prefs, city);
-    final bn = prefs.getString('lang') != 'en';
+    final bn = (prefs.getString('lang') ?? 'bn') == 'bn';
     final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
     final now = tz.TZDateTime.now(zone);
     final days = <Map<String, Object>>[];
@@ -207,7 +207,7 @@ class NoorNotificationService {
       if (weeklyEnabled) {
         await _scheduleFridayReminders(
           city,
-          bn: prefs.getString('lang') != 'en',
+          bn: (prefs.getString('lang') ?? 'bn') == 'bn',
         );
       } else {
         for (final reminder in FridayReminder.values) {
@@ -221,7 +221,7 @@ class NoorNotificationService {
           eveningHour: prefs.getInt('adhkar_evening_hour') ?? 18,
           eveningMinute: prefs.getInt('adhkar_evening_minute') ?? 0,
           timeZone: city.timeZone,
-          bn: prefs.getString('lang') != 'en',
+          bn: (prefs.getString('lang') ?? 'bn') == 'bn',
         );
       } else {
         await _plugin.cancel(_morningReminderId);
@@ -361,7 +361,8 @@ class NoorNotificationService {
       hanafi: options.hanafi,
       method: options.method,
       timeZone: city.timeZone,
-      bn: prefs.getString('lang') != 'en',
+      ur: prefs.getString('lang') == 'ur',
+      bn: (prefs.getString('lang') ?? 'bn') == 'bn',
     );
   }
 
@@ -373,6 +374,7 @@ class NoorNotificationService {
     required bool hanafi,
     required PrayerCalculation method,
     String? timeZone,
+    bool ur = false,
     bool bn = true,
   }) async {
     await initialize();
@@ -392,11 +394,20 @@ class NoorNotificationService {
       final at = reminder.time.subtract(Duration(minutes: lead));
       // Do not recreate a prayer that elapsed while replacing the schedule.
       if (!at.isAfter(DateTime.now())) continue;
-      final name = _prayerName(reminder.prayer, bn);
+      final name =
+          ur
+              ? const AppStrings('ur').t(reminder.prayer)
+              : _prayerName(reminder.prayer, bn);
       Future<void> schedule(bool precise) => _plugin.zonedSchedule(
         _prayerIdBase + reminder.dayOffset * 5 + reminder.prayerIndex,
-        bn ? 'নামাজের রিমাইন্ডার: $name' : 'Prayer reminder: $name',
-        bn
+        ur
+            ? 'نماز کی یاد دہانی: $name'
+            : bn
+            ? 'নামাজের রিমাইন্ডার: $name'
+            : 'Prayer reminder: $name',
+        ur
+            ? 'نوری میں $name کا وقت دیکھیں۔'
+            : bn
             ? 'নূরীতে $name ওয়াক্তের সময়সূচি দেখে নিন।'
             : 'Check the $name prayer time in Noori.',
         at,
