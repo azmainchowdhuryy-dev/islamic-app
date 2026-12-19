@@ -2032,14 +2032,25 @@ class _PrayerSkyPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (sky == _PrayerSky.dusk) {
       // The 1536 × 864 photo has open sky just left of the first minaret.
-      const sun = Offset(845, 365);
+      const sun = Offset(700, 438);
       final skyBounds = Rect.fromLTWH(0, 0, size.width, 465);
       canvas.drawRect(skyBounds, Paint()..shader = const LinearGradient(
         begin: Alignment.topCenter, end: Alignment.bottomCenter,
         colors: [Color(0x00FF3222), Color(0x49EE3024), Color(0x00FF3222)],
         stops: [0, .74, 1],
       ).createShader(skyBounds));
-      final glow = Rect.fromCircle(center: sun, radius: 112);
+      // Follow the ridge in the original lake image so the sun sets behind it.
+      canvas.save();
+      canvas.clipPath(Path()
+        ..moveTo(580, 300)
+        ..lineTo(820, 300)
+        ..lineTo(820, 445)
+        ..lineTo(730, 452)
+        ..quadraticBezierTo(708, 442, 690, 447)
+        ..lineTo(670, 453)
+        ..lineTo(580, 445)
+        ..close());
+      final glow = Rect.fromCircle(center: sun, radius: 106);
       canvas.drawOval(glow, Paint()..shader = const RadialGradient(
         colors: [Color(0xDFFF6D42), Color(0x00FF4A24)],
       ).createShader(glow));
@@ -2048,6 +2059,7 @@ class _PrayerSkyPainter extends CustomPainter {
         begin: Alignment.topCenter, end: Alignment.bottomCenter,
         colors: [Color(0xFFFFA45E), Color(0xFFFF482F), Color(0xFFE73322)],
       ).createShader(disc));
+      canvas.restore();
       return;
     }
     final night = sky == _PrayerSky.night;
@@ -2068,14 +2080,15 @@ class _PrayerSkyPainter extends CustomPainter {
       _ => const Offset(800, 158),
     };
     final color = night ? const Color(0xFFE9F6FF) : const Color(0xFFFFF3C4);
-    final halo = Rect.fromCircle(center: center, radius: 146);
+    final afternoon = sky == _PrayerSky.afternoon;
+    final halo = Rect.fromCircle(center: center, radius: night ? 98 : afternoon ? 122 : 146);
     canvas.drawOval(halo, Paint()..shader = RadialGradient(
-      colors: [color.withAlpha(night ? 95 : 219), color.withAlpha(0)],
+      colors: [color.withAlpha(night ? 42 : afternoon ? 135 : 219), color.withAlpha(0)],
     ).createShader(halo));
-    final disc = Path()..addOval(Rect.fromCircle(center: center, radius: 37));
+    final disc = Path()..addOval(Rect.fromCircle(center: center, radius: night ? 30 : 37));
     canvas.drawPath(night ? Path.combine(PathOperation.difference, disc,
-      Path()..addOval(Rect.fromCircle(center: center + const Offset(15,-10), radius: 34))) : disc,
-      Paint()..color = color);
+      Path()..addOval(Rect.fromCircle(center: center + const Offset(12,-8), radius: 28))) : disc,
+      Paint()..color = color.withAlpha(night ? 155 : afternoon ? 192 : 255));
   }
 
   @override

@@ -9,11 +9,11 @@
     </item>
     <item
         android:drawable="@mipmap/ic_launcher_v4"
-        android:width="88dp"
-        android:height="88dp"
-        android:bottom="56dp"
+        android:width="46dp"
+        android:height="46dp"
+        android:bottom="36dp"
         android:gravity="center" />
     <item android:drawable="@drawable/noori_splash_wordmark"
-        android:width="144dp" android:height="43dp"
-        android:top="80dp" android:gravity="center" />
+        android:width="78dp" android:height="23dp"
+        android:top="38dp" android:gravity="center" />
 </layer-list>
