@@ -28,6 +28,18 @@ class NooriLaunch extends StatelessWidget {
                   decoration: TextDecoration.none,
                 ),
               ),
+              SizedBox(height: 6),
+              Text(
+                'Quran and Prayer Times',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  inherit: false,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xffe4d6b0),
+                  decoration: TextDecoration.none,
+                ),
+              ),
             ],
           ),
         ),
