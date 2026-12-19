@@ -129,6 +129,41 @@ void main() {
           language == 'bn' ? 'যোহর' : 'Dhuhr',
         );
         expectStable();
+
+        if (language == 'en') {
+          final initialCard = tester.widget<Container>(hero);
+          for (final (start, artwork) in [
+            (prayers.fajr, 'prayer_scene_dawn'),
+            (prayers.sunrise, 'prayer_scene_day'),
+            (prayers.asr, 'prayer_scene_afternoon'),
+            (prayers.maghrib, 'prayer_scene_dusk'),
+            (prayers.isha, 'prayer_scene_night'),
+          ]) {
+            instant = start.subtract(const Duration(hours: 6)).add(
+              const Duration(minutes: 1),
+            );
+            await tester.pump(const Duration(seconds: 1));
+            await tester.pump(const Duration(milliseconds: 500));
+
+            expect(find.byKey(ValueKey(artwork)), findsOneWidget);
+            expect(
+              find.byKey(const Key('prayer_scene_mosque')),
+              findsOneWidget,
+            );
+            final card = tester.widget<Container>(hero);
+            expect(card.decoration, initialCard.decoration);
+            expect(card.foregroundDecoration, initialCard.foregroundDecoration);
+            final tint = tester.widget<DecoratedBox>(
+              find.byKey(const Key('prayer_scene_tint')),
+            );
+            final decoration = tint.decoration as BoxDecoration;
+            expect(
+              (decoration.gradient! as LinearGradient).colors.first,
+              const Color(0xFF061E17),
+            );
+            expectStable();
+          }
+        }
       },
     );
   }
