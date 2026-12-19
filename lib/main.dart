@@ -12,12 +12,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Authentication is optional until Firebase Android configuration is added.
   // A missing Firebase config must never block Noor's offline features.
-  runApp(const NooriLaunch());
+  final firebase = NoorFirebase.initialize();
+  final prefs = await SharedPreferences.getInstance();
+  final savedLanguage = prefs.getString('lang');
+  final deviceLanguage =
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  runApp(NooriLaunch(language: savedLanguage ?? deviceLanguage));
   final brandVisible = WidgetsBinding.instance.endOfFrame.then(
     (_) => Future<void>.delayed(const Duration(milliseconds: 400)),
   );
-  final firebase = NoorFirebase.initialize();
-  final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getStringList('noor_saved_hadith_ids');
   if (saved != null && saved.contains('bukhari-6116')) {
     await prefs.setStringList(
