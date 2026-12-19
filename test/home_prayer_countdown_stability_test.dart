@@ -131,16 +131,13 @@ void main() {
         expectStable();
 
         if (language == 'en') {
-          for (final (start, artwork, color) in [
-            (prayers.fajr, 'prayer_scene_dawn', const Color(0xFF30264D)),
-            (prayers.sunrise, 'prayer_scene_day', const Color(0xFF104657)),
-            (
-              prayers.asr,
-              'prayer_scene_afternoon',
-              const Color(0xFF573916),
-            ),
-            (prayers.maghrib, 'prayer_scene_dusk', const Color(0xFF612D38)),
-            (prayers.isha, 'prayer_scene_night', const Color(0xFF141F42)),
+          final initialCard = tester.widget<Container>(hero);
+          for (final (start, artwork) in [
+            (prayers.fajr, 'prayer_scene_dawn'),
+            (prayers.sunrise, 'prayer_scene_day'),
+            (prayers.asr, 'prayer_scene_afternoon'),
+            (prayers.maghrib, 'prayer_scene_dusk'),
+            (prayers.isha, 'prayer_scene_night'),
           ]) {
             instant = start.subtract(const Duration(hours: 6)).add(
               const Duration(minutes: 1),
@@ -149,11 +146,17 @@ void main() {
             await tester.pump(const Duration(milliseconds: 500));
 
             expect(find.byKey(ValueKey(artwork)), findsOneWidget);
-            final tint = tester.widget<AnimatedContainer>(
+            final card = tester.widget<Container>(hero);
+            expect(card.decoration, initialCard.decoration);
+            expect(card.foregroundDecoration, initialCard.foregroundDecoration);
+            final tint = tester.widget<DecoratedBox>(
               find.byKey(const Key('prayer_scene_tint')),
             );
-            final decoration = tint.decoration! as BoxDecoration;
-            expect((decoration.gradient! as LinearGradient).colors.first, color);
+            final decoration = tint.decoration as BoxDecoration;
+            expect(
+              (decoration.gradient! as LinearGradient).colors.first,
+              const Color(0xFF061E17),
+            );
             expectStable();
           }
         }
