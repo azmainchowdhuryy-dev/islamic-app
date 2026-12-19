@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -65,7 +66,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if ((dua['title_bn'] as String? ?? '').isNotEmpty) ...[
-              Text(
+              NooriText(
                 lang == 'bn'
                     ? dua['title_bn'] as String
                     : dua['category_en'] as String,
@@ -79,7 +80,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
             const SizedBox(height: 4),
             Directionality(
               textDirection: TextDirection.rtl,
-              child: Text(
+              child: NooriText(
                 dua['arabic_text'] as String,
                 textAlign: TextAlign.right,
                 style: theme.textTheme.headlineSmall?.copyWith(
@@ -90,7 +91,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
             ),
             if ((dua['transliteration_bn'] as String? ?? '').isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
+              NooriText(
                 lang == 'bn' ? 'বাংলা উচ্চারণ' : 'Bengali pronunciation guide',
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: noorGold,
@@ -98,7 +99,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 ),
               ),
               const SizedBox(height: 5),
-              Text(
+              NooriText(
                 dua['transliteration_bn'] as String,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   height: 1.7,
@@ -106,7 +107,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
+              NooriText(
                 lang == 'bn'
                     ? 'বাংলা উচ্চারণটি সহায়ক নির্দেশনা। শুদ্ধ উচ্চারণের জন্য আরবি পাঠ ও মাখরাজ অনুসরণ করুন।'
                     : 'This Bengali spelling is a reading aid. Follow the Arabic text and proper articulation.',
@@ -119,7 +120,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 (dua['recitation_note'] as String? ?? '').isNotEmpty) ...[
               const SizedBox(height: 10),
               if (dua['recitation_count'] != null)
-                Text(
+                NooriText(
                   lang == 'bn'
                       ? 'পাঠসংখ্যা: ${dua['recitation_count']} বার'
                       : 'Recitation count: ${dua['recitation_count']}',
@@ -130,7 +131,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 ),
               if ((dua['recitation_note'] as String? ?? '').isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(
+                NooriText(
                   dua['recitation_note'] as String,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     height: 1.5,
@@ -140,7 +141,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               ],
             ],
             const SizedBox(height: 14),
-            Text(
+            NooriText(
               lang == 'bn' ||
                       (dua['english_translation'] as String? ?? '').isEmpty
                   ? dua['bangla_translation'] as String
@@ -151,7 +152,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
+            NooriText(
               '${strings.t('source')}: ${dua['source']}  •  '
               '${strings.t('reference')}: ${dua['reference']}',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -268,7 +269,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   minimumSize: const Size(0, 48),
                 ),
                 icon: const Icon(Icons.arrow_back_rounded),
-                label: Text(_local(lang, 'সব দোয়া', 'All duas')),
+                label: NooriText(_local(lang, 'সব দোয়া', 'All duas')),
               ),
             ),
           ),
@@ -373,7 +374,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         flex: 5,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9),
-          child: Text(title, style: style, textAlign: TextAlign.center),
+          child: NooriText(title, style: style, textAlign: TextAlign.center),
         ),
       ),
       const Expanded(child: Divider(color: Color(0x66FFDA81))),
@@ -388,7 +389,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      child: Text(
+      child: NooriText(
         item.reference,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
@@ -453,7 +454,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         const Icon(Icons.menu_book, size: 23, color: noorGold),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: Text(
+                          child: NooriText(
                             title,
                             style: const TextStyle(
                               color: noorGold,
@@ -462,7 +463,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                             ),
                           ),
                         ),
-                        Text(
+                        NooriText(
                           _local(lang, 'দেখুন', 'Read'),
                           style: const TextStyle(color: noorGold),
                         ),
@@ -475,7 +476,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                       child: Column(
                         children: [
                           if (item.arabicText.trim().isNotEmpty) ...[
-                            Text(
+                            NooriText(
                               item.arabicText,
                               textDirection: TextDirection.rtl,
                               textAlign: TextAlign.center,
@@ -489,7 +490,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                             ),
                             const SizedBox(height: 3),
                           ],
-                          Text(
+                          NooriText(
                             lang == 'bn'
                                 ? item.banglaTranslation
                                 : item.englishTranslation,
@@ -607,7 +608,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
+                          child: NooriText(
                             label(topics[i]),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -645,7 +646,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    NooriText(
                       meaning,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -697,8 +698,8 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            Text(label, style: heading),
-            Text(
+            NooriText(label, style: heading),
+            NooriText(
               count,
               style: TextStyle(
                 color: noorIvory.withValues(alpha: .76),
@@ -717,7 +718,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           foregroundColor: noorGold,
           side: const BorderSide(color: Color(0xFF4B9276)),
         ),
-        label: Text(label),
+        label: NooriText(label),
       );
 
   String _duaTitle(Map<String, dynamic> dua, String lang) =>
@@ -782,7 +783,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      NooriText(
                         _local(lang, 'আজকের পাঠ', 'Today’s reading'),
                         style: const TextStyle(
                           color: noorGold,
@@ -791,7 +792,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
+                      NooriText(
                         _duaTitle(dua, lang),
                         style: const TextStyle(
                           color: noorIvory,
@@ -800,7 +801,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
+                      NooriText(
                         dua['reference'] as String,
                         style: const TextStyle(color: noorGold, fontSize: 11),
                       ),
@@ -880,7 +881,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     borderRadius: BorderRadius.circular(13),
                   ),
                   leading: Icon(_topicIcon(topic), color: noorGold),
-                  title: Text(
+                  title: NooriText(
                     lang == 'bn'
                         ? topic
                         : topics[topic]!.first['category_en'] as String,
@@ -889,7 +890,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  subtitle: Text(
+                  subtitle: NooriText(
                     _local(
                       lang,
                       '${topics[topic]!.length}টি দোয়া',
@@ -913,7 +914,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     _onlySavedDuas = false;
                   }),
               icon: const Icon(Icons.arrow_back_rounded, color: noorGold),
-              label: Text(
+              label: NooriText(
                 _local(lang, 'সব বিষয়', 'All topics'),
                 style: heading,
               ),
@@ -940,14 +941,14 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     Icons.auto_stories_outlined,
                     color: noorGold,
                   ),
-                  title: Text(
+                  title: NooriText(
                     _duaTitle(item, lang),
                     style: const TextStyle(
                       color: noorIvory,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  subtitle: Text(
+                  subtitle: NooriText(
                     item['reference'] as String,
                     style: const TextStyle(color: noorGold, fontSize: 11),
                   ),
@@ -973,7 +974,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               ),
             ),
           if (results.isEmpty)
-            Text(
+            NooriText(
               _local(lang, 'কোনো দোয়া পাওয়া যায়নি।', 'No dua found.'),
               style: const TextStyle(color: noorIvory),
             ),
@@ -1037,10 +1038,11 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           padding: const EdgeInsets.fromLTRB(12, 5, 12, 18),
           children: [
             if (combined) ...[
-              Text(title, style: heading.copyWith(fontSize: 24)),
+              NooriText(title, style: heading.copyWith(fontSize: 24)),
               const SizedBox(height: 6),
             ],
             TextField(
+                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
               key: const Key('noor_library_search'),
               controller: _search,
               onChanged: (value) => setState(() => _query = value),
@@ -1101,7 +1103,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                                 ? Icons.volunteer_activism_outlined
                                 : Icons.menu_book_outlined,
                           ),
-                          label: Text(strings.t(isDua ? 'dua' : 'hadith')),
+                          label: NooriText(strings.t(isDua ? 'dua' : 'hadith')),
                         ),
                       ),
                     ),
@@ -1113,7 +1115,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               hadiths!.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error:
-                    (error, stack) => Text(
+                    (error, stack) => NooriText(
                       _local(
                         lang,
                         'হাদিস লোড করা যায়নি। আবার অ্যাপ খুলে দেখুন।',
@@ -1226,7 +1228,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         TextButton.icon(
                           onPressed: _leaveHadithSubView,
                           icon: const Icon(Icons.arrow_back, color: noorGold),
-                          label: Text(
+                          label: NooriText(
                             _local(lang, 'সব বিষয়', 'All topics'),
                             style: heading,
                           ),
@@ -1252,7 +1254,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                           () => setState(() => _browseAllHadith = true),
                         ),
                       if (focused && displayed.isEmpty)
-                        Text(
+                        NooriText(
                           _local(
                             lang,
                             'কোনো হাদিস পাওয়া যায়নি।',
@@ -1268,7 +1270,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               duas!.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error:
-                    (error, stack) => Text(
+                    (error, stack) => NooriText(
                       _local(
                         lang,
                         'দোয়া লোড করা যায়নি।',
@@ -1302,7 +1304,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
+                      NooriText(
                         _local(lang, 'দোয়ার বিষয়সমূহ', 'Dua Topics'),
                         style: heading,
                       ),
@@ -1315,11 +1317,11 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         )
                       else ...[
                         if (_duaCategory != null)
-                          Text(topics[_duaCategory] ?? '', style: heading),
+                          NooriText(topics[_duaCategory] ?? '', style: heading),
                         for (final item in matching)
                           _duaCard(context, item, lang),
                         if (matching.isEmpty)
-                          Text(
+                          NooriText(
                             _local(
                               lang,
                               'কোনো দোয়া পাওয়া যায়নি।',
@@ -1353,7 +1355,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
 
     final screen = Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: NooriText(
           widget.section == HadithDuaSection.morningEveningDua
               ? _local(lang, 'সকাল-সন্ধ্যার দোয়া', 'Morning & Evening Duas')
               : _local(lang, 'দৈনন্দিন ব্যবহার', 'Daily Use'),
@@ -1367,7 +1369,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             const SizedBox(height: 18),
-            Text(
+            NooriText(
               widget.section == HadithDuaSection.morningEveningDua
                   ? (lang == 'bn' ? 'সকাল-সন্ধ্যা' : 'Morning & Evening')
                   : _local(lang, 'দোয়ার বিষয়সমূহ', 'Dua Topics'),
@@ -1387,7 +1389,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               error:
                   (error, stack) => Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(
+                    child: NooriText(
                       lang == 'bn'
                           ? 'দোয়া লোড করা যায়নি।'
                           : 'Could not load duas.',
@@ -1428,7 +1430,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
+                      NooriText(
                         lang == 'bn'
                             ? '${duas.length}টি দোয়া'
                             : '${duas.length} duas',
@@ -1456,10 +1458,10 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                                       theme.colorScheme.onPrimaryContainer,
                                   child: const Icon(Icons.folder_open_rounded),
                                 ),
-                                title: Text(
+                                title: NooriText(
                                   lang == 'bn' ? category : englishName,
                                 ),
-                                subtitle: Text(
+                                subtitle: NooriText(
                                   lang == 'bn'
                                       ? '${categoryDuas.length}টি দোয়া'
                                       : '${categoryDuas.length} duas',
@@ -1484,7 +1486,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (selectedBn != null && visibleDuas.isNotEmpty)
-                      Text(
+                      NooriText(
                         lang == 'bn'
                             ? selectedBn
                             : visibleDuas.first['category_en'] as String,
@@ -1493,7 +1495,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                    Text(
+                    NooriText(
                       lang == 'bn'
                           ? '${visibleDuas.length}টি দোয়া'
                           : '${visibleDuas.length} duas',

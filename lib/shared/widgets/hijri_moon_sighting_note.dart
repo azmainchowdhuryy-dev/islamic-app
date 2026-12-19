@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 /// Computed Hijri dates are estimates, not a local moon-sighting announcement.
 class HijriMoonSightingNote extends StatelessWidget {
@@ -7,7 +8,7 @@ class HijriMoonSightingNote extends StatelessWidget {
   final bool bengali;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => NooriText(
     bengali
         ? 'স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'
         : 'Hijri dates depend on local moon sighting.',

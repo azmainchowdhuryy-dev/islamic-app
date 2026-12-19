@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../ramadan/widgets/ramadan_dashboard_widgets.dart';
 
@@ -107,7 +108,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              NooriText(
                                 bn ? 'রমজান মোবারক' : 'Ramadan Mubarak',
                                 key: const Key('home_ramadan_heading'),
                                 style: TextStyle(
@@ -118,7 +119,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                                 ),
                               ),
                               const SizedBox(height: 7),
-                              Text(
+                              NooriText(
                                 widget.isRamadan
                                     ? (bn
                                         ? 'আজ ${day}তম রোজা'
@@ -188,7 +189,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                     ),
                     if (widget.showFastingGuideLabel) ...[
                       const SizedBox(height: 13),
-                      Text(
+                      NooriText(
                         bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
                         key: const Key('home_ramadan_fasting_guide_label'),
                         style: const TextStyle(
@@ -534,7 +535,7 @@ class RamadanCalendarHomeTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      NooriText(
                         bn ? 'রমজানের ক্যালেন্ডার' : 'Ramadan Calendar',
                         style: const TextStyle(
                           color: Color(0xFFFFEDBD),
@@ -543,7 +544,7 @@ class RamadanCalendarHomeTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      NooriText(
                         bn
                             ? 'দিনভিত্তিক সেহরি ও ইফতারের সময়সূচি'
                             : 'Daily Suhoor and Iftar timetable',

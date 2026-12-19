@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../models/home_city.dart';
 
@@ -11,10 +12,7 @@ Future<HomeCity?> pickPrayerLocation(
   MaterialPageRoute(
     builder:
         (context) => Directionality(
-          textDirection:
-              language == 'ur' || language == 'ar'
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
+          textDirection: TextDirection.ltr,
           child: PrayerLocationScreen(
             language: language,
             selectedCityId: selectedCityId,
@@ -131,7 +129,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xff082a21),
         foregroundColor: ivory,
-        title: Text(_s('নামাজের লোকেশন', 'Prayer location')),
+        title: NooriText(_s('নামাজের লোকেশন', 'Prayer location')),
       ),
       body: SafeArea(
         child: Column(
@@ -154,7 +152,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                     children: [
                       if (!compact) const Icon(Icons.public, color: gold),
                       if (!compact) const SizedBox(height: 8),
-                      Text(
+                      NooriText(
                         country == null
                             ? _s('দেশ বেছে নাও', 'Choose a country')
                             : secondTitle,
@@ -174,14 +172,14 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                                 _search.clear();
                               }),
                           icon: const Icon(Icons.swap_horiz, color: gold),
-                          label: Text(
+                          label: NooriText(
                             country.name(widget.language),
                             style: const TextStyle(color: ivory),
                           ),
                         )
                       else if (!compact) ...[
                         const SizedBox(height: 5),
-                        Text(
+                        NooriText(
                           _s(
                             'ওয়াক্ত দেখাবে তোমার বেছে নেওয়া এলাকার সময় অনুযায়ী।',
                             'Prayer times follow the location you select.',
@@ -196,6 +194,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
+                  textDirection: writingDirection(widget.language),
                 key: const Key('prayer_location_search'),
                 controller: _search,
                 onChanged: (_) => setState(() {}),
@@ -224,7 +223,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                       child: TextButton(
                         onPressed:
                             () => ref.invalidate(prayerCountriesProvider),
-                        child: Text(
+                        child: NooriText(
                           _s(
                             'তালিকা পাওয়া যায়নি। আবার চেষ্টা করো।',
                             'List unavailable. Try again.',
@@ -272,7 +271,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                   ];
                   return rows.isEmpty
                       ? Center(
-                        child: Text(
+                        child: NooriText(
                           _s('কোনো ফল পাওয়া যায়নি', 'No matches'),
                           style: const TextStyle(color: ivory),
                         ),
@@ -293,7 +292,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (city != null && !compact) ...[
-                      Text(
+                      NooriText(
                         _s(
                           'নামাজের স্থানীয় সময় দেখাবে: ${city.name(widget.language)}।',
                           'Prayer times will use local time in ${city.name(widget.language)}.',
@@ -312,7 +311,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                           city == null
                               ? null
                               : () => Navigator.pop(context, city),
-                      child: Text(_s('চালিয়ে যান', 'Continue')),
+                      child: NooriText(_s('চালিয়ে যান', 'Continue')),
                     ),
                   ],
                 ),
@@ -339,7 +338,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
         key: key,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         leading: Icon(icon, color: const Color(0xfff1d294)),
-        title: Text(
+        title: NooriText(
           title,
           style: const TextStyle(
             color: Color(0xfff2f7f4),
@@ -349,7 +348,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
         subtitle:
             subtitle == null
                 ? null
-                : Text(
+                : NooriText(
                   subtitle,
                   style: const TextStyle(color: Color(0xffc0d8ce)),
                 ),

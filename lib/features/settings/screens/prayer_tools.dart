@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/noor_notification_service.dart';
 import '../../../core/localization/bn_digits.dart';
@@ -30,7 +31,7 @@ class _ToolsState extends State<PrayerTools> {
     setState(() => busy = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: NooriText(
           ok
               ? (widget.bn ? 'সম্পন্ন' : 'Done')
               : (widget.bn
@@ -45,12 +46,12 @@ class _ToolsState extends State<PrayerTools> {
   Widget build(BuildContext context) {
     final b = widget.bn, p = widget.prefs;
     return ExpansionTile(
-      title: Text(b ? 'ওয়াক্ত ও রিমাইন্ডার সেটিংস' : 'Prayer alert settings'),
+      title: NooriText(b ? 'ওয়াক্ত ও রিমাইন্ডার সেটিংস' : 'Prayer alert settings'),
       children: [
         if (p.getBool('notifications_prayer_enabled') == true) ...[
           for (var i = 0; i < 5; i++)
             SwitchListTile(
-              title: Text((b ? namesBn : namesEn)[i]),
+              title: NooriText((b ? namesBn : namesEn)[i]),
               value: p.getBool('alert_${obligatory[i]}') ?? true,
               onChanged:
                   busy
@@ -59,14 +60,14 @@ class _ToolsState extends State<PrayerTools> {
                           run(() => p.setBool('alert_${obligatory[i]}', v)),
             ),
           ListTile(
-            title: Text(b ? 'কত মিনিট আগে' : 'Minutes before prayer'),
+            title: NooriText(b ? 'কত মিনিট আগে' : 'Minutes before prayer'),
             trailing: DropdownButton<int>(
               value: p.getInt('alert_lead') ?? 0,
               items: [
                 for (final n in [0, 5, 10, 15])
                   DropdownMenuItem(
                     value: n,
-                    child: Text(localizeDigits(n, b ? 'bn' : 'en')),
+                    child: NooriText(localizeDigits(n, b ? 'bn' : 'en')),
                   ),
               ],
               onChanged:
@@ -76,10 +77,10 @@ class _ToolsState extends State<PrayerTools> {
         ],
         ListTile(
           leading: const Icon(Icons.alarm),
-          title: Text(
+          title: NooriText(
             b ? 'সঠিক সময়ে অ্যালার্মের অনুমতি' : 'Allow exact alarms',
           ),
-          subtitle: Text(
+          subtitle: NooriText(
             b
                 ? 'অনুমতি না দিলে রিমাইন্ডারে দেরি হতে পারে।'
                 : 'Without permission alerts can be delayed.',
@@ -88,11 +89,11 @@ class _ToolsState extends State<PrayerTools> {
         ),
         TextButton(
           onPressed: busy ? null : () => run(() => service.testAlert(b)),
-          child: Text(b ? 'রিমাইন্ডার পরীক্ষা করুন' : 'Send a test reminder'),
+          child: NooriText(b ? 'রিমাইন্ডার পরীক্ষা করুন' : 'Send a test reminder'),
         ),
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(
+          child: NooriText(
             b
                 ? 'ফোনের হোম স্ক্রিন চেপে ধরে Widgets থেকে Noori যোগ করুন। ৩০ দিনের মধ্যে অ্যাপ খুলে সময়সূচি হালনাগাদ করুন।'
                 : 'Long press the Android home screen, select Widgets and add Noori. Open the app within 30 days to refresh schedules.',

@@ -9,6 +9,7 @@ import 'dart:ui' show FontFeature, PathOperation;
 import 'package:flutter/foundation.dart' show ValueNotifier, ValueListenable;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bangla_utilities/bangla_utilities.dart';
@@ -258,10 +259,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       builder:
           (context) => AlertDialog(
             key: const Key('home_confirm_profile_location'),
-            title: Text(
+            title: NooriText(
               bn ? 'এই লোকেশনটি সেট করতে চান?' : 'Set this location?',
             ),
-            content: Text(
+            content: NooriText(
               bn
                   ? '${selected.name(language)} আপনার প্রোফাইল ও হোমের নামাজের সময়সূচিতে সেট হবে।'
                   : '${selected.name(language)} will be saved to your profile and used for prayer times on Home.',
@@ -270,12 +271,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               TextButton(
                 key: const Key('home_cancel_profile_location'),
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(bn ? 'না, আগেরটাই থাক' : 'No, keep current'),
+                child: NooriText(bn ? 'না, আগেরটাই থাক' : 'No, keep current'),
               ),
               FilledButton(
                 key: const Key('home_save_profile_location'),
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(bn ? 'হ্যাঁ, সেট করুন' : 'Yes, set location'),
+                child: NooriText(bn ? 'হ্যাঁ, সেট করুন' : 'Yes, set location'),
               ),
             ],
           ),
@@ -403,7 +404,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           loading: () => const Center(child: CircularProgressIndicator()),
           error:
               (error, stack) => Center(
-                child: Text(
+                child: NooriText(
                   s.t('prayer_error'),
                   style: const TextStyle(color: AppColors.primaryText),
                 ),
@@ -927,7 +928,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       horizontal: 13,
                                       vertical: 15,
                                     ),
-                                    child: Text(
+                                    child: NooriText(
                                       weekdayLabel,
                                       textAlign: TextAlign.center,
                                       key: const Key('home_weekday'),
@@ -1013,7 +1014,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       ),
                                       const SizedBox(width: 2),
                                       Expanded(
-                                        child: Text(
+                                        child: NooriText(
                                           city.name(lang),
                                           key: const Key('home_location_name'),
                                           maxLines: 1,
@@ -1039,7 +1040,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   if (city.timeZone != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                      child: Text(
+                      child: NooriText(
                         lang == 'bn'
                             ? 'স্থানীয় সময়ে গণনা করা। স্থানীয় প্রকাশিত ওয়াক্তের সঙ্গে মিলিয়ে নিন।'
                             : lang == 'hi'
@@ -1065,7 +1066,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: NooriText(
                             lang == 'bn'
                                 ? 'নামাজের সময়সূচি'
                                 : lang == 'hi'
@@ -1094,36 +1095,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               (context) => [
                                 PopupMenuItem(
                                   value: PrayerCalculation.karachi,
-                                  child: Text(s.t('karachi')),
+                                  child: NooriText(s.t('karachi')),
                                 ),
                                 PopupMenuItem(
                                   value: PrayerCalculation.muslimWorldLeague,
-                                  child: Text(s.t('mwl')),
+                                  child: NooriText(s.t('mwl')),
                                 ),
                                 PopupMenuItem(
                                   value: PrayerCalculation.egyptian,
-                                  child: Text(s.t('egypt')),
+                                  child: NooriText(s.t('egypt')),
                                 ),
                                 PopupMenuItem(
                                   value: PrayerCalculation.dubai,
-                                  child: Text(s.t('dubai')),
+                                  child: NooriText(s.t('dubai')),
                                 ),
                                 if (city.countryCode != 'BD') ...[
                                   const PopupMenuItem(
                                     value: PrayerCalculation.ummAlQura,
-                                    child: Text('Umm al-Qura'),
+                                    child: NooriText('Umm al-Qura'),
                                   ),
                                   const PopupMenuItem(
                                     value: PrayerCalculation.northAmerica,
-                                    child: Text('North America'),
+                                    child: NooriText('North America'),
                                   ),
                                   const PopupMenuItem(
                                     value: PrayerCalculation.singapore,
-                                    child: Text('Singapore'),
+                                    child: NooriText('Singapore'),
                                   ),
                                   const PopupMenuItem(
                                     value: PrayerCalculation.qatar,
-                                    child: Text('Qatar'),
+                                    child: NooriText('Qatar'),
                                   ),
                                 ],
                               ],
@@ -1140,11 +1141,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               (context) => [
                                 PopupMenuItem(
                                   value: true,
-                                  child: Text(s.t('hanafi')),
+                                  child: NooriText(s.t('hanafi')),
                                 ),
                                 PopupMenuItem(
                                   value: false,
-                                  child: Text(s.t('shafi')),
+                                  child: NooriText(s.t('shafi')),
                                 ),
                               ],
                         ),
@@ -1247,7 +1248,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                               todayKey,
                                             ),
                                       ),
-                                      Text(
+                                      NooriText(
                                         s.t(entry.key),
                                         style: _dateStyle,
                                         maxLines: 1,
@@ -1255,7 +1256,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       ),
                                       FittedBox(
                                         fit: BoxFit.scaleDown,
-                                        child: Text(
+                                        child: NooriText(
                                           _withPeriod(entry.value, s),
                                           style: _dateStyle,
                                         ),
@@ -1454,7 +1455,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
-                                    child: Text(
+                                    child: NooriText(
                                       lang == 'bn'
                                           ? 'টপ ফিচার'
                                           : lang == 'hi'
@@ -1842,7 +1843,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               ),
                               const SizedBox(width: 7),
                               Flexible(
-                                child: Text(
+                                child: NooriText(
                                   lang == 'bn'
                                       ? 'আজকের ট্র্যাকার'
                                       : "Today's Trackers",
@@ -2139,7 +2140,7 @@ class _HomeDateLine extends StatelessWidget {
     children: [
       Icon(icon, size: 11, color: const Color(0xFFFFE9B4)),
       const SizedBox(width: 5),
-      Expanded(child: Text(label, key: labelKey, style: _dateStyle)),
+      Expanded(child: NooriText(label, key: labelKey, style: _dateStyle)),
     ],
   );
 }
@@ -2191,7 +2192,7 @@ class _HomePrayerHeroText extends StatelessWidget {
       ),
     );
 
-    final statusText = Text(
+    final statusText = NooriText(
       status,
       key: const Key('next_prayer_remaining_label'),
       style: _dateStyle,
@@ -2199,7 +2200,7 @@ class _HomePrayerHeroText extends StatelessWidget {
     final prayerBadge = Container(
       decoration: _goldFrame(radius: 15),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Text(
+      child: NooriText(
         prayer,
         key: const Key('next_prayer_name'),
         style: _goldText.copyWith(fontSize: 17),
@@ -2243,7 +2244,7 @@ class _HomePrayerHeroText extends StatelessWidget {
                       color: Color(0xFFEFCB77),
                     ),
                     const SizedBox(width: 5),
-                    Text(
+                    NooriText(
                       time,
                       style: const TextStyle(
                         color: AppColors.primaryText,
@@ -2267,7 +2268,7 @@ class _HomePrayerHeroText extends StatelessWidget {
                 ),
               ),
               if (detail ?? remainingLabel case final String label)
-                line(statusHeight, Text(label, style: _dateStyle))
+                line(statusHeight, NooriText(label, style: _dateStyle))
               else
                 SizedBox(height: statusHeight),
               const SizedBox(height: 3),
@@ -2278,7 +2279,7 @@ class _HomePrayerHeroText extends StatelessWidget {
                   child: ValueListenableBuilder<DateTime>(
                     valueListenable: clock,
                     builder:
-                        (_, instant, _) => Text(
+                        (_, instant, _) => NooriText(
                           _HomeScreenState._countdown(
                             target.difference(prayerClock(instant, timeZone)),
                             strings,
@@ -2384,7 +2385,7 @@ class _HomeInfoChip extends StatelessWidget {
           Icon(icon, size: 23, color: const Color(0xFFFFD878)),
           const SizedBox(width: 5),
           Flexible(
-            child: Text(
+            child: NooriText(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -2399,7 +2400,7 @@ class _HomeInfoChip extends StatelessWidget {
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
+              child: NooriText(
                 value,
                 maxLines: 1,
                 style: const TextStyle(
@@ -2465,7 +2466,7 @@ class _HomeTrackerCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
+              NooriText(
                 title,
                 style: const TextStyle(
                   color: Color(0xFFFFF6DF),
@@ -2474,7 +2475,7 @@ class _HomeTrackerCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              NooriText(
                 detail,
                 style: TextStyle(
                   color: accent,
@@ -2647,7 +2648,7 @@ class _HomeCircleFeature extends StatelessWidget {
                     ExcludeSemantics(child: _HomeFeatureIcon(icon)),
                     const SizedBox(width: 5),
                     Flexible(
-                      child: Text(
+                      child: NooriText(
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -2684,7 +2685,7 @@ class _HomeFeatureIcon extends StatelessWidget {
         width: 23,
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
+          child: NooriText(
             'الله',
             textDirection: TextDirection.rtl,
             style: TextStyle(

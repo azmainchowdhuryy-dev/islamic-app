@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import 'noor_emerald_style.dart';
 
@@ -119,7 +120,7 @@ class NoorNavigationBar extends StatelessWidget {
                                                 : noorIvory,
                                       ),
                                     const SizedBox(height: 3),
-                                    Text(
+                                    NooriText(
                                       labels[i],
                                       maxLines: 2,
                                       textAlign: TextAlign.center,

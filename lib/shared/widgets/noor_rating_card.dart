@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'noor_emerald_style.dart';
@@ -42,7 +43,7 @@ class NoorRatingCard extends StatelessWidget {
     if (!context.mounted || opened) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: NooriText(
           bengali ? 'Play Store খোলা যায়নি।' : 'Could not open Google Play.',
         ),
       ),
@@ -68,11 +69,11 @@ class NoorRatingCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: Icon(Icons.star_outline_rounded, color: accent),
-        title: Text(
+        title: NooriText(
           bengali ? 'নূরীকে রেটিং দিন' : 'Rate Noori',
           style: TextStyle(color: foreground, fontWeight: FontWeight.w800),
         ),
-        subtitle: Text(
+        subtitle: NooriText(
           bengali
               ? 'Google Play-তে আপনার মতামত দিন'
               : 'Leave a rating on Google Play',

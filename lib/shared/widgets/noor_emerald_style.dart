@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../core/navigation/navigation_provider.dart';
 import 'islamic_logo_widget.dart';
@@ -34,7 +35,7 @@ class NoorBrandLockup extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              NooriText(
                 bn ? 'নূরী' : 'Noori',
                 style: const TextStyle(
                   color: noorGold,
@@ -46,7 +47,7 @@ class NoorBrandLockup extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
+                child: NooriText(
                   bn ? 'কুরআন ও নামাজের সময়' : 'Quran & Prayer Times',
                   maxLines: 1,
                   style: const TextStyle(color: noorIvory, fontSize: 11),
@@ -114,7 +115,7 @@ PreferredSizeWidget noorMasthead({
                               horizontal: 33,
                               vertical: 9,
                             ),
-                            child: Text(
+                            child: NooriText(
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

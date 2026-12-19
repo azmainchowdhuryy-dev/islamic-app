@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
 
@@ -96,7 +97,7 @@ class MoreUtilityDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          NooriText(
             bengali ? 'সেটিংস ও সহায়তা' : 'Settings & support',
             style: TextStyle(
               color:
@@ -208,7 +209,7 @@ class _UtilityTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
+                NooriText(
                   entry.title(
                     bengali,
                     language: Localizations.localeOf(context).languageCode,
@@ -220,7 +221,7 @@ class _UtilityTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                NooriText(
                   entry.subtitle(
                     bengali,
                     language: Localizations.localeOf(context).languageCode,
@@ -265,7 +266,7 @@ class MoreUtilityPage extends StatelessWidget {
         foregroundColor: dark ? noorIvory : theme.colorScheme.onSurface,
         surfaceTintColor: Colors.transparent,
         leading: BackButton(key: const Key('more_utility_back')),
-        title: Text(
+        title: NooriText(
           entry.title(
             bengali,
             language: Localizations.localeOf(context).languageCode,
@@ -296,7 +297,7 @@ class MoreUtilityPage extends StatelessWidget {
                 Icon(entry.icon, color: entry.accent, size: 29),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: NooriText(
                     entry.subtitle(
                       bengali,
                       language: Localizations.localeOf(context).languageCode,

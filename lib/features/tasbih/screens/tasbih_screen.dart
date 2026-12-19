@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/app_strings.dart';
@@ -28,7 +29,7 @@ class TasbihScreen extends ConsumerWidget {
     if (reached) {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(strings.t('target_completed'))));
+        ..showSnackBar(SnackBar(content: NooriText(strings.t('target_completed'))));
     }
   }
 
@@ -36,13 +37,13 @@ class TasbihScreen extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(strings.t('reset_title')),
-        content: Text(strings.t('reset_body')),
+        title: NooriText(strings.t('reset_title')),
+        content: NooriText(strings.t('reset_body')),
         actions: [
           TextButton(
             key: const Key('cancel_reset'),
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(strings.t('cancel')),
+            child: NooriText(strings.t('cancel')),
           ),
           FilledButton(
             key: const Key('confirm_reset'),
@@ -50,7 +51,7 @@ class TasbihScreen extends ConsumerWidget {
               ref.read(tasbihProvider.notifier).resetSession();
               Navigator.pop(dialogContext);
             },
-            child: Text(strings.t('reset')),
+            child: NooriText(strings.t('reset')),
           ),
         ],
       ),
@@ -89,7 +90,7 @@ class TasbihScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: NooriText(
                           strings.t('choose_tasbih'),
                           key: const Key('tasbih_selection_title'),
                           style: Theme.of(sheetContext).textTheme.titleLarge
@@ -161,7 +162,7 @@ class TasbihScreen extends ConsumerWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      NooriText(
                                         preset.title(strings.lang),
                                         style: Theme.of(itemContext)
                                             .textTheme
@@ -175,7 +176,7 @@ class TasbihScreen extends ConsumerWidget {
                                         const SizedBox(height: 4),
                                         Directionality(
                                           textDirection: TextDirection.rtl,
-                                          child: Text(
+                                          child: NooriText(
                                             preset.arabic,
                                             textAlign: TextAlign.right,
                                             style: TextStyle(
@@ -187,7 +188,7 @@ class TasbihScreen extends ConsumerWidget {
                                         ),
                                       ],
                                       const SizedBox(height: 3),
-                                      Text(
+                                      NooriText(
                                         strings.t('target') +
                                             ' ' +
                                             strings.digits(preset.target),
@@ -313,12 +314,12 @@ class TasbihScreen extends ConsumerWidget {
                                           Icon(_presetIcon(preset.iconName), color: noorGold, size: 22),
                                           const SizedBox(width: 8),
                                           Expanded(child: Column(children: [
-                                            Text(preset.title(strings.lang),
+                                            NooriText(preset.title(strings.lang),
                                               key: const Key('active_tasbih_title'),
                                               textAlign: TextAlign.center,
                                               style: const TextStyle(color: noorIvory, fontSize: 18, fontWeight: FontWeight.w800)),
                                             if (preset.arabic.isNotEmpty)
-                                              Text(preset.arabic, textDirection: TextDirection.rtl,
+                                              NooriText(preset.arabic, textDirection: TextDirection.rtl,
                                                 textAlign: TextAlign.center,
                                                 style: const TextStyle(color: noorIvory, fontSize: 13)),
                                           ])),
@@ -354,7 +355,7 @@ class TasbihScreen extends ConsumerWidget {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Text(
+                                          NooriText(
                                             strings.digits(counter.session),
                                             key: const Key('session_count'),
                                             style: TextStyle(color: const Color(0xFFFFE4A4), fontSize: ringSize * .151,
@@ -363,7 +364,7 @@ class TasbihScreen extends ConsumerWidget {
                                               ]),
                                           ),
                                           const SizedBox(width: 7),
-                                          Text(
+                                          NooriText(
                                             '/ ${strings.digits(counter.target)}',
                                             key: const Key('session_of_target'),
                                             style: TextStyle(color: const Color(0xFFFFE4A4), fontSize: ringSize * .14,
@@ -402,7 +403,7 @@ class TasbihScreen extends ConsumerWidget {
                                   textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w900),
                                 ),
                                 onPressed: () => _onTap(context, ref),
-                                child: Text(strings.lang == 'bn' ? 'গণনা করুন' : 'Count'),
+                                child: NooriText(strings.lang == 'bn' ? 'গণনা করুন' : 'Count'),
                               ),
                             ),
                           ),
@@ -415,7 +416,7 @@ class TasbihScreen extends ConsumerWidget {
                                 spacing: 10,
                                 runSpacing: 4,
                                 children: [
-                                  Text(
+                                  NooriText(
                                     strings.t('target_done_label'),
                                     style: const TextStyle(color: noorGold, fontWeight: FontWeight.w700),
                                   ),
@@ -432,7 +433,7 @@ class TasbihScreen extends ConsumerWidget {
                                     ),
                                     icon: const Icon(Icons.arrow_forward_rounded, size: 17),
                                     iconAlignment: IconAlignment.end,
-                                    label: Text(strings.lang == 'bn' ? 'পরবর্তী' : 'Next'),
+                                    label: NooriText(strings.lang == 'bn' ? 'পরবর্তী' : 'Next'),
                                   ),
                                 ],
                               ),
@@ -444,9 +445,9 @@ class TasbihScreen extends ConsumerWidget {
                             child: Row(children: [
                               const Icon(Icons.bar_chart_rounded, color: noorGold),
                               const SizedBox(width: 9),
-                              Expanded(child: Text(strings.t('total_count'),
+                              Expanded(child: NooriText(strings.t('total_count'),
                                 style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w600))),
-                              Flexible(child: Text(strings.digits(counter.total),
+                              Flexible(child: NooriText(strings.digits(counter.total),
                                 key: const Key('total_count'),
                                 textAlign: TextAlign.end,
                                 style: const TextStyle(color: noorGold, fontSize: 19, fontWeight: FontWeight.w800))),
@@ -457,7 +458,7 @@ class TasbihScreen extends ConsumerWidget {
                                   key: const Key('sound_switch'),
                                   dense: true,
                                   secondary: const Icon(Icons.volume_up_outlined, color: noorGold),
-                                  title: Text(strings.t('sound'), style: const TextStyle(color: noorIvory)),
+                                  title: NooriText(strings.t('sound'), style: const TextStyle(color: noorIvory)),
                                   value: state.sound,
                                   onChanged: notifier.setSound,
                                 ),
@@ -466,7 +467,7 @@ class TasbihScreen extends ConsumerWidget {
                             key: const Key('vibration_switch'),
                             dense: true,
                             secondary: const Icon(Icons.vibration, color: noorGold),
-                            title: Text(strings.t('vibration'), style: const TextStyle(color: noorIvory)),
+                            title: NooriText(strings.t('vibration'), style: const TextStyle(color: noorIvory)),
                             value: state.vibration,
                             onChanged: notifier.setVibration,
                           ),
@@ -474,7 +475,7 @@ class TasbihScreen extends ConsumerWidget {
                             decoration: noorPanel(),
                             child: ExpansionTile(
                               key: const Key('tasbih_goal_controls'),
-                              title: Text(strings.t('select_target'), style: const TextStyle(color: noorIvory)),
+                              title: NooriText(strings.t('select_target'), style: const TextStyle(color: noorIvory)),
                               leading: const Icon(Icons.tune, color: noorGold),
                               iconColor: noorGold,
                               collapsedIconColor: noorGold,
@@ -486,7 +487,7 @@ class TasbihScreen extends ConsumerWidget {
                                     for (final target in tasbihTargets)
                                       ChoiceChip(
                                         key: Key('target_$target'),
-                                        label: Text(strings.digits(target),
+                                        label: NooriText(strings.digits(target),
                                           style: TextStyle(color: counter.target == target ? noorEmerald : noorIvory)),
                                         backgroundColor: noorEmerald,
                                         selectedColor: noorGold,

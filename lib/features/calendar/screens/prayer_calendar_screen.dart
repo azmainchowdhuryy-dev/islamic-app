@@ -4,6 +4,7 @@ import '../../home/widgets/prayer_location_screen.dart';
 import '../../../core/time/prayer_clock.dart';
 import '../../../core/services/noor_notification_service.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:bangla_utilities/bangla_utilities.dart';
 import 'package:hijri_date_time/hijri_date_time.dart';
 import 'package:share_plus/share_plus.dart';
@@ -346,7 +347,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    NooriText(
                       title,
                       style: const TextStyle(
                         color: noorIvory,
@@ -368,7 +369,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
+                              child: NooriText(
                                 reference,
                                 style: const TextStyle(
                                   color: _muted,
@@ -381,7 +382,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                         ),
                       ),
                     const SizedBox(height: 4),
-                    Text(
+                    NooriText(
                       _s(
                         'দেখানো অতিরিক্ত মিনিটগুলো গণনাভিত্তিক আনুমানিক সীমা। স্থানীয় মসজিদের নির্ভরযোগ্য সময়সূচির সঙ্গে মিলিয়ে নিন।',
                         'These minute buffers are estimates. Compare with your local mosque’s timetable.',
@@ -409,7 +410,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      child: Text(
+      child: NooriText(
         _s('রেফারেন্স দেখুন', 'Sources'),
         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       ),
@@ -447,7 +448,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               ),
               const SizedBox(width: 7),
               Expanded(
-                child: Text(
+                child: NooriText(
                   title,
                   style: TextStyle(
                     color: danger ? _danger : noorGold,
@@ -478,7 +479,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           ),
           const SizedBox(width: 7),
           Flexible(
-            child: Text(text, style: TextStyle(color: color, fontSize: 11.5)),
+            child: NooriText(text, style: TextStyle(color: color, fontSize: 11.5)),
           ),
         ],
       ),
@@ -518,7 +519,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               ),
               const SizedBox(width: 9),
               Expanded(
-                child: Text(
+                child: NooriText(
                   title,
                   style: const TextStyle(
                     color: noorIvory,
@@ -528,7 +529,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
+              NooriText(
                 _time(time),
                 key: timeKey,
                 textAlign: TextAlign.end,
@@ -579,7 +580,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                NooriText(
                   title,
                   style: const TextStyle(
                     color: noorIvory,
@@ -589,7 +590,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 3),
-                  Text(
+                  NooriText(
                     subtitle,
                     style: const TextStyle(color: _muted, fontSize: 11),
                   ),
@@ -599,7 +600,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           ),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(
+            child: NooriText(
               value,
               textAlign: TextAlign.end,
               style: const TextStyle(
@@ -625,7 +626,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         ),
         child: Column(
           children: [
-            Text(
+            NooriText(
               title,
               style: const TextStyle(
                 color: _danger,
@@ -634,7 +635,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            NooriText(
               _range(start, end),
               textAlign: TextAlign.center,
               style: const TextStyle(
@@ -701,7 +702,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      NooriText(
                         _s('নির্বাচিত তারিখ', 'Selected date'),
                         style: const TextStyle(
                           color: _muted,
@@ -709,7 +710,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(
+                      NooriText(
                         _gregorianLabel(date),
                         key: const Key('calendar_selected_date_label'),
                         style: const TextStyle(
@@ -728,11 +729,11 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               spacing: 11,
               runSpacing: 3,
               children: [
-                Text(
+                NooriText(
                   banglaLabel,
                   style: const TextStyle(color: noorIvory, fontSize: 12),
                 ),
-                Text(
+                NooriText(
                   hijriLabel,
                   style: const TextStyle(color: _muted, fontSize: 12),
                 ),
@@ -754,7 +755,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                       key: const Key('calendar_select_district'),
                       onPressed: _openDistrictPicker,
                       icon: const Icon(Icons.location_on_outlined, size: 16),
-                      label: Text(
+                      label: NooriText(
                         _districtName(district),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -778,7 +779,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 7),
                     minimumSize: const Size(44, 44),
                   ),
-                  label: Text(_todayLabel),
+                  label: NooriText(_todayLabel),
                 ),
                 IconButton(
                   key: const Key('calendar_open_date_picker'),
@@ -831,7 +832,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              NooriText(
                 _digits(day.day),
                 style: TextStyle(
                   color:
@@ -897,7 +898,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Flexible(
-                          child: Text(
+                          child: NooriText(
                             _monthLabel(date),
                             textAlign: TextAlign.center,
                           ),
@@ -932,7 +933,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                   for (var index = 0; index < 7; index++)
                     Expanded(
                       key: ValueKey('calendar_weekday_heading_$index'),
-                      child: Text(
+                      child: NooriText(
                         (_bn ? _weekdays : _enDays)[(index + 4) % 7],
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -1166,7 +1167,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              NooriText(
                 _s(
                   'এই সময়গুলোতে সালাত আদায় নিষিদ্ধ (ব্যতিক্রম: সূর্যাস্তকালীন একই দিনের আসর সালাত)',
                   'Avoid prayer during these periods. The same day’s Asr at sunset is an exception.',
@@ -1255,7 +1256,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        Text(
+        NooriText(
           _s(
             'হিসাবের পদ্ধতি: Adhan • $_calculationMethodLabel • $_asrMethodLabel • ${_timeZoneLabel(district)}। স্থানীয় মসজিদের সময়সূচির সঙ্গে মিলিয়ে নিন।',
             'Calculation: Adhan • $_calculationMethodLabel • $_asrMethodLabel • ${_timeZoneLabel(district)}. Check with your local mosque.',
@@ -1290,15 +1291,15 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                 (context) => [
                   PopupMenuItem(
                     value: -1,
-                    child: Text(_s('১ দিন পিছিয়ে', 'One day earlier')),
+                    child: NooriText(_s('১ দিন পিছিয়ে', 'One day earlier')),
                   ),
                   PopupMenuItem(
                     value: 0,
-                    child: Text(_s('কোনো পরিবর্তন নয়', 'No adjustment')),
+                    child: NooriText(_s('কোনো পরিবর্তন নয়', 'No adjustment')),
                   ),
                   PopupMenuItem(
                     value: 1,
-                    child: Text(_s('১ দিন এগিয়ে', 'One day later')),
+                    child: NooriText(_s('১ দিন এগিয়ে', 'One day later')),
                   ),
                 ],
           ),
@@ -1339,7 +1340,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
             return Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text(
+                child: NooriText(
                   _s(
                     'জেলার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।',
                     'Could not load districts. Try again.',
@@ -1475,7 +1476,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
+              child: NooriText(
                 label(index),
                 maxLines: 1,
                 style: TextStyle(
@@ -1511,7 +1512,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: NooriText(
                     _s('তারিখ নির্বাচন করুন', 'Choose date'),
                     style: TextStyle(
                       color: noorIvory,
@@ -1533,7 +1534,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: const StadiumBorder(),
                   ),
-                  child: Text(
+                  child: NooriText(
                     _s('আজ', 'Today'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
@@ -1549,7 +1550,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                   _s('বছর', 'Year'),
                 ])
                   Expanded(
-                    child: Text(
+                    child: NooriText(
                       label,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -1612,7 +1613,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: TextButton.styleFrom(foregroundColor: _muted),
-                  child: Text(_s('বাতিল', 'Cancel')),
+                  child: NooriText(_s('বাতিল', 'Cancel')),
                 ),
                 FilledButton(
                   onPressed:
@@ -1630,7 +1631,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                       borderRadius: BorderRadius.circular(13),
                     ),
                   ),
-                  child: Text(
+                  child: NooriText(
                     _s('ঠিক আছে', 'Apply'),
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),

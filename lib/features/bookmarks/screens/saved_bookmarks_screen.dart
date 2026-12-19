@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -35,7 +36,7 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
       appBar: AppBar(
         backgroundColor: noorEmerald,
         foregroundColor: noorIvory,
-        title: Text(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'),
+        title: NooriText(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'),
       ),
       body: FutureBuilder<List<Map<String, Object?>>>(
         future: _bookmarksFuture,
@@ -53,7 +54,7 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
                       : 'Could not load bookmarks. Please try again.',
               action: TextButton(
                 onPressed: _reload,
-                child: Text(bn ? 'আবার চেষ্টা করুন' : 'Try again'),
+                child: NooriText(bn ? 'আবার চেষ্টা করুন' : 'Try again'),
               ),
             );
           }
@@ -84,7 +85,7 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
                   textColor: noorIvory,
                   iconColor: noorGold,
                   leading: const Icon(Icons.bookmarks_rounded),
-                  title: Text(bn ? 'আমার সংরক্ষণ' : 'My collection'),
+                  title: NooriText(bn ? 'আমার সংরক্ষণ' : 'My collection'),
                 );
               final item = bookmarks[index - 1];
               final type = item['item_type'] as String? ?? '';
@@ -132,7 +133,7 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
               children: [
                 Icon(icon, size: 54, color: noorGold),
                 const SizedBox(height: 16),
-                Text(
+                NooriText(
                   text,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -153,8 +154,8 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
     return Card(
       child: ListTile(
         leading: const Icon(Icons.bookmark_outline_rounded),
-        title: Text(bn ? 'সংরক্ষিত আইটেম' : 'Saved item'),
-        subtitle: Text(id),
+        title: NooriText(bn ? 'সংরক্ষিত আইটেম' : 'Saved item'),
+        subtitle: NooriText(id),
       ),
     );
   }
@@ -194,12 +195,12 @@ class _QuranBookmarkTile extends StatelessWidget {
           return Card(
             child: ListTile(
               leading: const Icon(Icons.menu_book_rounded),
-              title: Text(
+              title: NooriText(
                 bengali
                     ? 'সূরা $surahNumber, আয়াত $ayahNumber'
                     : 'Surah $surahNumber, Ayah $ayahNumber',
               ),
-              subtitle: Text(
+              subtitle: NooriText(
                 bengali
                     ? 'আয়াতের তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দিয়ে আবার খুলুন।'
                     : 'Could not load this ayah. Check your connection and try again.',
@@ -248,7 +249,7 @@ class _QuranBookmarkTile extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: NooriText(
                           'Surah ${surah.nameBn}  •  ${bengali ? 'আয়াত' : 'Ayah'} $ayahNumber',
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: noorGold,
@@ -273,7 +274,7 @@ class _QuranBookmarkTile extends StatelessWidget {
                   const SizedBox(height: 8),
                   Directionality(
                     textDirection: TextDirection.rtl,
-                    child: Text(
+                    child: NooriText(
                       verse.arabic,
                       textAlign: TextAlign.right,
                       maxLines: 3,
@@ -285,7 +286,7 @@ class _QuranBookmarkTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     verse.translation,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
@@ -295,7 +296,7 @@ class _QuranBookmarkTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  NooriText(
                     bengali
                         ? 'সম্পূর্ণ আয়াত দেখতে চাপ দিন'
                         : 'Tap to open the full ayah',

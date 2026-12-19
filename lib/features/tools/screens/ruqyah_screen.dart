@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/app_strings.dart';
@@ -74,7 +75,7 @@ class RuqyahScreen extends ConsumerWidget {
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(bn ? 'রুকইয়াহ' : 'Ruqyah')),
+      appBar: AppBar(title: NooriText(bn ? 'রুকইয়াহ' : 'Ruqyah')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -82,7 +83,7 @@ class RuqyahScreen extends ConsumerWidget {
             color: scheme.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(
+              child: NooriText(
                 bn
                     ? 'রুকইয়াহ হলো কুরআনের আয়াত ও সহিহ দোয়ার মাধ্যমে আল্লাহর কাছে আশ্রয় ও আরোগ্য চাওয়া। নিচের আয়াতগুলো মনোযোগ দিয়ে পড়ুন।'
                     : 'Ruqyah is seeking Allah’s protection and healing through Quranic verses and authentic supplications. Recite the passages below attentively.',
@@ -101,7 +102,7 @@ class RuqyahScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
+                    NooriText(
                       bn ? item.titleBn : item.titleEn,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -111,7 +112,7 @@ class RuqyahScreen extends ConsumerWidget {
                     const SizedBox(height: 14),
                     Directionality(
                       textDirection: TextDirection.rtl,
-                      child: Text(
+                      child: NooriText(
                         item.arabic,
                         textAlign: TextAlign.right,
                         style: theme.textTheme.headlineSmall?.copyWith(
@@ -121,12 +122,12 @@ class RuqyahScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Text(
+                    NooriText(
                       bn ? item.meaningBn : item.meaningEn,
                       style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
                     ),
                     const SizedBox(height: 10),
-                    Text(
+                    NooriText(
                       item.reference,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
@@ -144,21 +145,21 @@ class RuqyahScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  NooriText(
                     bn ? 'সুন্নাহর নির্দেশনা' : 'Practice from the Sunnah',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     bn
                         ? 'আয়িশা (রা.) বর্ণনা করেন, রাসুলুল্লাহ (সা.) প্রতি রাতে ঘুমাতে যাওয়ার আগে সূরা ইখলাস, ফালাক ও নাস পড়ে দুই হাতের তালুতে ফুঁ দিতেন, তারপর শরীরের যতটুকু সম্ভব মুছে নিতেন। তিনি এটি তিনবার করতেন।'
                         : 'Aishah (ra) reported that before sleeping each night, the Messenger of Allah recited Al-Ikhlas, Al-Falaq and An-Nas into his cupped hands, blew gently and wiped over his body. He did this three times.',
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     bn ? 'সহিহ আল-বুখারি ৫০১৭' : 'Sahih al-Bukhari 5017',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.primary,
@@ -166,14 +167,14 @@ class RuqyahScreen extends ConsumerWidget {
                     ),
                   ),
                   const Divider(height: 24),
-                  Text(
+                  NooriText(
                     bn
                         ? 'আয়িশা (রা.) আরও বর্ণনা করেন, পরিবারের কেউ অসুস্থ হলে রাসুলুল্লাহ (সা.) মু‘আওয়িযাত পড়ে তার ওপর ফুঁ দিতেন।'
                         : 'Aishah (ra) also reported that when a member of his household was ill, the Prophet recited the Mu‘awwidhat and blew over them.',
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     bn ? 'সহিহ মুসলিম ২১৯২a' : 'Sahih Muslim 2192a',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.primary,
@@ -185,7 +186,7 @@ class RuqyahScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          NooriText(
             bn
                 ? 'গুরুত্বপূর্ণ: রুকইয়াহ চিকিৎসার বিকল্প নয়। অসুস্থতা বা উপসর্গ থাকলে প্রয়োজনীয় চিকিৎসা নিন। অজানা মন্ত্র, তাবিজ বা শিরকযুক্ত পদ্ধতি থেকে দূরে থাকুন।'
                 : 'Important: Ruqyah is not a substitute for medical care. Seek appropriate treatment for illness or symptoms. Avoid unknown incantations, amulets and practices involving shirk.',

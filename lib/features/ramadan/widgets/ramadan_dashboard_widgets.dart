@@ -2,6 +2,7 @@ import 'dart:ui' show FontFeature;
 
 import 'package:hijri_date_time/hijri_date_time.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -90,7 +91,7 @@ class RamadanStatusPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (label != null)
-                  Text(
+                  NooriText(
                     label!,
                     style: const TextStyle(
                       color: Color(0xFFD3E7DA),
@@ -130,7 +131,7 @@ class RamadanCountdownText extends StatelessWidget {
   Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
     alignment: Alignment.centerLeft,
-    child: Text(
+    child: NooriText(
       text,
       maxLines: 1,
       softWrap: false,
@@ -168,7 +169,7 @@ class RamadanLocationChip extends StatelessWidget {
               const Icon(Icons.location_on_outlined, color: noorGold, size: 16),
               const SizedBox(width: 4),
               Expanded(
-                child: Text(
+                child: NooriText(
                   cityName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -280,7 +281,7 @@ class _RamadanMealTime extends StatelessWidget {
       children: [
         Icon(icon, color: noorGold, size: 22),
         const SizedBox(height: 6),
-        Text(
+        NooriText(
           title,
           style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w700),
         ),
@@ -288,7 +289,7 @@ class _RamadanMealTime extends StatelessWidget {
         FittedBox(
           alignment: Alignment.centerLeft,
           fit: BoxFit.scaleDown,
-          child: Text(
+          child: NooriText(
             time,
             softWrap: false,
             style: const TextStyle(
@@ -301,7 +302,7 @@ class _RamadanMealTime extends StatelessWidget {
         ),
         if (note != null) ...[
           const SizedBox(height: 3),
-          Text(
+          NooriText(
             note!,
             style: const TextStyle(color: Color(0xFFD2E5D8), fontSize: 11),
           ),
@@ -401,7 +402,7 @@ class RamadanCornerTeaser extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
+                          child: NooriText(
                             bn ? 'রমজান কর্নার' : 'Ramadan Corner',
                             style: const TextStyle(
                               color: noorGold,
@@ -435,7 +436,7 @@ class RamadanCornerTeaser extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    NooriText(
                       bn
                           ? 'সেহরি ও ইফতারের সময়সূচি দেখুন'
                           : 'View the Suhoor and Iftar timetable',
@@ -483,7 +484,7 @@ class _TeaserTile extends StatelessWidget {
               Icon(icon, size: 15, color: noorGold),
               const SizedBox(width: 5),
               Expanded(
-                child: Text(
+                child: NooriText(
                   label,
                   style: const TextStyle(
                     color: Color(0xFFD2E4D7),
@@ -494,7 +495,7 @@ class _TeaserTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          Text(
+          NooriText(
             value,
             style: const TextStyle(
               color: noorIvory,

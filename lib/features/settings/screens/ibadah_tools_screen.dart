@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/app_strings.dart';
@@ -543,7 +544,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
               onTap: () => _openSection(IbadahToolsSection.dailyAmal),
             ),
             const SizedBox(height: 18),
-            Text(
+            NooriText(
               bn ? 'আরও জানুন' : 'Explore',
               style: const TextStyle(
                 color: noorGold,
@@ -622,6 +623,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                         ),
                         const SizedBox(height: 12),
                         TextField(
+                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
                           key: const Key('asma_name_search'),
                           controller: _searchController,
                           style: const TextStyle(color: noorIvory),
@@ -717,7 +719,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
+                        NooriText(
                           bn
                               ? 'দেখানো হচ্ছে ${strings.digits(visible.length)} / ${strings.digits(_names.length)}'
                               : 'Showing ${visible.length} / ${_names.length}',
@@ -737,7 +739,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                   SliverPadding(
                     padding: const EdgeInsets.all(15),
                     sliver: SliverToBoxAdapter(
-                      child: Text(
+                      child: NooriText(
                         _favoritesOnly && _favorites.isEmpty
                             ? (bn
                                 ? 'এখনো কোনো নাম প্রিয় তালিকায় নেই।'
@@ -807,7 +809,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                       Icon(icon, color: color, size: 17),
                       const SizedBox(width: 5),
                       Flexible(
-                        child: Text(
+                        child: NooriText(
                           label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -836,7 +838,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       collapsedIconColor: noorGold,
       iconColor: noorGold,
       leading: const Icon(Icons.info_outline, color: noorGold, size: 19),
-      title: Text(
+      title: NooriText(
         bn ? 'তথ্যসূত্র ও তালিকা সম্পর্কে' : 'Sources and notes',
         style: const TextStyle(
           color: noorGold,
@@ -847,14 +849,14 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       childrenPadding: const EdgeInsets.only(bottom: 8),
       children: [
-        Text(
+        NooriText(
           bn
               ? '৯৯ নামের মূল হাদিস সহিহ। প্রচলিত নির্দিষ্ট তালিকাটির বর্ণনা ও সনদ নিয়ে মুহাদ্দিসদের আলোচনা আছে।'
               : 'The hadith affirming 99 names is authentic. Scholars have discussed the transmission of the customary list.',
           style: const TextStyle(color: noorIvory, height: 1.45, fontSize: 13),
         ),
         const SizedBox(height: 7),
-        Text(
+        NooriText(
           bn
               ? 'সূরা আল-আ‘রাফ ৭:১৮০, সূরা আল-হাশর ৫৯:২৪, সহিহ বুখারি ২৭৩৬। প্রচলিত তালিকা: জামি‘ আত-তিরমিজি ৩৫০৭।'
               : 'Quran 7:180, 59:24 and Sahih al-Bukhari 2736. Customary list: Jami at-Tirmidhi 3507.',
@@ -891,7 +893,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
             child: SizedBox.square(
               dimension: 35,
               child: Center(
-                child: Text(
+                child: NooriText(
                   strings.digits(name.number),
                   style: const TextStyle(
                     color: noorGold,
@@ -906,7 +908,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final arabic = Text(
+                final arabic = NooriText(
                   name.arabic,
                   key: Key('asma_arabic_${name.number}'),
                   textDirection: TextDirection.rtl,
@@ -921,7 +923,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    NooriText(
                       name.transliteration,
                       key: Key('asma_pronunciation_${name.number}'),
                       textAlign: TextAlign.start,
@@ -933,7 +935,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    NooriText(
                       bn ? name.bn : name.en,
                       key: Key('asma_meaning_${name.number}'),
                       textAlign: TextAlign.start,
@@ -1032,7 +1034,7 @@ class _AsmaLibraryHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    NooriText(
                       title,
                       style: const TextStyle(
                         color: noorGold,
@@ -1041,7 +1043,7 @@ class _AsmaLibraryHero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Text(
+                    NooriText(
                       subtitle,
                       style: const TextStyle(
                         color: noorIvory,
@@ -1050,7 +1052,7 @@ class _AsmaLibraryHero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    NooriText(
                       offlineLabel,
                       style: const TextStyle(
                         color: Color(0xFFD3E6DA),
@@ -1076,7 +1078,7 @@ class _AsmaLibraryHero extends StatelessWidget {
                     child: SizedBox.square(
                       dimension: 48,
                       child: Center(
-                        child: Text(
+                        child: NooriText(
                           number,
                           style: const TextStyle(
                             color: noorGold,
@@ -1154,7 +1156,7 @@ class _OverviewHero extends StatelessWidget {
                     Icon(icon, size: 23, color: noorGold),
                     const SizedBox(width: 7),
                     Expanded(
-                      child: Text(
+                      child: NooriText(
                         headline,
                         style: const TextStyle(
                           color: noorGold,
@@ -1166,7 +1168,7 @@ class _OverviewHero extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 7),
-                Text(
+                NooriText(
                   description,
                   style: const TextStyle(color: noorIvory, fontSize: 13),
                 ),
@@ -1182,7 +1184,7 @@ class _OverviewHero extends StatelessWidget {
                       horizontal: 8,
                       vertical: 4,
                     ),
-                    child: Text(
+                    child: NooriText(
                       badge,
                       style: const TextStyle(
                         color: noorIvory,
@@ -1249,7 +1251,7 @@ class _OverviewTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        NooriText(
                           title,
                           style: const TextStyle(
                             color: noorIvory,
@@ -1258,7 +1260,7 @@ class _OverviewTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
+                        NooriText(
                           note,
                           style: const TextStyle(
                             color: Color(0xFFCBDFD3),
@@ -1271,7 +1273,7 @@ class _OverviewTile extends StatelessWidget {
                   if (count case final countLabel?)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Text(
+                      child: NooriText(
                         countLabel,
                         style: TextStyle(
                           color: accent,

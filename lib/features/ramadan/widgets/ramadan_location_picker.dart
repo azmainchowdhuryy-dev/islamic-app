@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/bn_digits.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -115,7 +116,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            NooriText(
                               badge,
                               style: const TextStyle(
                                 color: Color(0xFFDDDFC5),
@@ -124,7 +125,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
+                            NooriText(
                               widget.title,
                               style: const TextStyle(
                                 color: noorGold,
@@ -133,7 +134,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            NooriText(
                               bn
                                   ? 'সেহরি ও ইফতারের সময়ের জন্য'
                                   : 'For your Suhoor and Iftar times',
@@ -164,6 +165,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     TextField(
+                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
                       key: const Key('ramadan_location_search'),
                       style: TextStyle(color: tone),
                       decoration: InputDecoration(
@@ -191,7 +193,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                           ),
                     ),
                     const SizedBox(height: 10),
-                    Text(
+                    NooriText(
                       bn
                           ? '$count${widget.districtName == null ? 'টি জেলা' : 'টি উপজেলা'}'
                           : '$count ${widget.districtName == null ? 'districts' : 'upazilas'}',
@@ -208,7 +210,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
             if (options.isEmpty) {
               return Padding(
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 22),
-                child: Text(
+                child: NooriText(
                   bn
                       ? 'কোনো লোকেশন মেলেনি। অন্য বানানে চেষ্টা করো।'
                       : 'No locations matched. Try a different spelling.',
@@ -274,7 +276,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                NooriText(
                                   widget.localizedName(option),
                                   style: TextStyle(
                                     color: tone,
@@ -283,7 +285,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                                   ),
                                 ),
                                 if (secondary.isNotEmpty)
-                                  Text(
+                                  NooriText(
                                     secondary,
                                     style: TextStyle(
                                       color: muted,

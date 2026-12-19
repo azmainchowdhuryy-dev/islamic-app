@@ -5,6 +5,7 @@ import 'prayer_tools.dart';
 import 'amal_dashboard.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../../shared/widgets/noor_rating_card.dart';
@@ -85,7 +86,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
+              content: NooriText(
                 'নোটিফিকেশন অনুমতি না দিলে রিমাইন্ডার চালু হবে না।',
               ),
             ),
@@ -181,7 +182,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               ref.read(settingsProvider).lang == 'bn'
                   ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
                   : 'Unable to open the Privacy Policy.',
@@ -193,7 +194,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               ref.read(settingsProvider).lang == 'bn'
                   ? 'প্রাইভেসি পলিসি খোলা যায়নি।'
                   : 'Unable to open the Privacy Policy.',
@@ -213,7 +214,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               ref.read(settingsProvider).lang == 'bn'
                   ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
                   : 'Unable to open account deletion instructions.',
@@ -225,7 +226,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               ref.read(settingsProvider).lang == 'bn'
                   ? 'অ্যাকাউন্ট মুছে ফেলার নির্দেশনা খোলা যায়নি।'
                   : 'Unable to open account deletion instructions.',
@@ -248,14 +249,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  title: Text(
+                  title: NooriText(
                     bn ? 'যোগাযোগ করুন' : 'Contact Us',
                     style: const TextStyle(
                       color: noorGold,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  subtitle: Text(
+                  subtitle: NooriText(
                     bn ? 'সমস্যা ও মতামত জানান' : 'Problems and feedback',
                     style: const TextStyle(color: noorIvory),
                   ),
@@ -264,7 +265,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   textColor: noorIvory,
                   iconColor: noorGold,
                   leading: const Icon(Icons.email),
-                  title: const Text('azmain93@gmail.com'),
+                  title: const NooriText('azmain93@gmail.com'),
                   trailing: const Icon(Icons.copy),
                   onTap: () async {
                     await Clipboard.setData(
@@ -277,7 +278,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   textColor: noorIvory,
                   iconColor: noorGold,
                   leading: const Icon(Icons.phone),
-                  title: const Text('+8801750888880'),
+                  title: const NooriText('+8801750888880'),
                   trailing: const Icon(Icons.copy),
                   onTap: () async {
                     await Clipboard.setData(
@@ -310,11 +311,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       child: ListTile(
         key: const Key('more_personal_profile'),
         leading: const Icon(Icons.badge_outlined, color: noorGold),
-        title: Text(
+        title: NooriText(
           bn ? 'ব্যক্তিগত প্রোফাইল' : 'Personal profile',
           style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800),
         ),
-        subtitle: Text(
+        subtitle: NooriText(
           profile.name.isNotEmpty
               ? profile.name
               : (bn
@@ -369,7 +370,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
+                    NooriText(
                       bn ? 'নূরী অ্যাকাউন্ট' : 'Noori account',
                       style: const TextStyle(
                         color: noorIvory,
@@ -378,7 +379,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       ),
                     ),
                     if (displayName != null)
-                      Text(
+                      NooriText(
                         displayName,
                         key: const Key('more_google_account_name'),
                         maxLines: 1,
@@ -389,7 +390,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         ),
                       ),
                     if (user?.email case final email?)
-                      Text(
+                      NooriText(
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -409,7 +410,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             : Icons.manage_accounts_outlined,
                         size: 19,
                       ),
-                      label: Text(
+                      label: NooriText(
                         user == null
                             ? (bn ? 'Google দিয়ে লগইন' : 'Sign in with Google')
                             : (bn ? 'অ্যাকাউন্ট পরিচালনা' : 'Manage account'),
@@ -446,7 +447,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             children: [
               Icon(icon, color: noorGold, size: 23),
               const SizedBox(height: 4),
-              Text(
+              NooriText(
                 label,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -456,7 +457,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(
+              NooriText(
                 value,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -493,7 +494,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               const Icon(Icons.bar_chart_rounded, color: noorGold),
               const SizedBox(width: 7),
               Expanded(
-                child: Text(
+                child: NooriText(
                   bn
                       ? 'আমার ইবাদতের অগ্রগতি'
                       : s.lang == 'hi'
@@ -672,7 +673,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               borderRadius: BorderRadius.circular(15),
             ),
             leading: Icon(icon, color: noorGold, size: 28),
-            title: Text(
+            title: NooriText(
               title,
               style: const TextStyle(
                 color: noorIvory,
@@ -743,7 +744,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text(
+            title: NooriText(
               bn ? 'ধর্মীয় তথ্যের ভুল জানান' : 'Report a content error',
             ),
             content: SizedBox(
@@ -752,6 +753,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
+                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
                     controller: reference,
                     decoration: InputDecoration(
                       labelText:
@@ -761,6 +763,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     ),
                   ),
                   TextField(
+                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
                     controller: detail,
                     maxLines: 3,
                     decoration: InputDecoration(
@@ -774,11 +777,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: Text(bn ? 'বাতিল' : 'Cancel'),
+                child: NooriText(bn ? 'বাতিল' : 'Cancel'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(bn ? 'রিপোর্ট শেয়ার করুন' : 'Share report'),
+                child: NooriText(bn ? 'রিপোর্ট শেয়ার করুন' : 'Share report'),
               ),
             ],
           ),
@@ -807,7 +810,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         if (mounted)
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
+              content: NooriText(
                 bn
                     ? 'রিপোর্ট শেয়ার করা যায়নি'
                     : 'Could not open the share sheet',
@@ -848,7 +851,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       sections: switch (entry) {
                         MoreUtility.settings => [
                           SwitchListTile(
-                            title: Text(
+                            title: NooriText(
                               bn
                                   ? 'বড় লেখা'
                                   : s.lang == 'hi'
@@ -894,7 +897,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                       'Dhaka';
                                   return ListTile(
                                     leading: const Icon(Icons.location_on),
-                                    title: Text(
+                                    title: NooriText(
                                       s.lang == 'bn'
                                           ? 'দেশ / শহর / জেলা'
                                           : s.lang == 'hi'
@@ -905,7 +908,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                           ? 'ملک، شہر یا ضلع'
                                           : 'Country / city / district',
                                     ),
-                                    subtitle: Text(name),
+                                    subtitle: NooriText(name),
                                     onTap:
                                         cities.valueOrNull == null
                                             ? null
@@ -915,7 +918,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               ),
                               ListTile(
                                 leading: const Icon(Icons.language),
-                                title: Text(t('language')),
+                                title: NooriText(t('language')),
                                 trailing: DropdownButton<String>(
                                   key: const Key('app_language'),
                                   value: s.lang,
@@ -923,7 +926,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                     for (final item in appLanguages.entries)
                                       DropdownMenuItem(
                                         value: item.key,
-                                        child: Text(item.value),
+                                        child: NooriText(item.value),
                                       ),
                                   ],
                                   onChanged: (v) async {
@@ -948,22 +951,22 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               ),
                               ListTile(
                                 leading: const Icon(Icons.dark_mode),
-                                title: Text(t('theme')),
+                                title: NooriText(t('theme')),
                                 trailing: DropdownButton<ThemeMode>(
                                   value: s.themeMode,
                                   underline: const SizedBox.shrink(),
                                   items: [
                                     DropdownMenuItem(
                                       value: ThemeMode.system,
-                                      child: Text(t('theme_system')),
+                                      child: NooriText(t('theme_system')),
                                     ),
                                     DropdownMenuItem(
                                       value: ThemeMode.light,
-                                      child: Text(t('theme_light')),
+                                      child: NooriText(t('theme_light')),
                                     ),
                                     DropdownMenuItem(
                                       value: ThemeMode.dark,
-                                      child: Text(t('theme_dark')),
+                                      child: NooriText(t('theme_dark')),
                                     ),
                                   ],
                                   onChanged: (v) {
@@ -983,7 +986,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                   12,
                                   0,
                                 ),
-                                child: Text(
+                                child: NooriText(
                                   t('font_size'),
                                   style: TextStyle(
                                     color:
@@ -1019,7 +1022,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             children: [
                               SwitchListTile(
                                 key: const Key('prayer_notifications_switch'),
-                                title: Text(
+                                title: NooriText(
                                   s.lang == 'bn'
                                       ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
                                       : s.lang == 'hi'
@@ -1030,7 +1033,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                       ? 'پانچ نمازوں کی اطلاعات'
                                       : 'Five daily prayer notifications',
                                 ),
-                                subtitle: Text(
+                                subtitle: NooriText(
                                   s.lang == 'bn'
                                       ? 'নির্বাচিত এলাকার ওয়াক্ত অনুযায়ী। Android-এর ব্যাটারি সেটিংসের কারণে দেরি হতে পারে।'
                                       : 'Follows the selected location’s prayer times. Android battery settings can delay delivery.',
@@ -1046,7 +1049,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               PrayerTools(prefs, bn),
                               SwitchListTile(
                                 key: const Key('adhkar_notifications_switch'),
-                                title: Text(
+                                title: NooriText(
                                   s.lang == 'bn'
                                       ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
                                       : s.lang == 'hi'
@@ -1057,7 +1060,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                       ? 'صبح و شام کے اذکار'
                                       : 'Morning and evening adhkar reminders',
                                 ),
-                                subtitle: Text(
+                                subtitle: NooriText(
                                   s.lang == 'bn'
                                       ? 'প্রতিদিন দুই সময়ে মনে করিয়ে দেবে'
                                       : 'A daily reminder at two selected times',
@@ -1072,7 +1075,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               const Divider(height: 1),
                               SwitchListTile(
                                 key: const Key('friday_notifications_switch'),
-                                title: Text(
+                                title: NooriText(
                                   bn
                                       ? 'জুমার দরুদ ও আল-কাহফ'
                                       : s.lang == 'hi'
@@ -1083,7 +1086,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                       ? 'جمعہ کا درود اور سورۃ الکہف'
                                       : 'Friday salawat and Al-Kahf',
                                 ),
-                                subtitle: Text(
+                                subtitle: NooriText(
                                   bn
                                       ? 'আল-কাহফ: বৃহস্পতিবার রাত ৮টা ও শুক্রবার সকাল ৮টা। দরুদ: শুক্রবার বিকেল ৩টা। নির্বাচিত লোকেশনের সময়।'
                                       : 'Al-Kahf: Thursday 8 PM and Friday 8 AM. Salawat: Friday 3 PM. Uses your selected location’s time.',
@@ -1100,12 +1103,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 ListTile(
                                   key: const Key('morning_adhkar_time'),
                                   leading: const Icon(Icons.wb_sunny_outlined),
-                                  title: Text(
+                                  title: NooriText(
                                     s.lang == 'bn'
                                         ? 'সকালের সময়'
                                         : 'Morning time',
                                   ),
-                                  trailing: Text(
+                                  trailing: NooriText(
                                     _timeLabel(_morningHour, _morningMinute),
                                   ),
                                   onTap:
@@ -1116,12 +1119,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                   leading: const Icon(
                                     Icons.nights_stay_outlined,
                                   ),
-                                  title: Text(
+                                  title: NooriText(
                                     s.lang == 'bn'
                                         ? 'সন্ধ্যার সময়'
                                         : 'Evening time',
                                   ),
-                                  trailing: Text(
+                                  trailing: NooriText(
                                     _timeLabel(_eveningHour, _eveningMinute),
                                   ),
                                   onTap:
@@ -1134,7 +1137,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         MoreUtility.help => [
                           ListTile(
                             leading: const Icon(Icons.menu_book),
-                            title: Text(
+                            title: NooriText(
                               bn
                                   ? 'কুরআন ও তিলাওয়াতের তথ্যসূত্র'
                                   : s.lang == 'hi'
@@ -1155,12 +1158,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           ),
                           ListTile(
                             leading: const Icon(Icons.flag_outlined),
-                            title: Text(
+                            title: NooriText(
                               bn
                                   ? 'কুরআন, হাদিস বা দোয়ার ভুল জানান'
                                   : 'Report Quran, Hadith or Dua text',
                             ),
-                            subtitle: Text(
+                            subtitle: NooriText(
                               bn
                                   ? 'বিষয় ও নম্বর লিখে শেয়ার করুন'
                                   : 'Share the item and reference for review',
@@ -1171,7 +1174,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             children: [
                               ListTile(
                                 leading: const Icon(Icons.support_agent),
-                                title: Text(
+                                title: NooriText(
                                   s.lang == 'bn'
                                       ? 'যোগাযোগ করুন'
                                       : 'Contact Us',
@@ -1181,7 +1184,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               ListTile(
                                 key: const Key('more_privacy_policy'),
                                 leading: const Icon(Icons.privacy_tip_outlined),
-                                title: Text(
+                                title: NooriText(
                                   s.lang == 'bn'
                                       ? 'প্রাইভেসি পলিসি'
                                       : 'Privacy Policy',
@@ -1191,7 +1194,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               ListTile(
                                 key: const Key('more_account_deletion'),
                                 leading: const Icon(Icons.delete_outline),
-                                title: Text(
+                                title: NooriText(
                                   s.lang == 'bn'
                                       ? 'অ্যাকাউন্ট মুছে ফেলা'
                                       : 'Delete Account',
@@ -1228,7 +1231,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               Icons.account_balance_wallet_outlined,
               color: noorGold,
             ),
-            title: Text(account.key),
+            title: NooriText(account.key),
             subtitle: SelectableText(account.value),
             trailing: IconButton(
               tooltip: bn ? 'নম্বর কপি করুন' : 'Copy number',
@@ -1238,7 +1241,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(bn ? 'নম্বর কপি হয়েছে' : 'Number copied'),
+                      content: NooriText(bn ? 'নম্বর কপি হয়েছে' : 'Number copied'),
                     ),
                   );
                 }
@@ -1247,7 +1250,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ),
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(
+          child: NooriText(
             bn
                 ? 'পেমেন্টের আগে নম্বর যাচাই করুন।'
                 : 'Verify the number before payment.',

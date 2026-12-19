@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -37,7 +38,7 @@ class HadithDetailScreen extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: NooriText(
                     lang == 'bn' ? hadith.category : hadith.categoryEn,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: noorGold,
@@ -46,7 +47,7 @@ class HadithDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 if (hadith.grade.isNotEmpty)
-                  Text(
+                  NooriText(
                     hadith.grade,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: noorIvory.withValues(alpha: .8),
@@ -58,7 +59,7 @@ class HadithDetailScreen extends ConsumerWidget {
               const SizedBox(height: 14),
               if (hadith.id == 'bukhari-1' ||
                   hadith.id.startsWith('noor-special-'))
-                Text(
+                NooriText(
                   lang == 'bn'
                       ? 'আরবি বর্ণনার অংশ'
                       : 'Excerpt from the Arabic narration',
@@ -66,7 +67,7 @@ class HadithDetailScreen extends ConsumerWidget {
                 ),
               Directionality(
                 textDirection: TextDirection.rtl,
-                child: Text(
+                child: NooriText(
                   hadith.arabicText,
                   textAlign: TextAlign.right,
                   style: theme.textTheme.headlineSmall?.copyWith(
@@ -77,7 +78,7 @@ class HadithDetailScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 14),
-            Text(
+            NooriText(
               hadith.translationSource.contains('সংক্ষিপ্ত')
                   ? (lang == 'bn'
                       ? 'সংক্ষিপ্ত বাংলা ভাবার্থ'
@@ -89,7 +90,7 @@ class HadithDetailScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 5),
-            Text(
+            NooriText(
               lang == 'bn'
                   ? hadith.banglaTranslation
                   : hadith.englishTranslation,
@@ -100,7 +101,7 @@ class HadithDetailScreen extends ConsumerWidget {
             ),
             if (hadith.narrator.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
+              NooriText(
                 hadith.narrator,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: noorIvory.withValues(alpha: .8),
@@ -108,7 +109,7 @@ class HadithDetailScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 4),
-            Text(
+            NooriText(
               '${strings.t('source')}: ${hadith.source}  •  '
               '${strings.t('reference')}: ${hadith.reference}',
               style: theme.textTheme.bodySmall?.copyWith(

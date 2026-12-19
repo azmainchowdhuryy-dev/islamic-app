@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -144,12 +145,12 @@ class _MainShellState extends ConsumerState<MainShell>
       builder:
           (dialogContext) => AlertDialog(
             icon: const Icon(Icons.notifications_active_outlined, size: 34),
-            title: Text(
+            title: NooriText(
               lang == 'bn'
                   ? 'নামাজের সময় নোটিফিকেশন চালু করবেন?'
                   : 'Turn on prayer time notifications?',
             ),
-            content: Text(
+            content: NooriText(
               lang == 'bn'
                   ? 'নির্বাচিত এলাকার ওয়াক্ত অনুযায়ী নূরী মনে করিয়ে দেবে। Android-এর ব্যাটারি সেটিংসের কারণে নোটিফিকেশন দেরিতে আসতে পারে।'
                   : 'Noori schedules reminders for the prayer times in your selected location. Android battery settings may delay delivery.',
@@ -158,12 +159,12 @@ class _MainShellState extends ConsumerState<MainShell>
               TextButton(
                 key: const Key('prayer_notification_prompt_later'),
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(lang == 'bn' ? 'এখন নয়' : 'Not now'),
+                child: NooriText(lang == 'bn' ? 'এখন নয়' : 'Not now'),
               ),
               FilledButton(
                 key: const Key('prayer_notification_prompt_agree'),
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
+                child: NooriText(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
               ),
             ],
           ),
@@ -185,7 +186,7 @@ class _MainShellState extends ConsumerState<MainShell>
         await NoorNotificationService.instance.syncFromPreferences(prefs);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               lang == 'bn'
                   ? 'নামাজের সময়ের নোটিফিকেশন চালু হয়েছে।'
                   : 'Prayer time notifications are enabled.',
@@ -196,7 +197,7 @@ class _MainShellState extends ConsumerState<MainShell>
         await _scheduleNextPrompt(prefs);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               lang == 'bn'
                   ? 'নোটিফিকেশন অনুমতি পাওয়া যায়নি। ৭ দিন পর আবার জিজ্ঞেস করা হবে।'
                   : 'Notification permission was not granted. We will ask again in 7 days.',
@@ -250,12 +251,12 @@ class _MainShellState extends ConsumerState<MainShell>
       builder:
           (dialogContext) => AlertDialog(
             icon: const Icon(Icons.wb_twilight_rounded, size: 34),
-            title: Text(
+            title: NooriText(
               lang == 'bn'
                   ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার চালু করবেন?'
                   : 'Turn on morning and evening adhkar reminders?',
             ),
-            content: Text(
+            content: NooriText(
               lang == 'bn'
                   ? 'প্রতিদিন সকালে ও সন্ধ্যায় মাসনুন যিকির ও দোয়া পড়ার কথা নূরী আপনাকে মনে করিয়ে দেবে।'
                   : 'Noori can remind you to read the morning and evening adhkar every day.',
@@ -263,11 +264,11 @@ class _MainShellState extends ConsumerState<MainShell>
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(lang == 'bn' ? 'এখন নয়' : 'Not now'),
+                child: NooriText(lang == 'bn' ? 'এখন নয়' : 'Not now'),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
+                child: NooriText(lang == 'bn' ? 'চালু করুন' : 'Turn on'),
               ),
             ],
           ),
@@ -287,7 +288,7 @@ class _MainShellState extends ConsumerState<MainShell>
         await NoorNotificationService.instance.syncFromPreferences(prefs);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               lang == 'bn'
                   ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার চালু হয়েছে।'
                   : 'Morning and evening reminders are enabled.',

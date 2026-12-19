@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/noori_backup_service.dart';
 
@@ -46,8 +47,8 @@ class _BackupPanelState extends State<NooriBackupPanel> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text(b ? 'ব্যাকআপ ফিরিয়ে আনবেন?' : 'Restore backup?'),
-            content: Text(
+            title: NooriText(b ? 'ব্যাকআপ ফিরিয়ে আনবেন?' : 'Restore backup?'),
+            content: NooriText(
               b
                   ? 'এটি বর্তমান বুকমার্ক, তাসবিহ ও নামাজের হিসাব এবং সংরক্ষিত সেটিংসের জায়গায় ব্যাকআপের তথ্য বসাবে। গুগল লগইন বদলাবে না।'
                   : 'This replaces saved bookmarks, Tasbih, prayer records and settings with the backup. Google sign-in is unchanged.',
@@ -55,11 +56,11 @@ class _BackupPanelState extends State<NooriBackupPanel> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: Text(b ? 'বাতিল' : 'Cancel'),
+                child: NooriText(b ? 'বাতিল' : 'Cancel'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(b ? 'ফিরিয়ে আনুন' : 'Restore'),
+                child: NooriText(b ? 'ফিরিয়ে আনুন' : 'Restore'),
               ),
             ],
           ),
@@ -91,12 +92,12 @@ class _BackupPanelState extends State<NooriBackupPanel> {
   }
 
   void message(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: NooriText(text)));
   @override
   Widget build(BuildContext context) => ExpansionTile(
     leading: const Icon(Icons.cloud_outlined),
-    title: Text(widget.bengali ? 'ব্যাকআপ ও রিস্টোর' : 'Backup and restore'),
-    subtitle: Text(
+    title: NooriText(widget.bengali ? 'ব্যাকআপ ও রিস্টোর' : 'Backup and restore'),
+    subtitle: NooriText(
       widget.bengali
           ? 'ফোনে বা নিজের বেছে নেওয়া ফাইলে'
           : 'On your phone or a file you choose',
@@ -104,10 +105,10 @@ class _BackupPanelState extends State<NooriBackupPanel> {
     children: [
       ListTile(
         leading: const Icon(Icons.upload_file),
-        title: Text(
+        title: NooriText(
           widget.bengali ? 'ব্যাকআপ ফাইলে সংরক্ষণ' : 'Save a backup file',
         ),
-        subtitle: Text(
+        subtitle: NooriText(
           widget.bengali
               ? 'ব্যক্তিগত তথ্য নিজের নির্বাচিত ফাইলে থাকবে'
               : 'Personal data is written to the file location you select',
@@ -116,7 +117,7 @@ class _BackupPanelState extends State<NooriBackupPanel> {
       ),
       ListTile(
         leading: const Icon(Icons.restore),
-        title: Text(
+        title: NooriText(
           widget.bengali ? 'ব্যাকআপ ফিরিয়ে আনুন' : 'Restore from backup',
         ),
         onTap: busy ? null : restore,
@@ -124,7 +125,7 @@ class _BackupPanelState extends State<NooriBackupPanel> {
       if (busy) const LinearProgressIndicator(),
       Padding(
         padding: const EdgeInsets.all(12),
-        child: Text(
+        child: NooriText(
           widget.bengali
               ? 'ব্যাকআপে বুকমার্ক, তাসবিহ, নামাজের হিসাব ও সেটিংস থাকে। লগইন তথ্য, GPS অবস্থান এবং নামানো অডিও এতে থাকে না।'
               : 'Includes bookmarks, Tasbih, prayer logs and preferences. Sign-in credentials, GPS coordinates and downloaded audio are excluded.',

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/localization/bn_digits.dart';
@@ -95,7 +96,7 @@ class _AmalCardState extends ConsumerState<AmalCard> {
             if (selected == null) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(
+                  content: NooriText(
                     bn
                         ? 'নামাজের লোকেশন বেছে নিন'
                         : 'Select your prayer location',
@@ -126,7 +127,7 @@ class _AmalCardState extends ConsumerState<AmalCard> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(_title(bn), style: _text(20, noorGold, true)),
+                      child: NooriText(_title(bn), style: _text(20, noorGold, true)),
                     ),
                     const Icon(Icons.chevron_right_rounded, color: noorGold),
                   ],
@@ -147,12 +148,12 @@ class _AmalCardState extends ConsumerState<AmalCard> {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 spacing: 6,
                                 children: [
-                                  Text(
+                                  NooriText(
                                     bn ? 'আজকের নামাজ' : 'Prayers today',
                                     style: _text(14),
                                   ),
-                                  Text(count, style: _text(20, noorGold, true)),
-                                  if (bn) Text('ওয়াক্ত', style: _text(13)),
+                                  NooriText(count, style: _text(20, noorGold, true)),
+                                  if (bn) NooriText('ওয়াক্ত', style: _text(13)),
                                 ],
                               ),
                               const SizedBox(height: 7),
@@ -201,14 +202,14 @@ class _AmalCardState extends ConsumerState<AmalCard> {
                         ),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text(
+                          child: NooriText(
                             bn ? 'পরবর্তী জামাত' : 'Next congregation',
                             style: _text(14),
                           ),
                         ),
                       ],
                     ),
-                    Text(nextText, style: _text(14, noorGold, true)),
+                    NooriText(nextText, style: _text(14, noorGold, true)),
                   ],
                 ),
               ],
@@ -251,7 +252,7 @@ class _AmalCardState extends ConsumerState<AmalCard> {
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
+          child: NooriText(
             label,
             style: _text(11.5, upcoming && !done ? noorGold : _muted),
           ),
@@ -309,15 +310,15 @@ class _AmalDashboardState extends State<AmalDashboard> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ListTile(title: Text('$name · ${_clock(current, bn)}')),
+                  ListTile(title: NooriText('$name · ${_clock(current, bn)}')),
                   ListTile(
                     leading: const Icon(Icons.edit_outlined),
-                    title: Text(bn ? 'সময় পরিবর্তন করুন' : 'Change time'),
+                    title: NooriText(bn ? 'সময় পরিবর্তন করুন' : 'Change time'),
                     onTap: () => Navigator.pop(sheet, true),
                   ),
                   ListTile(
                     leading: const Icon(Icons.delete_outline),
-                    title: Text(bn ? 'সময় মুছে দিন' : 'Remove time'),
+                    title: NooriText(bn ? 'সময় মুছে দিন' : 'Remove time'),
                     onTap: () => Navigator.pop(sheet, false),
                   ),
                 ],
@@ -377,7 +378,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                                 n == days ? noorEmerald : noorIvory,
                           ),
                           onPressed: () => setState(() => days = n),
-                          child: Text(
+                          child: NooriText(
                             bn ? 'গত ${digits(n)} দিন' : 'Last $n days',
                             style: const TextStyle(
                               fontSize: 15,
@@ -435,19 +436,19 @@ class _AmalDashboardState extends State<AmalDashboard> {
             children: [
               Icon(e.$1, color: noorGold, size: 25),
               const SizedBox(height: 5),
-              Text(e.$2, style: _text(14)),
+              NooriText(e.$2, style: _text(14)),
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
+                    NooriText(
                       digits('${e.$3}/${e.$4}'),
                       style: _text(20, noorGold, true),
                     ),
                     const SizedBox(width: 4),
-                    Text(e.$5, style: _text(12)),
+                    NooriText(e.$5, style: _text(12)),
                   ],
                 ),
               ),
@@ -545,14 +546,14 @@ class _AmalDashboardState extends State<AmalDashboard> {
                   const Icon(Icons.bar_chart_rounded, color: noorGold),
                   const SizedBox(width: 6),
                   Flexible(
-                    child: Text(
+                    child: NooriText(
                       bn ? 'দৈনিক নামাজ' : 'Daily prayers',
                       style: _text(16, noorGold, true),
                     ),
                   ),
                 ],
               ),
-              Text(range, style: _text(12, _muted)),
+              NooriText(range, style: _text(12, _muted)),
             ],
           ),
           const SizedBox(height: 15),
@@ -588,7 +589,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                           width: width,
                           child: Column(
                             children: [
-                              Text(
+                              NooriText(
                                 digits(n),
                                 style: _text(
                                   14,
@@ -627,7 +628,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                                 ).scale(18),
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(
+                                  child: NooriText(
                                     label,
                                     style: _text(
                                       12,
@@ -649,7 +650,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
           ),
           if (days == 30) ...[
             const SizedBox(height: 9),
-            Text(
+            NooriText(
               bn
                   ? 'আগের দিনগুলো দেখতে ডানে সোয়াইপ করুন'
                   : 'Swipe right to see earlier days',
@@ -688,7 +689,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                   const Icon(Icons.mosque_outlined, color: noorGold),
                   const SizedBox(width: 7),
                   Flexible(
-                    child: Text(
+                    child: NooriText(
                       bn ? 'জামাতের সময়' : 'Congregation times',
                       style: _text(16, noorGold, true),
                     ),
@@ -703,13 +704,13 @@ class _AmalDashboardState extends State<AmalDashboard> {
                     color: noorGold,
                     size: 17,
                   ),
-                  Flexible(child: Text(city, style: _text(13, noorGold))),
+                  Flexible(child: NooriText(city, style: _text(13, noorGold))),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
+          NooriText(
             bn
                 ? 'আপনার দেওয়া স্থানীয় মসজিদের সময়'
                 : 'Your saved local mosque times',
@@ -758,7 +759,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
+                    NooriText(
                       (bn ? namesBn : namesEn)[i],
                       style: _text(15, color, true),
                     ),
@@ -772,14 +773,14 @@ class _AmalDashboardState extends State<AmalDashboard> {
                           horizontal: 7,
                           vertical: 3,
                         ),
-                        child: Text(
+                        child: NooriText(
                           summary.tomorrow
                               ? (bn ? 'আগামীকাল' : 'Tomorrow')
                               : (bn ? 'পরবর্তী' : 'Next'),
                           style: _text(11, noorEmerald, true),
                         ),
                       ),
-                    Text(label, style: _text(15, color)),
+                    NooriText(label, style: _text(15, color)),
                   ],
                 ),
               ),

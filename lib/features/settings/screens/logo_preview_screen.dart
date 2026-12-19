@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../shared/widgets/islamic_logo_widget.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -14,7 +15,7 @@ class LogoPreviewScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: noorEmerald,
         foregroundColor: noorIvory,
-        title: Text(bn ? 'নূরী' : 'Noori'),
+        title: NooriText(bn ? 'নূরী' : 'Noori'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -25,7 +26,7 @@ class LogoPreviewScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Text(
+                  NooriText(
                     bn ? 'নূরীর লোগো' : 'The Noori emblem',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
@@ -41,7 +42,7 @@ class LogoPreviewScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   const Divider(color: noorGold, indent: 45, endIndent: 45),
-                  Text(
+                  NooriText(
                     bn ? 'কুরআন ও নামাজের সময়' : 'Quran & Prayer Times',
                     style: const TextStyle(color: noorIvory),
                   ),

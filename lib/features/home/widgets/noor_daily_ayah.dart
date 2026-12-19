@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/bn_digits.dart';
 import '../../quran/screens/short_surahs_screen.dart';
@@ -133,12 +134,12 @@ class _SpecialAyahScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
+                  NooriText(
                     source,
                     style: const TextStyle(color: noorGold, fontSize: 15),
                   ),
                   const SizedBox(height: 14),
-                  Text(
+                  NooriText(
                     ayah.arabic,
                     textDirection: TextDirection.rtl,
                     style: const TextStyle(
@@ -148,12 +149,12 @@ class _SpecialAyahScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
+                  NooriText(
                     bn ? 'অর্থ' : 'Meaning',
                     style: const TextStyle(color: noorGold, fontSize: 15),
                   ),
                   const SizedBox(height: 7),
-                  Text(
+                  NooriText(
                     bn ? ayah.meaningBn : ayah.meaningEn,
                     style: const TextStyle(
                       color: noorIvory,
@@ -320,7 +321,7 @@ class NoorDailyCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: Text(
+                            child: NooriText(
                               title,
                               style: const TextStyle(
                                 color: gold,
@@ -334,7 +335,7 @@ class NoorDailyCard extends StatelessWidget {
                             constraints: BoxConstraints(
                               maxWidth: constraints.maxWidth * .35,
                             ),
-                            child: Text(
+                            child: NooriText(
                               '$action →',
                               textAlign: TextAlign.end,
                               style: const TextStyle(
@@ -354,7 +355,7 @@ class NoorDailyCard extends StatelessWidget {
                         child: Column(
                           children: [
                             if (arabic case final String line)
-                              Text(
+                              NooriText(
                                 line,
                                 textDirection: TextDirection.rtl,
                                 textAlign: TextAlign.center,
@@ -370,7 +371,7 @@ class NoorDailyCard extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                            Text(
+                            NooriText(
                               text,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -412,7 +413,7 @@ class NoorDailyCard extends StatelessWidget {
                                   horizontal: 8,
                                   vertical: 2,
                                 ),
-                                child: Text(
+                                child: NooriText(
                                   source,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(

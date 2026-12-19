@@ -36,7 +36,7 @@ class IslamicApp extends ConsumerWidget {
             data: MediaQuery.of(
               context,
             ).copyWith(textScaler: TextScaler.linear(s.fontScale)),
-            child: child!,
+            child: Directionality(textDirection: TextDirection.ltr, child: child!),
           ),
       home: FirstRunLanguageGate(
         enabled: showLanguagePicker,

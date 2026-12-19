@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/bn_digits.dart';
 
@@ -85,7 +86,7 @@ class QuranStreakDialog extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 17, 16, 14),
                     child: Column(
                       children: [
-                        Text(
+                        NooriText(
                           artwork == null
                               ? (bengali
                                   ? 'কুরআন পাঠের স্ট্রিক'
@@ -124,7 +125,7 @@ class QuranStreakDialog extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 9),
-                        Text(
+                        NooriText(
                           duration,
                           key: const Key('quran_streak_duration'),
                           textAlign: TextAlign.center,
@@ -135,7 +136,7 @@ class QuranStreakDialog extends StatelessWidget {
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        Text(
+                        NooriText(
                           bengali
                               ? 'টানা কুরআন পাঠ'
                               : 'of Quran reading in a row',
@@ -154,7 +155,7 @@ class QuranStreakDialog extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 13, 16, 0),
                 child: Column(
                   children: [
-                    Text(
+                    NooriText(
                       title,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -164,7 +165,7 @@ class QuranStreakDialog extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
+                    NooriText(
                       caption,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -195,7 +196,7 @@ class QuranStreakDialog extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
+                              child: NooriText(
                                 bengali
                                     ? 'আজ ১০টি আলাদা আয়াত পড়া হয়েছে।'
                                     : 'You read 10 distinct ayahs today.',
@@ -225,7 +226,7 @@ class QuranStreakDialog extends StatelessWidget {
                           ),
                         ),
                         onPressed: () => Navigator.of(context).pop(),
-                        child: Text(
+                        child: NooriText(
                           bengali ? 'পড়া চালিয়ে যান' : 'Continue reading',
                         ),
                       ),

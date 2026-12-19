@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -157,7 +158,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(
+                    child: NooriText(
                       _prayers
                           ? (_bn
                               ? 'আজকের পাঁচ ওয়াক্ত'
@@ -174,7 +175,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
+            NooriText(
               _bn
                   ? 'সম্পন্ন হলে সংশ্লিষ্ট কার্ডে ট্যাপ করুন।'
                   : 'Tap an item to mark it complete.',
@@ -238,7 +239,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
               _additionalPrayerPanel(),
             ],
             const SizedBox(height: 10),
-            Text(
+            NooriText(
               intro,
               style: const TextStyle(color: Color(0xFFD0E4D8), fontSize: 12),
             ),
@@ -270,7 +271,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(
+                    child: NooriText(
                       _bn ? 'অন্যান্য নামাজ' : 'Other prayers',
                       style: const TextStyle(
                         color: noorGold,
@@ -292,7 +293,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
                       horizontal: 9,
                       vertical: 4,
                     ),
-                    child: Text(
+                    child: NooriText(
                       count,
                       key: const Key('additional_prayer_count'),
                       style: const TextStyle(
@@ -306,7 +307,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 5),
-            Text(
+            NooriText(
               _bn
                   ? 'পাঁচ ওয়াক্তের হিসাব থেকে আলাদা'
                   : 'Logged separately from the five daily prayers',
@@ -398,7 +399,7 @@ class _TrackerHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                NooriText(
                   title,
                   style: const TextStyle(
                     color: noorGold,
@@ -416,7 +417,7 @@ class _TrackerHero extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
+                      child: NooriText(
                         formattedDate,
                         style: const TextStyle(
                           color: noorIvory,
@@ -437,7 +438,7 @@ class _TrackerHero extends StatelessWidget {
                       spacing: 9,
                       runSpacing: 3,
                       children: [
-                        Text(
+                        NooriText(
                           count,
                           style: const TextStyle(
                             color: noorGold,
@@ -457,7 +458,7 @@ class _TrackerHero extends StatelessWidget {
                               horizontal: 9,
                               vertical: 4,
                             ),
-                            child: Text(
+                            child: NooriText(
                               statusLabel,
                               style: const TextStyle(
                                 color: noorIvory,
@@ -550,7 +551,7 @@ class _TrackerTile extends StatelessWidget {
       color: done ? noorGold : const Color(0xFF91BDAB),
       size: 21,
     );
-    final nameText = Text(
+    final nameText = NooriText(
       label,
       style: const TextStyle(
         color: noorIvory,
@@ -558,7 +559,7 @@ class _TrackerTile extends StatelessWidget {
         fontWeight: FontWeight.w800,
       ),
     );
-    final status = Text(
+    final status = NooriText(
       done ? doneLabel : openLabel,
       style: TextStyle(
         color: done ? noorGold : const Color(0xFFD0E4D8),

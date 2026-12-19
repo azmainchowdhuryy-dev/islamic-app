@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -43,7 +44,7 @@ class TahajjudGuideScreen extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: NooriText(
           _t('সূত্রের লিংক খোলা যায়নি।', 'Could not open the source link.'),
         ),
       ),
@@ -61,7 +62,7 @@ class TahajjudGuideScreen extends StatelessWidget {
             minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(horizontal: 5),
           ),
-          child: Text(
+          child: NooriText(
             source.label,
             style: const TextStyle(
               fontSize: 13,
@@ -83,8 +84,8 @@ class TahajjudGuideScreen extends StatelessWidget {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(label, style: const TextStyle(color: noorIvory, fontSize: 14)),
-            Text(
+            NooriText(label, style: const TextStyle(color: noorIvory, fontSize: 14)),
+            NooriText(
               value,
               style: TextStyle(
                 color: highlight ? noorGold : noorIvory,
@@ -138,7 +139,7 @@ class TahajjudGuideScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
+              NooriText(
                 _t('রাতের সালাতের সময়', 'Night prayer window'),
                 style: const TextStyle(
                   color: noorGold,
@@ -146,7 +147,7 @@ class TahajjudGuideScreen extends StatelessWidget {
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              Text(city, style: const TextStyle(color: noorIvory)),
+              NooriText(city, style: const TextStyle(color: noorIvory)),
               const SizedBox(height: 8),
               _timingLine(_t('ইশার ওয়াক্ত শুরু', 'Isha begins'), isha),
               _timingLine(
@@ -159,7 +160,7 @@ class TahajjudGuideScreen extends StatelessWidget {
                 fajr,
               ),
               const SizedBox(height: 6),
-              Text(
+              NooriText(
                 _t(
                   'ইশার সালাতের পর থেকে ফজরের আগে রাতের সালাত পড়ুন। মাগরিব থেকে ফজর পর্যন্ত সময় ধরে শেষ তৃতীয়াংশ হিসাব করা হয়।',
                   'Pray at night after Isha and before Fajr. The final third is calculated from Maghrib to Fajr.',
@@ -202,7 +203,7 @@ class TahajjudGuideScreen extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(
+                child: NooriText(
                   title,
                   style: const TextStyle(
                     color: noorGold,
@@ -217,7 +218,7 @@ class TahajjudGuideScreen extends StatelessWidget {
         for (final paragraph in paragraphs)
           Padding(
             padding: const EdgeInsets.only(top: 7),
-            child: Text(
+            child: NooriText(
               paragraph,
               style: const TextStyle(
                 color: noorIvory,

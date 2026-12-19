@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -84,7 +85,7 @@ class FridayHomeCard extends StatelessWidget {
                         horizontal: 8,
                         vertical: 4,
                       ),
-                      child: Text(
+                      child: NooriText(
                         ramadan
                             ? (bengali ? 'রমজানের জুমা' : 'Jumu’ah in Ramadan')
                             : (bengali ? 'সাপ্তাহিক ঈদ' : 'Weekly Eid'),
@@ -99,7 +100,7 @@ class FridayHomeCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 7),
-                Text(
+                NooriText(
                   bengali ? 'আজ পবিত্র জুমার দিন' : 'Today is Jumu’ah',
                   style: const TextStyle(
                     color: noorIvory,
@@ -108,7 +109,7 @@ class FridayHomeCard extends StatelessWidget {
                   ),
                 ),
                 if (ramadan)
-                  Text(
+                  NooriText(
                     bengali ? 'সাপ্তাহিক ঈদ' : 'Weekly Eid',
                     style: const TextStyle(
                       color: noorGold,
@@ -128,7 +129,7 @@ class FridayHomeCard extends StatelessWidget {
                         backgroundColor: noorGold,
                         foregroundColor: noorEmerald,
                       ),
-                      child: Text(bengali ? 'দরুদ পড়ুন' : 'Read salawat'),
+                      child: NooriText(bengali ? 'দরুদ পড়ুন' : 'Read salawat'),
                     ),
                     OutlinedButton(
                       key: const Key('home_friday_kahf'),
@@ -138,7 +139,7 @@ class FridayHomeCard extends StatelessWidget {
                         backgroundColor: const Color(0xEF123D31),
                         side: const BorderSide(color: noorGold),
                       ),
-                      child: Text(bengali ? 'সূরা আল-কাহফ' : 'Surah Al-Kahf'),
+                      child: NooriText(bengali ? 'সূরা আল-কাহফ' : 'Surah Al-Kahf'),
                     ),
                   ],
                 ),
@@ -174,19 +175,19 @@ class FridayDarudScreen extends StatelessWidget {
             () =>
                 launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
         style: TextButton.styleFrom(foregroundColor: noorGold),
-        child: Text(label),
+        child: NooriText(label),
       ),
     );
     Widget phrase(String arabic, String pronunciation, String meaning) =>
         section([
-          Text(
+          NooriText(
             arabic,
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
             style: const TextStyle(color: noorGold, fontSize: 26, height: 1.6),
           ),
           const SizedBox(height: 7),
-          Text(
+          NooriText(
             pronunciation,
             style: const TextStyle(
               color: noorIvory,
@@ -194,7 +195,7 @@ class FridayDarudScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(meaning, style: const TextStyle(color: noorIvory, height: 1.4)),
+          NooriText(meaning, style: const TextStyle(color: noorIvory, height: 1.4)),
         ]);
 
     return Scaffold(
@@ -206,7 +207,7 @@ class FridayDarudScreen extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           children: [
             section([
-              Text(
+              NooriText(
                 bengali
                     ? 'কুরআনে নবী ﷺ-এর প্রতি দরুদ ও সালাম পাঠের নির্দেশ আছে। হাদিসে শুক্রবার বেশি করে দরুদ পড়তে উৎসাহ দেওয়া হয়েছে।'
                     : 'The Quran calls believers to send blessings and peace upon the Prophet ﷺ. A hadith encourages sending more blessings on Fridays.',

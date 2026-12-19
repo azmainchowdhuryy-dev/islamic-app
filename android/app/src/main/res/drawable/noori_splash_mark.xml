@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Android splash icons are clipped to a centered safe area. Keep only the mark here. -->
+    <!-- Both layers fit inside the Android 12 circular mask. -->
     <item>
         <shape android:shape="rectangle">
             <size android:width="288dp" android:height="288dp" />
@@ -9,8 +9,11 @@
     </item>
     <item
         android:drawable="@mipmap/ic_launcher_v4"
-        android:width="104dp"
-        android:height="104dp"
-        android:bottom="36dp"
+        android:width="88dp"
+        android:height="88dp"
+        android:bottom="56dp"
         android:gravity="center" />
+    <item android:drawable="@drawable/noori_splash_wordmark"
+        android:width="144dp" android:height="43dp"
+        android:top="80dp" android:gravity="center" />
 </layer-list>

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 /// A festive Eid greeting shown as a modal preview on the Home screen.
 class EidGreetingDialog extends StatelessWidget {
@@ -53,7 +54,7 @@ class EidGreetingDialog extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      Text(
+                      NooriText(
                         isBangla ? 'ঈদ মোবারক' : 'EID MUBARAK',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -74,7 +75,7 @@ class EidGreetingDialog extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      Text(
+                      NooriText(
                         isBangla
                             ? 'আল্লাহ আপনার ইবাদত, ত্যাগ ও দোয়া কবুল করুন। আপনার ও আপনার পরিবারের জীবনে বয়ে আনুক শান্তি, আনন্দ ও বরকত।'
                             : 'May Allah accept your prayers, devotion and good deeds. Wishing you and your family peace, happiness and blessings.',
@@ -87,7 +88,7 @@ class EidGreetingDialog extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Text(
+                      NooriText(
                         isBangla
                             ? 'ঈদের তারিখ স্থানীয় চাঁদ দেখা ও ঘোষণার ওপর নির্ভর করে। অ্যাপের হিসাব স্থানীয় ঘোষণার সঙ্গে মিলিয়ে নিন।'
                             : 'The Eid date depends on local moon sighting and announcements. Confirm the app’s estimate with your local announcement.',
@@ -121,7 +122,7 @@ class EidGreetingDialog extends StatelessWidget {
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-                          child: Text(
+                          child: NooriText(
                             isBangla ? 'ধন্যবাদ' : 'Thank you',
                             style: const TextStyle(
                               fontSize: 16,

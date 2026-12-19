@@ -49,8 +49,8 @@ import xml.etree.ElementTree as ET
 android = "{http://schemas.android.com/apk/res/android}"
 layers = ET.parse(sys.argv[1]).getroot()
 items = layers.findall("item")
-if layers.tag != "layer-list" or len(items) != 2:
-    sys.exit("Expected a transparent canvas and only the Noori emblem")
+if layers.tag != "layer-list" or len(items) != 3:
+    sys.exit("Expected a transparent canvas with the Noori emblem and wordmark")
 size = items[0].find("shape/size")
 solid = items[0].find("shape/solid")
 if (size is None or solid is None
@@ -58,9 +58,18 @@ if (size is None or solid is None
         or any(size.get(android + axis) != "288dp" for axis in ("width", "height"))):
     sys.exit("Incorrect Noori splash canvas")
 expected = {"drawable": "@mipmap/ic_launcher_v4", "gravity": "center",
-            "width": "104dp", "height": "104dp", "bottom": "36dp"}
+            "width": "88dp", "height": "88dp", "bottom": "56dp"}
 if items[1].attrib != {android + k: v for k, v in expected.items()}:
     sys.exit("Noori splash emblem or placement changed")
+word = {"drawable": "@drawable/noori_splash_wordmark", "gravity": "center",
+        "width": "144dp", "height": "43dp", "top": "80dp"}
+if items[2].attrib != {android + k: v for k, v in word.items()}:
+    sys.exit("Incorrect Noori wordmark")
+for layer in items[1:]:
+    def dp(key):
+        return int(layer.get(android + key, "0dp")[:-2])
+    if dp("width")**2 + (dp("height")+abs(dp("top")-dp("bottom")))**2 > 192**2:
+        sys.exit("Splash content exceeds the Android icon mask")
 PYTHON
 grep -Fq 'Noori: Quran &amp; Prayer Times' "$resources/drawable/noori_splash_wordmark.xml" || fail "Wrong Noori splash identity"
 if grep -Fq '@drawable/noor_splash_mark' "$resources/drawable/launch_background.xml" "$resources/drawable-v21/launch_background.xml" "$resources/values-v31/styles.xml" "$resources/values-night-v31/styles.xml"; then

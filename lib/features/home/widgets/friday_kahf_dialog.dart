@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../quran/screens/short_surahs_screen.dart';
@@ -62,7 +63,7 @@ class FridayKahfDialog extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
+                    NooriText(
                       bn ? 'জুমার দিনের স্মরণ' : 'Friday reminder',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -71,14 +72,14 @@ class FridayKahfDialog extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    const NooriText(
                       'سُورَةُ الْكَهْفِ',
                       textDirection: TextDirection.rtl,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: gold, fontSize: 27, height: 1.45),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    NooriText(
                       bn ? 'সূরা আল-কাহফ' : 'Surah Al-Kahf',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -88,7 +89,7 @@ class FridayKahfDialog extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Text(
+                    NooriText(
                       bn ? 'সূরা ১৮ · ১১০ আয়াত' : 'Surah 18 · 110 verses',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Color(0xFFBED6C1)),
@@ -104,7 +105,7 @@ class FridayKahfDialog extends StatelessWidget {
                         padding: const EdgeInsets.all(12),
                         child: Column(
                           children: [
-                            Text(
+                            NooriText(
                               bn
                                   ? 'শুক্রবার কেন সূরা আল-কাহফ পড়ব?'
                                   : 'Why read Surah Al-Kahf on Friday?',
@@ -115,7 +116,7 @@ class FridayKahfDialog extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 7),
-                            Text(
+                            NooriText(
                               bn
                                   ? 'হাদিসে এসেছে, শুক্রবার সূরা আল-কাহফ পড়লে দুই জুমার মাঝের সময়টুকু নূরে আলোকিত হয়।'
                                   : 'A hadith describes a light between the two Fridays for someone who recites Surah Al-Kahf on Friday.',
@@ -123,7 +124,7 @@ class FridayKahfDialog extends StatelessWidget {
                               style: const TextStyle(color: text, height: 1.45),
                             ),
                             const SizedBox(height: 7),
-                            Text(
+                            NooriText(
                               bn
                                   ? 'সূত্র: মিশকাতুল মাসাবীহ ২১৭৫'
                                   : 'Source: Mishkat al-Masabih 2175',
@@ -146,13 +147,13 @@ class FridayKahfDialog extends StatelessWidget {
                         minimumSize: const Size.fromHeight(48),
                       ),
                       onPressed: () => Navigator.pop(context, true),
-                      child: Text(bn ? 'সূরা পড়ুন' : 'Read Surah'),
+                      child: NooriText(bn ? 'সূরা পড়ুন' : 'Read Surah'),
                     ),
                     TextButton(
                       key: const Key('friday_kahf_dismiss'),
                       onPressed: () => Navigator.pop(context, false),
                       style: TextButton.styleFrom(foregroundColor: text),
-                      child: Text(bn ? 'এখন নয়' : 'Not now'),
+                      child: NooriText(bn ? 'এখন নয়' : 'Not now'),
                     ),
                   ],
                 ),
@@ -194,7 +195,7 @@ class FridayKahfReader extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    NooriText(
                       bn
                           ? 'সূরাটি লোড হয়নি। আগে ডাউনলোড করা না থাকলে ইন্টারনেট লাগবে।'
                           : 'Could not load the surah. Connect to the internet if it has not been downloaded.',
@@ -204,7 +205,7 @@ class FridayKahfReader extends ConsumerWidget {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => ref.invalidate(provider),
-                      child: Text(bn ? 'আবার চেষ্টা করুন' : 'Try again'),
+                      child: NooriText(bn ? 'আবার চেষ্টা করুন' : 'Try again'),
                     ),
                   ],
                 ),

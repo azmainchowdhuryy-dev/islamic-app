@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/quran_streak_dialog.dart';
@@ -923,7 +924,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       setState(() => _downloadedAudioSurahs.add(info.number));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: NooriText(
             '${info.number}. ${info.displayName} অডিও অফলাইনে সংরক্ষণ হয়েছে।',
           ),
         ),
@@ -932,7 +933,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: NooriText(
             'অডিও ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
           ),
         ),
@@ -973,7 +974,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: NooriText(
             bn
                 ? '১১৪টি সূরার আরবি পাঠ ও বাংলা অর্থ অফলাইনে প্রস্তুত। ইংরেজি অর্থও অফলাইনে আছে। অডিও আলাদা করে নামাতে হবে.'
                 : 'Arabic text and both translations for all 114 surahs are ready offline. Audio is a separate download.',
@@ -984,7 +985,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: NooriText(
             bn
                 ? 'অফলাইন পাঠ যাচাই করা যায়নি। অ্যাপ হালনাগাদ করুন।'
                 : 'Offline verification failed. Please update Noori.',
@@ -1056,7 +1057,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: NooriText(
             isEnglish
                 ? 'If the surah text has not been saved, reconnect and download it for offline reading.'
                 : 'সূরার পাঠ সংরক্ষিত না থাকলে ইন্টারনেটে সংযোগ দিয়ে অফলাইনে পড়ার জন্য নামিয়ে নিন।',
@@ -1087,7 +1088,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('সূরার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।'),
+          content: NooriText('সূরার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।'),
         ),
       );
     }
@@ -1157,6 +1158,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                 child: Column(
                   children: [
                     TextField(
+                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
                       key: const Key('quran_browse_search'),
                       controller: _query,
                       onChanged: (_) => setState(() {}),
@@ -1211,7 +1213,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                         value: _downloadedSurahs / 114,
                         color: noorGold,
                       ),
-                      Text(
+                      NooriText(
                         '${_number(_downloadedSurahs, bn)} / ${_number(114, bn)}',
                         style: const TextStyle(color: noorIvory),
                       ),
@@ -1234,7 +1236,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
-                    child: Text(
+                    child: NooriText(
                       bn ? 'কোনো ফল পাওয়া যায়নি।' : 'No results found.',
                       style: const TextStyle(color: noorIvory),
                     ),
@@ -1330,7 +1332,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                     : null,
             padding: const EdgeInsets.symmetric(vertical: 10),
             alignment: Alignment.center,
-            child: Text(
+            child: NooriText(
               label,
               style: TextStyle(
                 color: selected ? noorGold : noorIvory,
@@ -1384,7 +1386,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      NooriText(
                         location == null
                             ? (bn ? 'পড়া শুরু করুন' : 'Start reading')
                             : (bn ? 'পড়া চালিয়ে যান' : 'Continue reading'),
@@ -1395,7 +1397,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      NooriText(
                         '${bn ? info.nameBn : info.name} · ${bn ? 'আয়াত' : 'Ayah'} ${_number(location?.$2 ?? 1, bn)}',
                         key: const Key('quran_resume_location'),
                         style: const TextStyle(color: noorIvory),
@@ -1442,7 +1444,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           const Icon(Icons.menu_book_outlined, color: noorGold, size: 18),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
+            child: NooriText(
               '${juz ? (bn ? 'পারা' : 'Juz') : (bn ? 'পৃষ্ঠা' : 'Page')} ${_number(n, bn)}',
               style: const TextStyle(
                 color: noorIvory,
@@ -1476,7 +1478,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                       size: 14,
                     ),
                     const SizedBox(width: 4),
-                    Text(
+                    NooriText(
                       _number(info.number, bn),
                       style: const TextStyle(
                         color: noorGold,
@@ -1497,7 +1499,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                     ],
                   ],
                 ),
-                Text(
+                NooriText(
                   bn ? info.displayNameBn : info.displayName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -1507,7 +1509,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                     height: 1.15,
                   ),
                 ),
-                Text(
+                NooriText(
                   bn
                       ? '${info.revelationBn} · ${_number(info.ayahCount, bn)} আয়াত'
                       : '${info.revelationEn} · ${info.ayahCount} ayahs',
@@ -1718,7 +1720,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         final english = Localizations.localeOf(context).languageCode == 'en';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               localAudio
                   ? (english
                       ? 'Could not play the saved audio.'
@@ -1810,7 +1812,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     if (widget.surah.verses.any((verse) => verse.sourceSurahNumber != null)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: NooriText(
             'A single-surah audio download is not available for Juz or page reading. Download the surah from the Surah list.',
           ),
         ),
@@ -1824,7 +1826,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       setState(() => _hasOfflineSurahAudio = true);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: NooriText(
             'Full-surah audio has been saved for offline listening.',
           ),
         ),
@@ -1833,7 +1835,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: NooriText(
             'Audio download failed. Check your internet connection and try again.',
           ),
         ),
@@ -1899,7 +1901,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       setState(() => _isBookmarked = next);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: NooriText(
             next ? 'আয়াতটি বুকমার্কে সংরক্ষিত হয়েছে।' : 'Bookmark removed.',
           ),
         ),
@@ -1908,7 +1910,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not save the bookmark. Please try again.'),
+          content: NooriText('Could not save the bookmark. Please try again.'),
         ),
       );
     } finally {
@@ -1991,7 +1993,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: NooriText(
               bn
                   ? 'অগ্রগতি সেভ হয়েছে: $progress আয়াত। সব আয়াত পড়লে সূরা সম্পন্ন হবে।'
                   : 'Progress saved: $progress ayahs. Read all ayahs to complete this Surah.',
@@ -2024,7 +2026,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       final english = Localizations.localeOf(context).languageCode == 'en';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: NooriText(
             english
                 ? 'Could not save. Please try again.'
                 : 'সংরক্ষণ হয়নি। আবার চেষ্টা করুন।',
@@ -2123,7 +2125,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not share. Please try again.')),
+        const SnackBar(content: NooriText('Could not share. Please try again.')),
       );
     }
   }
@@ -2169,7 +2171,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        NooriText(
                           english ? 'Reading text size' : 'পড়ার লেখার আকার',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
@@ -2283,7 +2285,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                 (context) => [
                   PopupMenuItem(
                     value: 'voice',
-                    child: Text(
+                    child: NooriText(
                       _husary
                           ? (english
                               ? 'Stream Alafasy'
@@ -2296,7 +2298,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   for (final minutes in [10, 20, 30, 45, 60])
                     PopupMenuItem(
                       value: 'sleep_$minutes',
-                      child: Text(
+                      child: NooriText(
                         english
                             ? 'Sleep timer · $minutes min'
                             : 'স্লিপ টাইমার · $minutes মিনিট',
@@ -2305,7 +2307,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   if (_sleep?.isActive == true)
                     PopupMenuItem(
                       value: 'sleep',
-                      child: Text(
+                      child: NooriText(
                         english ? 'Cancel sleep timer' : 'স্লিপ টাইমার বাতিল',
                       ),
                     ),
@@ -2313,7 +2315,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     PopupMenuItem(
                       value: 'offline',
                       enabled: !_audioDownloading && !_audioLoading,
-                      child: Text(
+                      child: NooriText(
                         _audioDownloading
                             ? (english ? 'Downloading…' : 'নামানো হচ্ছে…')
                             : _hasOfflineSurahAudio
@@ -2327,7 +2329,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     ),
                   PopupMenuItem(
                     value: 'sources',
-                    child: Text(
+                    child: NooriText(
                       english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
                     ),
                   ),
@@ -2390,7 +2392,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           padding: const EdgeInsets.fromLTRB(24, 27, 24, 17),
                           child: Column(
                             children: [
-                              Text(
+                              NooriText(
                                 english ? info.displayName : info.displayNameBn,
                                 key: const Key('quran_reader_title'),
                                 textAlign: TextAlign.center,
@@ -2467,7 +2469,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           children: [
                             Directionality(
                               textDirection: TextDirection.rtl,
-                              child: Text(
+                              child: NooriText(
                                 verse.arabic,
                                 key: const Key('quran_reader_arabic'),
                                 textAlign: TextAlign.center,
@@ -2480,7 +2482,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                               ),
                             ),
                             const SizedBox(height: 21),
-                            Text(
+                            NooriText(
                               translation,
                               key: const Key('quran_reader_translation'),
                               textAlign: TextAlign.center,
@@ -2493,7 +2495,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             if (summary != null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
-                                child: Text(
+                                child: NooriText(
                                   'Concise English meaning',
                                   style: TextStyle(color: muted, fontSize: 12),
                                 ),
@@ -2512,7 +2514,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                               key: ValueKey(
                                 'quran_reader_tafsir_$chapter-${verse.number}',
                               ),
-                              title: Text(
+                              title: NooriText(
                                 english ? 'Tafsir & notes' : 'তাফসির',
                                 style: TextStyle(
                                   color: ink,
@@ -2580,7 +2582,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           ),
                           const SizedBox(width: 7),
                           Expanded(
-                            child: Text(
+                            child: NooriText(
                               english
                                   ? 'Auto-play next ayah'
                                   : 'পরের আয়াত অটো-প্লে',
@@ -2684,7 +2686,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           : Icons.bookmark_outline,
                       size: 22,
                     ),
-                    label: Text(
+                    label: NooriText(
                       chapterComplete
                           ? (english ? 'Mark as read' : 'পড়া হয়েছে')
                           : (english ? 'Save progress' : 'অগ্রগতি সেভ'),
@@ -2733,7 +2735,7 @@ class _ReaderStatusPill extends StatelessWidget {
       border: Border.all(color: border),
     ),
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    child: Text(
+    child: NooriText(
       text,
       textAlign: TextAlign.center,
       style: TextStyle(color: ink, fontSize: 11.5, fontWeight: FontWeight.w700),
@@ -2787,7 +2789,7 @@ class _ReaderPlaybackButton extends StatelessWidget {
         else
           Icon(icon, size: primary ? 25 : 20),
         const SizedBox(height: 2),
-        Text(
+        NooriText(
           label,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
@@ -2831,7 +2833,7 @@ class _ReaderZoomControls extends StatelessWidget {
             padding: EdgeInsets.zero,
             minimumSize: const Size(44, 44),
           ),
-          child: Text(english ? percent : toBengaliDigits(percent)),
+          child: NooriText(english ? percent : toBengaliDigits(percent)),
         ),
         IconButton(
           key: const Key('quran_reader_zoom_in'),
@@ -2959,7 +2961,7 @@ class QuranSources extends StatelessWidget {
       decoration: TextDecoration.underline,
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Sources & Copyright')),
+      appBar: AppBar(title: const NooriText('Sources & Copyright')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
@@ -2969,12 +2971,12 @@ class QuranSources extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  NooriText(
                     'Bundled Arabic Quran Text',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     'Tanzil Quran Text (Uthmani, Version 1.1), Tanzil Project. '
                     'অ্যাপে থাকা তানযিলের আরবি পাঠ অপরিবর্তিত রাখা হয়েছে। '
                     'অ্যাপে থাকা ২৬টি সূরার আরবি তানযিল থেকে। বাকি সূরার আরবি QuranEnc.com থেকে।',
@@ -2983,15 +2985,15 @@ class QuranSources extends StatelessWidget {
                   const SizedBox(height: 8),
                   InkWell(
                     onTap: () => _openSource('https://tanzil.net'),
-                    child: Text('https://tanzil.net', style: linkStyle),
+                    child: NooriText('https://tanzil.net', style: linkStyle),
                   ),
                   const SizedBox(height: 18),
-                  Text(
+                  NooriText(
                     'Bengali Translation & Notes',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     'ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com, সংস্করণ 1.1.1। '
                     'অনুবাদ ও টীকা অপরিবর্তিত রাখা হয়েছে।',
                     style: style,
@@ -3002,18 +3004,18 @@ class QuranSources extends StatelessWidget {
                         () => _openSource(
                           'https://quranenc.com/bn/browse/bengali_zakaria',
                         ),
-                    child: Text(
+                    child: NooriText(
                       'https://quranenc.com/bn/browse/bengali_zakaria',
                       style: linkStyle,
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text(
+                  NooriText(
                     'English Translation',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     'Saheeh International, published by Noor International Center, QuranEnc.com, version 1.1.2. The published translation and footnotes are shown unchanged.',
                     style: style,
                   ),
@@ -3023,7 +3025,7 @@ class QuranSources extends StatelessWidget {
                         () => _openSource(
                           'https://quranenc.com/en/browse/english_saheeh',
                         ),
-                    child: Text(
+                    child: NooriText(
                       'https://quranenc.com/en/browse/english_saheeh',
                       style: linkStyle,
                     ),
@@ -3034,25 +3036,25 @@ class QuranSources extends StatelessWidget {
                         () => _openSource(
                           'https://tanzil.net/docs/quran_metadata',
                         ),
-                    child: Text(
+                    child: NooriText(
                       'Juz and Madina page index: Tanzil Quran Metadata (CC BY)',
                       style: linkStyle,
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text(
+                  NooriText(
                     'Full-surah Audio',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     'তিলাওয়াত: Mishary Rashid Alafasy। অডিও উৎস: MP3Quran.net.',
                     style: style,
                   ),
                   const SizedBox(height: 8),
                   InkWell(
                     onTap: () => _openSource('https://www.mp3quran.net/'),
-                    child: Text('https://www.mp3quran.net/', style: linkStyle),
+                    child: NooriText('https://www.mp3quran.net/', style: linkStyle),
                   ),
                 ],
               ),
@@ -3065,7 +3067,7 @@ class QuranSources extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  NooriText(
                     'Required Tanzil Copyright & License Notice',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
@@ -3096,7 +3098,7 @@ class QuranSources extends StatelessWidget {
                     onTap:
                         () =>
                             _openSource('https://tanzil.net/docs/Text_License'),
-                    child: Text(
+                    child: NooriText(
                       'License page: https://tanzil.net/docs/Text_License',
                       style: linkStyle,
                     ),
@@ -3112,12 +3114,12 @@ class QuranSources extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  NooriText(
                     'Translation Usage Information',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  NooriText(
                     'QuranEnc-এর প্রকাশিত অনুবাদ ও টীকা তাদের নির্ধারিত শর্ত অনুযায়ী '
                     'উৎস ও সংস্করণ উল্লেখ করে ব্যবহার করা হয়েছে।',
                     style: style,
@@ -3125,7 +3127,7 @@ class QuranSources extends StatelessWidget {
                   const SizedBox(height: 8),
                   InkWell(
                     onTap: () => _openSource('https://quranenc.com/'),
-                    child: Text('QuranEnc.com', style: linkStyle),
+                    child: NooriText('QuranEnc.com', style: linkStyle),
                   ),
                 ],
               ),

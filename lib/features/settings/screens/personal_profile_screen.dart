@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/navigation/navigation_provider.dart';
@@ -121,7 +122,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: NooriText(
             language == 'bn'
                 ? 'সেভ করা যায়নি। আবার চেষ্টা করুন।'
                 : 'Could not save. Please try again.',
@@ -161,7 +162,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                 Icon(icon, color: noorGold),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: NooriText(
                     title,
                     style: const TextStyle(
                       color: noorGold,
@@ -201,6 +202,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
     TextInputType? type,
     String? Function(String?)? validate,
   }) => TextFormField(
+                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
     key: Key('personal_profile_$id'),
     controller: controller,
     enabled: !_saving,
@@ -223,12 +225,12 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
         context: context,
         builder:
             (context) => SimpleDialog(
-              title: Text(title),
+              title: NooriText(title),
               children: [
                 for (final (value, label) in choices)
                   SimpleDialogOption(
                     onPressed: () => Navigator.of(context).pop(value),
-                    child: Text(label),
+                    child: NooriText(label),
                   ),
               ],
             ),
@@ -251,11 +253,11 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
       key: Key('personal_profile_$id'),
       enabled: !_saving,
       leading: Icon(icon, color: noorGold),
-      title: Text(
+      title: NooriText(
         title,
         style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(
+      subtitle: NooriText(
         subtitle,
         style: const TextStyle(color: Color(0xFFD3EADB)),
       ),
@@ -283,7 +285,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
               (_, _) => Center(
                 child: TextButton(
                   onPressed: () => ref.invalidate(prayerCountriesProvider),
-                  child: Text(
+                  child: NooriText(
                     bn ? 'লোকেশন আবার লোড করুন' : 'Reload locations',
                     style: const TextStyle(color: noorGold),
                   ),
@@ -352,7 +354,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                       },
                     ),
                     const SizedBox(height: 9),
-                    Text(
+                    NooriText(
                       bn
                           ? 'এই তথ্য নূরীর স্থানীয় প্রোফাইলে থাকে; Google অ্যাকাউন্টের নাম বা ইমেইল বদলায় না।'
                           : 'These details stay in your local Noori profile and do not change your Google account.',
@@ -449,7 +451,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                       minimumSize: const Size(0, 49),
                     ),
                     icon: const Icon(Icons.check_rounded),
-                    label: Text(
+                    label: NooriText(
                       _saving
                           ? (bn ? 'সেভ হচ্ছে…' : 'Saving…')
                           : (bn ? 'প্রোফাইল সেভ করুন' : 'Save profile'),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -75,7 +76,7 @@ class FeaturesScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 9),
-                Text(
+                NooriText(
                   feature.title,
                   style: TextStyle(
                     color: foreground,
@@ -85,7 +86,7 @@ class FeaturesScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                NooriText(
                   feature.description,
                   style: TextStyle(
                     color: foreground.withValues(alpha: .83),
@@ -144,7 +145,7 @@ class FeaturesScreen extends ConsumerWidget {
                   color: accent.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Text(
+                child: NooriText(
                   number,
                   style: TextStyle(
                     color: accent,
@@ -158,7 +159,7 @@ class FeaturesScreen extends ConsumerWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(
+                child: NooriText(
                   title,
                   style: TextStyle(
                     color: accent,
@@ -170,7 +171,7 @@ class FeaturesScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text(
+            NooriText(
               count,
               style: TextStyle(
                 color: accent,
@@ -242,7 +243,7 @@ class FeaturesScreen extends ConsumerWidget {
         Icon(icon, color: noorGold, size: 13),
         const SizedBox(width: 5),
         Flexible(
-          child: Text(
+          child: NooriText(
             text,
             style: const TextStyle(
               color: noorIvory,
@@ -266,7 +267,7 @@ class FeaturesScreen extends ConsumerWidget {
         backgroundColor: dark ? noorEmerald : const Color(0xFFEAF4ED),
         foregroundColor: dark ? noorGold : const Color(0xFF153B2E),
         surfaceTintColor: Colors.transparent,
-        title: Text(
+        title: NooriText(
           bn ? 'সব ফিচার' : 'All Features',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
@@ -331,7 +332,7 @@ class FeaturesScreen extends ConsumerWidget {
                             ),
                             const SizedBox(width: 6),
                             Flexible(
-                              child: Text(
+                              child: NooriText(
                                 bn ? 'নূরী টুলকিট' : 'NOORI TOOLKIT',
                                 style: const TextStyle(
                                   color: noorGold,
@@ -343,7 +344,7 @@ class FeaturesScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text(
+                        NooriText(
                           bn ? 'ইবাদতের সঙ্গী' : 'Your worship companion',
                           style: const TextStyle(
                             color: noorGold,
@@ -353,7 +354,7 @@ class FeaturesScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        NooriText(
                           bn
                               ? 'নামাজ, কুরআন ও যিকির এক জায়গায়'
                               : 'Prayer, Quran and dhikr in one place',

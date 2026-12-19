@@ -1,7 +1,7 @@
+import 'dart:io';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:islamic_app/app.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
-import 'package:islamic_app/shared/widgets/noori_launch.dart';
-import 'package:islamic_app/shared/widgets/islamic_logo_widget.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,13 +19,8 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  testWidgets('launch renders emblem and full name before MaterialApp', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const NooriLaunch());
-    expect(find.byType(IslamicAppLogo), findsOneWidget);
-    expect(find.text('Noori'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+  testWidgets('startup uses only the native branding', (tester) async {
+    expect(File('lib/main.dart').readAsStringSync().split('runApp(').length, 2);
   });
 
   for (final (language, city, label, activity, direction) in const [
@@ -52,7 +47,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
       final more = find.text(label);
-      expect(Directionality.of(tester.element(more)), direction);
+      expect(Directionality.of(tester.element(more)), TextDirection.ltr);
+      expect(tester.renderObject<RenderParagraph>(find.descendant(of: more, matching: find.byType(RichText))).textDirection, direction);
+      expect(tester.getCenter(find.byKey(const Key('noor-nav-0'))).dx,
+          lessThan(tester.getCenter(find.byKey(const Key('noor-nav-4'))).dx));
       await tester.tap(find.byKey(const Key('noor-nav-4')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));

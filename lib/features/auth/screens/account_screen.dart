@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -28,7 +29,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: NooriText(message)));
   }
 
   String _errorDetails(Object error) {
@@ -162,10 +163,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       context: context,
       builder:
           (dialogContext) => AlertDialog(
-            title: Text(
+            title: NooriText(
               bn ? 'নূরী অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete Noori account?',
             ),
-            content: Text(
+            content: NooriText(
               bn
                   ? 'আপনার নূরীর Firebase অ্যাকাউন্ট মুছে যাবে। Google দিয়ে আবার পরিচয় যাচাই করতে হবে। ফোনে থাকা বুকমার্ক, তাসবিহ, নামাজের হিসাব, সেটিংস ও ডাউনলোড করা অডিও মুছবে না।'
                   : 'Your Noori Firebase account will be deleted after Google re-verifies your identity. Bookmarks, Tasbih counts, prayer logs, settings and downloaded audio stored on this phone will remain.',
@@ -173,7 +174,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(bn ? 'ফিরে যান' : 'Cancel'),
+                child: NooriText(bn ? 'ফিরে যান' : 'Cancel'),
               ),
               FilledButton(
                 key: const Key('account_delete_confirm'),
@@ -182,7 +183,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   foregroundColor: Theme.of(dialogContext).colorScheme.onError,
                 ),
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(bn ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'),
+                child: NooriText(bn ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'),
               ),
             ],
           ),
@@ -215,7 +216,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Widget _sectionTitle(String text) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: Text(
+    child: NooriText(
       text,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w800,
@@ -238,7 +239,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
                 : const Icon(Icons.account_circle_outlined),
-        label: Text(
+        label: NooriText(
           _googleBusy
               ? (_isBangla ? 'সংযোগ হচ্ছে...' : 'Connecting...')
               : label,
@@ -268,7 +269,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             const Icon(Icons.info_outline_rounded, color: noorEmerald),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: NooriText(
                 bn
                     ? 'Google Login চালু করতে Firebase সেটআপ সম্পন্ন করতে হবে। সেটআপ শেষ না হওয়া পর্যন্ত নূরীর অফলাইন ফিচারগুলো ব্যবহার করা যাবে।'
                     : 'Firebase setup is required to enable Google sign-in. Noori’s offline features remain available while setup is pending.',
@@ -281,7 +282,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  Widget _localDataNotice(bool bn) => Text(
+  Widget _localDataNotice(bool bn) => NooriText(
     bn
         ? 'এই ফোনের বুকমার্ক, তাসবিহ ও ট্র্যাকার Google অ্যাকাউন্টে সেভ হয় না।'
         : 'Bookmarks, Tasbih and tracker data on this phone are not backed up to your Google Account.',
@@ -322,7 +323,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                           : const Icon(Icons.person, size: 34),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                NooriText(
                   displayName,
                   style: Theme.of(
                     context,
@@ -330,10 +331,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ),
                 if (user.email?.isNotEmpty == true) ...[
                   const SizedBox(height: 4),
-                  Text(user.email!),
+                  NooriText(user.email!),
                 ],
                 const SizedBox(height: 10),
-                Text(
+                NooriText(
                   bn ? 'যুক্ত পদ্ধতি: Google' : 'Connected: Google',
                   textAlign: TextAlign.center,
                 ),
@@ -348,13 +349,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           key: const Key('account_sign_out'),
           onPressed: canUseAuth ? _signOut : null,
           icon: const Icon(Icons.logout_rounded),
-          label: Text(bn ? 'সাইন আউট' : 'Sign out'),
+          label: NooriText(bn ? 'সাইন আউট' : 'Sign out'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
           ),
         ),
         const SizedBox(height: 8),
-        Text(
+        NooriText(
           bn
               ? 'সাইন আউট করলে আপনার ফোনে থাকা বুকমার্ক, তাসবিহ ও সেটিংস মুছে যাবে না।'
               : 'Signing out does not delete bookmarks, Tasbih counts or settings stored on this device.',
@@ -373,7 +374,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                   : const Icon(Icons.delete_forever_outlined),
-          label: Text(
+          label: NooriText(
             _deleteBusy
                 ? (bn ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...')
                 : (bn ? 'নূরী অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Noori account'),
@@ -387,7 +388,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         TextButton(
           key: const Key('account_deletion_help'),
           onPressed: _deleteBusy ? null : _openDeletionInstructions,
-          child: Text(
+          child: NooriText(
             bn
                 ? 'অ্যাকাউন্ট মুছে ফেলার অনলাইন নির্দেশনা'
                 : 'Online account deletion instructions',
@@ -416,7 +417,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   child: Icon(Icons.shield_outlined, color: noorGold, size: 29),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                NooriText(
                   bn ? 'নূরী অ্যাকাউন্টে প্রবেশ করুন' : 'Sign in to Noori',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -426,7 +427,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                NooriText(
                   bn
                       ? 'অ্যাকাউন্ট ঐচ্ছিক। লগইন ছাড়াও নূরীর মূল ফিচার ব্যবহার করতে পারবেন।'
                       : 'An account is optional. You can use Noori’s core features without signing in.',
@@ -447,7 +448,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: 12),
-          Text(
+          NooriText(
             _errorMessage!,
             key: const Key('account_auth_error'),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -465,7 +466,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       appBar: AppBar(
         backgroundColor: noorEmerald,
         foregroundColor: noorIvory,
-        title: Text(bn ? 'লগইন / অ্যাকাউন্ট' : 'Login / Account'),
+        title: NooriText(bn ? 'লগইন / অ্যাকাউন্ট' : 'Login / Account'),
       ),
       body: SafeArea(
         child: StreamBuilder<User?>(
@@ -478,7 +479,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
                 if (snapshot.hasError)
-                  Text(
+                  NooriText(
                     bn
                         ? 'অ্যাকাউন্টের তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।'
                         : 'Unable to load account information. Please try again.',
@@ -489,7 +490,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   _signedOutView(),
                 if (_errorMessage != null && snapshot.data != null) ...[
                   const SizedBox(height: 12),
-                  Text(
+                  NooriText(
                     _errorMessage!,
                     key: const Key('account_auth_error'),
                     style: TextStyle(

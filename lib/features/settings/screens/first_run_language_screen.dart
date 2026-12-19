@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../shared/widgets/islamic_logo_widget.dart';
-import '../../../shared/widgets/noori_launch.dart';
 import '../../home/widgets/prayer_location_screen.dart';
 import '../providers/settings_provider.dart';
 
@@ -62,7 +62,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
   Widget build(BuildContext context) {
     if (!widget.enabled || _finished) return widget.child;
 
-    if (_committing) return const NooriLaunch();
+    if (_committing) return const ColoredBox(color: Color(0xff092c22));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -99,7 +99,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                 const SizedBox(height: 24),
                                 const Center(child: IslamicAppLogo(size: 72)),
                                 const SizedBox(height: 10),
-                                const Text(
+                                const NooriText(
                                   'Noori',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -109,13 +109,13 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                const Text(
+                                const NooriText(
                                   '◆',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: Color(0xffc0984d)),
                                 ),
                                 const SizedBox(height: 24),
-                                const Text(
+                                const NooriText(
                                   'ভাষা বেছে নাও',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -125,7 +125,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                   ),
                                 ),
                                 const SizedBox(height: 5),
-                                const Text(
+                                const NooriText(
                                   'Choose your language',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -175,7 +175,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                 ),
                                 const SizedBox(height: 24),
                                 if (_showError) ...[
-                                  const Text(
+                                  const NooriText(
                                     'ভাষা সেভ হয়নি। আবার চেষ্টা করো।\n'
                                     'Language not saved. Please try again.',
                                     textAlign: TextAlign.center,
@@ -183,7 +183,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                   ),
                                   const SizedBox(height: 12),
                                 ],
-                                const Text(
+                                const NooriText(
                                   'পরে সেটিংস থেকে বদলানো যাবে।',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -192,7 +192,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
+                                const NooriText(
                                   'You can change this later in Settings.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -261,7 +261,7 @@ class _LanguageCard extends StatelessWidget {
                     border: Border.all(color: const Color(0xff637956)),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Text(
+                  child: NooriText(
                     glyph,
                     textScaler: TextScaler.noScaling,
                     style: const TextStyle(
@@ -276,7 +276,7 @@ class _LanguageCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      NooriText(
                         label,
                         style: const TextStyle(
                           fontSize: 24,
@@ -284,7 +284,7 @@ class _LanguageCard extends StatelessWidget {
                           color: Color(0xfffff1cc),
                         ),
                       ),
-                      Text(
+                      NooriText(
                         subtitle,
                         style: const TextStyle(
                           fontSize: 15,
