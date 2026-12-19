@@ -146,6 +146,10 @@ void main() {
             await tester.pump(const Duration(milliseconds: 500));
 
             expect(find.byKey(ValueKey(artwork)), findsOneWidget);
+            expect(
+              find.byKey(const Key('prayer_scene_mosque')),
+              findsOneWidget,
+            );
             final card = tester.widget<Container>(hero);
             expect(card.decoration, initialCard.decoration);
             expect(card.foregroundDecoration, initialCard.foregroundDecoration);
