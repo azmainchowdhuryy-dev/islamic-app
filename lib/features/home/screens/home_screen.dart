@@ -538,6 +538,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       ),
                       const Positioned.fill(
+                        child: _PrayerMosqueForeground(),
+                      ),
+                      const Positioned.fill(
                         child: DecoratedBox(
                           key: Key('prayer_scene_tint'),
                           decoration: BoxDecoration(
@@ -1950,6 +1953,104 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
   }
+}
+
+// Reuse the original mosque pixels, not the old clouds or fixed sky.
+class _PrayerMosqueForeground extends StatelessWidget {
+  const _PrayerMosqueForeground();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Align(
+      alignment: Alignment.bottomRight,
+      child: FractionallySizedBox(
+        widthFactor: .37,
+        heightFactor: .73,
+        child: FittedBox(
+          alignment: Alignment.bottomRight,
+          child: SizedBox(
+            width: 234,
+            height: 262,
+            child: ClipPath(
+              clipper: const _PrayerMosqueClipper(),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: -838,
+                    top: -118,
+                    width: 1080,
+                    height: 450,
+                    child: Image.asset(
+                      'assets/images/noor_prayer_day.webp',
+                      key: const Key('prayer_scene_mosque'),
+                      fit: BoxFit.fill,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _PrayerMosqueClipper extends CustomClipper<Path> {
+  const _PrayerMosqueClipper();
+
+  @override
+  Path getClip(Size size) => (Path()
+    ..moveTo(845, 378)
+    ..lineTo(850, 327)
+    ..lineTo(850, 319)
+    ..quadraticBezierTo(846, 313, 853, 308)
+    ..lineTo(856, 301)
+    ..lineTo(857, 308)
+    ..quadraticBezierTo(864, 312, 861, 319)
+    ..lineTo(861, 325)
+    ..lineTo(886, 316)
+    ..lineTo(886, 308)
+    ..quadraticBezierTo(880, 299, 890, 293)
+    ..lineTo(893, 282)
+    ..lineTo(895, 292)
+    ..quadraticBezierTo(906, 299, 900, 307)
+    ..lineTo(906, 307)
+    ..cubicTo(903, 270, 910, 251, 943, 239)
+    ..lineTo(947, 230)
+    ..lineTo(948, 211)
+    ..lineTo(950, 230)
+    ..lineTo(953, 239)
+    ..cubicTo(985, 252, 995, 276, 990, 302)
+    ..lineTo(997, 308)
+    ..lineTo(1005, 309)
+    ..lineTo(1005, 228)
+    ..lineTo(1001, 222)
+    ..lineTo(1006, 216)
+    ..lineTo(1006, 183)
+    ..lineTo(1000, 176)
+    ..lineTo(1005, 168)
+    ..lineTo(1005, 159)
+    ..quadraticBezierTo(995, 151, 1008, 141)
+    ..lineTo(1011, 123)
+    ..lineTo(1014, 141)
+    ..quadraticBezierTo(1026, 150, 1019, 159)
+    ..lineTo(1019, 168)
+    ..lineTo(1025, 176)
+    ..lineTo(1019, 184)
+    ..lineTo(1019, 215)
+    ..lineTo(1024, 221)
+    ..lineTo(1020, 227)
+    ..lineTo(1022, 315)
+    ..lineTo(1034, 324)
+    ..lineTo(1046, 341)
+    ..lineTo(1037, 378)
+    ..close()).shift(const Offset(-838, -118));
+
+  @override
+  bool shouldReclip(covariant _PrayerMosqueClipper oldClipper) => false;
 }
 
 enum _PrayerSky { dawn, day, afternoon, dusk, night }
