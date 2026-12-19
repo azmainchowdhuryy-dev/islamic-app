@@ -492,20 +492,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       : now.isBefore(prayers.isha)
                       ? 'noor_maghrib.webp'
                       : 'noor_prayer_night.webp';
-              final prayerSceneAccent = switch (prayerArtwork) {
-                'noor_prayer_dawn.webp' => const Color(0xFFBDB6ED),
-                'noor_prayer_day.webp' => const Color(0xFFB4E2CF),
-                'noor_prayer_afternoon.webp' => const Color(0xFFFFCE79),
-                'noor_maghrib.webp' => const Color(0xFFFFDB85),
-                _ => const Color(0xFF94BAE2),
-              };
+              final (prayerSceneBase, prayerSceneAccent) =
+                  switch (prayerArtwork) {
+                    'noor_prayer_dawn.webp' => (
+                      const Color(0xFF30264D),
+                      const Color(0xFFCEC1FF),
+                    ),
+                    'noor_prayer_day.webp' => (
+                      const Color(0xFF104657),
+                      const Color(0xFFAFE4ED),
+                    ),
+                    'noor_prayer_afternoon.webp' => (
+                      const Color(0xFF573916),
+                      const Color(0xFFFFCE79),
+                    ),
+                    'noor_maghrib.webp' => (
+                      const Color(0xFF612D38),
+                      const Color(0xFFFFCAAA),
+                    ),
+                    _ => (
+                      const Color(0xFF141F42),
+                      const Color(0xFF94BAE2),
+                    ),
+                  };
+              final sceneDuration = MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 420);
               return Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 3),
                 child: Container(
                   key: const Key('next_prayer_arc'),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF08291F),
-                    borderRadius: BorderRadius.all(Radius.circular(18)),
+                  decoration: BoxDecoration(
+                    color: prayerSceneBase,
+                    borderRadius: const BorderRadius.all(Radius.circular(18)),
                   ),
                   foregroundDecoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
@@ -523,10 +542,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             widthFactor: .82,
                             heightFactor: 1,
                             child: AnimatedSwitcher(
-                              duration:
-                                  MediaQuery.disableAnimationsOf(context)
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 420),
+                              duration: sceneDuration,
                               switchInCurve: Curves.easeOut,
                               switchOutCurve: Curves.easeIn,
                               layoutBuilder:
@@ -549,17 +565,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                         ),
                       ),
-                      const Positioned.fill(
-                        child: DecoratedBox(
+                      Positioned.fill(
+                        child: AnimatedContainer(
+                          key: const Key('prayer_scene_tint'),
+                          duration: sceneDuration,
+                          curve: Curves.easeInOut,
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                Color(0xFF061E17),
-                                Color(0xF5062119),
-                                Color(0x6609231A),
-                                Color(0x0009231A),
+                                prayerSceneBase,
+                                prayerSceneBase.withValues(alpha: .96),
+                                prayerSceneBase.withValues(alpha: .48),
+                                prayerSceneBase.withValues(alpha: 0),
                               ],
-                              stops: [0, .28, .54, .77],
+                              stops: const [0, .28, .54, .77],
                             ),
                           ),
                         ),
