@@ -12,7 +12,9 @@ Future<HomeCity?> pickPrayerLocation(
     builder:
         (context) => Directionality(
           textDirection:
-              language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
+              language == 'ur' || language == 'ar'
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
           child: PrayerLocationScreen(
             language: language,
             selectedCityId: selectedCityId,
@@ -43,6 +45,37 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
   String _s(String bn, String en) =>
       _bn
           ? bn
+          : widget.language == 'hi'
+          ? switch (en) {
+            'Choose a district or area' => 'ज़िला या इलाका चुनें',
+            'Choose a city' => 'शहर चुनें',
+            'Prayer location' => 'नमाज़ का स्थान',
+            'Choose a country' => 'देश चुनें',
+            'Prayer times follow the location you select.' =>
+              'नमाज़ का समय चुने हुए स्थान के अनुसार होगा।',
+            'Search in Bangla or English' => 'देश या शहर खोजें',
+            'List unavailable. Try again.' =>
+              'सूची उपलब्ध नहीं है। फिर कोशिश करें।',
+            'No matches' => 'कोई नतीजा नहीं',
+            'Continue' => 'आगे बढ़ें',
+            _ =>
+              'नमाज़ का समय ${_city?.name("hi") ?? ""} के स्थानीय समय के अनुसार होगा।',
+          }
+          : widget.language == 'ar'
+          ? switch (en) {
+            'Choose a district or area' => 'اختر المنطقة',
+            'Choose a city' => 'اختر المدينة',
+            'Prayer location' => 'موقع الصلاة',
+            'Choose a country' => 'اختر البلد',
+            'Prayer times follow the location you select.' =>
+              'تُحسب مواقيت الصلاة حسب الموقع المحدد.',
+            'Search in Bangla or English' => 'ابحث عن بلد أو مدينة',
+            'List unavailable. Try again.' => 'القائمة غير متاحة. حاول مجددًا.',
+            'No matches' => 'لا توجد نتائج',
+            'Continue' => 'متابعة',
+            _ =>
+              'تُعرض مواقيت الصلاة بالتوقيت المحلي في ${_city?.name("ar") ?? ""}.',
+          }
           : widget.language != 'ur'
           ? en
           : switch (en) {
@@ -69,7 +102,9 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
 
   bool _matches(String bn, String en, [String code = '']) {
     final query = _search.text.trim().toLowerCase();
-    return (urduPlaces[en]?.contains(query) ?? false) ||
+    return (hindiPlaces[en]?.contains(query) ?? false) ||
+        (arabicPlaces[en]?.contains(query) ?? false) ||
+        (urduPlaces[en]?.contains(query) ?? false) ||
         bn.toLowerCase().contains(query) ||
         en.toLowerCase().contains(query) ||
         code.toLowerCase().contains(query) ||

@@ -1,3 +1,4 @@
+import '../../../core/services/first_run_language.dart';
 import 'dart:async';
 import 'noori_backup_panel.dart';
 import 'prayer_tools.dart';
@@ -495,6 +496,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 child: Text(
                   bn
                       ? 'আমার ইবাদতের অগ্রগতি'
+                      : s.lang == 'hi'
+                      ? 'मेरी गतिविधि'
+                      : s.lang == 'ar'
+                      ? 'نشاطي'
                       : s.lang == 'ur'
                       ? 'میری سرگرمی'
                       : 'My activity',
@@ -529,6 +534,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           label:
                               bn
                                   ? 'আজকের কুরআন পাঠ'
+                                  : s.lang == 'hi'
+                                  ? 'आज की तिलावत'
+                                  : s.lang == 'ar'
+                                  ? 'تلاوة اليوم'
                                   : s.lang == 'ur'
                                   ? 'آج کی تلاوت'
                                   : 'Today’s Quran reading',
@@ -546,6 +555,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           label:
                               bn
                                   ? 'ধারাবাহিক দিন'
+                                  : s.lang == 'hi'
+                                  ? 'लगातार दिन'
+                                  : s.lang == 'ar'
+                                  ? 'أيام متتالية'
                                   : s.lang == 'ur'
                                   ? 'مسلسل دن'
                                   : 'Current streak',
@@ -560,6 +573,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           label:
                               bn
                                   ? 'বুকমার্ক'
+                                  : s.lang == 'hi'
+                                  ? 'बुकमार्क'
+                                  : s.lang == 'ar'
+                                  ? 'المحفوظات'
                                   : s.lang == 'ur'
                                   ? 'محفوظ صفحات'
                                   : 'Bookmarks',
@@ -834,6 +851,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             title: Text(
                               bn
                                   ? 'বড় লেখা'
+                                  : s.lang == 'hi'
+                                  ? 'बड़े अक्षर'
+                                  : s.lang == 'ar'
+                                  ? 'خط كبير'
                                   : s.lang == 'ur'
                                   ? 'بڑی تحریر'
                                   : 'Large text',
@@ -876,6 +897,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                     title: Text(
                                       s.lang == 'bn'
                                           ? 'দেশ / শহর / জেলা'
+                                          : s.lang == 'hi'
+                                          ? 'देश, शहर या ज़िला'
+                                          : s.lang == 'ar'
+                                          ? 'البلد أو المدينة أو المنطقة'
                                           : s.lang == 'ur'
                                           ? 'ملک، شہر یا ضلع'
                                           : 'Country / city / district',
@@ -891,25 +916,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                               ListTile(
                                 leading: const Icon(Icons.language),
                                 title: Text(t('language')),
-                                trailing: SegmentedButton<String>(
-                                  showSelectedIcon: false,
-                                  segments: const [
-                                    ButtonSegment(
-                                      value: 'bn',
-                                      label: Text('বাংলা'),
-                                    ),
-                                    ButtonSegment(
-                                      value: 'en',
-                                      label: Text('EN'),
-                                    ),
-                                    ButtonSegment(
-                                      value: 'ur',
-                                      label: Text('اردو'),
-                                    ),
+                                trailing: DropdownButton<String>(
+                                  key: const Key('app_language'),
+                                  value: s.lang,
+                                  items: [
+                                    for (final item in appLanguages.entries)
+                                      DropdownMenuItem(
+                                        value: item.key,
+                                        child: Text(item.value),
+                                      ),
                                   ],
-                                  selected: {s.lang},
-                                  onSelectionChanged: (v) async {
-                                    n.setLang(v.first);
+                                  onChanged: (v) async {
+                                    if (v == null) return;
+                                    n.setLang(v);
                                     if (fridayRemindersEnabled(prefs) ||
                                         prefs.getBool(
                                               'notifications_prayer_enabled',
@@ -1003,6 +1022,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 title: Text(
                                   s.lang == 'bn'
                                       ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
+                                      : s.lang == 'hi'
+                                      ? 'पाँचों नमाज़ों की सूचनाएँ'
+                                      : s.lang == 'ar'
+                                      ? 'إشعارات الصلوات الخمس'
                                       : s.lang == 'ur'
                                       ? 'پانچ نمازوں کی اطلاعات'
                                       : 'Five daily prayer notifications',
@@ -1026,6 +1049,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 title: Text(
                                   s.lang == 'bn'
                                       ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
+                                      : s.lang == 'hi'
+                                      ? 'सुबह और शाम के अज़कार'
+                                      : s.lang == 'ar'
+                                      ? 'أذكار الصباح والمساء'
                                       : s.lang == 'ur'
                                       ? 'صبح و شام کے اذکار'
                                       : 'Morning and evening adhkar reminders',
@@ -1048,6 +1075,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 title: Text(
                                   bn
                                       ? 'জুমার দরুদ ও আল-কাহফ'
+                                      : s.lang == 'hi'
+                                      ? 'जुमे का दुरूद और अल-कहफ़'
+                                      : s.lang == 'ar'
+                                      ? 'الصلاة على النبي وسورة الكهف يوم الجمعة'
                                       : s.lang == 'ur'
                                       ? 'جمعہ کا درود اور سورۃ الکہف'
                                       : 'Friday salawat and Al-Kahf',
@@ -1106,6 +1137,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             title: Text(
                               bn
                                   ? 'কুরআন ও তিলাওয়াতের তথ্যসূত্র'
+                                  : s.lang == 'hi'
+                                  ? 'क़ुरआन और तिलावत के स्रोत'
+                                  : s.lang == 'ar'
+                                  ? 'مصادر القرآن والتلاوة'
                                   : s.lang == 'ur'
                                   ? 'قرآن اور تلاوت کے ماخذ'
                                   : 'Quran and recitation sources',
@@ -1287,6 +1322,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               title:
                   bn
                       ? 'সব ফিচার'
+                      : s.lang == 'hi'
+                      ? 'सभी सुविधाएँ'
+                      : s.lang == 'ar'
+                      ? 'جميع المزايا'
                       : s.lang == 'ur'
                       ? 'تمام خصوصیات'
                       : 'All Features',

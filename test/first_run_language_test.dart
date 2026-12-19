@@ -28,34 +28,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Urdu home is RTL and opens More in Urdu', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    SharedPreferences.setMockInitialValues({
-      'lang': 'ur',
-      'home_city': 'pk_multan',
+  for (final (language, city, label, activity, direction) in const [
+    ('ur', 'pk_multan', 'مزید', 'میری سرگرمی', TextDirection.rtl),
+    ('ar', 'sa_makkah', 'المزيد', 'نشاطي', TextDirection.rtl),
+    ('hi', 'in_lucknow', 'और', 'मेरी गतिविधि', TextDirection.ltr),
+  ]) {
+    testWidgets('$language home direction and More dashboard', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({
+        'lang': language,
+        'home_city': city,
+      });
+      final data = await SharedPreferences.getInstance();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPrefsProvider.overrideWithValue(data)],
+          child: const IslamicApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      final more = find.text(label);
+      expect(Directionality.of(tester.element(more)), direction);
+      await tester.tap(find.byKey(const Key('noor-nav-4')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.byKey(const Key('more_scaffold')), findsOneWidget);
+      expect(find.text(activity), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
-    final data = await SharedPreferences.getInstance();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedPrefsProvider.overrideWithValue(data)],
-        child: const IslamicApp(),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    final more = find.text('مزید');
-    expect(Directionality.of(tester.element(more)), TextDirection.rtl);
-    await tester.tap(find.byKey(const Key('noor-nav-4')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    expect(find.byKey(const Key('more_scaffold')), findsOneWidget);
-    expect(find.text('میری سرگرمی'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
+  }
   setUp(() async {
     await loadPrayerCountries();
   });
@@ -122,7 +127,7 @@ void main() {
     expect(await needsFirstRunLanguagePicker(await prefs({})), isFalse);
   });
 
-  for (final language in ['bn', 'en', 'ur']) {
+  for (final language in ['bn', 'en', 'ur', 'hi', 'ar']) {
     test('saved $language skips first-run selection on relaunch', () async {
       mockInstall(fresh: true);
       final saved = await prefs({'lang': language});

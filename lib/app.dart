@@ -23,7 +23,13 @@ class IslamicApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: s.themeMode,
       locale: Locale(s.lang),
-      supportedLocales: const [Locale('bn'), Locale('en'), Locale('ur')],
+      supportedLocales: const [
+        Locale('bn'),
+        Locale('en'),
+        Locale('ur'),
+        Locale('hi'),
+        Locale('ar'),
+      ],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder:
           (context, child) => MediaQuery(

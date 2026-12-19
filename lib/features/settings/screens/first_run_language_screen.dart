@@ -157,6 +157,22 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                   subtitle: 'Urdu',
                                   onTap: _saving ? null : () => _choose('ur'),
                                 ),
+                                const SizedBox(height: 12),
+                                _LanguageCard(
+                                  key: const Key('first_run_hi'),
+                                  glyph: 'ह',
+                                  label: 'हिन्दी',
+                                  subtitle: 'Hindi',
+                                  onTap: _saving ? null : () => _choose('hi'),
+                                ),
+                                const SizedBox(height: 12),
+                                _LanguageCard(
+                                  key: const Key('first_run_ar'),
+                                  glyph: 'ع',
+                                  label: 'العربية',
+                                  subtitle: 'Arabic',
+                                  onTap: _saving ? null : () => _choose('ar'),
+                                ),
                                 const SizedBox(height: 24),
                                 if (_showError) ...[
                                   const Text(

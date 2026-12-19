@@ -19,8 +19,12 @@ extension MoreUtilityLabel on MoreUtility {
     MoreUtility.donate => const Color(0xFFF4BDB3),
   };
 
-  String title(bool bn, {bool ur = false}) =>
-      ur
+  String title(bool bn, {String? language}) =>
+      language == 'hi'
+          ? const ['ऐप सेटिंग्स', 'सूचनाएँ', 'मदद', 'दान करें'][index]
+          : language == 'ar'
+          ? const ['إعدادات التطبيق', 'الإشعارات', 'المساعدة', 'تبرع'][index]
+          : language == 'ur'
           ? switch (this) {
             MoreUtility.settings => 'ایپ کی ترتیبات',
             MoreUtility.notifications => 'اطلاعات',
@@ -34,8 +38,12 @@ extension MoreUtilityLabel on MoreUtility {
             MoreUtility.donate => bn ? 'দান করুন' : 'Donate',
           };
 
-  String subtitle(bool bn, {bool ur = false}) =>
-      ur
+  String subtitle(bool bn, {String? language}) =>
+      language == 'hi'
+          ? const ['ऐप सेटिंग्स', 'सूचनाएँ', 'मदद', 'दान करें'][index]
+          : language == 'ar'
+          ? const ['إعدادات التطبيق', 'الإشعارات', 'المساعدة', 'تبرع'][index]
+          : language == 'ur'
           ? switch (this) {
             MoreUtility.settings => 'زبان، تھیم اور ضلع',
             MoreUtility.notifications => 'نماز اور اذکار کی یاد دہانی',
@@ -203,7 +211,7 @@ class _UtilityTile extends StatelessWidget {
                 Text(
                   entry.title(
                     bengali,
-                    ur: Localizations.localeOf(context).languageCode == 'ur',
+                    language: Localizations.localeOf(context).languageCode,
                   ),
                   style: TextStyle(
                     color: dark ? noorIvory : colors.onSurface,
@@ -215,7 +223,7 @@ class _UtilityTile extends StatelessWidget {
                 Text(
                   entry.subtitle(
                     bengali,
-                    ur: Localizations.localeOf(context).languageCode == 'ur',
+                    language: Localizations.localeOf(context).languageCode,
                   ),
                   style: TextStyle(
                     color:
@@ -260,7 +268,7 @@ class MoreUtilityPage extends StatelessWidget {
         title: Text(
           entry.title(
             bengali,
-            ur: Localizations.localeOf(context).languageCode == 'ur',
+            language: Localizations.localeOf(context).languageCode,
           ),
         ),
       ),
@@ -291,7 +299,7 @@ class MoreUtilityPage extends StatelessWidget {
                   child: Text(
                     entry.subtitle(
                       bengali,
-                      ur: Localizations.localeOf(context).languageCode == 'ur',
+                      language: Localizations.localeOf(context).languageCode,
                     ),
                     style: const TextStyle(
                       color: noorIvory,

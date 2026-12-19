@@ -5,6 +5,65 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Additional IN and PK coordinates: GeoNames cities15000, CC BY 4.0.
 // https://download.geonames.org/export/dump/
+const hindiPlaces = {
+  'India': 'भारत',
+  'Pakistan': 'पाकिस्तान',
+  'Bangladesh': 'बांग्लादेश',
+  'New Delhi': 'नई दिल्ली',
+  'Mumbai': 'मुंबई',
+  'Kolkata': 'कोलकाता',
+  'Hyderabad': 'हैदराबाद',
+  'Bengaluru': 'बेंगलुरु',
+  'Ahmedabad': 'अहमदाबाद',
+  'Chennai': 'चेन्नई',
+  'Surat': 'सूरत',
+  'Pune': 'पुणे',
+  'Jaipur': 'जयपुर',
+  'Kanpur': 'कानपुर',
+  'Lucknow': 'लखनऊ',
+  'Nagpur': 'नागपुर',
+  'Indore': 'इंदौर',
+  'Bhopal': 'भोपाल',
+  'Patna': 'पटना',
+  'Agra': 'आगरा',
+  'Guwahati': 'गुवाहाटी',
+  'Siliguri': 'सिलीगुड़ी',
+  'Srinagar': 'श्रीनगर',
+  'Amritsar': 'अमृतसर',
+  'Ranchi': 'रांची',
+  'Varanasi': 'वाराणसी',
+  'Mysuru': 'मैसूर',
+  'Kochi': 'कोच्चि',
+  'Dhaka': 'ढाका',
+  'Saudi Arabia': 'सऊदी अरब',
+  'Makkah': 'मक्का',
+  'Madinah': 'मदीना',
+};
+const arabicPlaces = {
+  'India': 'الهند',
+  'Pakistan': 'باكستان',
+  'Bangladesh': 'بنغلاديش',
+  'Dhaka': 'دكا',
+  'Saudi Arabia': 'السعودية',
+  'Makkah': 'مكة المكرمة',
+  'Madinah': 'المدينة المنورة',
+  'Riyadh': 'الرياض',
+  'Jeddah': 'جدة',
+  'Dammam': 'الدمام',
+  'United Arab Emirates': 'الإمارات العربية المتحدة',
+  'Dubai': 'دبي',
+  'Abu Dhabi': 'أبو ظبي',
+  'Sharjah': 'الشارقة',
+  'Oman': 'عُمان',
+  'Muscat': 'مسقط',
+  'Egypt': 'مصر',
+  'Cairo': 'القاهرة',
+  'Alexandria': 'الإسكندرية',
+  'Qatar': 'قطر',
+  'Doha': 'الدوحة',
+  'Sudan': 'السودان',
+  'Khartoum': 'الخرطوم',
+};
 const urduPlaces = <String, String>{
   'India': 'بھارت',
   'Pakistan': 'پاکستان',
@@ -97,6 +156,10 @@ class HomeCity {
   String name(String lang) =>
       lang == 'bn'
           ? nameBn
+          : lang == 'hi'
+          ? hindiPlaces[nameEn] ?? nameEn
+          : lang == 'ar'
+          ? arabicPlaces[nameEn] ?? nameEn
           : lang == 'ur'
           ? urduPlaces[nameEn] ?? nameEn
           : nameEn;
@@ -113,6 +176,10 @@ class PrayerCountry {
   String name(String lang) =>
       lang == 'bn'
           ? nameBn
+          : lang == 'hi'
+          ? hindiPlaces[nameEn] ?? nameEn
+          : lang == 'ar'
+          ? arabicPlaces[nameEn] ?? nameEn
           : lang == 'ur'
           ? urduPlaces[nameEn] ?? nameEn
           : nameEn;

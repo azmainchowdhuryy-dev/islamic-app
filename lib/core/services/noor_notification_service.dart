@@ -361,7 +361,7 @@ class NoorNotificationService {
       hanafi: options.hanafi,
       method: options.method,
       timeZone: city.timeZone,
-      ur: prefs.getString('lang') == 'ur',
+      language: prefs.getString('lang'),
       bn: (prefs.getString('lang') ?? 'bn') == 'bn',
     );
   }
@@ -374,7 +374,7 @@ class NoorNotificationService {
     required bool hanafi,
     required PrayerCalculation method,
     String? timeZone,
-    bool ur = false,
+    String? language,
     bool bn = true,
   }) async {
     await initialize();
@@ -395,17 +395,25 @@ class NoorNotificationService {
       // Do not recreate a prayer that elapsed while replacing the schedule.
       if (!at.isAfter(DateTime.now())) continue;
       final name =
-          ur
-              ? const AppStrings('ur').t(reminder.prayer)
+          language != null
+              ? AppStrings(language).t(reminder.prayer)
               : _prayerName(reminder.prayer, bn);
       Future<void> schedule(bool precise) => _plugin.zonedSchedule(
         _prayerIdBase + reminder.dayOffset * 5 + reminder.prayerIndex,
-        ur
+        language == 'ar'
+            ? 'تذكير بصلاة $name'
+            : language == 'hi'
+            ? 'नमाज़ की याद: $name'
+            : language == 'ur'
             ? 'نماز کی یاد دہانی: $name'
             : bn
             ? 'নামাজের রিমাইন্ডার: $name'
             : 'Prayer reminder: $name',
-        ur
+        language == 'ar'
+            ? 'راجع وقت صلاة $name في نوري.'
+            : language == 'hi'
+            ? 'नूरी में $name का वक़्त देखें।'
+            : language == 'ur'
             ? 'نوری میں $name کا وقت دیکھیں۔'
             : bn
             ? 'নূরীতে $name ওয়াক্তের সময়সূচি দেখে নিন।'

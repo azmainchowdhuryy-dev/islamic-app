@@ -5,7 +5,7 @@ import '../../../core/services/prefs.dart';
 import '../../../core/services/first_run_language.dart';
 
 class SettingsState {
-  final String lang; // 'bn' | 'en' | 'ur'
+  final String lang;
   final ThemeMode themeMode;
   final double fontScale;
   const SettingsState({
@@ -32,12 +32,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
     // পুরোনো বা নষ্ট preference থাকলেও অ্যাপ যেন crash না করে।
     final savedLang = p.getString('lang');
-    final lang =
-        savedLang == 'ur'
-            ? 'ur'
-            : savedLang == 'en'
-            ? 'en'
-            : 'bn';
+    final lang = appLanguages.containsKey(savedLang) ? savedLang! : 'bn';
     final savedThemeIndex = p.getInt('theme') ?? ThemeMode.dark.index;
     final safeThemeIndex =
         savedThemeIndex.clamp(0, ThemeMode.values.length - 1).toInt();
@@ -59,12 +54,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
   }
 
   void setLang(String lang) {
-    final safeLang =
-        lang == 'ur'
-            ? 'ur'
-            : lang == 'en'
-            ? 'en'
-            : 'bn';
+    final safeLang = appLanguages.containsKey(lang) ? lang : 'bn';
     ref.read(sharedPrefsProvider).setString('lang', safeLang);
     state = state.copyWith(lang: safeLang);
   }

@@ -569,6 +569,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             isNextObligatory
                                 ? (lang == 'bn'
                                     ? 'পরবর্তী নামাজ:'
+                                    : lang == 'hi'
+                                    ? 'अगली नमाज़:'
+                                    : lang == 'ar'
+                                    ? 'الصلاة القادمة:'
                                     : lang == 'ur'
                                     ? 'اگلی نماز:'
                                     : 'Next prayer:')
@@ -587,6 +591,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             isNextObligatory
                                 ? (lang == 'bn'
                                     ? 'নামাজের জন্য বাকি'
+                                    : lang == 'hi'
+                                    ? 'बाकी समय'
+                                    : lang == 'ar'
+                                    ? 'الوقت المتبقي'
                                     : lang == 'ur'
                                     ? 'باقی وقت'
                                     : 'Time remaining')
@@ -740,11 +748,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 beforeSuhoor || !beforeIftar
                     ? (lang == 'bn'
                         ? 'সেহরির শেষ পর্যন্ত'
+                        : lang == 'hi'
+                        ? 'सहरी समाप्त होने तक'
+                        : lang == 'ar'
+                        ? 'حتى نهاية السحور'
                         : lang == 'ur'
                         ? 'سحری ختم ہونے تک'
                         : 'Until suhoor ends')
                     : (lang == 'bn'
                         ? 'ইফতার পর্যন্ত'
+                        : lang == 'hi'
+                        ? 'इफ़्तार तक'
+                        : lang == 'ar'
+                        ? 'حتى الإفطار'
                         : lang == 'ur'
                         ? 'افطار تک'
                         : 'Until iftar');
@@ -829,6 +845,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               tooltip:
                                   lang == 'bn'
                                       ? 'নোটিফিকেশন সেটিংস'
+                                      : lang == 'hi'
+                                      ? 'सूचना सेटिंग्स'
+                                      : lang == 'ar'
+                                      ? 'إعدادات الإشعارات'
                                       : lang == 'ur'
                                       ? 'اطلاعات کی ترتیبات'
                                       : 'Notification settings',
@@ -849,6 +869,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               tooltip:
                                   lang == 'bn'
                                       ? 'সেটিংস'
+                                      : lang == 'hi'
+                                      ? 'सेटिंग्स'
+                                      : lang == 'ar'
+                                      ? 'الإعدادات'
                                       : lang == 'ur'
                                       ? 'ترتیبات'
                                       : 'Settings',
@@ -1008,6 +1032,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Text(
                         lang == 'bn'
                             ? 'স্থানীয় সময়ে গণনা করা। স্থানীয় প্রকাশিত ওয়াক্তের সঙ্গে মিলিয়ে নিন।'
+                            : lang == 'hi'
+                            ? 'समय स्थानीय है। स्थानीय मस्जिद से पुष्टि करें।'
+                            : lang == 'ar'
+                            ? 'المواقيت بالتوقيت المحلي. تحقق منها في مسجدك.'
                             : lang == 'ur'
                             ? 'اوقات مقامی وقت کے مطابق ہیں۔ مقامی مسجد کے اوقات سے تصدیق کریں۔'
                             : 'Calculated in local time. Check against your local prayer timetable.',
@@ -1030,6 +1058,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           child: Text(
                             lang == 'bn'
                                 ? 'নামাজের সময়সূচি'
+                                : lang == 'hi'
+                                ? 'नमाज़ का समय'
+                                : lang == 'ar'
+                                ? 'مواقيت الصلاة'
                                 : lang == 'ur'
                                 ? 'اوقات نماز'
                                 : 'Prayer Times',
@@ -1152,11 +1184,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                             done
                                                 ? (lang == 'bn'
                                                     ? 'আদায় করা হয়েছে'
+                                                    : lang == 'hi'
+                                                    ? 'अदा की गई'
+                                                    : lang == 'ar'
+                                                    ? 'تمت الصلاة'
                                                     : lang == 'ur'
                                                     ? 'ادا ہو گئی'
                                                     : 'Marked complete')
                                                 : (lang == 'bn'
                                                     ? 'নামাজ আদায় হয়েছে চিহ্নিত করুন'
+                                                    : lang == 'hi'
+                                                    ? 'नमाज़ अदा की गई दर्ज करें'
+                                                    : lang == 'ar'
+                                                    ? 'تسجيل أداء الصلاة'
                                                     : lang == 'ur'
                                                     ? 'نماز ادا ہونے کا نشان لگائیں'
                                                     : 'Mark prayer complete'),
@@ -1242,6 +1282,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             label:
                                 lang == 'bn'
                                     ? 'সূর্যোদয়'
+                                    : lang == 'hi'
+                                    ? 'सूर्योदय'
+                                    : lang == 'ar'
+                                    ? 'الشروق'
                                     : lang == 'ur'
                                     ? 'طلوع آفتاب'
                                     : 'Sunrise',
@@ -1262,6 +1306,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             label:
                                 lang == 'bn'
                                     ? 'সূর্যাস্ত'
+                                    : lang == 'hi'
+                                    ? 'सूर्यास्त'
+                                    : lang == 'ar'
+                                    ? 'الغروب'
                                     : lang == 'ur'
                                     ? 'غروب آفتاب'
                                     : 'Sunset',
@@ -1279,6 +1327,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         title:
                             lang == 'bn'
                                 ? 'ঈদ মোবারক'
+                                : lang == 'hi'
+                                ? 'ईद मुबारक'
+                                : lang == 'ar'
+                                ? 'عيد مبارك'
                                 : lang == 'ur'
                                 ? 'عید مبارک'
                                 : 'Eid Mubarak',
@@ -1290,6 +1342,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         action:
                             lang == 'bn'
                                 ? 'শুভেচ্ছা'
+                                : lang == 'hi'
+                                ? 'शुभकामना'
+                                : lang == 'ar'
+                                ? 'تهنئة'
                                 : lang == 'ur'
                                 ? 'مبارک باد'
                                 : 'Greeting',
@@ -1391,6 +1447,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     child: Text(
                                       lang == 'bn'
                                           ? 'টপ ফিচার'
+                                          : lang == 'hi'
+                                          ? 'मुख्य सुविधाएँ'
+                                          : lang == 'ar'
+                                          ? 'أهم المزايا'
                                           : lang == 'ur'
                                           ? 'اہم خصوصیات'
                                           : 'Top Features',
@@ -1433,6 +1493,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'কুরআন'
+                                            : lang == 'hi'
+                                            ? 'क़ुरआन'
+                                            : lang == 'ar'
+                                            ? 'القرآن'
                                             : lang == 'ur'
                                             ? 'قرآن'
                                             : 'Quran',
@@ -1451,6 +1515,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'নামাজ'
+                                            : lang == 'hi'
+                                            ? 'नमाज़'
+                                            : lang == 'ar'
+                                            ? 'الصلاة'
                                             : lang == 'ur'
                                             ? 'نماز'
                                             : 'Prayer',
@@ -1465,6 +1533,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'আল্লাহর ৯৯ নাম'
+                                            : lang == 'hi'
+                                            ? 'अल्लाह के ९९ नाम'
+                                            : lang == 'ar'
+                                            ? 'أسماء الله الحسنى'
                                             : lang == 'ur'
                                             ? 'اللہ کے ۹۹ نام'
                                             : '99 Names of Allah',
@@ -1482,6 +1554,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'হাদিস'
+                                            : lang == 'hi'
+                                            ? 'हदीस'
+                                            : lang == 'ar'
+                                            ? 'الحديث'
                                             : lang == 'ur'
                                             ? 'حدیث'
                                             : 'Hadith',
@@ -1499,6 +1575,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'গুনাহসমূহ'
+                                            : lang == 'hi'
+                                            ? 'गुनाहों की जानकारी'
+                                            : lang == 'ar'
+                                            ? 'دليل الذنوب'
                                             : lang == 'ur'
                                             ? 'گناہوں کی رہنمائی'
                                             : 'Guide to sins',
@@ -1516,6 +1596,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'দোয়া'
+                                            : lang == 'hi'
+                                            ? 'दुआ'
+                                            : lang == 'ar'
+                                            ? 'الدعاء'
                                             : lang == 'ur'
                                             ? 'دعا'
                                             : 'Dua',
@@ -1533,6 +1617,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'তাহাজ্জুদ'
+                                            : lang == 'hi'
+                                            ? 'तहज्जुद'
+                                            : lang == 'ar'
+                                            ? 'التهجد'
                                             : lang == 'ur'
                                             ? 'تہجد'
                                             : 'Tahajjud',
@@ -1569,6 +1657,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'ক্যালেন্ডার'
+                                            : lang == 'hi'
+                                            ? 'कैलेंडर'
+                                            : lang == 'ar'
+                                            ? 'التقويم'
                                             : lang == 'ur'
                                             ? 'کیلنڈر'
                                             : 'Calendar',
@@ -1580,6 +1672,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     title:
                                         lang == 'bn'
                                             ? 'বুকমার্ক'
+                                            : lang == 'hi'
+                                            ? 'बुकमार्क'
+                                            : lang == 'ar'
+                                            ? 'المحفوظات'
                                             : lang == 'ur'
                                             ? 'محفوظ صفحات'
                                             : 'Bookmarks',
@@ -1623,6 +1719,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   action:
                                       lang == 'bn'
                                           ? 'দেখুন'
+                                          : lang == 'hi'
+                                          ? 'देखें'
+                                          : lang == 'ar'
+                                          ? 'عرض'
                                           : lang == 'ur'
                                           ? 'دیکھیں'
                                           : 'View',
@@ -1687,6 +1787,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       action:
                                           lang == 'bn'
                                               ? 'দেখুন'
+                                              : lang == 'hi'
+                                              ? 'देखें'
+                                              : lang == 'ar'
+                                              ? 'عرض'
                                               : lang == 'ur'
                                               ? 'دیکھیں'
                                               : 'View',
@@ -1750,6 +1854,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   title:
                                       lang == 'bn'
                                           ? 'নামাজ ট্র্যাকার'
+                                          : lang == 'hi'
+                                          ? 'नमाज़ रिकॉर्ड'
+                                          : lang == 'ar'
+                                          ? 'سجل الصلاة'
                                           : lang == 'ur'
                                           ? 'نماز کا ریکارڈ'
                                           : 'Prayer Tracker',
@@ -1776,6 +1884,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   title:
                                       lang == 'bn'
                                           ? 'দৈনিক আমল'
+                                          : lang == 'hi'
+                                          ? 'रोज़ के अमल'
+                                          : lang == 'ar'
+                                          ? 'أعمال اليوم'
                                           : lang == 'ur'
                                           ? 'روزانہ اعمال'
                                           : 'Daily Amal',
