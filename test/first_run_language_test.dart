@@ -1,4 +1,6 @@
 import 'package:islamic_app/features/home/models/home_city.dart';
+import 'package:islamic_app/shared/widgets/noori_launch.dart';
+import 'package:islamic_app/shared/widgets/islamic_logo_widget.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +17,15 @@ void main() {
   const channel = MethodChannel('com.azmain.islamic_app/startup');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  testWidgets('launch renders emblem and full name before MaterialApp', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const NooriLaunch());
+    expect(find.byType(IslamicAppLogo), findsOneWidget);
+    expect(find.text('Noori'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   setUp(() async {
     await loadPrayerCountries();
@@ -130,6 +141,12 @@ void main() {
           findsOneWidget,
         );
         await tester.tap(find.byKey(const Key('prayer_location_confirm')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.text('Choose your language', skipOffstage: false),
+          findsNothing,
+        );
         await tester.pumpAndSettle();
       } else {
         await _finishLocation(tester);

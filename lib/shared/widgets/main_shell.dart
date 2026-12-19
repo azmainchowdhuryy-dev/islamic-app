@@ -24,6 +24,7 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell>
     with WidgetsBindingObserver {
+  final _visited = <int>{0};
   Timer? _prayerPromptTimer;
   Timer? _adhkarPromptTimer;
   bool _promptVisible = false;
@@ -42,11 +43,23 @@ class _MainShellState extends ConsumerState<MainShell>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        NoorNotificationService.instance.consumePendingNotificationNavigation();
+        unawaited(_refreshReminders());
         _schedulePrayerNotificationPrompt();
         _scheduleAdhkarNotificationPrompt();
       }
     });
+  }
+
+  Future<void> _refreshReminders() async {
+    final service = NoorNotificationService.instance;
+    try {
+      await service.initialize();
+      if (!mounted) return;
+      service.consumePendingNotificationNavigation();
+      await service.syncFromPreferences(ref.read(sharedPrefsProvider));
+    } catch (e) {
+      debugPrint('Reminder refresh failed: ${e.runtimeType}');
+    }
   }
 
   @override
@@ -317,16 +330,29 @@ class _MainShellState extends ConsumerState<MainShell>
   Widget build(BuildContext context) {
     final t = ref.watch(stringsProvider).t;
     final index = ref.watch(mainNavigationIndexProvider);
+    _visited.add(index);
     const destinationOrder = [0, 2, 1, 3, 4];
     final screen = Scaffold(
       body: IndexedStack(
         index: index,
         children: [
           const HomeScreen(),
-          HadithDuaScreen(backActive: index == 1, onRootBack: _returnHome),
-          ShortSurahsScreen(backActive: index == 2, onRootBack: _returnHome),
-          const TasbihScreen(),
-          const MoreScreen(),
+          if (_visited.contains(1))
+            HadithDuaScreen(backActive: index == 1, onRootBack: _returnHome)
+          else
+            const SizedBox.shrink(),
+          if (_visited.contains(2))
+            ShortSurahsScreen(backActive: index == 2, onRootBack: _returnHome)
+          else
+            const SizedBox.shrink(),
+          if (_visited.contains(3))
+            const TasbihScreen()
+          else
+            const SizedBox.shrink(),
+          if (_visited.contains(4))
+            const MoreScreen()
+          else
+            const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: NoorNavigationBar(

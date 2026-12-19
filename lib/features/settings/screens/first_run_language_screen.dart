@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/islamic_logo_widget.dart';
+import '../../../shared/widgets/noori_launch.dart';
 import '../../home/widgets/prayer_location_screen.dart';
 import '../providers/settings_provider.dart';
 
@@ -24,6 +25,7 @@ class FirstRunLanguageGate extends ConsumerStatefulWidget {
 class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
   bool _finished = false;
   bool _saving = false;
+  bool _committing = false;
   bool _showError = false;
 
   Future<void> _choose(String lang) async {
@@ -38,6 +40,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
       setState(() => _saving = false);
       return;
     }
+    setState(() => _committing = true);
     var saved = false;
     try {
       saved = await ref
@@ -49,6 +52,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
     if (!mounted) return;
     setState(() {
       _saving = false;
+      _committing = false;
       _showError = !saved;
       _finished = saved;
     });
@@ -58,6 +62,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
   Widget build(BuildContext context) {
     if (!widget.enabled || _finished) return widget.child;
 
+    if (_committing) return const NooriLaunch();
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
