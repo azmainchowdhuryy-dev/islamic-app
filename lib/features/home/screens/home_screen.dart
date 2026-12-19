@@ -481,17 +481,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   displayedCountdown.statusKey == 'starts_in' &&
                   fivePrayers.contains(displayedCountdown.nameKey);
               final nextName = s.t(displayedCountdown.nameKey);
-              final prayerSky = now.isBefore(prayers.fajr)
-                  ? _PrayerSky.night
-                  : now.isBefore(prayers.sunrise)
-                  ? _PrayerSky.dawn
-                  : now.isBefore(prayers.asr)
-                  ? _PrayerSky.day
-                  : now.isBefore(prayers.maghrib)
-                  ? _PrayerSky.afternoon
-                  : now.isBefore(prayers.isha)
-                  ? _PrayerSky.dusk
-                  : _PrayerSky.night;
+              // Adjacent slides can share a deadline but belong to different prayers.
+              final prayerSky = switch (displayedCountdown.nameKey) {
+                'fajr' || 'sunrise_window' => _PrayerSky.dawn,
+                'asr' => _PrayerSky.afternoon,
+                'maghrib' || 'sunset_window' => _PrayerSky.dusk,
+                'isha' || 'tahajjud' => _PrayerSky.night,
+                _ => _PrayerSky.day,
+              };
               final (startLabel, sunriseLabel) = switch (lang) {
                 'bn' => ('শুরু', 'সূর্যোদয়ে শেষ'),
                 'ar' => ('البداية', 'النهاية عند الشروق'),
@@ -2033,7 +2030,26 @@ class _PrayerSkyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (sky == _PrayerSky.dusk) return;
+    if (sky == _PrayerSky.dusk) {
+      // The 1536 × 864 photo has open sky just left of the first minaret.
+      const sun = Offset(845, 365);
+      final skyBounds = Rect.fromLTWH(0, 0, size.width, 465);
+      canvas.drawRect(skyBounds, Paint()..shader = const LinearGradient(
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0x00FF3222), Color(0x49EE3024), Color(0x00FF3222)],
+        stops: [0, .74, 1],
+      ).createShader(skyBounds));
+      final glow = Rect.fromCircle(center: sun, radius: 112);
+      canvas.drawOval(glow, Paint()..shader = const RadialGradient(
+        colors: [Color(0xDFFF6D42), Color(0x00FF4A24)],
+      ).createShader(glow));
+      final disc = Rect.fromCircle(center: sun, radius: 33);
+      canvas.drawOval(disc, Paint()..shader = const LinearGradient(
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0xFFFFA45E), Color(0xFFFF482F), Color(0xFFE73322)],
+      ).createShader(disc));
+      return;
+    }
     final night = sky == _PrayerSky.night;
     final tint = switch (sky) {
       _PrayerSky.dawn => const Color(0x88404988),

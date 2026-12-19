@@ -1217,15 +1217,24 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
   });
 
+  testWidgets('Isha start and Maghrib end have different skies at the same instant', (tester) async {
+    await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 6, 11, 40));
+    expect(find.byKey(const ValueKey('prayer_scene_night')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('prayer_scene_dusk')), findsOneWidget);
+    expect(find.byKey(const ValueKey('prayer_scene_night')), findsNothing);
+  });
+
   final prayerScenes = <(String, DateTime)>[
     ('prayer_scene_dawn', DateTime.utc(2026, 12, 6, 23, 40)),
     ('prayer_scene_day', DateTime.utc(2026, 12, 6, 4, 15)),
-    ('prayer_scene_afternoon', DateTime.utc(2026, 12, 6, 10)),
-    ('prayer_scene_dusk', DateTime.utc(2026, 12, 6, 11, 30)),
+    ('prayer_scene_afternoon', DateTime.utc(2026, 12, 6, 7)),
+    ('prayer_scene_dusk', DateTime.utc(2026, 12, 6, 10)),
     ('prayer_scene_night', DateTime.utc(2026, 12, 6, 14)),
   ];
   for (final (asset, now) in prayerScenes) {
-    testWidgets('Prayer hero selects its local-time scene: $asset', (
+    testWidgets('Prayer hero selects its countdown scene: $asset', (
       tester,
     ) async {
       await _pumpMainShell(tester, clock: () => now);
