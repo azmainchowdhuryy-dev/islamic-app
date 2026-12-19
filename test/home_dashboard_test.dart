@@ -1218,11 +1218,11 @@ void main() {
   });
 
   final prayerScenes = <(String, DateTime)>[
-    ('noor_prayer_dawn.webp', DateTime.utc(2026, 12, 6, 23, 40)),
-    ('noor_prayer_day.webp', DateTime.utc(2026, 12, 6, 4, 15)),
-    ('noor_prayer_afternoon.webp', DateTime.utc(2026, 12, 6, 10)),
-    ('noor_maghrib.webp', DateTime.utc(2026, 12, 6, 11, 30)),
-    ('noor_prayer_night.webp', DateTime.utc(2026, 12, 6, 14)),
+    ('prayer_scene_dawn', DateTime.utc(2026, 12, 6, 23, 40)),
+    ('prayer_scene_day', DateTime.utc(2026, 12, 6, 4, 15)),
+    ('prayer_scene_afternoon', DateTime.utc(2026, 12, 6, 10)),
+    ('prayer_scene_dusk', DateTime.utc(2026, 12, 6, 11, 30)),
+    ('prayer_scene_night', DateTime.utc(2026, 12, 6, 14)),
   ];
   for (final (asset, now) in prayerScenes) {
     testWidgets('Prayer hero selects its local-time scene: $asset', (
@@ -1234,6 +1234,9 @@ void main() {
         find.descendant(of: hero, matching: find.byKey(ValueKey(asset))),
         findsOneWidget,
       );
+      final photo = tester.widget<Image>(find.byKey(const Key('prayer_scene_mosque')));
+      expect(photo.fit, BoxFit.contain);
+      expect((photo.image as AssetImage).assetName, 'assets/images/noori_lake_sunset.webp');
       expect(find.byKey(const Key('next_prayer_countdown')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
