@@ -132,15 +132,15 @@ void main() {
 
         if (language == 'en') {
           for (final (start, artwork, color) in [
-            (prayers.fajr, 'noor_prayer_dawn.webp', const Color(0xFF30264D)),
-            (prayers.sunrise, 'noor_prayer_day.webp', const Color(0xFF104657)),
+            (prayers.fajr, 'prayer_scene_dawn', const Color(0xFF30264D)),
+            (prayers.sunrise, 'prayer_scene_day', const Color(0xFF104657)),
             (
               prayers.asr,
-              'noor_prayer_afternoon.webp',
+              'prayer_scene_afternoon',
               const Color(0xFF573916),
             ),
-            (prayers.maghrib, 'noor_maghrib.webp', const Color(0xFF612D38)),
-            (prayers.isha, 'noor_prayer_night.webp', const Color(0xFF141F42)),
+            (prayers.maghrib, 'prayer_scene_dusk', const Color(0xFF612D38)),
+            (prayers.isha, 'prayer_scene_night', const Color(0xFF141F42)),
           ]) {
             instant = start.subtract(const Duration(hours: 6)).add(
               const Duration(minutes: 1),
