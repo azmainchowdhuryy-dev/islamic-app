@@ -4,7 +4,7 @@ import '../../../core/time/prayer_clock.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show FontFeature, PathOperation;
+import 'dart:ui' show FontFeature;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, ValueListenable;
 
@@ -480,18 +480,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   displayedCountdown.statusKey == 'starts_in' &&
                   fivePrayers.contains(displayedCountdown.nameKey);
               final nextName = s.t(displayedCountdown.nameKey);
-              final prayerSky =
-                  now.isBefore(prayers.fajr)
-                      ? _PrayerSky.night
-                      : now.isBefore(prayers.sunrise)
-                      ? _PrayerSky.dawn
-                      : now.isBefore(prayers.asr)
-                      ? _PrayerSky.day
-                      : now.isBefore(prayers.maghrib)
-                      ? _PrayerSky.afternoon
-                      : now.isBefore(prayers.isha)
-                      ? _PrayerSky.dusk
-                      : _PrayerSky.night;
+              final (prayerSky, prayerArtwork) = now.isBefore(prayers.fajr)
+                  ? ('night', 'noor_prayer_night.webp')
+                  : now.isBefore(prayers.sunrise)
+                  ? ('dawn', 'noor_prayer_dawn.webp')
+                  : now.isBefore(prayers.asr)
+                  ? ('day', 'noor_prayer_day.webp')
+                  : now.isBefore(prayers.maghrib)
+                  ? ('afternoon', 'noor_prayer_afternoon.webp')
+                  : now.isBefore(prayers.isha)
+                  ? ('dusk', 'noor_maghrib.webp')
+                  : ('night', 'noor_prayer_night.webp');
+              final (startLabel, sunriseLabel) = switch (lang) {
+                'bn' => ('শুরু', 'সূর্যোদয়ে শেষ'),
+                'ar' => ('البداية', 'النهاية عند الشروق'),
+                'hi' => ('शुरू', 'सूर्योदय पर समाप्त'),
+                'ur' => ('آغاز', 'طلوعِ آفتاب پر ختم'),
+                _ => ('Starts', 'Ends at sunrise'),
+              };
+              final String shownTime;
+              if (displayedCountdown.nameKey == 'fajr') {
+                final scheduleDay = displayedCountdown.target == tomorrow.fajr
+                    ? tomorrow
+                    : prayers;
+                shownTime =
+                    '$startLabel ${_withPeriod(scheduleDay.fajr, s)} · '
+                    '$sunriseLabel ${_withPeriod(scheduleDay.sunrise, s)}';
+              } else {
+                shownTime = _withPeriod(displayedCountdown.target, s);
+              }
               final sceneDuration = MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 420);
@@ -528,17 +545,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       if (current != null) current,
                                     ],
                                   ),
-                              child: CustomPaint(
-                                key: ValueKey('prayer_scene_${prayerSky.name}'),
-                                painter: _PrayerSkyPainter(prayerSky),
-                                child: const SizedBox.expand(),
+                              child: KeyedSubtree(
+                                key: ValueKey('prayer_scene_$prayerSky'),
+                                child: Image.asset(
+                                  'assets/images/$prayerArtwork',
+                                  key: const Key('prayer_scene_mosque'),
+                                  gaplessPlayback: true,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.bottomRight,
+                                  excludeFromSemantics: true,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const Positioned.fill(
-                        child: _PrayerMosqueForeground(),
                       ),
                       const Positioned.fill(
                         child: DecoratedBox(
@@ -570,7 +590,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     : 'Next prayer:')
                                 : s.t(displayedCountdown.statusKey),
                         prayer: nextName,
-                        time: _withPeriod(displayedCountdown.target, s),
+                        time: shownTime,
                         clock: _liveClock,
                         timeZone: city.timeZone,
                         target: displayedCountdown.target,
@@ -1953,202 +1973,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
   }
-}
-
-// Reuse the original mosque pixels, not the old clouds or fixed sky.
-class _PrayerMosqueForeground extends StatelessWidget {
-  const _PrayerMosqueForeground();
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Align(
-      alignment: Alignment.bottomRight,
-      child: FractionallySizedBox(
-        widthFactor: .37,
-        heightFactor: .73,
-        child: FittedBox(
-          alignment: Alignment.bottomRight,
-          child: SizedBox(
-            width: 234,
-            height: 262,
-            child: ClipPath(
-              clipper: const _PrayerMosqueClipper(),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: -838,
-                    top: -118,
-                    width: 1080,
-                    height: 450,
-                    child: Image.asset(
-                      'assets/images/noor_prayer_day.webp',
-                      key: const Key('prayer_scene_mosque'),
-                      fit: BoxFit.fill,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _PrayerMosqueClipper extends CustomClipper<Path> {
-  const _PrayerMosqueClipper();
-
-  @override
-  Path getClip(Size size) => (Path()
-    ..moveTo(845, 378)
-    ..lineTo(850, 327)
-    ..lineTo(850, 319)
-    ..quadraticBezierTo(846, 313, 853, 308)
-    ..lineTo(856, 301)
-    ..lineTo(857, 308)
-    ..quadraticBezierTo(864, 312, 861, 319)
-    ..lineTo(861, 325)
-    ..lineTo(886, 316)
-    ..lineTo(886, 308)
-    ..quadraticBezierTo(880, 299, 890, 293)
-    ..lineTo(893, 282)
-    ..lineTo(895, 292)
-    ..quadraticBezierTo(906, 299, 900, 307)
-    ..lineTo(906, 307)
-    ..cubicTo(903, 270, 910, 251, 943, 239)
-    ..lineTo(947, 230)
-    ..lineTo(948, 211)
-    ..lineTo(950, 230)
-    ..lineTo(953, 239)
-    ..cubicTo(985, 252, 995, 276, 990, 302)
-    ..lineTo(997, 308)
-    ..lineTo(1005, 309)
-    ..lineTo(1005, 228)
-    ..lineTo(1001, 222)
-    ..lineTo(1006, 216)
-    ..lineTo(1006, 183)
-    ..lineTo(1000, 176)
-    ..lineTo(1005, 168)
-    ..lineTo(1005, 159)
-    ..quadraticBezierTo(995, 151, 1008, 141)
-    ..lineTo(1011, 123)
-    ..lineTo(1014, 141)
-    ..quadraticBezierTo(1026, 150, 1019, 159)
-    ..lineTo(1019, 168)
-    ..lineTo(1025, 176)
-    ..lineTo(1019, 184)
-    ..lineTo(1019, 215)
-    ..lineTo(1024, 221)
-    ..lineTo(1020, 227)
-    ..lineTo(1022, 315)
-    ..lineTo(1034, 324)
-    ..lineTo(1046, 341)
-    ..lineTo(1037, 378)
-    ..close()).shift(const Offset(-838, -118));
-
-  @override
-  bool shouldReclip(covariant _PrayerMosqueClipper oldClipper) => false;
-}
-
-enum _PrayerSky { dawn, day, afternoon, dusk, night }
-
-class _PrayerSkyPainter extends CustomPainter {
-  const _PrayerSkyPainter(this.sky);
-
-  final _PrayerSky sky;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final bounds = Offset.zero & size;
-    final (upper, lower) = switch (sky) {
-      _PrayerSky.dawn => (const Color(0xFF292550), const Color(0xFFB06353)),
-      _PrayerSky.day => (const Color(0xFF1B658A), const Color(0xFF72BAD2)),
-      _PrayerSky.afternoon => (
-        const Color(0xFF694327),
-        const Color(0xFFD3964D),
-      ),
-      _PrayerSky.dusk => (const Color(0xFF522442), const Color(0xFFCB5541)),
-      _PrayerSky.night => (const Color(0xFF121C3E), const Color(0xFF304872)),
-    };
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [upper, lower],
-        ).createShader(bounds),
-    );
-
-    final h = size.height;
-    final w = size.width;
-    final radius = math.min(w, h) * .12;
-    void glow(Offset at, double extent, Color color) {
-      final area = Rect.fromCircle(center: at, radius: extent);
-      canvas.drawCircle(
-        at,
-        extent,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ).createShader(area),
-      );
-    }
-
-    if (sky == _PrayerSky.night) {
-      final at = Offset(w * .70, h * .42);
-      glow(at, radius * 2.2, const Color(0x5597BCF4));
-      final moon = Path()
-        ..addOval(Rect.fromCircle(center: at, radius: radius));
-      final cutout = Path()
-        ..addOval(Rect.fromCircle(
-          center: at + Offset(radius * .48, -radius * .34),
-          radius: radius * .92,
-        ));
-      canvas.drawPath(
-        Path.combine(PathOperation.difference, moon, cutout),
-        Paint()..color = const Color(0xFFFFEDC0),
-      );
-      final star = Paint()..color = const Color(0xBFEAF5FF);
-      for (final (x, y, r) in [
-        (.53, .23, 1.4),
-        (.82, .19, 1.2),
-        (.92, .36, 1.4),
-        (.88, .59, 1.0),
-        (.56, .65, 1.1),
-      ]) {
-        canvas.drawCircle(Offset(w * x, h * y), r, star);
-      }
-    } else if (sky == _PrayerSky.day || sky == _PrayerSky.afternoon) {
-      final daytime = sky == _PrayerSky.day;
-      final at = Offset(w * .72, h * (daytime ? .34 : .54));
-      glow(at, radius * 2.5, const Color(0x99FFE6A0));
-      canvas.drawCircle(
-        at,
-        radius,
-        Paint()
-          ..color = (daytime
-              ? const Color(0xFFFFF3AE)
-              : const Color(0xFFFFD17A)),
-      );
-    } else {
-      glow(
-        Offset(w * .75, h * .90),
-        h * .62,
-        sky == _PrayerSky.dusk
-            ? const Color(0xBFFF7044)
-            : const Color(0xA5FFB982),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _PrayerSkyPainter oldDelegate) =>
-      oldDelegate.sky != sky;
 }
 
 const _dateStyle = TextStyle(
