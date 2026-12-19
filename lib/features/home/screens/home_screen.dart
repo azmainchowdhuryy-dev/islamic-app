@@ -2024,8 +2024,14 @@ class _MaghribMosqueArtwork extends StatelessWidget {
     child: SizedBox(
       width: 1860,
       height: 846,
-      child: ClipPath(
-        clipper: const _MaghribForegroundClipper(),
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => const LinearGradient(
+          colors: [Color(0x00000000), Color(0xFF000000)],
+          stops: [0, .34],
+        ).createShader(bounds),
+        child: ClipPath(
+          clipper: const _MaghribForegroundClipper(),
         child: ColorFiltered(
           colorFilter: _lighting,
           child: Image.asset(
@@ -2035,6 +2041,7 @@ class _MaghribMosqueArtwork extends StatelessWidget {
             excludeFromSemantics: true,
           ),
         ),
+      ),
       ),
     ),
   );
