@@ -2019,7 +2019,7 @@ class _MaghribMosqueArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.cover,
+    fit: BoxFit.fitHeight,
     alignment: Alignment.bottomRight,
     child: SizedBox(
       width: 1860,
@@ -2031,7 +2031,7 @@ class _MaghribMosqueArtwork extends StatelessWidget {
           child: Image.asset(
             'assets/images/noor_maghrib.webp',
             key: const Key('prayer_scene_mosque'),
-            fit: BoxFit.fill,
+            fit: BoxFit.contain,
             excludeFromSemantics: true,
           ),
         ),
@@ -2125,6 +2125,19 @@ class _PrayerSkyPainter extends CustomPainter {
 
     final h = size.height;
     final w = size.width;
+    if (sky != _PrayerSky.night) {
+      final mist = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, h * .013)
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0x1FFFF0D3);
+      final wisps = Path()
+        ..moveTo(w * .61, h * .32)
+        ..quadraticBezierTo(w * .65, h * .30, w * .69, h * .33)
+        ..moveTo(w * .71, h * .38)
+        ..quadraticBezierTo(w * .76, h * .36, w * .81, h * .39);
+      canvas.drawPath(wisps, mist);
+    }
     final radius = math.min(w, h) * .12;
     void glow(Offset at, double extent, Color color) {
       final area = Rect.fromCircle(center: at, radius: extent);
