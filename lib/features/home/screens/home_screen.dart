@@ -2126,17 +2126,64 @@ class _PrayerSkyPainter extends CustomPainter {
     final h = size.height;
     final w = size.width;
     if (sky != _PrayerSky.night) {
-      final mist = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.0, h * .013)
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0x1FFFF0D3);
-      final wisps = Path()
-        ..moveTo(w * .61, h * .32)
-        ..quadraticBezierTo(w * .65, h * .30, w * .69, h * .33)
-        ..moveTo(w * .71, h * .38)
-        ..quadraticBezierTo(w * .76, h * .36, w * .81, h * .39);
-      canvas.drawPath(wisps, mist);
+      final cloud = Paint()..color = const Color(0x23FFF0D3);
+      for (final (x, y, breadth) in [
+        (.59, .31, .10),
+        (.69, .39, .13),
+      ]) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(w * x, h * y),
+            width: w * breadth,
+            height: h * .029,
+          ),
+          cloud,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(w * (x + breadth * .08), h * (y - .014)),
+            width: w * breadth * .61,
+            height: h * .038,
+          ),
+          cloud,
+        );
+      }
+    }
+    final distantBank = Path()
+      ..moveTo(w * .33, h * .89)
+      ..quadraticBezierTo(w * .45, h * .84, w * .52, h * .80)
+      ..quadraticBezierTo(w * .57, h * .74, w * .62, h * .78)
+      ..quadraticBezierTo(w * .67, h * .70, w * .73, h * .75)
+      ..lineTo(w, h * .78)
+      ..lineTo(w, h)
+      ..lineTo(w * .33, h)
+      ..close();
+    canvas.drawPath(
+      distantBank,
+      Paint()..color = Color.lerp(lower, const Color(0xFF062A24), .69)!,
+    );
+    final trees = Paint()
+      ..color = Color.lerp(upper, const Color(0xFF092E25), .82)!;
+    for (final (x, y, treeHeight) in [
+      (.55, .83, .064),
+      (.59, .82, .087),
+      (.625, .81, .055),
+      (.66, .78, .093),
+    ]) {
+      final base = Offset(w * x, h * y);
+      final tree = h * treeHeight;
+      canvas.drawRect(
+        Rect.fromLTWH(base.dx - .7, base.dy - tree * .68, 1.4, tree * .68),
+        trees,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: base - Offset(0, tree * .74),
+          width: tree * .88,
+          height: tree * .75,
+        ),
+        trees,
+      );
     }
     final radius = math.min(w, h) * .12;
     void glow(Offset at, double extent, Color color) {
