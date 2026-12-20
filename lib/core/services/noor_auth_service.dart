@@ -18,29 +18,44 @@ class NoorAuthService {
 
   FirebaseAuth get _auth {
     if (!isAvailable) {
-      throw StateError('Firebase is not configured for this Noori installation.');
+      throw StateError(
+        'Firebase is not configured for this Noori installation.',
+      );
     }
     return FirebaseAuth.instance;
   }
 
-  User? get currentUser => isAvailable ? FirebaseAuth.instance.currentUser : null;
+  User? get currentUser =>
+      isAvailable ? FirebaseAuth.instance.currentUser : null;
 
-  Stream<User?> get authStateChanges => isAvailable
-      ? FirebaseAuth.instance.authStateChanges()
-      : Stream<User?>.value(null);
+  Stream<User?> get authStateChanges async* {
+    if (await NoorFirebase.initialize()) {
+      yield* FirebaseAuth.instance.authStateChanges();
+    } else {
+      yield null;
+    }
+  }
 
   bool get isSignedIn => currentUser != null;
 
   bool get hasGoogleProvider =>
-      currentUser?.providerData.any((info) => info.providerId == 'google.com') ??
+      currentUser?.providerData.any(
+        (info) => info.providerId == 'google.com',
+      ) ??
       false;
 
   Future<void> _initializeGoogleSignIn() {
-    return _googleInitialization ??= GoogleSignIn.instance.initialize();
+    return _googleInitialization ??= GoogleSignIn.instance
+        .initialize()
+        .catchError((Object e) {
+          _googleInitialization = null;
+          throw e;
+        });
   }
 
   /// Signs in with Google.
   Future<UserCredential> signInWithGoogle() async {
+    await NoorFirebase.initialize();
     final auth = _auth;
     await _initializeGoogleSignIn();
 
@@ -75,8 +90,9 @@ class NoorAuthService {
       throw StateError('There is no signed-in Noori account to delete.');
     }
 
-    final hasGoogleProvider =
-        user.providerData.any((info) => info.providerId == 'google.com');
+    final hasGoogleProvider = user.providerData.any(
+      (info) => info.providerId == 'google.com',
+    );
     if (!hasGoogleProvider) {
       throw FirebaseAuthException(
         code: 'unsupported-provider',
