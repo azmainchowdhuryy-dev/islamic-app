@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'dart:convert';
 import '../localization/bn_digits.dart';
 import 'package:flutter/services.dart';
@@ -50,6 +51,7 @@ class NoorNotificationService {
       );
     } on MissingPluginException {
       // Widget tests and unsupported platforms may not register the Android plugin.
+      return;
     }
     try {
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
@@ -102,6 +104,18 @@ class NoorNotificationService {
     if (payload != null) openNotificationPayload(payload);
   }
 
+  Future<bool> _channelAllowed(
+    AndroidFlutterLocalNotificationsPlugin android,
+  ) async {
+    final channels = await android.getNotificationChannels();
+    return !(channels?.any(
+          (channel) =>
+              channel.id == 'noor_reminders' &&
+              channel.importance == Importance.none,
+        ) ??
+        false);
+  }
+
   Future<bool> requestPermission() async {
     await initialize();
     try {
@@ -111,10 +125,80 @@ class NoorNotificationService {
                 AndroidFlutterLocalNotificationsPlugin
               >();
       final granted = await android?.requestNotificationsPermission();
-      return granted == true;
+      return granted == true &&
+          android != null &&
+          await _channelAllowed(android);
     } on MissingPluginException {
       return false;
     }
+  }
+
+  Future<({bool allowed, bool exact, String? name, DateTime? time})> status(
+    SharedPreferences prefs,
+  ) async {
+    await initialize();
+    final android = _android;
+    if (android == null)
+      throw const FormatException('No Android notification service');
+    await _syncQueue;
+    final appAllowed = await android.areNotificationsEnabled() ?? false;
+    final allowed = appAllowed && await _channelAllowed(android);
+    final exact = await exactAllowed();
+    final city = await _selectedCity(prefs);
+    final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
+    String? name;
+    DateTime? time;
+    if (allowed && prefs.getBool('notifications_prayer_enabled') == true) {
+      for (final request in await _plugin.pendingNotificationRequests()) {
+        if (request.id < _prayerIdBase ||
+            request.id >= _prayerIdBase + _prayerScheduleDays * 5)
+          continue;
+        final parts = request.payload?.split('|');
+        if (parts == null || parts.length != 3 || parts.first != 'prayer')
+          continue;
+        final ms = int.tryParse(parts[2]);
+        if (ms == null || ms <= DateTime.now().millisecondsSinceEpoch) continue;
+        if (time == null || ms < time.millisecondsSinceEpoch) {
+          time = tz.TZDateTime.fromMillisecondsSinceEpoch(zone, ms);
+          name = AppStrings(prefs.getString('lang') ?? 'bn').t(parts[1]);
+        }
+      }
+    }
+    return (allowed: allowed, exact: exact, name: name, time: time);
+  }
+
+  Future<bool> delayedTest(String lang) async {
+    await initialize();
+    if (!await requestPermission()) return false;
+    ensurePrayerZones();
+    final at = tz.TZDateTime.now(
+      prayerZone('UTC'),
+    ).add(const Duration(minutes: 1));
+    final body = switch (lang) {
+      'bn' => 'এক মিনিটের পরীক্ষামূলক রিমাইন্ডার',
+      'hi' => 'परीक्षण सूचना',
+      'ar' => 'تنبيه تجريبي',
+      'ur' => 'آزمائشی یاد دہانی',
+      _ => 'Test reminder',
+    };
+    Future<void> send(bool exact) => _plugin.zonedSchedule(
+      39992,
+      'Noori',
+      body,
+      at,
+      _notificationDetails,
+      androidScheduleMode:
+          exact
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+    try {
+      await send(await exactAllowed());
+    } on PlatformException catch (e) {
+      if (e.code != 'exact_alarms_not_permitted') rethrow;
+      await send(false);
+    }
+    return true;
   }
 
   Future<bool> testAlert(bool bn) async {
@@ -141,6 +225,7 @@ class NoorNotificationService {
   Future<void> updateWidget(SharedPreferences prefs, HomeCity city) async {
     final opts = prayerSettingsFor(prefs, city);
     final bn = (prefs.getString('lang') ?? 'bn') == 'bn';
+    final lang = prefs.getString('lang') ?? 'bn';
     final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
     final now = tz.TZDateTime.now(zone);
     final days = <Map<String, Object>>[];
@@ -160,11 +245,11 @@ class NoorNotificationService {
       final events = <Map<String, Object>>[];
       for (final e in entries) {
         final t = e.value;
-        final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+        final hour = t.hour.toString().padLeft(2, '0');
         final clock = '$hour:${t.minute.toString().padLeft(2, "0")}';
         events.add({
           'at': t.millisecondsSinceEpoch,
-          'name': _prayerName(e.key, bn),
+          'name': AppStrings(lang).t(e.key),
           'time': localizeDigits(clock, bn ? 'bn' : 'en'),
         });
       }
@@ -176,7 +261,12 @@ class NoorNotificationService {
     }
     await const MethodChannel('noori/widget').invokeMethod<void>(
       'update',
-      jsonEncode({'bn': bn, 'city': city.name(bn ? 'bn' : 'en'), 'days': days}),
+      jsonEncode({
+        'bn': bn,
+        'lang': lang,
+        'city': city.name(lang),
+        'days': days,
+      }),
     );
   }
 
@@ -190,6 +280,7 @@ class NoorNotificationService {
 
   Future<void> _applyPreferences(SharedPreferences prefs) async {
     await initialize();
+    if (!_initialized) return;
     try {
       final adhkarEnabled =
           prefs.getBool('notifications_adhkar_enabled') ?? false;
@@ -233,8 +324,10 @@ class NoorNotificationService {
       } else {
         await _cancelPrayerNotifications();
       }
+      await const MethodChannel('noori/widget').invokeMethod<void>('synced');
     } on MissingPluginException {
-      // Keep notification preferences usable in tests and on unsupported platforms.
+      // Keep notification preferences usable on unsupported platforms.
+      if (defaultTargetPlatform == TargetPlatform.android) rethrow;
     }
   }
 
@@ -387,7 +480,8 @@ class NoorNotificationService {
       days: _prayerScheduleDays,
       timeZone: timeZone,
     ).toList(growable: false);
-    await _cancelPrayerNotifications();
+    // Reuse stable IDs. Keep previous alarms until replacements have succeeded.
+    final keep = <int>{};
     var exact = await exactAllowed();
     for (final reminder in reminders) {
       if (disabled.contains(reminder.prayer)) continue;
@@ -398,8 +492,10 @@ class NoorNotificationService {
           language != null
               ? AppStrings(language).t(reminder.prayer)
               : _prayerName(reminder.prayer, bn);
+      final id = _prayerIdBase + reminder.dayOffset * 5 + reminder.prayerIndex;
+      keep.add(id);
       Future<void> schedule(bool precise) => _plugin.zonedSchedule(
-        _prayerIdBase + reminder.dayOffset * 5 + reminder.prayerIndex,
+        id,
         language == 'ar'
             ? 'تذكير بصلاة $name'
             : language == 'hi'
@@ -420,6 +516,7 @@ class NoorNotificationService {
             : 'Check the $name prayer time in Noori.',
         at,
         _notificationDetails,
+        payload: 'prayer|${reminder.prayer}|${at.millisecondsSinceEpoch}',
         androidScheduleMode:
             precise
                 ? AndroidScheduleMode.exactAllowWhileIdle
@@ -433,6 +530,7 @@ class NoorNotificationService {
         await schedule(false);
       }
     }
+    await _cancelPrayerNotifications(keep);
   }
 
   String _prayerName(String key, bool bn) => switch (key) {
@@ -444,10 +542,11 @@ class NoorNotificationService {
     _ => key,
   };
 
-  Future<void> _cancelPrayerNotifications() async {
+  Future<void> _cancelPrayerNotifications([Set<int> keep = const {}]) async {
     final pending = await _plugin.pendingNotificationRequests();
     for (final request in pending) {
-      if (request.id >= _prayerIdBase &&
+      if (!keep.contains(request.id) &&
+          request.id >= _prayerIdBase &&
           request.id < _prayerIdBase + _prayerScheduleDays * 5) {
         await _plugin.cancel(request.id);
       }

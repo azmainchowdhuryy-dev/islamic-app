@@ -11,6 +11,7 @@ internal data class WidgetSchedule(
     val nextIndex: Int,
     val tomorrow: Boolean,
     val refreshAt: Long,
+    val language: String = if (bengali) "bn" else "en",
 ) {
     val next get() = prayers[nextIndex]
 
@@ -51,7 +52,7 @@ internal data class WidgetSchedule(
                 val index = prayers.indexOfFirst { it.at > now }
                 if (index >= 0) return WidgetSchedule(
                     bn, data.optString("city"), prayers, index, i > today,
-                    minOf(midnight, prayers[index].at),
+                    minOf(midnight, prayers[index].at),data.optString("lang",if (bn) "bn" else "en"),
                 )
             }
             return null

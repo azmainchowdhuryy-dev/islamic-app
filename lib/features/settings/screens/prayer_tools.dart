@@ -1,9 +1,11 @@
+import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/noor_notification_service.dart';
-import '../../../core/localization/bn_digits.dart';
-
+import '../../../core/localization/app_strings.dart';
+import '../../../core/localization/noori_labels.dart';
 import '../models/amal_summary.dart';
 
 class PrayerTools extends StatefulWidget {
@@ -14,90 +16,224 @@ class PrayerTools extends StatefulWidget {
   State<PrayerTools> createState() => _ToolsState();
 }
 
-class _ToolsState extends State<PrayerTools> {
+class _ToolsState extends State<PrayerTools> with WidgetsBindingObserver {
   final service = NoorNotificationService.instance;
   bool busy = false;
-  Future<void> run(Future<bool> Function() action) async {
+  ({bool allowed, bool exact, String? name, DateTime? time})? status;
+  bool failed = false;
+  Timer? _timer;
+  late bool _enabled;
+  String get lang =>
+      widget.prefs.getString('lang') ?? (widget.bn ? 'bn' : 'en');
+  String t(String s) => uiLabel(lang, s);
+  String digits(Object value) => AppStrings(lang).digits(value);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _enabled = widget.prefs.getBool('notifications_prayer_enabled') ?? false;
+    _refresh();
+  }
+
+  @override
+  void didUpdateWidget(PrayerTools oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final enabled =
+        widget.prefs.getBool('notifications_prayer_enabled') ?? false;
+    if (_enabled != enabled) {
+      _enabled = enabled;
+      _refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !busy) _refresh(sync: true);
+  }
+
+  int revision = 0;
+  Future<void> _refresh({bool sync = false}) async {
+    final request = ++revision;
+    _timer?.cancel();
+    try {
+      if (sync) await service.syncFromPreferences(widget.prefs);
+      if (!mounted || request != revision) return;
+      final result = await service.status(widget.prefs);
+      if (!mounted || request != revision) return;
+      setState(() {
+        status = result;
+        failed = false;
+      });
+      final next = result.time;
+      if (next != null)
+        _timer = Timer(
+          next.difference(DateTime.now()) + const Duration(seconds: 1),
+          _refresh,
+        );
+    } catch (_) {
+      if (mounted && request == revision)
+        setState(() {
+          failed = true;
+          status = null;
+        });
+    }
+  }
+
+  Future<void> run(Future<bool> Function() action, {bool test = false}) async {
     if (busy) return;
     setState(() => busy = true);
     var ok = false;
     try {
       ok = await action();
-      await service.syncFromPreferences(widget.prefs);
+      if (mounted) await _refresh(sync: !test);
     } catch (_) {
       ok = false;
     }
     if (!mounted) return;
     setState(() => busy = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: NooriText(
-          ok
-              ? (widget.bn ? 'সম্পন্ন' : 'Done')
-              : (widget.bn
-                  ? 'অনুমতি ও সেটিংস পরীক্ষা করুন'
-                  : 'Check permissions and settings'),
+    if (!ok || test)
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: NooriText(
+            ok
+                ? t('Scheduled for one minute from now')
+                : t('No reminder permission'),
+          ),
         ),
-      ),
-    );
+      );
   }
 
+  Future<bool> _enable() async {
+    if (await service.requestPermission()) return true;
+    await const MethodChannel('noori/alerts').invokeMethod<void>('settings');
+    return true;
+  }
+
+  Widget _line(
+    String title,
+    bool enabled,
+    String detail,
+    Future<bool> Function() request,
+  ) => ListTile(
+    leading: Icon(
+      enabled ? Icons.check_circle : Icons.warning_amber_rounded,
+      color: enabled ? Colors.green : Colors.deepOrange,
+    ),
+    title: NooriText(t(title)),
+    subtitle: NooriText(detail),
+    trailing: enabled ? null : const Icon(Icons.chevron_right),
+    onTap: enabled || busy ? null : () => run(request),
+  );
   @override
   Widget build(BuildContext context) {
-    final b = widget.bn, p = widget.prefs;
-    return ExpansionTile(
-      title: NooriText(b ? 'ওয়াক্ত ও রিমাইন্ডার সেটিংস' : 'Prayer alert settings'),
+    final p = widget.prefs, s = status, at = s?.time;
+    final format =
+        at == null
+            ? t('Not scheduled')
+            : digits(
+              '${s?.name} · ${at.day}/${at.month} · ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}',
+            );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (p.getBool('notifications_prayer_enabled') == true) ...[
-          for (var i = 0; i < 5; i++)
-            SwitchListTile(
-              title: NooriText((b ? namesBn : namesEn)[i]),
-              value: p.getBool('alert_${obligatory[i]}') ?? true,
-              onChanged:
-                  busy
-                      ? null
-                      : (v) =>
-                          run(() => p.setBool('alert_${obligatory[i]}', v)),
-            ),
-          ListTile(
-            title: NooriText(b ? 'কত মিনিট আগে' : 'Minutes before prayer'),
-            trailing: DropdownButton<int>(
-              value: p.getInt('alert_lead') ?? 0,
-              items: [
-                for (final n in [0, 5, 10, 15])
-                  DropdownMenuItem(
-                    value: n,
-                    child: NooriText(localizeDigits(n, b ? 'bn' : 'en')),
-                  ),
+        Card(
+          key: const Key('noori_notification_status'),
+          child: Column(
+            children: [
+              ListTile(
+                title: NooriText(
+                  t('Notification status'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                trailing: IconButton(
+                  tooltip: t('Refresh schedule'),
+                  icon: const Icon(Icons.refresh),
+                  onPressed: busy ? null : () => run(() async => true),
+                ),
+              ),
+              if (busy || s == null && !failed) const LinearProgressIndicator(),
+              if (failed)
+                TextButton(
+                  onPressed: () => _refresh(sync: true),
+                  child: NooriText(t('Check again')),
+                ),
+              if (s != null) ...[
+                _line(
+                  'Notifications',
+                  s.allowed,
+                  t(s.allowed ? 'Allowed' : 'Enable permission'),
+                  _enable,
+                ),
+                _line(
+                  'Exact alarms',
+                  s.exact,
+                  s.exact
+                      ? t('Allowed')
+                      : '${t("May arrive late")} · ${t("Enable permission")}',
+                  service.requestExact,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.schedule),
+                  title: NooriText(t('Next reminder')),
+                  subtitle: NooriText(_enabled ? format : t('Not scheduled')),
+                ),
               ],
-              onChanged:
-                  busy ? null : (n) => run(() => p.setInt('alert_lead', n!)),
+              TextButton.icon(
+                onPressed:
+                    busy
+                        ? null
+                        : () =>
+                            run(() => service.delayedTest(lang), test: true),
+                icon: const Icon(Icons.timer_outlined),
+                label: NooriText(t('Test in one minute')),
+              ),
+            ],
+          ),
+        ),
+        ExpansionTile(
+          title: NooriText(t('Prayer alert settings')),
+          children: [
+            if (_enabled) ...[
+              for (var i = 0; i < 5; i++)
+                SwitchListTile(
+                  title: NooriText(AppStrings(lang).t(obligatory[i])),
+                  value: p.getBool('alert_${obligatory[i]}') ?? true,
+                  onChanged:
+                      busy
+                          ? null
+                          : (v) =>
+                              run(() => p.setBool('alert_${obligatory[i]}', v)),
+                ),
+              ListTile(
+                title: NooriText(t('Minutes before prayer')),
+                trailing: DropdownButton<int>(
+                  value: p.getInt('alert_lead') ?? 0,
+                  items: [
+                    for (final n in [0, 5, 10, 15])
+                      DropdownMenuItem(value: n, child: NooriText(digits(n))),
+                  ],
+                  onChanged:
+                      busy
+                          ? null
+                          : (n) => run(() => p.setInt('alert_lead', n!)),
+                ),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: NooriText(
+                t('Add a small or large Noori widget from your home screen.'),
+              ),
             ),
-          ),
-        ],
-        ListTile(
-          leading: const Icon(Icons.alarm),
-          title: NooriText(
-            b ? 'সঠিক সময়ে অ্যালার্মের অনুমতি' : 'Allow exact alarms',
-          ),
-          subtitle: NooriText(
-            b
-                ? 'অনুমতি না দিলে রিমাইন্ডারে দেরি হতে পারে।'
-                : 'Without permission alerts can be delayed.',
-          ),
-          onTap: busy ? null : () => run(service.requestExact),
-        ),
-        TextButton(
-          onPressed: busy ? null : () => run(() => service.testAlert(b)),
-          child: NooriText(b ? 'রিমাইন্ডার পরীক্ষা করুন' : 'Send a test reminder'),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: NooriText(
-            b
-                ? 'ফোনের হোম স্ক্রিন চেপে ধরে Widgets থেকে Noori যোগ করুন। ৩০ দিনের মধ্যে অ্যাপ খুলে সময়সূচি হালনাগাদ করুন।'
-                : 'Long press the Android home screen, select Widgets and add Noori. Open the app within 30 days to refresh schedules.',
-          ),
+          ],
         ),
       ],
     );

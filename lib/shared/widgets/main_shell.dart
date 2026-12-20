@@ -1,3 +1,4 @@
+import '../../core/services/app_health.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +60,7 @@ class _MainShellState extends ConsumerState<MainShell>
       service.consumePendingNotificationNavigation();
       await service.syncFromPreferences(ref.read(sharedPrefsProvider));
     } catch (e) {
+      AppHealth.record('schedule');
       debugPrint('Reminder refresh failed: ${e.runtimeType}');
     }
   }

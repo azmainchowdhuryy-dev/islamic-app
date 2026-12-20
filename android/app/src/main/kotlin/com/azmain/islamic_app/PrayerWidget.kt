@@ -137,8 +137,18 @@ open class PrayerWidget : AppWidgetProvider() {
             val stacked = headerHeight >= 76
             val tall = h >= 157 && w >= 286
             val tiny = headerHeight < 43 || w < 205
-            val title = if (bn) "পরবর্তী নামাজ" else "Next prayer"
-            val tomorrow = if (bn) "আগামীকাল" else "Tomorrow"
+            val title = when (s.language) {
+                "hi" -> "अगली नमाज़"
+                "ur" -> "اگلی نماز"
+                "ar" -> "الصلاة القادمة"
+                else -> if (bn) "পরবর্তী নামাজ" else "Next prayer"
+            }
+            val tomorrow = when(s.language) {
+                "hi" -> "कल"
+                "ur" -> "کل"
+                "ar" -> "غدًا"
+                else -> if (bn) "আগামীকাল" else "Tomorrow"
+            }
             val caption = when {
                 !s.tomorrow -> title
                 w < 280 && !stacked -> tomorrow
@@ -178,6 +188,9 @@ open class PrayerWidget : AppWidgetProvider() {
             if (countdown) {
                 val format = when {
                     tiny -> "%s"
+                    s.language=="hi" -> "%s शेष"
+                    s.language=="ur" -> "باقی %s"
+                    s.language=="ar" -> "باقي %s"
                     !stacked -> if (bn) "%s\nবাকি" else "%s\nleft"
                     bn -> "বাকি  %s"
                     else -> "%s left"
