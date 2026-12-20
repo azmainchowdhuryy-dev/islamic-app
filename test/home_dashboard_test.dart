@@ -1217,14 +1217,75 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
   });
 
-  testWidgets('Isha start and Maghrib end have different skies at the same instant', (tester) async {
-    await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 6, 11, 40));
-    expect(find.byKey(const ValueKey('prayer_scene_night')), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byKey(const ValueKey('prayer_scene_dusk')), findsOneWidget);
-    expect(find.byKey(const ValueKey('prayer_scene_night')), findsNothing);
+  testWidgets('Secondary slide keeps the next prayer below the mosque', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pumpMainShell(
+      tester,
+      clock: () => DateTime.utc(2026, 12, 6, 11, 40),
+      initialPreferences: const {'lang': 'en', 'font_scale': 1.4},
+    );
+    final card = find.byKey(const Key('next_prayer_arc'));
+    final pinned = find.byKey(const Key('home_pinned_next'));
+    final next = find.byKey(const Key('home_upcoming_prayer_time'));
+    final bounds = tester.getRect(pinned);
+    final eta = tester.widget<Text>(next).data;
+    expect(eta, startsWith('Isha'));
+    expect(eta, contains('PM'));
+    for (final name in ['Isha', 'Maghrib']) {
+      expect(
+        tester.widget<Text>(find.byKey(const Key('next_prayer_name'))).data,
+        name,
+      );
+      expect(find.descendant(of: card, matching: pinned), findsNothing);
+      expect(tester.getRect(pinned), bounds);
+      expect(bounds.top, greaterThanOrEqualTo(tester.getRect(card).bottom));
+      expect(tester.widget<Text>(next).data, eta);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
   });
+
+  testWidgets('After Isha the fixed schedule names tomorrow’s Fajr', (
+    tester,
+  ) async {
+    await _pumpMainShell(
+      tester,
+      clock: () => DateTime.utc(2026, 12, 6, 14),
+      initialPreferences: const {'lang': 'en'},
+    );
+    final fixed = find.byKey(const Key('home_pinned_next'));
+    expect(
+      find.descendant(of: fixed, matching: find.textContaining('Tomorrow')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('home_upcoming_prayer_time')))
+          .data,
+      startsWith('Fajr'),
+    );
+  });
+
+  testWidgets(
+    'Isha start and Maghrib end have different skies at the same instant',
+    (tester) async {
+      await _pumpMainShell(
+        tester,
+        clock: () => DateTime.utc(2026, 12, 6, 11, 40),
+      );
+      expect(find.byKey(const ValueKey('prayer_scene_night')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey('prayer_scene_dusk')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prayer_scene_night')), findsNothing);
+    },
+  );
 
   final prayerScenes = <(String, DateTime)>[
     ('prayer_scene_dawn', DateTime.utc(2026, 12, 6, 23, 40)),
@@ -1243,9 +1304,14 @@ void main() {
         find.descendant(of: hero, matching: find.byKey(ValueKey(asset))),
         findsOneWidget,
       );
-      final photo = tester.widget<Image>(find.byKey(const Key('prayer_scene_mosque')));
+      final photo = tester.widget<Image>(
+        find.byKey(const Key('prayer_scene_mosque')),
+      );
       expect(photo.fit, BoxFit.contain);
-      expect((photo.image as AssetImage).assetName, 'assets/images/noori_lake_sunset.webp');
+      expect(
+        (photo.image as AssetImage).assetName,
+        'assets/images/noori_lake_sunset.webp',
+      );
       expect(find.byKey(const Key('next_prayer_countdown')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

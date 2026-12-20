@@ -1,3 +1,4 @@
+import '../../../core/localization/noori_labels.dart';
 import '../../../core/services/app_health.dart';
 import '../models/prayer_location_preferences.dart';
 import '../widgets/prayer_location_screen.dart';
@@ -955,7 +956,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           s,
                           prayers,
                           tomorrow,
-                          pinned,
                           clock: _liveClock,
                           timeZone: city.timeZone,
                           format: _withPeriod,
@@ -967,21 +967,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: Row(
                       children: [
                         Expanded(
-                          child: NooriText(
-                            lang == 'bn'
-                                ? 'নামাজের সময়সূচি'
-                                : lang == 'hi'
-                                ? 'नमाज़ का समय'
-                                : lang == 'ar'
-                                ? 'مواقيت الصلاة'
-                                : lang == 'ur'
-                                ? 'اوقات نماز'
-                                : 'Prayer Times',
-                            style: const TextStyle(
-                              color: AppColors.primaryText,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          child: _PrayerScheduleHeading(
+                            title:
+                                lang == 'bn'
+                                    ? 'নামাজের সময়সূচি'
+                                    : lang == 'hi'
+                                    ? 'नमाज़ का समय'
+                                    : lang == 'ar'
+                                    ? 'مواقيت الصلاة'
+                                    : lang == 'ur'
+                                    ? 'اوقات نماز'
+                                    : 'Prayer Times',
+                            label:
+                                pinned.value == tomorrow.fajr
+                                    ? '${s.t("next_prayer")} · ${uiLabel(lang, "Tomorrow")}'
+                                    : s.t('next_prayer'),
+                            upcoming:
+                                '${s.t(pinned.key)}  ${_withPeriod(pinned.value, s)}',
                           ),
                         ),
                         PopupMenuButton<PrayerCalculation>(

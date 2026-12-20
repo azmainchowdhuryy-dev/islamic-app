@@ -1,14 +1,13 @@
 part of 'home_screen.dart';
 
-/// The selected slide owns the scene. A secondary slide still identifies
-/// the upcoming obligatory prayer in the selected city's local time.
+/// Only the left side carries text. Keep the right side of every scene
+/// free for the dome, minarets and sky, even on secondary slides.
 Widget _buildCountdown(
   BuildContext context,
   PrayerCountdownItem displayedCountdown,
   AppStrings s,
   DailyPrayerTimes prayers,
-  DailyPrayerTimes tomorrow,
-  MapEntry<String, DateTime> pinned, {
+  DailyPrayerTimes tomorrow, {
   required ValueListenable<DateTime> clock,
   required String? timeZone,
   required String Function(DateTime, AppStrings) format,
@@ -142,41 +141,7 @@ Widget _buildCountdown(
                           : null,
                 ),
               ),
-              if (isNextObligatory)
-                const Spacer(flex: 47)
-              else
-                Expanded(
-                  flex: 47,
-                  child: Align(
-                    alignment: Alignment.bottomRight,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 8, 17),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: const Color(0xE0073128),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          child: NooriText(
-                            '${s.t("next_prayer")}\n${s.t(pinned.key)} ${format(pinned.value, s)}',
-                            key: const Key('home_pinned_next'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Color(0xFFFFE5A5),
-                              height: 1.24,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              const Spacer(flex: 47),
             ],
           ),
         ],

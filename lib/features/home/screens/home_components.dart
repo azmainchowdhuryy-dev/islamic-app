@@ -244,6 +244,59 @@ class _HomePrayerHeroText extends StatelessWidget {
   }
 }
 
+/// This line belongs to the schedule, independent of the rotating countdown.
+/// At large text sizes the prayer and time wrap together to a second line.
+class _PrayerScheduleHeading extends StatelessWidget {
+  const _PrayerScheduleHeading({
+    required this.title,
+    required this.label,
+    required this.upcoming,
+  });
+
+  final String title;
+  final String label;
+  final String upcoming;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        NooriText(
+          title,
+          style: const TextStyle(
+            color: AppColors.primaryText,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        MergeSemantics(
+          child: Wrap(
+            key: const Key('home_pinned_next'),
+            spacing: 6,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              NooriText(
+                label,
+                style: _dateStyle.copyWith(color: const Color(0xFFC0DCD0)),
+              ),
+              NooriText(
+                upcoming,
+                key: const Key('home_upcoming_prayer_time'),
+                style: _goldText.copyWith(fontSize: 12, height: 1.3),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _HomePrayerPagination extends StatelessWidget {
   const _HomePrayerPagination({
     required this.page,
