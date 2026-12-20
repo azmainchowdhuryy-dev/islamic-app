@@ -1,6 +1,29 @@
 /// New dashboard and reader actions. Only application-owned labels are passed
 /// here. Never translate user input, names, Arabic scripture or translations.
 const _labels = <String, List<String>>{
+  'Compact player': [
+    'প্লেয়ার ছোট করুন',
+    'छोटा प्लेयर',
+    'چھوٹا پلیئر',
+    'تصغير المشغّل',
+  ],
+  'Show audio controls': [
+    'অডিওর সব বাটন দেখুন',
+    'ऑडियो नियंत्रण दिखाएँ',
+    'آڈیو کنٹرول دکھائیں',
+    'عرض أدوات الصوت',
+  ],
+  'Previous ayah': ['আগের আয়াত', 'पिछली आयत', 'پچھلی آیت', 'الآية السابقة'],
+  'Next ayah': ['পরের আয়াত', 'अगली आयत', 'اگلی آیت', 'الآية التالية'],
+  'Play': ['প্লে', 'सुनें', 'سنیں', 'تشغيل'],
+  'Pause': ['বিরতি', 'रोकें', 'روکیں', 'إيقاف مؤقت'],
+  'Save progress': [
+    'অগ্রগতি সেভ',
+    'प्रगति सहेजें',
+    'پیش رفت محفوظ کریں',
+    'حفظ التقدم',
+  ],
+
   'Uses prayer times for your selected location.': [
     'নির্বাচিত এলাকার ওয়াক্ত অনুযায়ী।',
     'चुने हुए स्थान के नमाज़ के समय के अनुसार।',

@@ -1,3 +1,5 @@
+import '../../../core/localization/noori_labels.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
@@ -108,17 +110,64 @@ class HadithDetailScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 4),
+            const Divider(color: Color(0x62FFD879), height: 24),
             NooriText(
               '${strings.t('source')}: ${hadith.source}  •  '
               '${strings.t('reference')}: ${hadith.reference}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: noorIvory.withValues(alpha: .8),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: noorGold,
+                fontWeight: FontWeight.w700,
               ),
             ),
+            SourceLinks(evidence: hadith.verifiedBy, lang: lang),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Open only publisher links from the packaged source metadata.
+class SourceLinks extends StatelessWidget {
+  const SourceLinks({super.key, required this.evidence, required this.lang});
+  final String evidence;
+  final String lang;
+  static Set<String> urls(String note) =>
+      RegExp(r'https://(?:sunnah|quran)\.com/[a-zA-Z0-9_./:-]+')
+          .allMatches(note)
+          .map((m) => m.group(0)!.replaceFirst(RegExp(r'\.$'), ''))
+          .toSet();
+  @override
+  Widget build(BuildContext context) {
+    final sources = urls(evidence);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final link in sources)
+          TextButton.icon(
+            onPressed: () async {
+              try {
+                if (await launchUrl(
+                  Uri.parse(link),
+                  mode: LaunchMode.externalApplication,
+                ))
+                  return;
+              } catch (_) {}
+              if (context.mounted)
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: NooriText(link)));
+            },
+            icon: const Icon(Icons.open_in_new, size: 18, color: noorGold),
+            label: NooriText(
+              '${uiLabel(lang, "Open source")} · ${link.substring(8)}',
+              style: const TextStyle(
+                color: noorIvory,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

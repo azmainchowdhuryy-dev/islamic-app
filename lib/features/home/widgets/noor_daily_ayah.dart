@@ -276,6 +276,9 @@ class NoorDailyCard extends StatelessWidget {
                     left: 1,
                     child: Image.asset(
                       illustration!,
+                      opacity: AlwaysStoppedAnimation(
+                        illustration!.contains('hadith') ? 0.48 : 1.0,
+                      ),
                       width: 66,
                       height: 76,
                       fit: BoxFit.contain,

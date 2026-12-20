@@ -1,3 +1,4 @@
+import '../../../core/localization/noori_labels.dart';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +22,7 @@ import 'hadith_detail_screen.dart';
 final verifiedDuasProvider = FutureProvider<List<Map<String, dynamic>>>((
   ref,
 ) async {
-  final raw = await rootBundle.loadString('assets/data/dua.json');
+  final raw = await rootBundle.loadString('assets/data/dua.json', cache: false);
   final decoded = jsonDecode(raw) as List<dynamic>;
   return decoded
       .map((item) => item as Map<String, dynamic>)
@@ -155,9 +156,14 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
             NooriText(
               '${strings.t('source')}: ${dua['source']}  •  '
               '${strings.t('reference')}: ${dua['reference']}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: noorIvory.withValues(alpha: .8),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: noorGold,
+                fontWeight: FontWeight.w700,
               ),
+            ),
+            SourceLinks(
+              evidence: dua['verified_by'] as String? ?? '',
+              lang: lang,
             ),
           ],
         ),
@@ -281,7 +287,8 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
   static const _savedKey = 'noor_saved_hadith_ids';
   static const _savedDuaKey = 'noor_saved_dua_ids';
 
-  String _local(String lang, String bn, String en) => lang == 'bn' ? bn : en;
+  String _local(String lang, String bn, String en) =>
+      lang == 'bn' ? bn : uiLabel(lang, en);
 
   Future<void> _toggleSaved(String id, {String key = _savedKey}) async {
     final prefs = ref.read(sharedPrefsProvider);
@@ -390,9 +397,10 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       child: NooriText(
-        item.reference,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+        item.reference.contains(item.source)
+            ? item.reference
+            : '${item.source} · ${item.reference}',
+
         style: const TextStyle(
           color: noorGold,
           fontSize: 11,
@@ -428,7 +436,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 Color(0xDD073A2D),
                 Color(0xF2063026),
                 Color(0xED063026),
-                Color(0x54063026),
+                Color(0xCB063026),
               ],
             ),
           ),
@@ -441,6 +449,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 height: 105,
                 child: Image.asset(
                   'assets/images/noor_hadith_lantern.webp',
+                  opacity: const AlwaysStoppedAnimation(.45),
                   fit: BoxFit.contain,
                   excludeFromSemantics: true,
                 ),
@@ -475,13 +484,13 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                       padding: const EdgeInsets.only(left: 50, right: 18),
                       child: Column(
                         children: [
-                          if (item.arabicText.trim().isNotEmpty) ...[
+                          if (item.arabicText.trim().isNotEmpty &&
+                              item.arabicText.runes.length <= 90) ...[
                             NooriText(
                               item.arabicText,
                               textDirection: TextDirection.rtl,
                               textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+
                               style: const TextStyle(
                                 color: noorIvory,
                                 fontSize: 18,
@@ -495,8 +504,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                                 ? item.banglaTranslation
                                 : item.englishTranslation,
                             textAlign: TextAlign.center,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
+
                             style: const TextStyle(
                               color: noorIvory,
                               height: 1.3,
@@ -558,9 +566,17 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
     String Function(T) label,
     void Function(T) onOpen,
   ) => GridView.builder(
-    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 2,
-      mainAxisExtent: 50,
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount:
+          MediaQuery.textScalerOf(context).scale(14) > 16 ||
+                  (Localizations.localeOf(context).languageCode != 'bn' &&
+                      MediaQuery.sizeOf(context).width < 420)
+              ? 1
+              : 2,
+      mainAxisExtent:
+          (MediaQuery.textScalerOf(context).scale(14) * 3.2 + 12)
+              .clamp(54.0, 96.0)
+              .toDouble(),
       mainAxisSpacing: 6,
       crossAxisSpacing: 8,
     ),
@@ -648,8 +664,6 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   children: [
                     NooriText(
                       meaning,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: noorIvory,
                         fontSize: 14,
@@ -1042,7 +1056,9 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               const SizedBox(height: 6),
             ],
             TextField(
-                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
+              textDirection: writingDirection(
+                Localizations.localeOf(context).languageCode,
+              ),
               key: const Key('noor_library_search'),
               controller: _search,
               onChanged: (value) => setState(() => _query = value),

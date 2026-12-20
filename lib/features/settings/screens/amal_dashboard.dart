@@ -1,3 +1,5 @@
+import '../../../core/localization/app_strings.dart';
+import '../../../core/localization/noori_labels.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,8 +25,13 @@ TextStyle _text(double size, [Color color = noorIvory, bool bold = false]) =>
       height: 1.3,
     );
 
-String _title(bool bn) =>
-    bn ? 'আমার আমল ও জামাত' : 'My worship and congregation';
+List<String> _prayerNames(BuildContext context) {
+  final strings = AppStrings(Localizations.localeOf(context).languageCode);
+  return obligatory.map(strings.t).toList(growable: false);
+}
+
+String _label(BuildContext context, String text) =>
+    uiLabel(Localizations.localeOf(context).languageCode, text);
 String _digits(Object value, bool bn) =>
     localizeDigits(value, bn ? 'bn' : 'en');
 String _clock(int value, bool bn) {
@@ -68,12 +75,12 @@ class _AmalCardState extends ConsumerState<AmalCard> {
       1,
     );
     final next = data.next;
-    final names = bn ? namesBn : namesEn;
+    final names = _prayerNames(context);
     final count = _digits('${data.today.length}/5', bn);
     final nextText =
         next == null
-            ? (bn ? 'জামাতের সময় দিন' : 'Set congregation times')
-            : '${data.tomorrow ? (bn ? "আগামীকাল " : "Tomorrow ") : ""}${names[next]} · ${_clock(data.jamaat[next]!, bn)}';
+            ? (_label(context, 'Set congregation times'))
+            : '${data.tomorrow ? "${_label(context, 'Tomorrow')} " : ""}${names[next]} · ${_clock(data.jamaat[next]!, bn)}';
     return DecoratedBox(
       decoration: noorPanel(radius: 19, selected: true),
       child: Material(
@@ -127,7 +134,10 @@ class _AmalCardState extends ConsumerState<AmalCard> {
                 Row(
                   children: [
                     Expanded(
-                      child: NooriText(_title(bn), style: _text(20, noorGold, true)),
+                      child: NooriText(
+                        _label(context, 'My worship and congregation'),
+                        style: _text(20, noorGold, true),
+                      ),
                     ),
                     const Icon(Icons.chevron_right_rounded, color: noorGold),
                   ],
@@ -149,10 +159,13 @@ class _AmalCardState extends ConsumerState<AmalCard> {
                                 spacing: 6,
                                 children: [
                                   NooriText(
-                                    bn ? 'আজকের নামাজ' : 'Prayers today',
+                                    _label(context, 'Prayers today'),
                                     style: _text(14),
                                   ),
-                                  NooriText(count, style: _text(20, noorGold, true)),
+                                  NooriText(
+                                    count,
+                                    style: _text(20, noorGold, true),
+                                  ),
                                   if (bn) NooriText('ওয়াক্ত', style: _text(13)),
                                 ],
                               ),
@@ -203,7 +216,7 @@ class _AmalCardState extends ConsumerState<AmalCard> {
                         const SizedBox(width: 6),
                         Flexible(
                           child: NooriText(
-                            bn ? 'পরবর্তী জামাত' : 'Next congregation',
+                            _label(context, 'Next congregation'),
                             style: _text(14),
                           ),
                         ),
@@ -301,7 +314,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
 
   Future<void> _edit(int index, int? current) async {
     final key = jamaatKey(widget.city.id, index);
-    final name = (bn ? namesBn : namesEn)[index];
+    final name = _prayerNames(context)[index];
     if (current != null) {
       final change = await showModalBottomSheet<bool>(
         context: context,
@@ -350,7 +363,9 @@ class _AmalDashboardState extends State<AmalDashboard> {
     final summary = AmalSummary(widget.prefs, widget.city.id, now, days);
     return Scaffold(
       backgroundColor: noorEmerald,
-      appBar: noorMasthead(title: _title(bn)),
+      appBar: noorMasthead(
+        title: _label(context, 'My worship and congregation'),
+      ),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -760,7 +775,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     NooriText(
-                      (bn ? namesBn : namesEn)[i],
+                      _prayerNames(context)[i],
                       style: _text(15, color, true),
                     ),
                     if (active)

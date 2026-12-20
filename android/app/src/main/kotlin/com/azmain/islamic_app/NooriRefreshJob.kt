@@ -60,6 +60,8 @@ class NooriRefreshJob : JobService() {
                         PrayerWidget.refresh(applicationContext)
                         result.success(null)
                     }
+                    // Commit the successful refresh timestamp once, when Dart completes.
+                    "synced" -> result.success(null)
                     "done" -> {
                         if(call.arguments==true) prefs.edit().putLong("lastSync", System.currentTimeMillis()).apply()
                         result.success(null)

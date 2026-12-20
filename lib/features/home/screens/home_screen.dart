@@ -1,10 +1,10 @@
+import '../../../core/services/app_health.dart';
 import '../models/prayer_location_preferences.dart';
 import '../widgets/prayer_location_screen.dart';
 import '../../../core/time/prayer_clock.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show FontFeature, PathOperation;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, ValueListenable;
 
@@ -45,6 +45,10 @@ import '../widgets/friday_kahf_dialog.dart';
 import '../widgets/friday_home_card.dart';
 import '../services/prayer_calculator.dart';
 import 'tahajjud_guide_screen.dart';
+
+part 'prayer_sky.dart';
+part 'home_countdown.dart';
+part 'home_components.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -103,6 +107,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final prefs = ref.read(sharedPrefsProvider);
     _cityId = prefs.getString('home_city') ?? 'dhaka';
     _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
+    ref.listenManual<int>(
+      mainNavigationIndexProvider,
+      (_, next) => _setActive(next == 0),
+    );
+    _setActive(ref.read(mainNavigationIndexProvider) == 0);
+  }
+
+  void _setActive(bool active) {
+    _clock?.cancel();
+    _prayerSlideTimer?.cancel();
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (!active || (state != null && state != AppLifecycleState.resumed))
+      return;
+    final clock = ref.read(appClockProvider);
+    if (_clock != null) _tick(clock());
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick(clock()));
     _prayerSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) _prayerSlideIndex.value++;
@@ -142,6 +161,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _setActive(
+      state == AppLifecycleState.resumed &&
+          ref.read(mainNavigationIndexProvider) == 0,
+    );
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _kahfResetOnResume = true;
@@ -410,6 +433,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
               ),
           data: (cities) {
+            AppHealth.ready();
             final city = cities.firstWhere(
               (item) => item.id == _cityId,
               orElse: () => cities.first,
@@ -452,6 +476,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               tomorrow: tomorrow,
             );
             const fivePrayers = {'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'};
+            final pinned = todayEntries.firstWhere(
+              (e) => fivePrayers.contains(e.key) && e.value.isAfter(now),
+              orElse: () => MapEntry('fajr', tomorrow.fajr),
+            );
             final nextIndex = countdownPlan.items.indexWhere(
               (item) =>
                   item.statusKey == 'starts_in' &&
@@ -474,146 +502,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 _nextHomeBoundary = target;
               }
             }
-            Widget buildPrayerHero(int slide) {
-              final displayedCountdown =
-                  orderedCountdowns[slide % orderedCountdowns.length];
-              final isNextObligatory =
-                  displayedCountdown.statusKey == 'starts_in' &&
-                  fivePrayers.contains(displayedCountdown.nameKey);
-              final nextName = s.t(displayedCountdown.nameKey);
-              // Adjacent slides can share a deadline but belong to different prayers.
-              final prayerSky = switch (displayedCountdown.nameKey) {
-                'fajr' || 'sunrise_window' => _PrayerSky.dawn,
-                'asr' => _PrayerSky.afternoon,
-                'maghrib' || 'sunset_window' => _PrayerSky.dusk,
-                'isha' || 'tahajjud' => _PrayerSky.night,
-                _ => _PrayerSky.day,
-              };
-              final (startLabel, sunriseLabel) = switch (lang) {
-                'bn' => ('শুরু', 'সূর্যোদয়ে শেষ'),
-                'ar' => ('البداية', 'النهاية عند الشروق'),
-                'hi' => ('शुरू', 'सूर्योदय पर समाप्त'),
-                'ur' => ('آغاز', 'طلوعِ آفتاب پر ختم'),
-                _ => ('Starts', 'Ends at sunrise'),
-              };
-              final String shownTime;
-              String? fajrEndTime;
-              if (displayedCountdown.nameKey == 'fajr') {
-                final scheduleDay = displayedCountdown.target == tomorrow.fajr
-                    ? tomorrow
-                    : prayers;
-                shownTime =
-                    '$startLabel ${_withPeriod(scheduleDay.fajr, s)}';
-                fajrEndTime =
-                    '$sunriseLabel ${_withPeriod(scheduleDay.sunrise, s)}';
-              } else {
-                shownTime = _withPeriod(displayedCountdown.target, s);
-              }
-              final sceneDuration = MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 420);
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 3),
-                child: Container(
-                  key: const Key('next_prayer_arc'),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF08291F),
-                    borderRadius: BorderRadius.all(Radius.circular(18)),
-                  ),
-                  foregroundDecoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFAF8A43)),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: AnimatedSwitcher(
-                          duration: sceneDuration,
-                          layoutBuilder: (current, previous) => Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              ...previous,
-                              if (current != null) current,
-                            ],
-                          ),
-                          child: Stack(
-                            key: ValueKey('prayer_scene_${prayerSky.name}'),
-                            fit: StackFit.expand,
-                            children: [
-                              _MaghribMosqueArtwork(prayerSky),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const Positioned.fill(
-                        child: DecoratedBox(
-                          key: Key('prayer_scene_tint'),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Color(0xFF061E17),
-                                Color(0xFF061E17),
-                                Color(0x6609231A),
-                                Color(0x0009231A),
-                              ],
-                              stops: [0, .30, .46, .60],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        textDirection: TextDirection.ltr,
-                        children: [
-                          Expanded(
-                            flex: 53,
-                            child: _HomePrayerHeroText(
-                              status:
-                                  isNextObligatory
-                                      ? (lang == 'bn'
-                                          ? 'পরবর্তী নামাজ:'
-                                          : lang == 'hi'
-                                          ? 'अगली नमाज़:'
-                                          : lang == 'ar'
-                                          ? 'الصلاة القادمة:'
-                                          : lang == 'ur'
-                                          ? 'اگلی نماز:'
-                                          : 'Next prayer:')
-                                      : s.t(displayedCountdown.statusKey),
-                              prayer: nextName,
-                              time: shownTime,
-                              clock: _liveClock,
-                              timeZone: city.timeZone,
-                              target: displayedCountdown.target,
-                              strings: s,
-                              detail:
-                                  fajrEndTime ??
-                                  (displayedCountdown.detailKey == null
-                                      ? null
-                                      : s.t(displayedCountdown.detailKey!)),
-                              remainingLabel:
-                                  isNextObligatory
-                                      ? (lang == 'bn'
-                                          ? 'নামাজের জন্য বাকি'
-                                          : lang == 'hi'
-                                          ? 'बाकी समय'
-                                          : lang == 'ar'
-                                          ? 'الوقت المتبقي'
-                                          : lang == 'ur'
-                                          ? 'باقی وقت'
-                                          : 'Time remaining')
-                                      : null,
-                            ),
-                          ),
-                          const Spacer(flex: 47),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
             final bangladeshDate = DateTime(now.year, now.month, now.day);
             final banglaDate = BanglaDate.fromDateTime(bangladeshDate);
             const banglaMonthsEn = [
@@ -814,7 +702,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     .toSet()
                     .length;
             final largeHeaderText =
-                MediaQuery.textScalerOf(context).scale(13) >= 20;
+                MediaQuery.textScalerOf(context).scale(13) >= 15.5 ||
+                MediaQuery.sizeOf(context).width < 355;
             return SafeArea(
               top: false,
               child: ListView(
@@ -1011,12 +900,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       ),
                                       const SizedBox(width: 2),
                                       Expanded(
-                                        child: NooriText(
-                                          city.name(lang),
-                                          key: const Key('home_location_name'),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: _dateStyle,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: NooriText(
+                                            city.name(lang),
+                                            key: const Key(
+                                              'home_location_name',
+                                            ),
+                                            style: _dateStyle,
+                                          ),
                                         ),
                                       ),
                                       const Icon(
@@ -1055,7 +948,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                   ValueListenableBuilder<int>(
                     valueListenable: _prayerSlideIndex,
-                    builder: (_, slide, _) => buildPrayerHero(slide),
+                    builder:
+                        (context, slide, _) => _buildCountdown(
+                          context,
+                          orderedCountdowns[slide % orderedCountdowns.length],
+                          s,
+                          prayers,
+                          tomorrow,
+                          pinned,
+                          clock: _liveClock,
+                          timeZone: city.timeZone,
+                          format: _withPeriod,
+                        ),
                   ),
 
                   Padding(
@@ -1245,17 +1149,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                               todayKey,
                                             ),
                                       ),
-                                      NooriText(
-                                        s.t(entry.key),
-                                        style: _dateStyle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 2,
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: NooriText(
+                                            s.t(entry.key),
+                                            style: _dateStyle,
+                                          ),
+                                        ),
                                       ),
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: NooriText(
-                                          _withPeriod(entry.value, s),
-                                          style: _dateStyle,
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 3,
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: NooriText(
+                                            _withPeriod(entry.value, s),
+                                            style: _dateStyle,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(height: 3),
@@ -1480,17 +1395,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount:
                                           MediaQuery.textScalerOf(
-                                                    context,
-                                                  ).scale(12) >=
-                                                  19
+                                                        context,
+                                                      ).scale(12) >=
+                                                      14 ||
+                                                  MediaQuery.sizeOf(
+                                                        context,
+                                                      ).width <
+                                                      (lang == 'bn' ? 350 : 395)
                                               ? 2
                                               : 3,
                                       mainAxisExtent: math.max(
-                                        48.0,
+                                        52.0,
                                         MediaQuery.textScalerOf(
                                               context,
                                             ).scale(12) *
-                                            2.55,
+                                            3.35,
                                       ),
                                       mainAxisSpacing: 4,
                                       crossAxisSpacing: 6,
@@ -1969,842 +1888,4 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
   }
-}
-
-enum _PrayerSky { dawn, day, afternoon, dusk, night }
-
-class _MaghribMosqueArtwork extends StatelessWidget {
-  const _MaghribMosqueArtwork(this.sky);
-  final _PrayerSky sky;
-
-  @override
-  Widget build(BuildContext context) {
-    final photo = Image.asset(
-      'assets/images/noori_lake_sunset.webp',
-      key: const Key('prayer_scene_mosque'),
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
-    );
-    final light = switch (sky) {
-      _PrayerSky.dusk => null,
-      _PrayerSky.dawn => const ColorFilter.matrix([
-        .67,0,0,0,9, 0,.78,0,0,11, 0,.14,.91,0,21, 0,0,0,1,0,
-      ]),
-      _PrayerSky.day => const ColorFilter.matrix([
-        .48,.38,.06,0,14, .04,.97,.08,0,13, .01,.34,.82,0,22, 0,0,0,1,0,
-      ]),
-      _PrayerSky.afternoon => const ColorFilter.matrix([
-        .86,.12,0,0,8, .06,.94,0,0,6, 0,.14,.74,0,8, 0,0,0,1,0,
-      ]),
-      _PrayerSky.night => const ColorFilter.matrix([
-        .32,0,0,0,0, 0,.44,0,0,2, .03,.08,.61,0,11, 0,0,0,1,0,
-      ]),
-    };
-    return ColoredBox(
-      color: const Color(0xFF061E17),
-      child: FittedBox(
-        fit: BoxFit.contain,
-        alignment: Alignment.centerRight,
-        child: SizedBox(
-          width: 1536, height: 864,
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) => const LinearGradient(
-              colors: [Color(0x00000000), Color(0xFF000000)],
-              stops: [0, .31],
-            ).createShader(bounds),
-            child: CustomPaint(
-              foregroundPainter: _PrayerSkyPainter(sky),
-              child: light == null ? photo : ColorFiltered(colorFilter: light, child: photo),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PrayerSkyPainter extends CustomPainter {
-  const _PrayerSkyPainter(this.sky);
-  final _PrayerSky sky;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (sky == _PrayerSky.dusk) {
-      // The 1536 × 864 photo has open sky just left of the first minaret.
-      const sun = Offset(700, 438);
-      final skyBounds = Rect.fromLTWH(0, 0, size.width, 465);
-      canvas.drawRect(skyBounds, Paint()..shader = const LinearGradient(
-        begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [Color(0x00FF3222), Color(0x49EE3024), Color(0x00FF3222)],
-        stops: [0, .74, 1],
-      ).createShader(skyBounds));
-      // Follow the ridge in the original lake image so the sun sets behind it.
-      canvas.save();
-      canvas.clipPath(Path()
-        ..moveTo(580, 300)
-        ..lineTo(820, 300)
-        ..lineTo(820, 445)
-        ..lineTo(730, 452)
-        ..quadraticBezierTo(708, 442, 690, 447)
-        ..lineTo(670, 453)
-        ..lineTo(580, 445)
-        ..close());
-      final glow = Rect.fromCircle(center: sun, radius: 106);
-      canvas.drawOval(glow, Paint()..shader = const RadialGradient(
-        colors: [Color(0xDFFF6D42), Color(0x00FF4A24)],
-      ).createShader(glow));
-      final disc = Rect.fromCircle(center: sun, radius: 33);
-      canvas.drawOval(disc, Paint()..shader = const LinearGradient(
-        begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [Color(0xFFFFA45E), Color(0xFFFF482F), Color(0xFFE73322)],
-      ).createShader(disc));
-      canvas.restore();
-      return;
-    }
-    final night = sky == _PrayerSky.night;
-    final tint = switch (sky) {
-      _PrayerSky.dawn => const Color(0x88404988),
-      _PrayerSky.day => const Color(0xD348B8FA),
-      _PrayerSky.afternoon => const Color(0x927FC8E8),
-      _ => const Color(0xEB06163C),
-    };
-    canvas.drawRect(Offset.zero & size, Paint()..shader = LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [tint, tint.withAlpha(0)], stops: const [.09, .54],
-    ).createShader(Offset.zero & size));
-    final center = switch (sky) {
-      _PrayerSky.day => const Offset(802, 122),
-      _PrayerSky.afternoon => const Offset(808, 268),
-      _PrayerSky.dawn => const Offset(810, 389),
-      _ => const Offset(800, 158),
-    };
-    final color = night ? const Color(0xFFE9F6FF) : const Color(0xFFFFF3C4);
-    final afternoon = sky == _PrayerSky.afternoon;
-    final halo = Rect.fromCircle(center: center, radius: night ? 98 : afternoon ? 122 : 146);
-    canvas.drawOval(halo, Paint()..shader = RadialGradient(
-      colors: [color.withAlpha(night ? 42 : afternoon ? 135 : 219), color.withAlpha(0)],
-    ).createShader(halo));
-    final disc = Path()..addOval(Rect.fromCircle(center: center, radius: night ? 30 : 37));
-    canvas.drawPath(night ? Path.combine(PathOperation.difference, disc,
-      Path()..addOval(Rect.fromCircle(center: center + const Offset(12,-8), radius: 28))) : disc,
-      Paint()..color = color.withAlpha(night ? 155 : afternoon ? 192 : 255));
-  }
-
-  @override
-  bool shouldRepaint(_PrayerSkyPainter oldDelegate) => oldDelegate.sky != sky;
-}
-
-const _dateStyle = TextStyle(
-  color: AppColors.primaryText,
-  fontSize: 12,
-  height: 1.25,
-);
-const _goldText = TextStyle(
-  color: Color(0xFFFFD878),
-  fontWeight: FontWeight.w800,
-);
-
-BoxDecoration _goldFrame({required double radius}) => BoxDecoration(
-  borderRadius: BorderRadius.circular(radius),
-  border: Border.all(color: const Color(0xFFAF8A43)),
-  gradient: const LinearGradient(
-    colors: [Color(0xFF14513D), Color(0xFF072E23)],
-  ),
-);
-
-BoxDecoration _highlightPrayer() => _goldFrame(radius: 12).copyWith(
-  border: Border.all(color: const Color(0xFFFFD56B), width: 1.2),
-  gradient: const LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFF207757), Color(0xFF093627), Color(0xFF196445)],
-  ),
-  boxShadow: const [BoxShadow(color: Color(0x60FFCB43), blurRadius: 6)],
-);
-
-class _HomeSectionSurface extends StatelessWidget {
-  const _HomeSectionSurface({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xBECAA55C), width: 1.2),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF124234), Color(0xFF0A3127), Color(0xFF08291F)],
-      ),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x5802140F),
-          blurRadius: 9,
-          offset: Offset(0, 4),
-        ),
-      ],
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-      child: child,
-    ),
-  );
-}
-
-class _HomeDateLine extends StatelessWidget {
-  const _HomeDateLine({
-    required this.icon,
-    required this.label,
-    required this.labelKey,
-  });
-
-  final IconData icon;
-  final String label;
-  final Key labelKey;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, size: 11, color: const Color(0xFFFFE9B4)),
-      const SizedBox(width: 5),
-      Expanded(child: NooriText(label, key: labelKey, style: _dateStyle)),
-    ],
-  );
-}
-
-/// The live prayer card uses phase-independent line slots. Every slide has
-/// the same bounds at a given text scale, even with no subtitle or a long
-/// translated prayer name. Keep text accessible instead of hard-coding a
-/// height for the whole card.
-class _HomePrayerHeroText extends StatelessWidget {
-  const _HomePrayerHeroText({
-    required this.status,
-    required this.prayer,
-    required this.time,
-    required this.clock,
-    required this.timeZone,
-    required this.target,
-    required this.strings,
-    this.detail,
-    this.remainingLabel,
-  });
-
-  final String status;
-  final String prayer;
-  final String time;
-  final ValueListenable<DateTime> clock;
-  final String? timeZone;
-  final DateTime target;
-  final AppStrings strings;
-  final String? detail;
-  final String? remainingLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final statusHeight = scaler.scale(12) * 1.5;
-    final nameHeight = scaler.scale(17) * 1.4 + 6;
-    final timeHeight = scaler.scale(15) * 1.45;
-    final durationHeight = scaler.scale(23) * 1.4;
-
-    Widget line(double height, Widget child) => SizedBox(
-      height: height,
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: child,
-        ),
-      ),
-    );
-
-    final statusText = NooriText(
-      status,
-      key: const Key('next_prayer_remaining_label'),
-      style: _dateStyle,
-    );
-    final prayerBadge = Container(
-      decoration: _goldFrame(radius: 15),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: NooriText(
-        prayer,
-        key: const Key('next_prayer_name'),
-        style: _goldText.copyWith(fontSize: 17),
-      ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(13, 9, 14, 9),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final stackHeading =
-              constraints.maxWidth < 255 || scaler.scale(17) > 22;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (stackHeading) ...[
-                line(statusHeight, statusText),
-                const SizedBox(height: 2),
-                line(nameHeight, prayerBadge),
-              ] else
-                line(
-                  nameHeight,
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      statusText,
-                      const SizedBox(width: 5),
-                      prayerBadge,
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 3),
-              line(
-                timeHeight,
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.access_time_rounded,
-                      size: 14,
-                      color: Color(0xFFEFCB77),
-                    ),
-                    const SizedBox(width: 5),
-                    NooriText(
-                      time,
-                      style: const TextStyle(
-                        color: AppColors.primaryText,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: SizedBox(
-                  width: 146,
-                  height: 3,
-                  child:
-                      remainingLabel == null
-                          ? null
-                          : const Divider(height: 3, color: Color(0x9AFFD878)),
-                ),
-              ),
-              if (detail ?? remainingLabel case final String label)
-                line(statusHeight, NooriText(label, style: _dateStyle))
-              else
-                SizedBox(height: statusHeight),
-              const SizedBox(height: 3),
-              line(
-                durationHeight,
-                SizedBox(
-                  width: scaler.scale(23) * 6.3,
-                  child: ValueListenableBuilder<DateTime>(
-                    valueListenable: clock,
-                    builder:
-                        (_, instant, _) => NooriText(
-                          _HomeScreenState._countdown(
-                            target.difference(prayerClock(instant, timeZone)),
-                            strings,
-                          ),
-                          key: const Key('next_prayer_countdown'),
-                          style: _goldText.copyWith(
-                            fontSize: 23,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _HomePrayerPagination extends StatelessWidget {
-  const _HomePrayerPagination({
-    required this.page,
-    required this.pageCount,
-    required this.lang,
-  });
-
-  final int page;
-  final int pageCount;
-  final String lang;
-
-  @override
-  Widget build(BuildContext context) {
-    final current = localizeDigits(page + 1, lang);
-    final total = localizeDigits(pageCount, lang);
-    return Semantics(
-      key: const Key('home_prayer_pagination'),
-      label:
-          lang == 'bn'
-              ? 'সময় গণনা: ${total}টির মধ্যে $current'
-              : 'Prayer countdown: $current of $total',
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 2, 0, 5),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < pageCount; i++)
-              AnimatedContainer(
-                key: ValueKey('home_prayer_page_$i'),
-                duration:
-                    MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 230),
-                width: i == page ? 13 : 6,
-                height: 6,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                decoration: BoxDecoration(
-                  color:
-                      i == page
-                          ? const Color(0xFFFFD878)
-                          : const Color(0xFF3B876B),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeInfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _HomeInfoChip({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 138,
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 9),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF176047), Color(0xFF073927)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 23, color: const Color(0xFFFFD878)),
-          const SizedBox(width: 5),
-          Flexible(
-            child: NooriText(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.secondaryText,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: NooriText(
-                value,
-                maxLines: 1,
-                style: const TextStyle(
-                  color: AppColors.primaryText,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HomeTrackerCard extends StatelessWidget {
-  final String title, detail;
-  final IconData icon;
-  final Color accent;
-  final int done, total;
-  final VoidCallback onTap;
-
-  const _HomeTrackerCard({
-    super.key,
-    required this.title,
-    required this.detail,
-    required this.icon,
-    required this.accent,
-    required this.done,
-    required this.total,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(17);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: Padding(
-          padding: const EdgeInsets.all(11),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 35,
-                    height: 35,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .13),
-                      border: Border.all(color: accent.withValues(alpha: .36)),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, color: accent, size: 21),
-                  ),
-                  const Spacer(),
-                  Icon(Icons.arrow_forward_rounded, color: accent, size: 16),
-                ],
-              ),
-              const SizedBox(height: 8),
-              NooriText(
-                title,
-                style: const TextStyle(
-                  color: Color(0xFFFFF6DF),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              NooriText(
-                detail,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 9),
-              ExcludeSemantics(
-                child: Row(
-                  children: List.generate(
-                    total,
-                    (index) => Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: index == total - 1 ? 0 : 3,
-                        ),
-                        child: AnimatedContainer(
-                          duration:
-                              MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 200),
-                          height: 5,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(6),
-                            color:
-                                index < done
-                                    ? accent
-                                    : accent.withValues(alpha: .19),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Gold-thread angular flourish, kept out of the date row layout.
-class _HomeWeekdayPlaque extends CustomPainter {
-  const _HomeWeekdayPlaque();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    if (w < 24 || h < 20) return;
-    final path =
-        Path()
-          ..moveTo(w / 2, 2)
-          ..quadraticBezierTo(w * .61, 7, w * .70, 6)
-          ..quadraticBezierTo(w * .80, 5, w * .83, h * .23)
-          ..quadraticBezierTo(w * .92, h * .24, w * .92, h * .40)
-          ..lineTo(w - 2, h * .50)
-          ..lineTo(w * .92, h * .60)
-          ..quadraticBezierTo(w * .92, h * .76, w * .83, h * .77)
-          ..quadraticBezierTo(w * .80, h - 5, w * .70, h - 6)
-          ..quadraticBezierTo(w * .61, h - 7, w / 2, h - 2)
-          ..quadraticBezierTo(w * .39, h - 7, w * .30, h - 6)
-          ..quadraticBezierTo(w * .20, h - 5, w * .17, h * .77)
-          ..quadraticBezierTo(w * .08, h * .76, w * .08, h * .60)
-          ..lineTo(2, h * .50)
-          ..lineTo(w * .08, h * .40)
-          ..quadraticBezierTo(w * .08, h * .24, w * .17, h * .23)
-          ..quadraticBezierTo(w * .20, 5, w * .30, 6)
-          ..quadraticBezierTo(w * .39, 7, w / 2, 2)
-          ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0x7DFFD776)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF206E4B), Color(0xFF053928), Color(0xFF0D4D32)],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFFEDAA), Color(0xFFD6A343), Color(0xFFFFEA98)],
-        ).createShader(Offset.zero & size)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    for (final y in [h * .20, h * .80]) {
-      final center = Offset(w / 2, y);
-      final ornament =
-          Path()
-            ..moveTo(center.dx, y - 1.9)
-            ..lineTo(center.dx + 3.4, y)
-            ..lineTo(center.dx, y + 1.9)
-            ..lineTo(center.dx - 3.4, y)
-            ..close();
-      final gold = Paint()..color = const Color(0xB0F5D183);
-      canvas.drawPath(ornament, gold);
-      canvas.drawCircle(center.translate(-7, 0), .7, gold);
-      canvas.drawCircle(center.translate(7, 0), .7, gold);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _HomeWeekdayPlaque oldDelegate) => false;
-}
-
-class _HomeCircleFeature extends StatelessWidget {
-  const _HomeCircleFeature({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.onTap,
-  });
-  final String title;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(9);
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: const Color(0xFF3C956D)),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF237A53), Color(0xFF11583A), Color(0xFF052C24)],
-            stops: [0, .49, 1],
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x22000000),
-              blurRadius: 4,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const IgnorePointer(
-                child: CustomPaint(painter: _HomeFeatureHighlight()),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ExcludeSemantics(child: _HomeFeatureIcon(icon)),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: NooriText(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _dateStyle.copyWith(
-                          color: const Color(0xFFFFF3D8),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeFeatureIcon extends StatelessWidget {
-  const _HomeFeatureIcon(this.icon);
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) {
-    if (icon == Icons.fingerprint) {
-      return const CustomPaint(
-        size: Size.square(21),
-        painter: _HomeBeadMotif(),
-      );
-    }
-    if (icon == Icons.favorite_outline) {
-      return const SizedBox(
-        width: 23,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: NooriText(
-            'الله',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              color: Color(0xFFFFDA80),
-              fontWeight: FontWeight.w800,
-              fontSize: 20,
-              height: 1.05,
-              shadows: [
-                Shadow(
-                  color: Color(0x70000000),
-                  blurRadius: 2,
-                  offset: Offset(0, 1),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    return ShaderMask(
-      blendMode: BlendMode.srcIn,
-      shaderCallback:
-          (bounds) => const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF0AD), Color(0xFFFFCF66), Color(0xFFE1AA40)],
-          ).createShader(bounds),
-      child: Icon(icon, color: Colors.white, size: 21),
-    );
-  }
-}
-
-class _HomeBeadMotif extends CustomPainter {
-  const _HomeBeadMotif();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * .45);
-    final paint = Paint()..color = const Color(0xFFFFD36B);
-    for (var i = 0; i < 15; i++) {
-      final a = (i / 15) * math.pi * 2;
-      canvas.drawCircle(
-        center + Offset(math.cos(a) * 7.3, math.sin(a) * 7.3),
-        1.3,
-        paint,
-      );
-    }
-    canvas.drawCircle(center.translate(0, 9.4), 1.55, paint);
-    canvas.drawCircle(center.translate(0, 11.3), .85, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _HomeBeadMotif oldDelegate) => false;
-}
-
-class _HomeFeatureHighlight extends CustomPainter {
-  const _HomeFeatureHighlight();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    if (w < 20) return;
-    final bounds = Offset.zero & size;
-    final light =
-        Paint()
-          ..strokeWidth = .9
-          ..shader = const LinearGradient(
-            colors: [Color(0x00FFE1A0), Color(0x88FAD886), Color(0x00FFE1A0)],
-          ).createShader(bounds);
-    canvas.drawLine(const Offset(8, 1), Offset(w - 8, 1), light);
-    final star = Path();
-    final center = Offset(w - 14, size.height / 2);
-    for (var i = 0; i < 16; i++) {
-      final a = math.pi * i / 8;
-      final radius = i.isEven ? 11.0 : 6.4;
-      final point = center + Offset(math.cos(a) * radius, math.sin(a) * radius);
-      if (i == 0) {
-        star.moveTo(point.dx, point.dy);
-      } else {
-        star.lineTo(point.dx, point.dy);
-      }
-    }
-    star.close();
-    canvas.drawPath(
-      star,
-      Paint()
-        ..color = const Color(0x22B5E7BF)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .7,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _HomeFeatureHighlight oldDelegate) => false;
 }

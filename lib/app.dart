@@ -33,10 +33,19 @@ class IslamicApp extends ConsumerWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder:
           (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(s.fontScale)),
-            child: Directionality(textDirection: TextDirection.ltr, child: child!),
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(
+                MediaQuery.textScalerOf(context).scale(14) > 14
+                    ? (MediaQuery.textScalerOf(context).scale(14) / 14)
+                        .clamp(s.fontScale, 1.6)
+                        .toDouble()
+                    : s.fontScale,
+              ),
+            ),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: child!,
+            ),
           ),
       home: FirstRunLanguageGate(
         enabled: showLanguagePicker,
