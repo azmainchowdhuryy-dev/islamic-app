@@ -377,12 +377,45 @@ void main() {
     await tester.tap(find.byTooltip('Move down').first);
     await tester.pumpAndSettle();
     expect(p.getStringList('home_order')!.first, 'prayer');
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byKey(const ValueKey('remove_prayer')));
     await tester.pumpAndSettle();
     expect(p.getStringList('home_hidden'), ['prayer']);
+    expect(find.byKey(const ValueKey('custom_prayer')), findsNothing);
+    final restore = find.byKey(const ValueKey('restore_prayer'));
+    await tester.scrollUntilVisible(restore, 250);
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+    expect(p.getStringList('home_hidden'), isEmpty);
+    expect(p.getStringList('home_order')!.last, 'prayer');
+    await tester.scrollUntilVisible(find.byKey(const Key('easy_mode')), -300);
     await tester.tap(find.byKey(const Key('easy_mode')));
     await tester.pumpAndSettle();
     expect(p.getBool('home_easy'), isTrue);
+  });
+  testWidgets('All removed shortcuts stay removed and can be restored', (
+    tester,
+  ) async {
+    final p = await preferences({'home_hidden': featureKeys});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPrefsProvider.overrideWithValue(p)],
+        child: const MaterialApp(home: HomePreferences()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('custom_quran')), findsNothing);
+    final restore = find.byKey(const ValueKey('restore_quran'));
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+    expect(p.getStringList('home_hidden')!.length, 8);
+    expect(p.getStringList('home_order')!.last, 'quran');
+    final reset = find.byKey(const Key('restore_all_home'));
+    await tester.scrollUntilVisible(reset, 300);
+    await tester.tap(reset);
+    await tester.pumpAndSettle();
+    expect(p.getStringList('home_hidden'), isEmpty);
+    expect(p.getStringList('home_order'), featureKeys);
+    expect(tester.takeException(), isNull);
   });
   testWidgets(
     'Mosque, calendar, plan and personal dua work on narrow screens',

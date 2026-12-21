@@ -47,7 +47,7 @@ List<Widget> arrangeHome(
       if (byName.containsKey(key) && !(hidden?.contains(key) ?? false))
         byName[key]!,
   ];
-  return result.isEmpty ? children : result;
+  return result;
 }
 
 String layoutTitle(BuildContext c) => trN(
@@ -72,132 +72,218 @@ class _LayoutState extends ConsumerState<HomePreferences> {
       (p.getStringList('home_hidden') ?? [])
           .where(featureKeys.contains)
           .toSet();
-  Future<void> save() async {
-    await p.setStringList('home_order', order);
-    await p.setStringList('home_hidden', hidden.toList());
-    if (mounted) ref.read(layoutRevision.notifier).state++;
+  List<String> get visible =>
+      order.where((key) => !hidden.contains(key)).toList();
+  List<String> get removed => order.where(hidden.contains).toList();
+
+  String label(BuildContext c, String key) {
+    final labels = featureTitles[featureKeys.indexOf(key)];
+    return trN(c, labels[0], labels[1], labels[2], labels[3], labels[4]);
   }
 
-  void move(int i, int step) {
+  Future<void> save() async {
+    final writes = [
+      p.setStringList('home_order', List.of(order)),
+      p.setStringList('home_hidden', hidden.toList()),
+    ];
+    ref.read(layoutRevision.notifier).state++;
+    await Future.wait(writes);
+  }
+
+  void move(String key, int step) {
+    final active = visible;
+    final i = active.indexOf(key);
+    if (i < 0 || i + step < 0 || i + step >= active.length) return;
     setState(() {
-      final item = order.removeAt(i);
-      order.insert(i + step, item);
+      active.removeAt(i);
+      active.insert(i + step, key);
+      order = [...active, ...removed];
     });
     save();
   }
 
+  void remove(String key) {
+    setState(() => hidden.add(key));
+    save();
+  }
+
+  void restore(String key) {
+    setState(() {
+      hidden.remove(key);
+      order.remove(key);
+      order.add(key);
+    });
+    save();
+  }
+
+  String removeLabel(BuildContext c) =>
+      trN(c, 'সরান', 'Remove', 'हटाएँ', 'ہٹائیں', 'إزالة');
+  String restoreLabel(BuildContext c) => trN(
+    c,
+    'আবার যোগ করুন',
+    'Add back',
+    'फिर जोड़ें',
+    'دوبارہ شامل کریں',
+    'إضافة مجددًا',
+  );
+
+  Widget section(BuildContext c, String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 14, 10, 5),
+    child: NooriText(title, style: Theme.of(c).textTheme.titleMedium),
+  );
+
   @override
-  Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: companionTitle(layoutTitle(c))),
-    body: ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Card(
-          child: SwitchListTile(
-            key: const Key('easy_mode'),
-            title: NooriText(
-              trN(
-                c,
-                'সহজ মোড',
-                'Easy mode',
-                'सरल मोड',
-                'آسان موڈ',
-                'الوضع السهل',
+  Widget build(BuildContext c) {
+    final active = visible;
+    final inactive = removed;
+    return Scaffold(
+      appBar: AppBar(title: companionTitle(layoutTitle(c))),
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Card(
+            child: SwitchListTile(
+              key: const Key('easy_mode'),
+              title: NooriText(
+                trN(
+                  c,
+                  'সহজ মোড',
+                  'Easy mode',
+                  'सरल मोड',
+                  'آسان موڈ',
+                  'الوضع السهل',
+                ),
               ),
-            ),
-            subtitle: NooriText(
-              trN(
-                c,
-                'বড় লেখা ও প্রতি সারিতে একটি বড় বাটন',
-                'Larger text and one large shortcut per row',
+              subtitle: NooriText(
+                trN(
+                  c,
+                  'বড় লেখা ও বড় বাটন। প্রতি সারিতে ৩টি ফিচার।',
+                  'Larger text and buttons, three shortcuts per row.',
+                  'बड़े अक्षर और बटन। हर पंक्ति में तीन शॉर्टकट।',
+                  'بڑے حروف اور بٹن، ہر قطار میں تین شارٹ کٹ۔',
+                  'نص وأزرار أكبر، ثلاثة اختصارات في كل صف.',
+                ),
               ),
+              value: ref.watch(easyProvider),
+              onChanged: (v) async {
+                ref.read(easyProvider.notifier).state = v;
+                await p.setBool('home_easy', v);
+              },
             ),
-            value: ref.watch(easyProvider),
-            onChanged: (v) async {
-              ref.read(easyProvider.notifier).state = v;
-              await p.setBool('home_easy', v);
-            },
           ),
-        ),
-        NooriText(
-          trN(
+          section(
             c,
-            'টপ ফিচারের ক্রম বদলান। টিক সরিয়ে লুকান।',
-            'Use arrows to reorder. Uncheck to hide a shortcut.',
+            trN(c, 'হোমে আছে', 'On Home', 'होम पर', 'ہوم پر', 'على الرئيسية'),
           ),
-        ),
-        for (final (i, key) in order.indexed)
-          Builder(
-            builder: (c) {
-              final labels = featureTitles[featureKeys.indexOf(key)];
-              return Card(
-                key: ValueKey('custom_$key'),
-                child: Row(
+          for (final (i, key) in active.indexed)
+            Card(
+              key: ValueKey('custom_$key'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Checkbox(
-                      value: !hidden.contains(key),
-                      onChanged: (show) {
-                        if (show != true && hidden.length >= order.length - 1) {
-                          messageN(
+                    NooriText(
+                      label(c, key),
+                      style: Theme.of(c).textTheme.titleSmall,
+                    ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      children: [
+                        IconButton(
+                          tooltip: trN(
                             c,
-                            trN(
-                              c,
-                              'অন্তত একটি রাখুন',
-                              'Keep at least one shortcut',
-                            ),
-                          );
-                          return;
-                        }
-                        setState(() {
-                          if (show == true) {
-                            hidden.remove(key);
-                          } else {
-                            hidden.add(key);
-                          }
-                        });
-                        save();
-                      },
-                    ),
-                    Expanded(
-                      child: NooriText(
-                        trN(
-                          c,
-                          labels[0],
-                          labels[1],
-                          labels[2],
-                          labels[3],
-                          labels[4],
+                            'উপরে',
+                            'Move up',
+                            'ऊपर',
+                            'اوپر',
+                            'أعلى',
+                          ),
+                          icon: const Icon(Icons.arrow_upward),
+                          onPressed: i > 0 ? () => move(key, -1) : null,
                         ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: trN(c, 'উপরে', 'Move up'),
-                      icon: const Icon(Icons.arrow_upward),
-                      onPressed: i > 0 ? () => move(i, -1) : null,
-                    ),
-                    IconButton(
-                      tooltip: trN(c, 'নিচে', 'Move down'),
-                      icon: const Icon(Icons.arrow_downward),
-                      onPressed: i < order.length - 1 ? () => move(i, 1) : null,
+                        IconButton(
+                          tooltip: trN(
+                            c,
+                            'নিচে',
+                            'Move down',
+                            'नीचे',
+                            'نیچے',
+                            'أسفل',
+                          ),
+                          icon: const Icon(Icons.arrow_downward),
+                          onPressed:
+                              i < active.length - 1 ? () => move(key, 1) : null,
+                        ),
+                        TextButton.icon(
+                          key: ValueKey('remove_$key'),
+                          onPressed: () => remove(key),
+                          icon: const Icon(Icons.remove_circle_outline),
+                          label: NooriText(removeLabel(c)),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              );
+              ),
+            ),
+          if (inactive.isNotEmpty)
+            section(
+              c,
+              trN(
+                c,
+                'সরানো ফিচার',
+                'Removed shortcuts',
+                'हटाए गए शॉर्टकट',
+                'ہٹائے گئے شارٹ کٹس',
+                'الاختصارات المزالة',
+              ),
+            ),
+          for (final key in inactive)
+            Card(
+              key: ValueKey('removed_$key'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NooriText(label(c, key)),
+                    TextButton.icon(
+                      key: ValueKey('restore_$key'),
+                      onPressed: () => restore(key),
+                      icon: const Icon(Icons.add_circle_outline),
+                      label: NooriText(restoreLabel(c)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          OutlinedButton(
+            key: const Key('restore_all_home'),
+            onPressed: () {
+              setState(() {
+                order = homeOrder(null);
+                hidden.clear();
+              });
+              save();
             },
+            child: NooriText(
+              trN(
+                c,
+                'আগের বিন্যাসে ফিরুন',
+                'Restore original order',
+                'मूल क्रम लौटाएँ',
+                'اصل ترتیب بحال کریں',
+                'استعادة الترتيب الأصلي',
+              ),
+            ),
           ),
-        OutlinedButton(
-          onPressed: () {
-            setState(() {
-              order = homeOrder(null);
-              hidden.clear();
-            });
-            save();
-          },
-          child: NooriText(
-            trN(c, 'আগের বিন্যাসে ফিরুন', 'Restore original order'),
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

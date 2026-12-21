@@ -623,16 +623,25 @@ class _HomeWeekdayPlaque extends CustomPainter {
   bool shouldRepaint(covariant _HomeWeekdayPlaque oldDelegate) => false;
 }
 
+// Three columns remain available in both normal and Easy Mode. On smaller
+// screens and at larger fonts the icon sits above the label.
+bool homeFeatureStacked(BuildContext context, bool easy) =>
+    easy ||
+    MediaQuery.sizeOf(context).width < 440 ||
+    MediaQuery.textScalerOf(context).scale(12) >= 14;
+
 class _HomeCircleFeature extends StatelessWidget {
   const _HomeCircleFeature({
     super.key,
     required this.title,
     required this.icon,
     required this.onTap,
+    required this.stacked,
   });
   final String title;
   final IconData icon;
   final VoidCallback onTap;
+  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
@@ -668,15 +677,17 @@ class _HomeCircleFeature extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Row(
+                child: Flex(
+                  direction: stacked ? Axis.vertical : Axis.horizontal,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     ExcludeSemantics(child: _HomeFeatureIcon(icon)),
-                    const SizedBox(width: 8),
+                    SizedBox(width: stacked ? 0 : 8, height: stacked ? 5 : 0),
                     Flexible(
                       child: NooriText(
                         title,
-                        maxLines: 2,
+                        textAlign: stacked ? TextAlign.center : TextAlign.start,
+                        maxLines: stacked ? 3 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: _dateStyle.copyWith(
                           color: const Color(0xFFFFF3D8),

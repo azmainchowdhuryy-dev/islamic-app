@@ -947,6 +947,89 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Home shows three columns even in Easy Mode and keeps removed items hidden',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 1300);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pumpMainShell(
+        tester,
+        initialPreferences: {
+          'home_easy': true,
+          'home_order': ['dua', 'quran', 'prayer'],
+          'home_hidden': ['hadith', 'names'],
+        },
+      );
+      final grid = find.byKey(const Key('home_feature_grid'));
+      final scrollable =
+          find
+              .descendant(
+                of: find.byKey(const Key('home_main_scroll_view')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+      await tester.scrollUntilVisible(grid, 200, scrollable: scrollable);
+      await tester.pump();
+      final view = tester.widget<GridView>(grid);
+      expect(
+        (view.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+            .crossAxisCount,
+        3,
+      );
+      final children =
+          (view.childrenDelegate as SliverChildListDelegate).children;
+      expect(children.length, 7);
+      expect(children.first.key, const Key('home_feature_dua'));
+      expect(children[1].key, const Key('home_feature_quran'));
+      expect(
+        children.any((w) => w.key == const Key('home_feature_hadith')),
+        isFalse,
+      );
+      expect(find.byKey(const Key('home_feature_names')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Removing all shortcuts leaves a path to customize Home', (
+    tester,
+  ) async {
+    await _pumpMainShell(
+      tester,
+      initialPreferences: {
+        'home_hidden': [
+          'quran',
+          'prayer',
+          'names',
+          'hadith',
+          'sins',
+          'dua',
+          'tahajjud',
+          'calendar',
+          'bookmarks',
+        ],
+      },
+    );
+    final grid = find.byKey(const Key('home_feature_grid'));
+    expect(
+      (tester.widget<GridView>(grid).childrenDelegate
+              as SliverChildListDelegate)
+          .children,
+      isEmpty,
+    );
+    final restore = find.byKey(const Key('home_restore_shortcuts'));
+    final scrollable =
+        find
+            .descendant(
+              of: find.byKey(const Key('home_main_scroll_view')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+    await tester.scrollUntilVisible(restore, 200, scrollable: scrollable);
+    expect(restore, findsOneWidget);
+  });
+
   testWidgets('Home keeps the mosque unobstructed and groups separated', (
     tester,
   ) async {

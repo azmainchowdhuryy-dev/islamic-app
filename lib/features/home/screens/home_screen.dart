@@ -1420,26 +1420,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 physics: const NeverScrollableScrollPhysics(),
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount:
-                                          easy
-                                              ? 1
-                                              : MediaQuery.textScalerOf(
-                                                        context,
-                                                      ).scale(12) >=
-                                                      14 ||
-                                                  MediaQuery.sizeOf(
-                                                        context,
-                                                      ).width <
-                                                      (lang == 'bn' ? 350 : 395)
-                                              ? 2
-                                              : 3,
-                                      mainAxisExtent: math.max(
-                                        easy ? 82.0 : 52.0,
-                                        MediaQuery.textScalerOf(
-                                              context,
-                                            ).scale(12) *
-                                            3.35,
-                                      ),
+                                      crossAxisCount: 3,
+                                      mainAxisExtent:
+                                          homeFeatureStacked(context, easy)
+                                              ? math.max(
+                                                easy ? 94.0 : 82.0,
+                                                36 +
+                                                    MediaQuery.textScalerOf(
+                                                          context,
+                                                        ).scale(12) *
+                                                        4.0,
+                                              )
+                                              : math.max(
+                                                52.0,
+                                                MediaQuery.textScalerOf(
+                                                      context,
+                                                    ).scale(12) *
+                                                    3.35,
+                                              ),
                                       mainAxisSpacing: 4,
                                       crossAxisSpacing: 6,
                                     ),
@@ -1447,6 +1445,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   <Widget>[
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_quran'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'কুরআন'
@@ -1471,6 +1473,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_prayer'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'নামাজ'
@@ -1491,6 +1497,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_names'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'আল্লাহর ৯৯ নাম'
@@ -1514,6 +1524,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_hadith'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'হাদিস'
@@ -1537,6 +1551,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_sins'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'গুনাহসমূহ'
@@ -1560,6 +1578,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_dua'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'দোয়া'
@@ -1583,6 +1605,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_tahajjud'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'তাহাজ্জুদ'
@@ -1628,6 +1654,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_calendar'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'ক্যালেন্ডার'
@@ -1645,6 +1675,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     ),
                                     _HomeCircleFeature(
                                       key: const Key('home_feature_bookmarks'),
+                                      stacked: homeFeatureStacked(
+                                        context,
+                                        easy,
+                                      ),
                                       title:
                                           lang == 'bn'
                                               ? 'বুকমার্ক'
@@ -1669,6 +1703,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   todayPrefs.getStringList('home_hidden'),
                                 ),
                               ),
+                              if (featureKeys.every(
+                                (key) =>
+                                    (todayPrefs.getStringList('home_hidden') ??
+                                            const <String>[])
+                                        .contains(key),
+                              ))
+                                TextButton.icon(
+                                  key: const Key('home_restore_shortcuts'),
+                                  icon: const Icon(
+                                    Icons.add_circle_outline,
+                                    color: Color(0xFFFFD878),
+                                  ),
+                                  label: NooriText(
+                                    layoutTitle(context),
+                                    style: _goldText,
+                                  ),
+                                  onPressed:
+                                      () => _openTool(
+                                        context,
+                                        const HomePreferences(),
+                                      ),
+                                ),
                             ],
                           ),
                         ),
