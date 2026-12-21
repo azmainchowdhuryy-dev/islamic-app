@@ -146,7 +146,7 @@ class _PersonalDuasState extends State<PersonalDuas> {
 
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: NooriText(duaTitle(c))),
+    appBar: AppBar(title: companionTitle(duaTitle(c))),
     body:
         prefs == null
             ? const Center(child: CircularProgressIndicator())
@@ -280,7 +280,7 @@ class _IslamicDaysState extends State<IslamicDays> {
         if (row.title != null || (row.fast && i < 30)) items.add(row);
       }
     return Scaffold(
-      appBar: AppBar(title: NooriText(calendarTitle(c))),
+      appBar: AppBar(title: companionTitle(calendarTitle(c))),
       body:
           p == null
               ? const Center(child: CircularProgressIndicator())
@@ -505,7 +505,7 @@ class _MosquesState extends State<MyMosques> {
     final walk = p.getInt('jamaat_walk_$scope') ?? 7;
     final data = times;
     return Scaffold(
-      appBar: AppBar(title: NooriText(mosqueTitle(c))),
+      appBar: AppBar(title: companionTitle(mosqueTitle(c))),
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [

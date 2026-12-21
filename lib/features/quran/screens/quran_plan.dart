@@ -199,7 +199,7 @@ class _KhatamState extends State<KhatamScreen> {
     String n(Object v) => bn ? toBengaliDigits('$v') : '$v';
     int count(String key) => p?.getStringList('${key}_$day')?.length ?? 0;
     return Scaffold(
-      appBar: AppBar(title: NooriText(planTitle(c))),
+      appBar: AppBar(title: companionTitle(planTitle(c))),
       body:
           p == null || busy
               ? const Center(child: CircularProgressIndicator())

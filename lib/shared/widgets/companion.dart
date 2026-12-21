@@ -19,6 +19,13 @@ String trN(
   _ => extraLabel(Localizations.localeOf(c).languageCode, en),
 };
 
+/// Keep short page titles readable when the language or text size changes.
+Widget companionTitle(String title) => FittedBox(
+  fit: BoxFit.scaleDown,
+  alignment: Alignment.centerLeft,
+  child: NooriText(title, maxLines: 1, softWrap: false),
+);
+
 Future<void> openN(BuildContext c, Widget page) async {
   await Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => page));
 }

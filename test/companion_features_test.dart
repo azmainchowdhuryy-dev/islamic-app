@@ -417,6 +417,36 @@ void main() {
       }
     },
   );
+  testWidgets(
+    'Reader tools stay inside a 320-pixel wide layout at large type',
+    (tester) async {
+      await preferences();
+      tester.view.physicalSize = const Size(320, 750);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(320, 750),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: ShortSurahsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final label in ['Find an ayah', 'Khatam planner', 'Audio storage']) {
+        final target = find.text(label, findRichText: true);
+        expect(target, findsOneWidget);
+        final r = tester.getRect(target);
+        expect(r.left, greaterThanOrEqualTo(0), reason: label);
+        expect(r.right, lessThanOrEqualTo(320), reason: label);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('Source card produces PNG for Arabic and long translation', (
     tester,
   ) async {

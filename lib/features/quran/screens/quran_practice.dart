@@ -152,7 +152,7 @@ class _HifzState extends State<HifzScreen> with WidgetsBindingObserver {
   );
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: NooriText(hifzTitle(c))),
+    appBar: AppBar(title: companionTitle(hifzTitle(c))),
     body: ListView(
       padding: const EdgeInsets.all(18),
       children: [
@@ -259,7 +259,7 @@ class _AudioLibraryState extends State<AudioLibrary> {
   String size(int bytes) => '${(bytes / 1048576).toStringAsFixed(1)} MB';
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: NooriText(audioTitle(c))),
+    appBar: AppBar(title: companionTitle(audioTitle(c))),
     body: ListView(
       padding: const EdgeInsets.all(12),
       children: [

@@ -88,7 +88,7 @@ class _LayoutState extends ConsumerState<HomePreferences> {
 
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: NooriText(layoutTitle(c))),
+    appBar: AppBar(title: companionTitle(layoutTitle(c))),
     body: ListView(
       padding: const EdgeInsets.all(12),
       children: [

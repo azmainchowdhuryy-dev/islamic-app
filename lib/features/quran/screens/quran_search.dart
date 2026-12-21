@@ -197,7 +197,7 @@ class _AyahSearchState extends State<AyahSearch> {
 
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: NooriText(_searchTitle(c))),
+    appBar: AppBar(title: companionTitle(_searchTitle(c))),
     body: SafeArea(
       child: Column(
         children: [

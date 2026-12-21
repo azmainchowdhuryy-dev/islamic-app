@@ -231,7 +231,7 @@ class _CollectionState extends State<Collections> {
             .toList();
     return Scaffold(
       appBar: AppBar(
-        title: NooriText(collectionTitle(c)),
+        title: companionTitle(collectionTitle(c)),
         actions: [
           IconButton(
             tooltip: trN(c, 'নতুন ফোল্ডার', 'New folder'),

@@ -451,50 +451,50 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                       ),
                     ),
                     if (isSurah)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final (icon, name, tap)
-                                in <(IconData, String, VoidCallback)>[
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          for (final (icon, name, tap)
+                              in <(IconData, String, VoidCallback)>[
+                                (
+                                  Icons.manage_search,
+                                  _searchTitle(context),
+                                  _search,
+                                ),
+                                (
+                                  Icons.flag_outlined,
+                                  planTitle(context),
+                                  () => openN(context, const KhatamScreen()),
+                                ),
+                                if (topicsPreview)
                                   (
-                                    Icons.manage_search,
-                                    _searchTitle(context),
-                                    _search,
+                                    Icons.category_outlined,
+                                    topicsTitle(context),
+                                    () => openN(context, const QuranTopics()),
                                   ),
-                                  (
-                                    Icons.flag_outlined,
-                                    planTitle(context),
-                                    () => openN(context, const KhatamScreen()),
-                                  ),
-                                  if (topicsPreview)
-                                    (
-                                      Icons.category_outlined,
-                                      topicsTitle(context),
-                                      () => openN(context, const QuranTopics()),
-                                    ),
-                                  (
-                                    Icons.headphones,
-                                    audioTitle(context),
-                                    () async {
-                                      await openN(
-                                        context,
-                                        const AudioLibrary(),
-                                      );
-                                      if (mounted) _refreshDownloadedAudio();
-                                    },
-                                  ),
-                                ])
-                              TextButton.icon(
-                                onPressed: tap,
-                                icon: Icon(icon, size: 18),
-                                label: NooriText(name),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: noorGold,
+                                (
+                                  Icons.headphones,
+                                  audioTitle(context),
+                                  () async {
+                                    await openN(context, const AudioLibrary());
+                                    if (mounted) _refreshDownloadedAudio();
+                                  },
+                                ),
+                              ])
+                            TextButton.icon(
+                              onPressed: tap,
+                              icon: Icon(icon, size: 18),
+                              label: NooriText(name),
+                              style: TextButton.styleFrom(
+                                foregroundColor: noorGold,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     const SizedBox(height: 10),
                     DecoratedBox(

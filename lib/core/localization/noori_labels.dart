@@ -414,12 +414,7 @@ const _extras = <String, List<String>>{
     "Prochaine prière en groupe",
   ],
   "Al Quran": ["Al-Qur’an", "Al-Quran", "Kur’an", "Coran"],
-  "Search surah": [
-    "Cari surah",
-    "Cari surah",
-    "Sure ara",
-    "Chercher une sourate",
-  ],
+  "Search surah": ["Cari surah", "Cari surah", "Sure ara", "Sourate"],
   "Juz number": ["Nomor juz", "Nombor juzuk", "Cüz no", "Numéro de juz"],
   "Page number": [
     "Nomor halaman",
