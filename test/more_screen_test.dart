@@ -1,3 +1,8 @@
+import 'package:flutter/services.dart';
+import 'package:islamic_app/features/settings/providers/settings_provider.dart';
+import 'package:islamic_app/core/time/bangladesh_clock.dart';
+import 'package:islamic_app/core/theme/app_theme.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +17,20 @@ void main() {
   testWidgets('More screen uses the approved app logo and keeps settings', (
     tester,
   ) async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    const alerts = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(alerts, (call) async {
+      return switch (call.method) {
+        'initialize' ||
+        'areNotificationsEnabled' ||
+        'canScheduleExactNotifications' => true,
+        'getNotificationChannels' => <Map<String, Object?>>[],
+        'getNotificationAppLaunchDetails' => null,
+        _ => throw MissingPluginException(call.method),
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(alerts, null));
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
@@ -62,7 +81,7 @@ void main() {
     expect(find.byKey(const Key('more_amal_dashboard')), findsOneWidget);
     expect(find.text('Google দিয়ে লগইন'), findsOneWidget);
 
-    // The new summary is between profile and the existing activity panel.
+    // Worship stays first, followed by compact sign-in, profile and progress.
     final logoY =
         tester.getTopLeft(find.byKey(const Key('more_logo_preview'))).dy;
     final loginY = tester.getTopLeft(find.byKey(const Key('more_login'))).dy;
@@ -71,13 +90,11 @@ void main() {
     expect((loginY - logoY).abs(), lessThan(75));
     final cardY =
         tester.getTopLeft(find.byKey(const Key('more_amal_dashboard'))).dy;
-    expect(
-      cardY,
-      greaterThan(
-        tester.getTopLeft(find.byKey(const Key('more_personal_profile'))).dy,
-      ),
-    );
-    expect(dashboardY, greaterThan(cardY));
+    expect(cardY, lessThan(loginY));
+    final profileY =
+        tester.getTopLeft(find.byKey(const Key('more_personal_profile'))).dy;
+    expect(profileY, greaterThan(loginY));
+    expect(dashboardY, greaterThan(profileY));
     expect(find.byKey(const Key('today_quran_reading_card')), findsOneWidget);
     expect(find.byKey(const Key('saved_bookmarks_entry')), findsOneWidget);
     expect(find.text('Noor Pro'), findsNothing);
@@ -85,11 +102,10 @@ void main() {
     await tester.tap(find.byKey(const Key('more_login')));
     await tester.pumpAndSettle();
     expect(find.byType(AccountScreen), findsOneWidget);
-    expect(
-      find.textContaining('Firebase সেটআপ সম্পন্ন করতে হবে'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('account_google_sign_in')), findsOneWidget);
+    expect(find.textContaining('অ্যাকাউন্ট ঐচ্ছিক'), findsOneWidget);
+    final signIn = find.byKey(const Key('account_google_sign_in'));
+    expect(signIn, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(signIn).onPressed, isNotNull);
     expect(find.byKey(const Key('account_local_data_notice')), findsOneWidget);
     expect(find.text('Google দিয়ে চালিয়ে যান'), findsOneWidget);
     Navigator.of(tester.element(find.byType(AccountScreen))).pop();
@@ -138,6 +154,14 @@ void main() {
         expect(find.text('থিম'), findsOneWidget);
         expect(find.text('ফন্টের আকার'), findsOneWidget);
       }
+      if (entry.key == 'notifications') {
+        final panel = find.byKey(const Key('noori_notification_status'));
+        expect(panel, findsOneWidget);
+        expect(
+          find.descendant(of: panel, matching: find.byIcon(Icons.check_circle)),
+          findsNWidgets(2),
+        );
+      }
       if (entry.key == 'help') {
         expect(find.byKey(const Key('more_account_deletion')), findsOneWidget);
       }
@@ -145,5 +169,91 @@ void main() {
       await tester.pumpAndSettle();
       expect(dashboard, findsOneWidget);
     }
+  });
+
+  testWidgets('More stays usable during repeated scrolling and refresh', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'lang': 'bn'});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        appClockProvider.overrideWithValue(() => DateTime(2026, 12, 21, 18, 2)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (context, ref, _) {
+            final settings = ref.watch(settingsProvider);
+            return MaterialApp(
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: settings.themeMode,
+              builder:
+                  (context, child) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(settings.fontScale),
+                    ),
+                    child: child!,
+                  ),
+              home: const MoreScreen(),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final list = find.byKey(const Key('more_scroll'));
+    final scrollable =
+        find.descendant(of: list, matching: find.byType(Scrollable)).first;
+    for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+      container.read(settingsProvider.notifier).setThemeMode(mode);
+      for (final scale in [1.0, 1.4]) {
+        container.read(settingsProvider.notifier).setFontScale(scale);
+        await tester.pumpAndSettle();
+        expect(
+          Theme.of(tester.element(list)).brightness,
+          mode == ThemeMode.dark ? Brightness.dark : Brightness.light,
+        );
+        expect(
+          MediaQuery.textScalerOf(tester.element(list)).scale(10),
+          closeTo(scale * 10, 0.01),
+        );
+        for (var round = 0; round < 3; round++) {
+          for (final delta in [-900.0, -900.0, 900.0, 900.0]) {
+            await tester.fling(list, Offset(0, delta), 2500);
+            await tester.pump(const Duration(milliseconds: 30));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            expect(find.byType(ErrorWidget), findsNothing);
+          }
+          await tester.pump(const Duration(minutes: 1));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('more_donate')),
+          250,
+          scrollable: scrollable,
+        );
+        expect(find.byKey(const Key('more_utility_dashboard')), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('more_amal_dashboard')),
+          -250,
+          scrollable: scrollable,
+        );
+        expect(find.byKey(const Key('more_amal_dashboard')), findsOneWidget);
+        expect(find.byKey(const Key('more_login')), findsOneWidget);
+      }
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

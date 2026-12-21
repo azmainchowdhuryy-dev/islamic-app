@@ -947,6 +947,89 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Home shows three columns even in Easy Mode and keeps removed items hidden',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 1300);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pumpMainShell(
+        tester,
+        initialPreferences: {
+          'home_easy': true,
+          'home_order': ['dua', 'quran', 'prayer'],
+          'home_hidden': ['hadith', 'names'],
+        },
+      );
+      final grid = find.byKey(const Key('home_feature_grid'));
+      final scrollable =
+          find
+              .descendant(
+                of: find.byKey(const Key('home_main_scroll_view')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+      await tester.scrollUntilVisible(grid, 200, scrollable: scrollable);
+      await tester.pump();
+      final view = tester.widget<GridView>(grid);
+      expect(
+        (view.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+            .crossAxisCount,
+        3,
+      );
+      final children =
+          (view.childrenDelegate as SliverChildListDelegate).children;
+      expect(children.length, 7);
+      expect(children.first.key, const Key('home_feature_dua'));
+      expect(children[1].key, const Key('home_feature_quran'));
+      expect(
+        children.any((w) => w.key == const Key('home_feature_hadith')),
+        isFalse,
+      );
+      expect(find.byKey(const Key('home_feature_names')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Removing all shortcuts leaves a path to customize Home', (
+    tester,
+  ) async {
+    await _pumpMainShell(
+      tester,
+      initialPreferences: {
+        'home_hidden': [
+          'quran',
+          'prayer',
+          'names',
+          'hadith',
+          'sins',
+          'dua',
+          'tahajjud',
+          'calendar',
+          'bookmarks',
+        ],
+      },
+    );
+    final grid = find.byKey(const Key('home_feature_grid'));
+    expect(
+      (tester.widget<GridView>(grid).childrenDelegate
+              as SliverChildListDelegate)
+          .children,
+      isEmpty,
+    );
+    final restore = find.byKey(const Key('home_restore_shortcuts'));
+    final scrollable =
+        find
+            .descendant(
+              of: find.byKey(const Key('home_main_scroll_view')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+    await tester.scrollUntilVisible(restore, 200, scrollable: scrollable);
+    expect(restore, findsOneWidget);
+  });
+
   testWidgets('Home keeps the mosque unobstructed and groups separated', (
     tester,
   ) async {
@@ -1217,14 +1300,75 @@ void main() {
     expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
   });
 
-  testWidgets('Isha start and Maghrib end have different skies at the same instant', (tester) async {
-    await _pumpMainShell(tester, clock: () => DateTime.utc(2026, 12, 6, 11, 40));
-    expect(find.byKey(const ValueKey('prayer_scene_night')), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byKey(const ValueKey('prayer_scene_dusk')), findsOneWidget);
-    expect(find.byKey(const ValueKey('prayer_scene_night')), findsNothing);
+  testWidgets('Secondary slide keeps the next prayer below the mosque', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pumpMainShell(
+      tester,
+      clock: () => DateTime.utc(2026, 12, 6, 11, 40),
+      initialPreferences: const {'lang': 'en', 'font_scale': 1.4},
+    );
+    final card = find.byKey(const Key('next_prayer_arc'));
+    final pinned = find.byKey(const Key('home_pinned_next'));
+    final next = find.byKey(const Key('home_upcoming_prayer_time'));
+    final bounds = tester.getRect(pinned);
+    final eta = tester.widget<Text>(next).data;
+    expect(eta, startsWith('Isha'));
+    expect(eta, contains('PM'));
+    for (final name in ['Isha', 'Maghrib']) {
+      expect(
+        tester.widget<Text>(find.byKey(const Key('next_prayer_name'))).data,
+        name,
+      );
+      expect(find.descendant(of: card, matching: pinned), findsNothing);
+      expect(tester.getRect(pinned), bounds);
+      expect(bounds.top, greaterThanOrEqualTo(tester.getRect(card).bottom));
+      expect(tester.widget<Text>(next).data, eta);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
   });
+
+  testWidgets('After Isha the fixed schedule names tomorrow’s Fajr', (
+    tester,
+  ) async {
+    await _pumpMainShell(
+      tester,
+      clock: () => DateTime.utc(2026, 12, 6, 14),
+      initialPreferences: const {'lang': 'en'},
+    );
+    final fixed = find.byKey(const Key('home_pinned_next'));
+    expect(
+      find.descendant(of: fixed, matching: find.textContaining('Tomorrow')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('home_upcoming_prayer_time')))
+          .data,
+      startsWith('Fajr'),
+    );
+  });
+
+  testWidgets(
+    'Isha start and Maghrib end have different skies at the same instant',
+    (tester) async {
+      await _pumpMainShell(
+        tester,
+        clock: () => DateTime.utc(2026, 12, 6, 11, 40),
+      );
+      expect(find.byKey(const ValueKey('prayer_scene_night')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey('prayer_scene_dusk')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prayer_scene_night')), findsNothing);
+    },
+  );
 
   final prayerScenes = <(String, DateTime)>[
     ('prayer_scene_dawn', DateTime.utc(2026, 12, 6, 23, 40)),
@@ -1243,9 +1387,14 @@ void main() {
         find.descendant(of: hero, matching: find.byKey(ValueKey(asset))),
         findsOneWidget,
       );
-      final photo = tester.widget<Image>(find.byKey(const Key('prayer_scene_mosque')));
+      final photo = tester.widget<Image>(
+        find.byKey(const Key('prayer_scene_mosque')),
+      );
       expect(photo.fit, BoxFit.contain);
-      expect((photo.image as AssetImage).assetName, 'assets/images/noori_lake_sunset.webp');
+      expect(
+        (photo.image as AssetImage).assetName,
+        'assets/images/noori_lake_sunset.webp',
+      );
       expect(find.byKey(const Key('next_prayer_countdown')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

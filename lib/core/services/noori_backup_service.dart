@@ -62,17 +62,47 @@ class NooriBackupService {
     });
   }
 
-  Future<bool> save(SharedPreferences prefs) async {
-    final data = await create(prefs);
-    return await _backupChannel.invokeMethod<bool>('save', data) ?? false;
+  static const _device = MethodChannel('noori/device');
+
+  Future<bool> save(SharedPreferences prefs, {required String password}) async {
+    final raw = utf8.encode(await create(prefs));
+    if (password.length < 10 || password.length > 256)
+      throw const FormatException('Invalid password length');
+    final cipher = await _device.invokeMethod<Uint8List>('seal', {
+      'data': raw,
+      'pass': password,
+    });
+    if (cipher == null || cipher.isEmpty)
+      throw const FormatException('Backup not protected');
+    final file = jsonEncode({
+      'format': 'noori-protected-v1',
+      'data': base64Encode(cipher),
+    });
+    return await _backupChannel.invokeMethod<bool>('save', file) ?? false;
   }
 
-  Future<Map<String, dynamic>?> restore(SharedPreferences prefs) async {
+  Future<Map<String, dynamic>?> restore(
+    SharedPreferences prefs, {
+    required Future<String?> Function() requestPassword,
+    required Future<bool> Function() confirmLegacy,
+  }) async {
     final raw = await _backupChannel.invokeMethod<String>('restore');
     if (raw == null) return null;
-    if (raw.length > 20 * 1024 * 1024)
-      throw const FormatException('Backup is larger than 20 MB.');
-    final data = jsonDecode(raw);
+    if (raw.length > 28 * 1024 * 1024)
+      throw const FormatException('Backup size exceeded');
+    dynamic data = jsonDecode(raw);
+    if (data is Map && data['format'] == 'noori-protected-v1') {
+      final pass = await requestPassword();
+      if (pass == null) return null;
+      final plain = await _device.invokeMethod<Uint8List>('open', {
+        'data': base64Decode(data['data'] as String),
+        'pass': pass,
+      });
+      if (plain == null) throw const FormatException('Invalid backup');
+      data = jsonDecode(utf8.decode(plain));
+    } else if (data is Map && data['format'] == 'noori-personal-backup') {
+      if (!await confirmLegacy()) return null;
+    }
     if (data is! Map<String, dynamic> ||
         data['format'] != 'noori-personal-backup' ||
         data['version'] != 1 ||
@@ -80,6 +110,38 @@ class NooriBackupService {
         data['database'] is! Map<String, dynamic>)
       throw const FormatException('This is not a supported Noori backup.');
     final values = (data['preferences'] as Map<String, dynamic>);
+    final database = data['database'] as Map<String, dynamic>;
+    for (final table in ['bookmarks', 'tasbih', 'salat_log']) {
+      final rows = database[table];
+      if (rows is! List || rows.any((row) => row is! Map))
+        throw const FormatException('Invalid records');
+      for (final row in rows) {
+        final fields = switch (table) {
+          'bookmarks' => ['item_id', 'item_type', 'created_at'],
+          'tasbih' => ['key'],
+          _ => ['date', 'prayer'],
+        };
+        if (fields.any((k) => row[k] is! String))
+          throw const FormatException('Incomplete record');
+      }
+    }
+    for (final e in values.entries) {
+      final v = e.value;
+      if (!(v is num ||
+          v is bool ||
+          v is String ||
+          v is List && v.every((x) => x is String))) {
+        throw const FormatException('Invalid preference');
+      }
+      final previous = prefs.get(e.key);
+      if (previous != null &&
+          previous.runtimeType != v.runtimeType &&
+          !(previous is List && v is List)) {
+        throw const FormatException('Incompatible preference');
+      }
+    }
+    // Validate before touching preferences. SQLite rolls back invalid records atomically.
+    await AppDatabase.instance.restorePersonalData(database);
     final remove =
         prefs
             .getKeys()
@@ -107,9 +169,6 @@ class NooriBackupService {
           await prefs.setStringList(e.key, v.cast<String>());
       }
     }
-    await AppDatabase.instance.restorePersonalData(
-      (data['database'] as Map).cast<String, dynamic>(),
-    );
     return data;
   }
 }

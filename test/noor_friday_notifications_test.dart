@@ -78,6 +78,13 @@ void main() {
         'notificationResponseType': 0,
         'payload': payload,
       };
+      const widget = MethodChannel('noori/widget');
+      final widgetCalls = <String>[];
+      messenger.setMockMethodCallHandler(widget, (call) async {
+        widgetCalls.add(call.method);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(widget, null));
       messenger.setMockMethodCallHandler(channel, (call) async {
         switch (call.method) {
           case 'initialize':
@@ -108,6 +115,7 @@ void main() {
         await service
             .initialize(); // Android sends the cold-start payload before Flutter has a navigator.
         await service.syncFromPreferences(prefs);
+        expect(widgetCalls, ['update', 'synced']);
         final weekly = pending.values.where(
           (alarm) =>
               alarm['matchDateTimeComponents'] ==

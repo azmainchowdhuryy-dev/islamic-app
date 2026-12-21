@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:hijri_date_time/hijri_date_time.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';

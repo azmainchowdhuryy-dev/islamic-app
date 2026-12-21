@@ -241,6 +241,9 @@ void main() {
   });
 
   testWidgets('Calendar opened from Home returns to Home', (tester) async {
+    // The standalone calendar reads its own bundled cities via the asset
+    // channel. Resolve real I/O before pumping the simulated route transition.
+    await tester.runAsync(loadPrayerCountries);
     await pump(tester);
     await press(tester, find.byKey(const Key('home_open_prayer_calendar')));
     expect(

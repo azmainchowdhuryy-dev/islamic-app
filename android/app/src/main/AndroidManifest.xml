@@ -4,7 +4,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
+        android:fullBackupContent="@xml/noori_backup_policy"
+        android:dataExtractionRules="@xml/noori_data_extraction"
         android:label="Noori: Quran &amp; Prayer Times"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher_v4"
@@ -26,6 +29,7 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_small" />
         </receiver>
+        <service android:name=".NooriRefreshJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

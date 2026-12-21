@@ -8,15 +8,16 @@ class NoorFirebase {
   NoorFirebase._();
 
   static bool _initialized = false;
-  static bool _initializationAttempted = false;
+  static Future<bool>? _initializing;
 
   static bool get isInitialized => _initialized;
 
-  static Future<bool> initialize() async {
-    if (_initialized) return true;
-    if (_initializationAttempted) return false;
-    _initializationAttempted = true;
+  static Future<bool> initialize() {
+    if (_initialized) return Future.value(true);
+    return _initializing ??= _start().whenComplete(() => _initializing = null);
+  }
 
+  static Future<bool> _start() async {
     try {
       if (Firebase.apps.isNotEmpty) {
         _initialized = true;

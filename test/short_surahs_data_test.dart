@@ -119,10 +119,10 @@ void main() {
     expect(toBengaliDigits('Ayah 1: 2, 3, 4'), 'Ayah ১: ২, ৩, ৪');
     const note = '<b>ব্যাখ্যা:</b> এই আয়াতে আল্লাহর কাছে আশ্রয় চাইতে বলা হয়েছে। '
         'এটি একটি দীর্ঘ ব্যাখ্যার নমুনা।';
-    final short = buildShortTafsir(note, maxLength: 42);
-    expect(short, isNot(contains('<b>')));
-    expect(short.length, lessThanOrEqualTo(42));
-    expect(short, startsWith('ব্যাখ্যা:'));
+    // No cut mid-sentence when the opening sentence alone exceeds the limit.
+    expect(buildShortTafsir(note, maxLength: 42), isEmpty);
+    const first = 'ব্যাখ্যা: এই আয়াতে আল্লাহর কাছে আশ্রয় চাইতে বলা হয়েছে।';
+    expect(buildShortTafsir(note, maxLength: first.length), first);
   });
 
   testWidgets('English reader shows one ayah and advances with the next button', (tester) async {

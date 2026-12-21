@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/localization/bn_digits.dart';
+import '../../../shared/widgets/companion.dart';
 import '../../quran/screens/short_surahs_screen.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../services/special_day_reading.dart';
@@ -122,7 +123,17 @@ class _SpecialAyahScreen extends StatelessWidget {
     final bn = language == 'bn';
     return Scaffold(
       key: const Key('home_special_ayah_detail'),
-      appBar: noorAppBar(title: day.label(language)),
+      appBar: noorAppBar(
+        title: day.label(language),
+        actions: [
+          IconButton(
+            tooltip: reportLabel(context),
+            icon: const Icon(Icons.flag_outlined),
+            onPressed:
+                () => reportN(context, 'Quran ${ayah.surah}:${ayah.verse}'),
+          ),
+        ],
+      ),
       backgroundColor: noorEmerald,
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -154,6 +165,16 @@ class _SpecialAyahScreen extends StatelessWidget {
                     style: const TextStyle(color: noorGold, fontSize: 15),
                   ),
                   const SizedBox(height: 7),
+                  if (translationSources.containsKey(language))
+                    TextButton.icon(
+                      onPressed:
+                          () => openAyahN(context, ayah.surah, ayah.verse),
+                      icon: const Icon(Icons.menu_book, color: noorGold),
+                      label: NooriText(
+                        translationCredit(language),
+                        style: const TextStyle(color: noorGold),
+                      ),
+                    ),
                   NooriText(
                     bn ? ayah.meaningBn : ayah.meaningEn,
                     style: const TextStyle(
@@ -276,6 +297,9 @@ class NoorDailyCard extends StatelessWidget {
                     left: 1,
                     child: Image.asset(
                       illustration!,
+                      opacity: AlwaysStoppedAnimation(
+                        illustration!.contains('hadith') ? 0.48 : 1.0,
+                      ),
                       width: 66,
                       height: 76,
                       fit: BoxFit.contain,

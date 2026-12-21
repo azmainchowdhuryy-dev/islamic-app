@@ -8,6 +8,10 @@ const appLanguages = {
   'ur': 'اردو',
   'hi': 'हिन्दी',
   'ar': 'العربية',
+  'id': 'Bahasa Indonesia',
+  'ms': 'Bahasa Melayu',
+  'tr': 'Türkçe',
+  'fr': 'Français',
 };
 
 const _channel = MethodChannel('com.azmain.islamic_app/startup');

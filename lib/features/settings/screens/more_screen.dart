@@ -1,8 +1,14 @@
+import '../../../core/localization/noori_labels.dart';
+import 'health_panel.dart';
 import '../../../core/services/first_run_language.dart';
 import 'dart:async';
 import 'noori_backup_panel.dart';
 import 'prayer_tools.dart';
 import 'amal_dashboard.dart';
+import 'personal_reminders.dart';
+import '../../bookmarks/screens/collections.dart';
+import '../../home/screens/home_preferences.dart';
+import '../../../shared/widgets/companion.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
@@ -46,13 +52,94 @@ import '../../auth/screens/account_screen.dart';
 import '../../../core/services/noor_auth_service.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
-  const MoreScreen({super.key});
+  const MoreScreen({super.key, this.active = true});
+
+  // A standalone route is visible. Only the tab shell knows when it is hidden.
+  final bool active;
 
   @override
   ConsumerState<MoreScreen> createState() => _MoreScreenState();
 }
 
-class _MoreScreenState extends ConsumerState<MoreScreen> {
+class _MoreScreenState extends ConsumerState<MoreScreen>
+    with WidgetsBindingObserver {
+  StreamSubscription<User?>? _accountSubscription;
+  User? _accountUser;
+
+  User? _currentAccount() {
+    try {
+      return NoorAuthService.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _stopAccountListener() {
+    final subscription = _accountSubscription;
+    _accountSubscription = null;
+    if (subscription != null) unawaited(subscription.cancel());
+  }
+
+  void _startAccountListener() {
+    if (_accountSubscription != null) return;
+    _accountUser = _currentAccount();
+    // A single-subscription async* stream must never be reused by a lazy
+    // ListView child after it gets disposed and rebuilt during scrolling.
+    // Own the subscription at screen level, independently of the login tile.
+    _accountSubscription = NoorAuthService.instance.authStateChanges.listen(
+      (user) {
+        if (mounted && widget.active && _accountSubscription != null) {
+          setState(() => _accountUser = user);
+        }
+      },
+      onError: (Object error, StackTrace stack) {
+        if (mounted && widget.active && _accountSubscription != null) {
+          setState(() => _accountUser = _currentAccount());
+        }
+      },
+    );
+  }
+
+  Future<Map<String, int>?>? _readingSummary;
+  Future<int?>? _bookmarkTotal;
+
+  // Create requests at explicit refresh points, not while a scroll child builds.
+  Future<T?> _safeMetric<T>(Future<T> Function() load) async {
+    try {
+      return await load();
+    } catch (_) {
+      // The dashboard remains available when local storage is unavailable.
+      return null;
+    }
+  }
+
+  void _refreshProgress() {
+    _readingSummary = _safeMetric(QuranActivityTracker.instance.summary);
+    _bookmarkTotal = _safeMetric(AppDatabase.instance.bookmarkCount);
+  }
+
+  void _setActive(bool active) {
+    _activityRefreshTimer?.cancel();
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (!active || (state != null && state != AppLifecycleState.resumed)) {
+      _stopAccountListener();
+      return;
+    }
+    _startAccountListener();
+    _refreshProgress();
+    _activityRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(_refreshProgress);
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _setActive(state == AppLifecycleState.resumed && widget.active);
+    if (mounted && state == AppLifecycleState.resumed && widget.active) {
+      setState(() {});
+    }
+  }
+
   Timer? _activityRefreshTimer;
   late int _morningHour;
   late int _morningMinute;
@@ -62,9 +149,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   @override
   void initState() {
     super.initState();
-    _activityRefreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) setState(() {});
-    });
+    WidgetsBinding.instance.addObserver(this);
+    _setActive(widget.active);
     final prefs = ref.read(sharedPrefsProvider);
     _morningHour = prefs.getInt('adhkar_morning_hour') ?? 6;
     _morningMinute = prefs.getInt('adhkar_morning_minute') ?? 0;
@@ -73,8 +159,16 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant MoreScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active) _setActive(widget.active);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _activityRefreshTimer?.cancel();
+    _stopAccountListener();
     super.dispose();
   }
 
@@ -145,16 +239,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final time =
         '${shownHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
     return '${localizeDigits(time, ref.read(settingsProvider).lang)} $period';
-  }
-
-  String _duration(int seconds, bool bn) {
-    final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60;
-    return bn
-        ? localizeDigits(h.toString(), 'bn') +
-            ' ঘণ্টা ' +
-            localizeDigits(m.toString(), 'bn') +
-            ' মিনিট'
-        : '$h hr $m min';
   }
 
   Future<void> _location() async {
@@ -293,36 +377,38 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  void _openAccount() {
-    Navigator.of(
+  Future<void> _openAccount() async {
+    await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
+    if (mounted && widget.active) {
+      setState(() {
+        _accountUser = _currentAccount();
+        _refreshProgress();
+      });
+    }
   }
 
-  Widget _personalProfileEntry(bool bn, SharedPreferences prefs) {
+  Widget _personalProfileEntry(String lang, SharedPreferences prefs) {
     final profile = NoorPersonalProfile.read(prefs);
     return Material(
       color: const Color(0xFF124632),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(19),
-        side: const BorderSide(color: Color(0xFFC5A65D)),
+        side: const BorderSide(color: Color(0x84C5A65D)),
       ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         key: const Key('more_personal_profile'),
         leading: const Icon(Icons.badge_outlined, color: noorGold),
         title: NooriText(
-          bn ? 'ব্যক্তিগত প্রোফাইল' : 'Personal profile',
+          uiLabel(lang, 'Personal profile'),
           style: const TextStyle(color: noorGold, fontWeight: FontWeight.w800),
         ),
         subtitle: NooriText(
           profile.name.isNotEmpty
               ? profile.name
-              : (bn
-                  ? 'নাম, মাজহাব ও নামাজের লোকেশন'
-                  : 'Name, madhhab and prayer location'),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+              : uiLabel(lang, 'Name, madhhab and prayer location'),
           style: const TextStyle(color: noorIvory),
         ),
         trailing: const Icon(Icons.chevron_right_rounded, color: noorGold),
@@ -338,93 +424,54 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  Widget _accountEntry(bool bn) => DecoratedBox(
-    decoration: noorPanel(radius: 20, selected: true),
-    child: Padding(
-      padding: const EdgeInsets.all(13),
-      child: StreamBuilder<User?>(
-        stream: NoorAuthService.instance.authStateChanges,
-        builder: (context, snapshot) {
-          final user = snapshot.data ?? NoorAuthService.instance.currentUser;
-          final displayName = noorAccountName(user);
-          return Row(
-            children: [
-              IconButton(
-                key: const Key('more_logo_preview'),
-                tooltip: bn ? 'নূরী লোগো দেখুন' : 'View Noori logo',
-                onPressed:
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const LogoPreviewScreen(),
-                      ),
-                    ),
-                icon: const ClipOval(child: IslamicAppLogo(size: 51)),
-              ),
-              const SizedBox(width: 9),
-              const SizedBox(
-                height: 54,
-                child: VerticalDivider(width: 1, color: Color(0xFFBE9C56)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    NooriText(
-                      bn ? 'নূরী অ্যাকাউন্ট' : 'Noori account',
-                      style: const TextStyle(
-                        color: noorIvory,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (displayName != null)
-                      NooriText(
-                        displayName,
-                        key: const Key('more_google_account_name'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: noorGold,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    if (user?.email case final email?)
-                      NooriText(
-                        email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: noorIvory, fontSize: 12),
-                      ),
-                    const SizedBox(height: 5),
-                    FilledButton.icon(
-                      key: const Key('more_login'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: noorIvory,
-                        foregroundColor: noorEmerald,
-                      ),
-                      onPressed: _openAccount,
-                      icon: Icon(
-                        user == null
-                            ? Icons.login
-                            : Icons.manage_accounts_outlined,
-                        size: 19,
-                      ),
-                      label: NooriText(
-                        user == null
-                            ? (bn ? 'Google দিয়ে লগইন' : 'Sign in with Google')
-                            : (bn ? 'অ্যাকাউন্ট পরিচালনা' : 'Manage account'),
-                      ),
-                    ),
-                  ],
+  Widget _accountEntry(String lang) {
+    final user = _accountUser;
+    final name = noorAccountName(user);
+    return DecoratedBox(
+      decoration: noorPanel(radius: 16),
+      child: ListTile(
+        key: const Key('more_login'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        horizontalTitleGap: 8,
+        leading: IconButton(
+          key: const Key('more_logo_preview'),
+          tooltip: lang == 'bn' ? 'নূরী লোগো দেখুন' : 'View Noori logo',
+          onPressed:
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LogoPreviewScreen(),
                 ),
               ),
-            ],
-          );
-        },
+          icon: const ClipOval(child: IslamicAppLogo(size: 32)),
+        ),
+        title: NooriText(
+          uiLabel(
+            lang,
+            user == null ? 'Sign in with Google' : 'Manage account',
+          ),
+          style: const TextStyle(
+            color: noorIvory,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle:
+            name == null
+                ? null
+                : NooriText(
+                  name,
+                  key: const Key('more_google_account_name'),
+                  style: const TextStyle(color: noorGold),
+                ),
+        trailing: Icon(
+          user == null ? Icons.login : Icons.manage_accounts_outlined,
+          color: noorGold,
+          size: 20,
+        ),
+        onTap: _openAccount,
       ),
-    ),
-  );
+    );
+  }
 
   Widget _metricTile({
     Key? key,
@@ -477,7 +524,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const SavedBookmarksScreen()),
     );
-    if (mounted) setState(() {});
+    if (mounted) setState(_refreshProgress);
   }
 
   Widget _progressDashboard(SettingsState s) {
@@ -514,14 +561,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ],
           ),
           const SizedBox(height: 9),
-          FutureBuilder<Map<String, int>>(
-            future: QuranActivityTracker.instance.summary(),
+          FutureBuilder<Map<String, int>?>(
+            future: _readingSummary,
             builder: (context, snap) {
               final data = snap.data;
-              return FutureBuilder<int>(
-                future: AppDatabase.instance.bookmarkCount(),
+              return FutureBuilder<int?>(
+                future: _bookmarkTotal,
                 builder: (context, count) {
-                  final today = data?['todaySeconds'];
+                  final today = data?['todayConfirmed'];
                   final streak = data?['currentStreak'];
                   final bookmarks = count.data;
                   return LayoutBuilder(
@@ -542,7 +589,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                   : s.lang == 'ur'
                                   ? 'آج کی تلاوت'
                                   : 'Today’s Quran reading',
-                          value: today == null ? '—' : _duration(today, bn),
+                          value:
+                              today == null
+                                  ? '—'
+                                  : '${AppStrings(s.lang).digits(today)} ${trN(context, "আয়াত", "ayahs", "आयतें", "آیات", "آيات")}',
                           icon: Icons.menu_book_rounded,
                           onTap:
                               () =>
@@ -753,7 +803,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
-                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
+                    textDirection: writingDirection(
+                      Localizations.localeOf(context).languageCode,
+                    ),
                     controller: reference,
                     decoration: InputDecoration(
                       labelText:
@@ -763,7 +815,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     ),
                   ),
                   TextField(
-                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
+                    textDirection: writingDirection(
+                      Localizations.localeOf(context).languageCode,
+                    ),
                     controller: detail,
                     maxLines: 3,
                     decoration: InputDecoration(
@@ -866,6 +920,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             onChanged:
                                 (value) => n.setFontScale(value ? 1.35 : 1.0),
                           ),
+                          const HealthPanel(),
                           NooriBackupPanel(
                             prefs: prefs,
                             bengali: bn,
@@ -932,7 +987,15 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                   onChanged: (v) async {
                                     if (v == null) return;
                                     n.setLang(v);
-                                    if (fridayRemindersEnabled(prefs) ||
+                                    if (prefs.getBool(
+                                              'notifications_extras_active',
+                                            ) ==
+                                            true ||
+                                        prefs.getBool(
+                                              'notifications_adhkar_enabled',
+                                            ) ==
+                                            true ||
+                                        fridayRemindersEnabled(prefs) ||
                                         prefs.getBool(
                                               'notifications_prayer_enabled',
                                             ) ==
@@ -1034,9 +1097,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                       : 'Five daily prayer notifications',
                                 ),
                                 subtitle: NooriText(
-                                  s.lang == 'bn'
-                                      ? 'নির্বাচিত এলাকার ওয়াক্ত অনুযায়ী। Android-এর ব্যাটারি সেটিংসের কারণে দেরি হতে পারে।'
-                                      : 'Follows the selected location’s prayer times. Android battery settings can delay delivery.',
+                                  uiLabel(
+                                    s.lang,
+                                    'Uses prayer times for your selected location.',
+                                  ),
                                 ),
                                 value: prayerEnabled,
                                 onChanged:
@@ -1241,7 +1305,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: NooriText(bn ? 'নম্বর কপি হয়েছে' : 'Number copied'),
+                      content: NooriText(
+                        bn ? 'নম্বর কপি হয়েছে' : 'Number copied',
+                      ),
                     ),
                   );
                 }
@@ -1293,6 +1359,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         if (mounted) _openUtility(MoreUtility.notifications);
       });
     });
+    if (!widget.active) return const SizedBox.shrink();
     final prefs = ref.read(sharedPrefsProvider);
     final s = ref.watch(settingsProvider);
     final bn = s.lang == 'bn';
@@ -1308,18 +1375,40 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         data: theme,
         child: ListView(
           key: const Key('more_scroll'),
-          cacheExtent: 1200,
+
           padding: const EdgeInsets.fromLTRB(12, 11, 12, 24),
           children: [
-            _accountEntry(bn),
-            const SizedBox(height: 9),
-            _personalProfileEntry(bn, prefs),
-            const SizedBox(height: 9),
             AmalCard(prefs: prefs, bn: bn),
+            const SizedBox(height: 9),
+            _accountEntry(s.lang),
+            const SizedBox(height: 9),
+            _personalProfileEntry(s.lang, prefs),
             const SizedBox(height: 9),
             _progressDashboard(s),
             const SizedBox(height: 9),
             _ramadanEntry(s, prefs),
+            const SizedBox(height: 10),
+            _toolRow(
+              title: collectionTitle(context),
+              icon: Icons.folder_copy_outlined,
+              onTap: () => openN(context, const Collections()),
+            ),
+            _toolRow(
+              title: layoutTitle(context),
+              icon: Icons.dashboard_customize_outlined,
+              onTap: () => openN(context, const HomePreferences()),
+            ),
+            _toolRow(
+              title: duaTitle(context),
+              icon: Icons.volunteer_activism_outlined,
+              onTap: () => openN(context, const PersonalDuas()),
+            ),
+            _toolRow(
+              title: calendarTitle(context),
+              icon: Icons.calendar_month_outlined,
+              onTap: () => openN(context, const IslamicDays()),
+            ),
+
             const SizedBox(height: 7),
             _toolRow(
               title:

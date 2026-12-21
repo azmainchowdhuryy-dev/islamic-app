@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/time/prayer_clock.dart';
+import '../../../core/services/companion_schedule.dart';
 
 const obligatory = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const namesBn = ['ফজর', 'যোহর', 'আসর', 'মাগরিব', 'এশা'];
@@ -17,6 +18,7 @@ class AmalSummary {
   int dhikrDays = 0;
   int? next;
   bool tomorrow = false;
+  (int, String)? nextGroup;
   int get total => prayers.fold(0, (sum, n) => sum + n);
 
   AmalSummary(SharedPreferences prefs, String city, DateTime now, int days) {
@@ -41,20 +43,20 @@ class AmalSummary {
       }
     }
     final minute = now.hour * 60 + now.minute;
-    int? soonest;
+    final times = MosqueTimes.load(prefs, city);
+    final remaining = times.events(now).where((e) => e.$1 > minute);
+    nextGroup =
+        remaining.firstOrNull ?? times.events(prayerDate(now, 1)).firstOrNull;
+    tomorrow = remaining.isEmpty && nextGroup != null;
+    final idx = obligatory.indexOf(nextGroup?.$2 ?? '');
+    next = idx < 0 ? null : idx;
     for (var i = 0; i < obligatory.length; i++) {
-      final saved = prefs.getInt(jamaatKey(city, i));
+      final saved = times.daily[i];
       if (saved == null || saved < 0 || saved >= 1440) {
         jamaat.add(null);
         continue;
       }
       jamaat.add(saved);
-      final candidate = saved > minute ? saved : saved + 1440;
-      if (soonest == null || candidate < soonest) {
-        soonest = candidate;
-        next = i;
-        tomorrow = candidate >= 1440;
-      }
     }
   }
 }

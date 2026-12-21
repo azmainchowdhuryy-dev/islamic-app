@@ -247,6 +247,9 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     setState(() => _hijriOffset = value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('hijri_offset', value);
+    if (prefs.getBool('alert_calendar') == true ||
+        prefs.getBool('alert_fasts') == true)
+      await NoorNotificationService.instance.syncFromPreferences(prefs);
   }
 
   Future<void> _setDistrict(HomeCity district) async {
@@ -479,7 +482,10 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           ),
           const SizedBox(width: 7),
           Flexible(
-            child: NooriText(text, style: TextStyle(color: color, fontSize: 11.5)),
+            child: NooriText(
+              text,
+              style: TextStyle(color: color, fontSize: 11.5),
+            ),
           ),
         ],
       ),

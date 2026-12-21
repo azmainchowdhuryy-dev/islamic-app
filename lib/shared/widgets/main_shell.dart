@@ -1,3 +1,4 @@
+import '../../core/services/app_health.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +52,7 @@ class _MainShellState extends ConsumerState<MainShell>
     });
   }
 
+  Duration _lastZone = DateTime.now().timeZoneOffset;
   Future<void> _refreshReminders() async {
     final service = NoorNotificationService.instance;
     try {
@@ -59,6 +61,7 @@ class _MainShellState extends ConsumerState<MainShell>
       service.consumePendingNotificationNavigation();
       await service.syncFromPreferences(ref.read(sharedPrefsProvider));
     } catch (e) {
+      AppHealth.record('schedule');
       debugPrint('Reminder refresh failed: ${e.runtimeType}');
     }
   }
@@ -74,6 +77,11 @@ class _MainShellState extends ConsumerState<MainShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      final offset = DateTime.now().timeZoneOffset;
+      if (offset != _lastZone) {
+        _lastZone = offset;
+        unawaited(_refreshReminders());
+      }
       _schedulePrayerNotificationPrompt();
       _scheduleAdhkarNotificationPrompt();
     } else {
@@ -351,7 +359,7 @@ class _MainShellState extends ConsumerState<MainShell>
           else
             const SizedBox.shrink(),
           // Listen for the Home notification shortcut from the first frame.
-          const MoreScreen(),
+          MoreScreen(active: index == 4),
         ],
       ),
       bottomNavigationBar: NoorNavigationBar(

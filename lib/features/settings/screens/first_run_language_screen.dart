@@ -173,6 +173,21 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
                                   subtitle: 'Arabic',
                                   onTap: _saving ? null : () => _choose('ar'),
                                 ),
+                                for (final (code, name, note) in const [
+                                  ('id', 'Bahasa Indonesia', 'Indonesian'),
+                                  ('ms', 'Bahasa Melayu', 'Malay'),
+                                  ('tr', 'Türkçe', 'Turkish'),
+                                  ('fr', 'Français', 'French'),
+                                ]) ...[
+                                  const SizedBox(height: 12),
+                                  _LanguageCard(
+                                    key: Key('first_run_$code'),
+                                    glyph: name[0],
+                                    label: name,
+                                    subtitle: '$note · Beta',
+                                    onTap: _saving ? null : () => _choose(code),
+                                  ),
+                                ],
                                 const SizedBox(height: 24),
                                 if (_showError) ...[
                                   const NooriText(

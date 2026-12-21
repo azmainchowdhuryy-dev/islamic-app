@@ -120,23 +120,26 @@ class NoorNavigationBar extends StatelessWidget {
                                                 : noorIvory,
                                       ),
                                     const SizedBox(height: 3),
-                                    NooriText(
-                                      labels[i],
-                                      maxLines: 2,
-                                      textAlign: TextAlign.center,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontWeight:
-                                            selectedIndex == i
-                                                ? FontWeight.w900
-                                                : FontWeight.w600,
-                                        letterSpacing: -.17,
-                                        height: 1.02,
-                                        fontSize: 11.5,
-                                        color:
-                                            selectedIndex == i
-                                                ? noorGold
-                                                : noorIvory,
+                                    MediaQuery.withClampedTextScaling(
+                                      maxScaleFactor: 1.25,
+                                      child: NooriText(
+                                        labels[i],
+
+                                        textAlign: TextAlign.center,
+
+                                        style: TextStyle(
+                                          fontWeight:
+                                              selectedIndex == i
+                                                  ? FontWeight.w900
+                                                  : FontWeight.w600,
+                                          letterSpacing: -.17,
+                                          height: 1.02,
+                                          fontSize: 11.5,
+                                          color:
+                                              selectedIndex == i
+                                                  ? noorGold
+                                                  : noorIvory,
+                                        ),
                                       ),
                                     ),
                                   ],

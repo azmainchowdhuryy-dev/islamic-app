@@ -56,8 +56,7 @@ class AppTheme {
       surfaceTint: Colors.transparent,
     );
 
-    return ThemeData.dark().copyWith(
-      useMaterial3: true,
+    return ThemeData.dark(useMaterial3: true).copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.middleSurface,
       canvasColor: AppColors.bottomSurface,
@@ -85,9 +84,9 @@ class AppTheme {
       ),
       iconTheme: const IconThemeData(color: AppColors.secondaryText),
       textTheme: ThemeData.dark().textTheme.apply(
-            bodyColor: AppColors.primaryText,
-            displayColor: AppColors.primaryText,
-          ),
+        bodyColor: AppColors.primaryText,
+        displayColor: AppColors.primaryText,
+      ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.bottomSurface,
         selectedItemColor: AppColors.primaryAccent,
@@ -105,20 +104,23 @@ class AppTheme {
         height: 76,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
-            color: states.contains(WidgetState.selected)
-                ? AppColors.primaryAccent
-                : AppColors.secondaryText,
+            color:
+                states.contains(WidgetState.selected)
+                    ? AppColors.primaryAccent
+                    : AppColors.secondaryText,
             fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
+            fontWeight:
+                states.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : FontWeight.w500,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? AppColors.primaryAccent
-                : AppColors.secondaryText,
+            color:
+                states.contains(WidgetState.selected)
+                    ? AppColors.primaryAccent
+                    : AppColors.secondaryText,
             size: 24,
           ),
         ),
@@ -148,13 +150,12 @@ class AppTheme {
         ),
       ),
       chipTheme: ThemeData.dark().chipTheme.copyWith(
-            backgroundColor: AppColors.iconBadge,
-            selectedColor: AppColors.activeSurface,
-            side: const BorderSide(color: AppColors.subtleBorder),
-            labelStyle: const TextStyle(color: AppColors.primaryText),
-            secondaryLabelStyle:
-                const TextStyle(color: AppColors.primaryText),
-          ),
+        backgroundColor: AppColors.iconBadge,
+        selectedColor: AppColors.activeSurface,
+        side: const BorderSide(color: AppColors.subtleBorder),
+        labelStyle: const TextStyle(color: AppColors.primaryText),
+        secondaryLabelStyle: const TextStyle(color: AppColors.primaryText),
+      ),
     );
   }
 }

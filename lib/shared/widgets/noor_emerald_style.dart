@@ -74,7 +74,10 @@ PreferredSizeWidget noorMasthead({
     titleSpacing: 12,
     surfaceTintColor: Colors.transparent,
     toolbarHeight: 59,
-    title: const NoorBrandLockup(),
+    title: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.12,
+      child: const NoorBrandLockup(),
+    ),
     flexibleSpace: const DecoratedBox(
       decoration: BoxDecoration(
         image: DecorationImage(
@@ -115,14 +118,17 @@ PreferredSizeWidget noorMasthead({
                               horizontal: 33,
                               vertical: 9,
                             ),
-                            child: NooriText(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: noorGold,
-                                fontSize: 21,
-                                fontWeight: FontWeight.w900,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: NooriText(
+                                title,
+                                maxLines: 1,
+
+                                style: const TextStyle(
+                                  color: noorGold,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),

@@ -11,6 +11,8 @@ internal data class WidgetSchedule(
     val nextIndex: Int,
     val tomorrow: Boolean,
     val refreshAt: Long,
+    val language: String = if (bengali) "bn" else "en",
+    val congregation: String? = null,
 ) {
     val next get() = prayers[nextIndex]
 
@@ -25,6 +27,29 @@ internal data class WidgetSchedule(
             } ?: return null
             val midnight = days.getJSONObject(today).getLong("end")
             val bn = data.optBoolean("bn")
+            val lang = data.optString("lang", if (bn) "bn" else "en")
+            val list = data.optJSONArray("jamaat")
+            val nextGroup = (0 until (list?.length() ?: 0)).asSequence()
+                .mapNotNull { list?.optJSONObject(it) }.firstOrNull { it.optLong("at") > now }
+            val groupTime = nextGroup?.optLong("at") ?: Long.MAX_VALUE
+            val group = nextGroup?.optString("label")?.let { label ->
+                when {
+                    groupTime < midnight -> label
+                    groupTime < (days.optJSONObject(today+1)?.optLong("end") ?: 0L) ->
+                        when (lang) {
+                            "bn" -> "আগামীকাল "
+                            "ur" -> "کل "
+                            "id" -> "Besok "
+                            "ms" -> "Esok "
+                            "tr" -> "Yarın "
+                            "fr" -> "Demain "
+                            "hi" -> "कल "
+                            "ar" -> "غدًا "
+                            else -> "Tomorrow "
+                        } + label
+                    else -> null
+                }
+            }
             for (i in today..today + 1) {
                 val row = days.optJSONObject(i) ?: return null
                 if (i > today && row.optLong("start") != midnight) return null
@@ -51,7 +76,7 @@ internal data class WidgetSchedule(
                 val index = prayers.indexOfFirst { it.at > now }
                 if (index >= 0) return WidgetSchedule(
                     bn, data.optString("city"), prayers, index, i > today,
-                    minOf(midnight, prayers[index].at),
+                    minOf(midnight, prayers[index].at, groupTime), lang, group,
                 )
             }
             return null

@@ -1,3 +1,4 @@
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
 
@@ -32,22 +33,30 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ..showSnackBar(SnackBar(content: NooriText(message)));
   }
 
+  late Stream<User?> _authStream = NoorAuthService.instance.authStateChanges;
+
   String _errorDetails(Object error) {
-    if (error is FirebaseAuthException) {
-      final message = error.message?.trim();
-      final safeMessage =
-          message == null || message.isEmpty
-              ? null
-              : (message.length > 240 ? message.substring(0, 240) : message);
-      return '\n\nDiagnostic code: ${error.code}'
-          '${safeMessage == null ? '' : '\nFirebase message: $safeMessage'}';
-    }
-    return '\n\nDiagnostic type: ${error.runtimeType}';
+    if (error is FirebaseAuthException) return ' (Firebase ${error.code})';
+    if (error is GoogleSignInException) return ' (Google ${error.code.name})';
+    return '';
   }
 
   String _authError(Object error) {
     final code = error is FirebaseAuthException ? error.code : '';
     final bn = _isBangla;
+    if (error is GoogleSignInException) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        return bn
+            ? 'Google লগইন বাতিল হয়েছে। আবার চেষ্টা করতে পারেন।'
+            : 'Google sign-in cancelled. You can try again.';
+      }
+      if (error.code == GoogleSignInExceptionCode.clientConfigurationError ||
+          error.code == GoogleSignInExceptionCode.providerConfigurationError) {
+        return bn
+            ? 'এই সংস্করণের Google সেটআপ মিলছে না। নূরীর সাইন করা সংস্করণটি ব্যবহার করুন।'
+            : 'Google setup does not match this build. Use a signed Noori release.';
+      }
+    }
     switch (code) {
       case 'account-exists-with-different-credential':
       case 'credential-already-in-use':
@@ -91,7 +100,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Future<void> _signInWithGoogle() async {
-    if (!NoorAuthService.instance.isAvailable || _googleBusy) return;
+    if (_googleBusy) return;
     setState(() {
       _googleBusy = true;
       _errorMessage = null;
@@ -99,6 +108,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     try {
       await NoorAuthService.instance.signInWithGoogle();
       if (mounted) {
+        _authStream = NoorAuthService.instance.authStateChanges;
         _showMessage(
           _isBangla
               ? 'Google অ্যাকাউন্টে প্রবেশ সফল হয়েছে।'
@@ -257,31 +267,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  Widget _configurationNotice() {
-    final bn = _isBangla;
-    return Card(
-      color: const Color(0xFFD9E8D4),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.info_outline_rounded, color: noorEmerald),
-            const SizedBox(width: 10),
-            Expanded(
-              child: NooriText(
-                bn
-                    ? 'Google Login চালু করতে Firebase সেটআপ সম্পন্ন করতে হবে। সেটআপ শেষ না হওয়া পর্যন্ত নূরীর অফলাইন ফিচারগুলো ব্যবহার করা যাবে।'
-                    : 'Firebase setup is required to enable Google sign-in. Noori’s offline features remain available while setup is pending.',
-                style: const TextStyle(color: noorEmerald),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _localDataNotice(bool bn) => NooriText(
     bn
         ? 'এই ফোনের বুকমার্ক, তাসবিহ ও ট্র্যাকার Google অ্যাকাউন্টে সেভ হয় না।'
@@ -400,7 +385,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Widget _signedOutView() {
     final bn = _isBangla;
-    final enabled = NoorAuthService.instance.isAvailable;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,11 +424,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ),
         const SizedBox(height: 12),
         _localDataNotice(bn),
-        if (!enabled) ...[const SizedBox(height: 14), _configurationNotice()],
+
         _sectionTitle(bn ? 'Google দিয়ে প্রবেশ করুন' : 'Continue with Google'),
         _googleButton(
           label: bn ? 'Google দিয়ে চালিয়ে যান' : 'Continue with Google',
-          enabled: enabled,
+          enabled: true,
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: 12),
@@ -470,11 +454,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ),
       body: SafeArea(
         child: StreamBuilder<User?>(
-          stream: NoorAuthService.instance.authStateChanges,
+          // A slow Firebase bootstrap must not hide sign-in or the local data notice.
+          initialData: NoorAuthService.instance.currentUser,
+          stream: _authStream,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [

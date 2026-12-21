@@ -19,6 +19,57 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        NooriRefreshJob.install(this)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "noori/device", io.flutter.plugin.common.StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "seal", "open" -> {
+                        val payload = requireNotNull(call.argument<ByteArray>("data"))
+                        val pass = requireNotNull(call.argument<String>("pass")).toCharArray()
+                        result.success(BackupProtection.protect(payload, pass, call.method == "seal"))
+                    }
+                    "exits" -> {
+                        if (Build.VERSION.SDK_INT >= 30) {
+                            val manager = requireNotNull(getSystemService(android.app.ActivityManager::class.java))
+                            val history = manager.getHistoricalProcessExitReasons(packageName, 0, 30)
+                            result.success(mapOf(
+                                "crashes" to history.count { it.reason == android.app.ApplicationExitInfo.REASON_CRASH ||
+                                    it.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE },
+                                "anrs" to history.count { it.reason == android.app.ApplicationExitInfo.REASON_ANR },
+                                "samples" to history.size))
+                        } else result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (_: java.security.NoSuchAlgorithmException) {
+                result.error("unsupported", "Device does not support protected backups", null)
+            } catch (_: Exception) {
+                result.error("operation_failed", "Cannot complete operation", null)
+            }
+        }
+        MethodChannel(messenger, "noori/network").setMethodCallHandler { call, result ->
+            if (call.method != "wifi") result.notImplemented()
+            else {
+                val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                result.success(caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true)
+            }
+        }
+        MethodChannel(messenger,"noori/alerts").setMethodCallHandler { call, result ->
+            if (call.method == "settings") {
+                try {
+                    val intent = if (Build.VERSION.SDK_INT >= 26) android.content.Intent(
+                        android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                    ).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                    else android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:$packageName"))
+                    startActivity(intent)
+                    result.success(null)
+                } catch (_: Exception) { result.error("settings","Cannot open notification settings",null) }
+            } else result.notImplemented()
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"noori/backup").setMethodCallHandler { call, result ->
             if(backupReply!=null){ result.error("busy","A document picker is already open",null); return@setMethodCallHandler }
             backupReply=result
@@ -40,7 +91,10 @@ class MainActivity : FlutterActivity() {
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"noori/widget").setMethodCallHandler { call, result ->
-            if(call.method == "update") {
+            if(call.method == "synced") {
+                getSharedPreferences("noori_widget",0).edit().putLong("lastSync",System.currentTimeMillis()).apply()
+                result.success(null)
+            } else if(call.method == "update") {
                 getSharedPreferences("noori_widget",0).edit().putString("data",call.arguments as String).apply()
                 PrayerWidget.refresh(this)
                 result.success(null)
@@ -130,17 +184,34 @@ class MainActivity : FlutterActivity() {
         val pending=backupReply ?: return
         backupReply=null
         if(resultCode!=android.app.Activity.RESULT_OK||data?.data==null){pending.success(null);pendingBackupJson=null;return}
-        try{
-            if(requestCode==713){
-                val stream=contentResolver.openOutputStream(data.data!!) ?: error("Cannot write backup")
-                stream.bufferedWriter(Charsets.UTF_8).use{it.write(pendingBackupJson ?: error("Backup expired"))}
-                pending.success(true)
-            }else{
-                val text=contentResolver.openInputStream(data.data!!)!!.bufferedReader(Charsets.UTF_8).use{it.readText()}
-                pending.success(text)
+        val uri = data.data ?: return pending.success(null)
+        val payload = pendingBackupJson
+        pendingBackupJson = null
+        kotlin.concurrent.thread(name="noori-document") {
+            try {
+                val value: Any = if (requestCode == 713) {
+                    val stream = contentResolver.openOutputStream(uri,"wt") ?: error("Cannot write backup")
+                    stream.bufferedWriter(Charsets.UTF_8).use { it.write(requireNotNull(payload)) }
+                    true
+                } else {
+                    val stream = contentResolver.openInputStream(uri) ?: error("Cannot read backup")
+                    stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                        val buffer = CharArray(8192)
+                        val out = StringBuilder()
+                        while (true) {
+                            val n = reader.read(buffer)
+                            if (n < 0) break
+                            require(out.length + n <= 28 * 1024 * 1024)
+                            out.append(buffer,0,n)
+                        }
+                        out.toString()
+                    }
+                }
+                runOnUiThread { pending.success(value) }
+            } catch (_: Exception) {
+                runOnUiThread { pending.error("document_error", "Could not access backup file", null) }
             }
-        }catch(e:Exception){pending.error("document_error",e.message,null)}
-        finally{pendingBackupJson=null}
+        }
     }
 
     override fun onDestroy() {
