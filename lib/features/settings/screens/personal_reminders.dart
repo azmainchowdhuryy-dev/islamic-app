@@ -601,12 +601,7 @@ class _MosquesState extends State<MyMosques> {
                 limit: 3,
               );
               if (v == null) return;
-              final n = int.tryParse(
-                v.replaceAllMapped(
-                  RegExp('[০-৯]'),
-                  (m) => '${"০১২৩৪৫৬৭৮৯".indexOf(m[0]!)}',
-                ),
-              );
+              final n = int.tryParse(numericInput(v));
               if (n == null || n < 1 || n > 120) {
                 if (c.mounted) messageN(c, '1–120');
                 return;

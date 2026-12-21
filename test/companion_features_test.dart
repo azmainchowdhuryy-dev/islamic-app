@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:islamic_app/features/settings/screens/prayer_tools.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -220,6 +221,65 @@ void main() {
       expect((next.day, next.hour, next.minute), (21, 23, 55));
     },
   );
+  test('A calendar-only setup still renews across a 30-day gap', () async {
+    final p = await preferences({'alert_calendar': true});
+    final zone = prayerZone('Asia/Dhaka');
+    final quiet = List.generate(
+      12,
+      (n) => DateTime.utc(2026, n + 1, 1),
+    ).firstWhere((date) => planExtras(p, 'dhaka', zone, date).isEmpty);
+    expect(planExtras(p, 'dhaka', zone, quiet, days: 360), isNotEmpty);
+    expect(renewCompanionSchedule(p, 'dhaka'), isTrue);
+    await p.setBool('alert_calendar', false);
+    expect(renewCompanionSchedule(p, 'dhaka'), isFalse);
+    await p.setBool('alert_fasts', true);
+    expect(renewCompanionSchedule(p, 'dhaka'), isTrue);
+    expect(numericInput('০৭ ٠٧ ۰۷ ०७'), '07 07 07 07');
+    expect(
+      leaveText('bn', 'মাগরিব', 7),
+      contains('মাগরিবের জামাত ৭ মিনিট পরে'),
+    );
+    expect(leaveText('bn', 'এশা', 7), contains('এশার জামাত ৭ মিনিট পরে'));
+    expect(leaveText('bn', 'জুমা', 7), contains('জুমার জামাত ৭ মিনিট পরে'));
+  });
+  testWidgets('Independent lead values survive large type on narrow screens', (
+    tester,
+  ) async {
+    final p = await preferences({
+      'lang': 'bn',
+      'alert_lead_maghrib': 20,
+      'notifications_prayer_enabled': true,
+    });
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.8),
+          ),
+          child: Scaffold(
+            body: SingleChildScrollView(child: PrayerTools(p, true)),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final tile = find.byType(ExpansionTile);
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(DropdownButton<int>), findsNWidgets(5));
+    final choice = find.byKey(const ValueKey('alert_lead_maghrib'));
+    await tester.ensureVisible(choice);
+    expect(tester.widget<DropdownButton<int>>(choice).value, 20);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   test('Never suggest optional fast on Ramadan, Eid or days of Tashriq', () {
     int days = 0, fasts = 0;
     for (var i = 0; i < 730; i++) {

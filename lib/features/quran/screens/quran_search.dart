@@ -39,18 +39,7 @@ Future<Map<int, List<(String, String)>>> loadExtraMeanings(
 }
 
 String normalizeAyahQuery(String value) {
-  final buffer = StringBuffer();
-  for (final c in value.trim().toLowerCase().runes) {
-    final base = const [
-      0x09e6,
-      0x0660,
-      0x06f0,
-      0x0966,
-    ].firstWhere((n) => c >= n && c < n + 10, orElse: () => 0);
-    buffer.writeCharCode(base == 0 ? c : c - base + 48);
-  }
-  return buffer
-      .toString()
+  return numericInput(value.trim().toLowerCase())
       .replaceAll(
         RegExp(r'[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed]'),
         '',

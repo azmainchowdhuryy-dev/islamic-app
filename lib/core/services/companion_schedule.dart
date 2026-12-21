@@ -6,6 +6,29 @@ import '../localization/app_strings.dart';
 import '../localization/noori_labels.dart';
 import '../time/prayer_clock.dart';
 
+String numericInput(String value) {
+  final out = StringBuffer();
+  for (final code in value.runes) {
+    final zero = const [
+      0x09e6,
+      0x0660,
+      0x06f0,
+      0x0966,
+    ].firstWhere((n) => code >= n && code < n + 10, orElse: () => 0);
+    out.writeCharCode(zero == 0 ? code : code - zero + 48);
+  }
+  return out.toString();
+}
+
+// A selected yearly event may be outside the next 30 days. Keep renewing the
+// window even when there were no alarms to install during this particular sync.
+bool renewCompanionSchedule(SharedPreferences p, String city) =>
+    p.getBool('alert_calendar') == true ||
+    p.getBool('alert_fasts') == true ||
+    (p.getBool('jamaat_alert_${activeMosque(p, city)}') == true &&
+        !MosqueTimes.load(p, city).empty) ||
+    PersonalPrayer.read(p).any((item) => item.minute != null);
+
 int prayerLead(SharedPreferences p, String key) {
   final lead = p.getInt('alert_lead_$key') ?? p.getInt('alert_lead') ?? 0;
   return const [0, 5, 10, 15, 20, 30].contains(lead) ? lead : 0;
@@ -139,7 +162,7 @@ String leaveText(String lang, String name, int lead) {
   if (lang == 'ms') return 'Jemaah $name dalam $n minit. Masa untuk ke masjid.';
   return inLang(
     lang,
-    '🕌 $name জামাত $n মিনিট পরে। এখন মসজিদের উদ্দেশ্যে বের হওয়ার সময়।',
+    '🕌 ${name}${name.endsWith('া') ? 'র' : 'ের'} জামাত $n মিনিট পরে। এখন মসজিদের উদ্দেশ্যে বের হওয়ার সময়।',
     '$name congregation in $n min. Time to leave for the mosque.',
     '$name की जमात $n मिनट में। मस्जिद के लिए निकलें।',
     '$name کی جماعت $n منٹ بعد ہے۔ مسجد کے لیے نکلیں۔',

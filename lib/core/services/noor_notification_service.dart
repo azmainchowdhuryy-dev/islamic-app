@@ -418,7 +418,10 @@ class NoorNotificationService {
     for (final old in await _plugin.pendingNotificationRequests()) {
       if (old.id >= id && old.id < 42000) await _plugin.cancel(old.id);
     }
-    await p.setBool('notifications_extras_active', id > 40000);
+    await p.setBool(
+      'notifications_extras_active',
+      renewCompanionSchedule(p, city.id),
+    );
   }
 
   Future<void> _scheduleFridayReminders(

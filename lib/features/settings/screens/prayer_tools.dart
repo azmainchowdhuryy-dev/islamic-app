@@ -204,33 +204,47 @@ class _ToolsState extends State<PrayerTools> with WidgetsBindingObserver {
           children: [
             if (_enabled) ...[
               for (final key in obligatory)
-                SwitchListTile(
-                  title: NooriText(AppStrings(lang).t(key)),
-                  value: p.getBool('alert_$key') ?? true,
-                  onChanged:
-                      busy
-                          ? null
-                          : (v) => run(() => p.setBool('alert_$key', v)),
-                  subtitle: DropdownButton<int>(
-                    isExpanded: true,
-                    value: prayerLead(p, key),
-                    items: [
-                      for (final n in [0, 5, 10, 15, 20, 30])
-                        DropdownMenuItem(
-                          value: n,
-                          child: NooriText(
-                            '${t("Minutes before prayer")} · ${digits(n)}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                Column(
+                  children: [
+                    SwitchListTile(
+                      title: NooriText(AppStrings(lang).t(key)),
+                      value: p.getBool('alert_$key') ?? true,
+                      onChanged:
+                          busy
+                              ? null
+                              : (v) => run(() => p.setBool('alert_$key', v)),
+                    ),
+                    if (p.getBool('alert_$key') != false)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: NooriText(t('Minutes before prayer')),
+                            ),
+                            const SizedBox(width: 12),
+                            DropdownButton<int>(
+                              key: ValueKey('alert_lead_$key'),
+                              value: prayerLead(p, key),
+                              items: [
+                                for (final n in [0, 5, 10, 15, 20, 30])
+                                  DropdownMenuItem(
+                                    value: n,
+                                    child: NooriText(digits(n)),
+                                  ),
+                              ],
+                              itemHeight: null,
+                              onChanged:
+                                  busy
+                                      ? null
+                                      : (n) => run(
+                                        () => p.setInt('alert_lead_$key', n!),
+                                      ),
+                            ),
+                          ],
                         ),
-                    ],
-                    itemHeight: null,
-                    onChanged:
-                        busy || p.getBool('alert_$key') == false
-                            ? null
-                            : (n) => run(() => p.setInt('alert_lead_$key', n!)),
-                  ),
+                      ),
+                  ],
                 ),
             ],
             Padding(

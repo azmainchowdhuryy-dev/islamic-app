@@ -1,4 +1,5 @@
 import '../../../shared/widgets/companion.dart';
+import '../../../core/services/companion_schedule.dart' show numericInput;
 import '../../../core/localization/noori_labels.dart';
 import '../../../core/services/app_health.dart';
 import 'dart:async';
