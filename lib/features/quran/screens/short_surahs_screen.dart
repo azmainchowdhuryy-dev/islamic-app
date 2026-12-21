@@ -181,6 +181,19 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   }
 
   _QuranBrowseTab _selectedTab = _QuranBrowseTab.surah;
+  final _browse = ScrollController();
+
+  void _switchTab(_QuranBrowseTab tab) {
+    // The tools above the tabs can occupy several rows on a small screen.
+    // Return to the search field when changing between surah, juz and page.
+    if (_browse.hasClients) _browse.jumpTo(0);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _selectedTab = tab;
+      _query.clear();
+    });
+  }
+
   bool _downloadingAll = false;
   int _downloadedSurahs = 0;
   int? _downloadingSingleSurah;
@@ -334,6 +347,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     QuranActivityTracker.instance.progressRevision.removeListener(
       _refreshReadSurahs,
     );
+    _browse.dispose();
     _query.dispose();
     super.dispose();
   }
@@ -402,6 +416,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         top: false,
         child: CustomScrollView(
           key: const Key('quran_browse_scroll'),
+          controller: _browse,
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -608,7 +623,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
           FocusManager.instance.primaryFocus?.unfocus();
           setState(_query.clear);
         } else if (_selectedTab != _QuranBrowseTab.surah) {
-          setState(() => _selectedTab = _QuranBrowseTab.surah);
+          _switchTab(_QuranBrowseTab.surah);
         } else {
           widget.onRootBack?.call();
         }
@@ -631,12 +646,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
         child: InkWell(
           key: ValueKey('quran_tab_${tab.name}'),
           borderRadius: BorderRadius.circular(18),
-          onTap:
-              () => setState(() {
-                _selectedTab = tab;
-                _query.clear();
-                FocusScope.of(context).unfocus();
-              }),
+          onTap: () => _switchTab(tab),
           child: Container(
             decoration:
                 selected
