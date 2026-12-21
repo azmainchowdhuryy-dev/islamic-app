@@ -31,6 +31,16 @@ fun main() {
         check(afterIsha.language == "ur")
         check(!read(hours).tomorrow && read(hours).next.at == afterIsha.next.at)
         check(WidgetSchedule.read(data, midnight + 24 * millis) == null)
+        for (lang in listOf("bn","en","hi","ur","ar","id","ms","tr","fr")) {
+            data.put("lang",lang).put("jamaat", JSONArray()
+                .put(JSONObject().put("label","Asr · 16:00").put("at",16*millis))
+                .put(JSONObject().put("label","Fajr · 05:30").put("at",midnight+5*millis+millis/2)))
+            check(read(15).next.name == "Maghrib" && read(15).congregation == "Asr · 16:00")
+            check(read(15).refreshAt == 16*millis)
+            check(read(16).congregation!!.endsWith("Fajr · 05:30"))
+            check(read(hours).congregation == "Fajr · 05:30")
+            check(read(hours+6).congregation == null)
+        }
         days.getJSONObject(1).put("start", midnight + 1)
         check(WidgetSchedule.read(data, midnight - 1) == null)
     }

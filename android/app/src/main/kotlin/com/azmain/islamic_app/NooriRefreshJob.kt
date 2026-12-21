@@ -48,7 +48,9 @@ class NooriRefreshJob : JobService() {
         }
         val reminders = getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
             .getBoolean("flutter.notifications_prayer_enabled",false)
-        if (!hasWidget && !reminders) return false
+        val extras = getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
+            .getBoolean("flutter.notifications_extras_active",false)
+        if (!hasWidget && !reminders && !extras) return false
         try {
             val e = FlutterEngine(applicationContext)
             engine=e

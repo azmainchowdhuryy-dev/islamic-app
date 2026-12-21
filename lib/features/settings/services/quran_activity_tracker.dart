@@ -79,6 +79,20 @@ class QuranActivityTracker {
     _lastTick = null;
   }
 
+  Future<void> recordListening(int surah, int ayah, {DateTime? now}) =>
+      _serialize((prefs) async {
+        final key = 'quran_heard_${_dateKey(now ?? DateTime.now())}';
+        final ids = (prefs.getStringList(key) ?? <String>[]).toSet();
+        if (ids.add('$surah:$ayah'))
+          await prefs.setStringList(key, ids.toList());
+      });
+
+  Future<void> recordSurahListening(int surah) => _serialize((prefs) async {
+    final key = 'quran_heard_surah_${_dateKey(DateTime.now())}';
+    final ids = (prefs.getStringList(key) ?? <String>[]).toSet();
+    if (ids.add('$surah')) await prefs.setStringList(key, ids.toList());
+  });
+
   Future<void> recordAyah(int surah, int ayah, {DateTime? now}) {
     if (surah < 1 || surah > 114 || ayah < 1) {
       throw RangeError('Invalid Quran surah or ayah number.');
@@ -86,6 +100,19 @@ class QuranActivityTracker {
     final today = _dateKey(now ?? DateTime.now());
     return _serialize((prefs) async {
       final id = '$surah:$ayah';
+      // Only explicit confirmations reach this method. Keep legacy history
+      // separate from a fresh plan and never infer a read from opening a page.
+      final confirmed =
+          (prefs.getStringList('quran_confirmed_$today') ?? <String>[]).toSet();
+      if (confirmed.add(id))
+        await prefs.setStringList('quran_confirmed_$today', confirmed.toList());
+      if (prefs.containsKey('quran_plan_until')) {
+        final key = 'quran_plan_chapter_$surah';
+        final saved = prefs.getStringList(key) ?? <String>[];
+        if (!saved.any((row) => row.startsWith('$ayah@'))) {
+          await prefs.setStringList(key, [...saved, '$ayah@$today']);
+        }
+      }
       final all =
           (prefs.getStringList('quran_activity_ayahs') ?? <String>[]).toSet();
       if (all.add(id)) {
@@ -210,6 +237,15 @@ class QuranActivityTracker {
     final end =
         days.contains(today) ? day : day.subtract(const Duration(days: 1));
     return {
+      'todayConfirmed':
+          (prefs.getStringList('quran_confirmed_$today') ?? const <String>[])
+              .length,
+      'todayListened':
+          (prefs.getStringList('quran_heard_$today') ?? const <String>[])
+              .length,
+      'todayFullAudio':
+          (prefs.getStringList('quran_heard_surah_$today') ?? const <String>[])
+              .length,
       'todaySeconds': todaySeconds,
       'lifetimeSeconds': lifetime,
       'currentStreak': _streakEndingAt(end, days),

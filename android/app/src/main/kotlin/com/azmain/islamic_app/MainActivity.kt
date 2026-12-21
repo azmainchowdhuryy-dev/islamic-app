@@ -49,6 +49,14 @@ class MainActivity : FlutterActivity() {
                 result.error("operation_failed", "Cannot complete operation", null)
             }
         }
+        MethodChannel(messenger, "noori/network").setMethodCallHandler { call, result ->
+            if (call.method != "wifi") result.notImplemented()
+            else {
+                val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                result.success(caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true)
+            }
+        }
         MethodChannel(messenger,"noori/alerts").setMethodCallHandler { call, result ->
             if (call.method == "settings") {
                 try {

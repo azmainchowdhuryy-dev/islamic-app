@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'collections.dart';
+import '../../../shared/widgets/companion.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../../../core/database/app_database.dart';
@@ -36,6 +38,16 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
       appBar: AppBar(
         backgroundColor: noorEmerald,
         foregroundColor: noorIvory,
+        actions: [
+          IconButton(
+            tooltip: collectionTitle(context),
+            icon: const Icon(Icons.folder_open),
+            onPressed: () async {
+              await openN(context, const Collections());
+              if (mounted) _reload();
+            },
+          ),
+        ],
         title: NooriText(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'),
       ),
       body: FutureBuilder<List<Map<String, Object?>>>(

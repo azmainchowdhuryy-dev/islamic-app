@@ -1,6 +1,11 @@
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/noori_labels.dart';
 import 'dart:async';
+import '../../../core/services/companion_schedule.dart';
+import '../../../shared/widgets/companion.dart';
+import 'personal_reminders.dart';
+import '../../quran/screens/short_surahs_screen.dart'
+    show KhatamScreen, planTitle;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,9 +83,9 @@ class _AmalCardState extends ConsumerState<AmalCard> {
     final names = _prayerNames(context);
     final count = _digits('${data.today.length}/5', bn);
     final nextText =
-        next == null
+        data.nextGroup == null
             ? (_label(context, 'Set congregation times'))
-            : '${data.tomorrow ? "${_label(context, 'Tomorrow')} " : ""}${names[next]} · ${_clock(data.jamaat[next]!, bn)}';
+            : '${data.tomorrow ? "${_label(context, 'Tomorrow')} " : ""}${prayerN(Localizations.localeOf(context).languageCode, data.nextGroup!.$2)} · ${_clock(data.nextGroup!.$1, bn)}';
     return DecoratedBox(
       decoration: noorPanel(radius: 19, selected: true),
       child: Material(
@@ -313,7 +318,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
   }
 
   Future<void> _edit(int index, int? current) async {
-    final key = jamaatKey(widget.city.id, index);
+    final key = jamaatKey(activeMosque(widget.prefs, widget.city.id), index);
     final name = _prayerNames(context)[index];
     if (current != null) {
       final change = await showModalBottomSheet<bool>(
@@ -341,6 +346,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
       if (change == null || !mounted) return;
       if (!change) {
         await widget.prefs.remove(key);
+        unawaited(syncExtrasN(widget.prefs));
         if (mounted) setState(() {});
         return;
       }
@@ -354,6 +360,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
     );
     if (time == null) return;
     await widget.prefs.setInt(key, time.hour * 60 + time.minute);
+    unawaited(syncExtrasN(widget.prefs));
     if (mounted) setState(() {});
   }
 
@@ -411,7 +418,24 @@ class _AmalDashboardState extends State<AmalDashboard> {
             const SizedBox(height: 12),
             _chart(now, summary),
             const SizedBox(height: 12),
+            ActionN(
+              Icons.mosque_outlined,
+              mosqueTitle(context),
+              () async {
+                await openN(context, MyMosques(city: widget.city));
+                if (mounted) setState(() {});
+              },
+              detail: trN(
+                context,
+                'বাসা, অফিস, জুমা, রিমাইন্ডার ও QR',
+                'Home, office, Friday, reminders and QR',
+              ),
+            ),
             _congregation(summary),
+            ActionN(Icons.menu_book, planTitle(context), () async {
+              await openN(context, const KhatamScreen());
+              if (mounted) setState(() {});
+            }, detail: _readerSummary()),
           ],
         ),
       ),
@@ -675,6 +699,16 @@ class _AmalDashboardState extends State<AmalDashboard> {
         ],
       ),
     );
+  }
+
+  String _readerSummary() {
+    final key = widget.now().toLocal().toIso8601String().substring(0, 10);
+    int n(String type) =>
+        widget.prefs.getStringList('quran_${type}_$key')?.length ?? 0;
+    final last = widget.prefs.getString('noor_quran_last_location') ?? '·';
+    return bn
+        ? 'শেষ দেখা $last\nআজ পড়েছি ${digits(n("confirmed"))} আয়াত · শুনেছি ${digits(n("heard"))} আয়াত ও ${digits(n("heard_surah"))} পূর্ণ সূরা'
+        : 'Last viewed $last\nToday · ${n("confirmed")} ayahs read · ${n("heard")} ayahs and ${n("heard_surah")} surahs heard';
   }
 
   Widget _congregation(AmalSummary summary) {

@@ -1,4 +1,5 @@
 import '../../../core/localization/noori_labels.dart';
+import 'home_preferences.dart';
 import '../../../core/services/app_health.dart';
 import '../models/prayer_location_preferences.dart';
 import '../widgets/prayer_location_screen.dart';
@@ -406,6 +407,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final easy = ref.watch(easyProvider);
+    ref.watch(layoutRevision);
     ref.listen<int>(homeCityRevisionProvider, (previous, next) {
       final selected =
           ref.read(sharedPrefsProvider).getString('home_city') ?? 'dhaka';
@@ -1386,6 +1389,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                                   ? 'أهم المزايا'
                                                   : lang == 'ur'
                                                   ? 'اہم خصوصیات'
+                                                  : extensionLocales.contains(
+                                                    lang,
+                                                  )
+                                                  ? extraLabel(
+                                                    lang,
+                                                    'Top Features',
+                                                  )
                                                   : 'Top Features',
                                               textAlign: TextAlign.center,
                                               style: _goldText.copyWith(
@@ -1411,7 +1421,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount:
-                                          MediaQuery.textScalerOf(
+                                          easy
+                                              ? 1
+                                              : MediaQuery.textScalerOf(
                                                         context,
                                                       ).scale(12) >=
                                                       14 ||
@@ -1422,7 +1434,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                               ? 2
                                               : 3,
                                       mainAxisExtent: math.max(
-                                        52.0,
+                                        easy ? 82.0 : 52.0,
                                         MediaQuery.textScalerOf(
                                               context,
                                             ).scale(12) *
@@ -1431,206 +1443,231 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       mainAxisSpacing: 4,
                                       crossAxisSpacing: 6,
                                     ),
-                                children: <Widget>[
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_quran'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'কুরআন'
-                                            : lang == 'hi'
-                                            ? 'क़ुरआन'
-                                            : lang == 'ar'
-                                            ? 'القرآن'
-                                            : lang == 'ur'
-                                            ? 'قرآن'
-                                            : 'Quran',
-                                    icon: Icons.menu_book_rounded,
-                                    onTap:
-                                        () =>
-                                            ref
-                                                .read(
-                                                  mainNavigationIndexProvider
-                                                      .notifier,
-                                                )
-                                                .state = 2,
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_prayer'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'নামাজ'
-                                            : lang == 'hi'
-                                            ? 'नमाज़'
-                                            : lang == 'ar'
-                                            ? 'الصلاة'
-                                            : lang == 'ur'
-                                            ? 'نماز'
-                                            : 'Prayer',
-                                    icon: Icons.mosque_outlined,
-                                    onTap:
-                                        () => _scrollToWorshipGuide(
-                                          _prayerGuideAnchor,
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_names'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'আল্লাহর ৯৯ নাম'
-                                            : lang == 'hi'
-                                            ? 'अल्लाह के ९९ नाम'
-                                            : lang == 'ar'
-                                            ? 'أسماء الله الحسنى'
-                                            : lang == 'ur'
-                                            ? 'اللہ کے ۹۹ نام'
-                                            : '99 Names of Allah',
-                                    icon: Icons.favorite_outline,
-                                    onTap:
-                                        () => _openTool(
-                                          context,
-                                          const IbadahToolsScreen(
-                                            section: IbadahToolsSection.names,
+                                children: arrangeHome(
+                                  <Widget>[
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_quran'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'কুরআন'
+                                              : lang == 'hi'
+                                              ? 'क़ुरआन'
+                                              : lang == 'ar'
+                                              ? 'القرآن'
+                                              : lang == 'ur'
+                                              ? 'قرآن'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Quran')
+                                              : 'Quran',
+                                      icon: Icons.menu_book_rounded,
+                                      onTap:
+                                          () =>
+                                              ref
+                                                  .read(
+                                                    mainNavigationIndexProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = 2,
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_prayer'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'নামাজ'
+                                              : lang == 'hi'
+                                              ? 'नमाज़'
+                                              : lang == 'ar'
+                                              ? 'الصلاة'
+                                              : lang == 'ur'
+                                              ? 'نماز'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Prayer')
+                                              : 'Prayer',
+                                      icon: Icons.mosque_outlined,
+                                      onTap:
+                                          () => _scrollToWorshipGuide(
+                                            _prayerGuideAnchor,
                                           ),
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_hadith'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'হাদিস'
-                                            : lang == 'hi'
-                                            ? 'हदीस'
-                                            : lang == 'ar'
-                                            ? 'الحديث'
-                                            : lang == 'ur'
-                                            ? 'حدیث'
-                                            : 'Hadith',
-                                    icon: Icons.library_books_rounded,
-                                    onTap:
-                                        () => _openTool(
-                                          context,
-                                          const HadithDuaScreen(
-                                            section: HadithDuaSection.hadith,
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_names'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'আল্লাহর ৯৯ নাম'
+                                              : lang == 'hi'
+                                              ? 'अल्लाह के ९९ नाम'
+                                              : lang == 'ar'
+                                              ? 'أسماء الله الحسنى'
+                                              : lang == 'ur'
+                                              ? 'اللہ کے ۹۹ نام'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, '99 names')
+                                              : '99 Names of Allah',
+                                      icon: Icons.favorite_outline,
+                                      onTap:
+                                          () => _openTool(
+                                            context,
+                                            const IbadahToolsScreen(
+                                              section: IbadahToolsSection.names,
+                                            ),
                                           ),
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_sins'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'গুনাহসমূহ'
-                                            : lang == 'hi'
-                                            ? 'गुनाहों की जानकारी'
-                                            : lang == 'ar'
-                                            ? 'دليل الذنوب'
-                                            : lang == 'ur'
-                                            ? 'گناہوں کی رہنمائی'
-                                            : 'Guide to sins',
-                                    icon: Icons.folder_open_outlined,
-                                    onTap:
-                                        () => _openTool(
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_hadith'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'হাদিস'
+                                              : lang == 'hi'
+                                              ? 'हदीस'
+                                              : lang == 'ar'
+                                              ? 'الحديث'
+                                              : lang == 'ur'
+                                              ? 'حدیث'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Hadith')
+                                              : 'Hadith',
+                                      icon: Icons.library_books_rounded,
+                                      onTap:
+                                          () => _openTool(
+                                            context,
+                                            const HadithDuaScreen(
+                                              section: HadithDuaSection.hadith,
+                                            ),
+                                          ),
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_sins'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'গুনাহসমূহ'
+                                              : lang == 'hi'
+                                              ? 'गुनाहों की जानकारी'
+                                              : lang == 'ar'
+                                              ? 'دليل الذنوب'
+                                              : lang == 'ur'
+                                              ? 'گناہوں کی رہنمائی'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Sins')
+                                              : 'Guide to sins',
+                                      icon: Icons.folder_open_outlined,
+                                      onTap:
+                                          () => _openTool(
+                                            context,
+                                            SinsGuideScreen(
+                                              bengali: lang == 'bn',
+                                            ),
+                                          ),
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_dua'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'দোয়া'
+                                              : lang == 'hi'
+                                              ? 'दुआ'
+                                              : lang == 'ar'
+                                              ? 'الدعاء'
+                                              : lang == 'ur'
+                                              ? 'دعا'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Dua')
+                                              : 'Dua',
+                                      icon: Icons.volunteer_activism_outlined,
+                                      onTap:
+                                          () => _openTool(
+                                            context,
+                                            const HadithDuaScreen(
+                                              section: HadithDuaSection.dua,
+                                            ),
+                                          ),
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_tahajjud'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'তাহাজ্জুদ'
+                                              : lang == 'hi'
+                                              ? 'तहज्जुद'
+                                              : lang == 'ar'
+                                              ? 'التهجد'
+                                              : lang == 'ur'
+                                              ? 'تہجد'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Tahajjud')
+                                              : 'Tahajjud',
+                                      icon: Icons.nights_stay_rounded,
+                                      onTap: () {
+                                        final beforeFajr = now.isBefore(
+                                          prayers.fajr,
+                                        );
+                                        final evening =
+                                            beforeFajr ? yesterday : prayers;
+                                        final dawn =
+                                            beforeFajr
+                                                ? prayers.fajr
+                                                : tomorrow.fajr;
+                                        final lastThird =
+                                            DailyPrayerTimes.tahajjudStart(
+                                              evening.maghrib,
+                                              dawn,
+                                            );
+                                        _openTool(
                                           context,
-                                          SinsGuideScreen(
+                                          TahajjudGuideScreen(
                                             bengali: lang == 'bn',
+                                            city: city.name(lang),
+                                            isha: _withPeriod(evening.isha, s),
+                                            lastThird: _withPeriod(
+                                              lastThird,
+                                              s,
+                                            ),
+                                            fajr: _withPeriod(dawn, s),
                                           ),
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_dua'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'দোয়া'
-                                            : lang == 'hi'
-                                            ? 'दुआ'
-                                            : lang == 'ar'
-                                            ? 'الدعاء'
-                                            : lang == 'ur'
-                                            ? 'دعا'
-                                            : 'Dua',
-                                    icon: Icons.volunteer_activism_outlined,
-                                    onTap:
-                                        () => _openTool(
-                                          context,
-                                          const HadithDuaScreen(
-                                            section: HadithDuaSection.dua,
+                                        );
+                                      },
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_calendar'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'ক্যালেন্ডার'
+                                              : lang == 'hi'
+                                              ? 'कैलेंडर'
+                                              : lang == 'ar'
+                                              ? 'التقويم'
+                                              : lang == 'ur'
+                                              ? 'کیلنڈر'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Calendar')
+                                              : 'Calendar',
+                                      icon: Icons.calendar_month_rounded,
+                                      onTap: () => _openPrayerCalendar(context),
+                                    ),
+                                    _HomeCircleFeature(
+                                      key: const Key('home_feature_bookmarks'),
+                                      title:
+                                          lang == 'bn'
+                                              ? 'বুকমার্ক'
+                                              : lang == 'hi'
+                                              ? 'बुकमार्क'
+                                              : lang == 'ar'
+                                              ? 'المحفوظات'
+                                              : lang == 'ur'
+                                              ? 'محفوظ صفحات'
+                                              : extensionLocales.contains(lang)
+                                              ? extraLabel(lang, 'Bookmarks')
+                                              : 'Bookmarks',
+                                      icon: Icons.bookmark_rounded,
+                                      onTap:
+                                          () => _openTool(
+                                            context,
+                                            const SavedBookmarksScreen(),
                                           ),
-                                        ),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_tahajjud'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'তাহাজ্জুদ'
-                                            : lang == 'hi'
-                                            ? 'तहज्जुद'
-                                            : lang == 'ar'
-                                            ? 'التهجد'
-                                            : lang == 'ur'
-                                            ? 'تہجد'
-                                            : 'Tahajjud',
-                                    icon: Icons.nights_stay_rounded,
-                                    onTap: () {
-                                      final beforeFajr = now.isBefore(
-                                        prayers.fajr,
-                                      );
-                                      final evening =
-                                          beforeFajr ? yesterday : prayers;
-                                      final dawn =
-                                          beforeFajr
-                                              ? prayers.fajr
-                                              : tomorrow.fajr;
-                                      final lastThird =
-                                          DailyPrayerTimes.tahajjudStart(
-                                            evening.maghrib,
-                                            dawn,
-                                          );
-                                      _openTool(
-                                        context,
-                                        TahajjudGuideScreen(
-                                          bengali: lang == 'bn',
-                                          city: city.name(lang),
-                                          isha: _withPeriod(evening.isha, s),
-                                          lastThird: _withPeriod(lastThird, s),
-                                          fajr: _withPeriod(dawn, s),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_calendar'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'ক্যালেন্ডার'
-                                            : lang == 'hi'
-                                            ? 'कैलेंडर'
-                                            : lang == 'ar'
-                                            ? 'التقويم'
-                                            : lang == 'ur'
-                                            ? 'کیلنڈر'
-                                            : 'Calendar',
-                                    icon: Icons.calendar_month_rounded,
-                                    onTap: () => _openPrayerCalendar(context),
-                                  ),
-                                  _HomeCircleFeature(
-                                    key: const Key('home_feature_bookmarks'),
-                                    title:
-                                        lang == 'bn'
-                                            ? 'বুকমার্ক'
-                                            : lang == 'hi'
-                                            ? 'बुकमार्क'
-                                            : lang == 'ar'
-                                            ? 'المحفوظات'
-                                            : lang == 'ur'
-                                            ? 'محفوظ صفحات'
-                                            : 'Bookmarks',
-                                    icon: Icons.bookmark_rounded,
-                                    onTap:
-                                        () => _openTool(
-                                          context,
-                                          const SavedBookmarksScreen(),
-                                        ),
-                                  ),
-                                ],
+                                    ),
+                                  ],
+                                  todayPrefs.getStringList('home_order'),
+                                  todayPrefs.getStringList('home_hidden'),
+                                ),
                               ),
                             ],
                           ),

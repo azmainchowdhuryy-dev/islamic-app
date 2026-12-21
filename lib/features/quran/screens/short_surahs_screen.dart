@@ -1,3 +1,4 @@
+import '../../../shared/widgets/companion.dart';
 import '../../../core/localization/noori_labels.dart';
 import '../../../core/services/app_health.dart';
 import 'dart:async';
@@ -16,7 +17,7 @@ import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kReleaseMode;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/database/app_database.dart';
@@ -30,6 +31,10 @@ part 'quran_catalog.dart';
 part 'quran_reader.dart';
 part 'quran_reader_controls.dart';
 part 'quran_sources.dart';
+part 'quran_search.dart';
+part 'quran_plan.dart';
+part 'quran_topics.dart';
+part 'quran_practice.dart';
 
 class ShortSurahsScreen extends StatefulWidget {
   final bool backActive;
@@ -68,6 +73,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   void _returnToCatalog(int? markedSurah) {
     if (!mounted) return;
     _refreshReadSurahs();
+    _refreshDownloadedAudio();
     if (markedSurah == null) return;
     setState(() {
       _selectedTab = _QuranBrowseTab.surah;
@@ -86,15 +92,21 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     );
   }
 
+  bool _catalogHusary = false;
   Future<void> _refreshDownloadedAudio() async {
+    final prefs = await SharedPreferences.getInstance();
+    final voice = prefs.getBool('quran_reciter_husary') ?? false;
     final results = await Future.wait(
       _allSurahs.map(
-        (surah) =>
-            SurahAudioDownloadService.instance.isDownloaded(surah.number),
+        (surah) => SurahAudioDownloadService.instance.isDownloaded(
+          surah.number,
+          husary: voice,
+        ),
       ),
     );
     if (!mounted) return;
     setState(() {
+      _catalogHusary = voice;
       _downloadedAudioSurahs
         ..clear()
         ..addAll([
@@ -127,6 +139,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
     try {
       await SurahAudioDownloadService.instance.download(
         info.number,
+        husary: _catalogHusary,
         onProgress: (received, total) {
           if (!mounted || _downloadingSingleSurah != info.number) return;
           setState(() {
@@ -327,6 +340,15 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
   String _number(int n, bool bn) =>
       bn ? toBengaliDigits(n.toString()) : n.toString();
 
+  void _search() {
+    final ref = parseAyahSearch(_query.text);
+    if (ref != null) {
+      _openSurah(_surahInfo(ref.$1), ayah: ref.$2);
+      return;
+    }
+    openN(context, AyahSearch(query: _query.text));
+  }
+
   bool _matches(_SurahInfo info, String query) =>
       '${info.name} ${info.displayNameBn} ${info.number} ${_number(info.number, true)}'
           .toLowerCase()
@@ -391,6 +413,10 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                       ),
                       key: const Key('quran_browse_search'),
                       controller: _query,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) {
+                        if (isSurah) _search();
+                      },
                       onChanged: (_) => setState(() {}),
                       style: const TextStyle(color: noorIvory),
                       decoration: InputDecoration(
@@ -423,6 +449,52 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                         focusedBorder: _searchBorder(noorIvory),
                       ),
                     ),
+                    if (isSurah)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (icon, name, tap)
+                                in <(IconData, String, VoidCallback)>[
+                                  (
+                                    Icons.manage_search,
+                                    _searchTitle(context),
+                                    _search,
+                                  ),
+                                  (
+                                    Icons.flag_outlined,
+                                    planTitle(context),
+                                    () => openN(context, const KhatamScreen()),
+                                  ),
+                                  if (topicsPreview)
+                                    (
+                                      Icons.category_outlined,
+                                      topicsTitle(context),
+                                      () => openN(context, const QuranTopics()),
+                                    ),
+                                  (
+                                    Icons.headphones,
+                                    audioTitle(context),
+                                    () async {
+                                      await openN(
+                                        context,
+                                        const AudioLibrary(),
+                                      );
+                                      if (mounted) _refreshDownloadedAudio();
+                                    },
+                                  ),
+                                ])
+                              TextButton.icon(
+                                onPressed: tap,
+                                icon: Icon(icon, size: 18),
+                                label: NooriText(name),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: noorGold,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     DecoratedBox(
                       decoration: noorPanel(radius: 18),
@@ -467,7 +539,22 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                 ),
               ),
             ),
-            if (empty)
+            if (empty && isSurah)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.search, color: noorGold),
+                    onPressed: _search,
+                    label: NooriText(
+                      '${_searchTitle(context)} · $query',
+                      style: const TextStyle(color: noorIvory),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              )
+            else if (empty)
               SliverToBoxAdapter(
                 child: Center(
                   child: Padding(

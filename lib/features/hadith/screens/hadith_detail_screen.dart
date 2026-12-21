@@ -1,4 +1,5 @@
 import '../../../core/localization/noori_labels.dart';
+import '../../../shared/widgets/content_actions.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -120,6 +121,14 @@ class HadithDetailScreen extends ConsumerWidget {
               ),
             ),
             SourceLinks(evidence: hadith.verifiedBy, lang: lang),
+            SourceActions(
+              lang == 'bn' ? 'হাদিস · ভাবার্থ' : 'Hadith · Meaning',
+              hadith.arabicText,
+              lang == 'bn'
+                  ? hadith.banglaTranslation
+                  : hadith.englishTranslation,
+              '${hadith.source} · ${hadith.reference}',
+            ),
           ],
         ),
       ),

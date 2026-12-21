@@ -26,6 +26,62 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   late final PageController _pageController;
   int _currentIndex = 0;
   bool _markingRead = false;
+  bool _focus = false, _sepia = false, _loadedSaved = false;
+  String? _extraLang;
+  bool _translationError = false;
+  Map<int, List<(String, String)>> _meanings = {};
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = Localizations.localeOf(context).languageCode;
+    if (_extraLang == lang) return;
+    _extraLang = lang;
+    _meanings = {};
+    _translationError = false;
+    if (translationSources.containsKey(lang)) {
+      final ids =
+          widget.surah.verses
+              .map((v) => v.sourceSurahNumber ?? widget.surah.number)
+              .toSet();
+      loadExtraMeanings(lang, ids).then(
+        (data) {
+          if (mounted && _extraLang == lang) setState(() => _meanings = data);
+        },
+        onError: (Object e) {
+          if (mounted && _extraLang == lang)
+            setState(() => _translationError = true);
+        },
+      );
+    }
+  }
+
+  Future<void> _practice() async {
+    final s = _currentSurahNumber, a = _currentVerse.number;
+    _playingAyahIndex = null;
+    await _withAudio((_) async {
+      await _activePlayer?.stop();
+      _offlineAudioActive = false;
+    });
+    try {
+      final text = await loadSurahByNumber(s);
+      if (mounted) await openN(context, HifzScreen(text, a, _husary));
+    } catch (_) {
+      if (mounted)
+        messageN(
+          context,
+          _label(context, 'Offline text unavailable. Update Noori.'),
+        );
+    }
+  }
+
+  Future<void> _visit() async {
+    await _saveQuranLocation(_currentSurahNumber, _currentVerse.number);
+    if (_loadedSaved) return;
+    _loadedSaved = true;
+    final saved = await QuranActivityTracker.instance.readAyahsBySurah();
+    if (mounted) setState(() => _readAyahs = saved);
+  }
+
   Map<int, Set<int>> _readAyahs = const {};
   bool _isBookmarked = false;
   bool _bookmarkLoading = false;
@@ -91,19 +147,23 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     unawaited(_loadAutoplay());
     unawaited(_loadSelectedReciter());
     _loadBookmark();
-    _loadOfflineSurahAudio();
+
     // The underlying catalog may still be mounted while this route builds.
     // Publish its resume card update only after both routes finish this frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_recordAyahAndCheckMilestone(_currentVerse));
+      if (mounted) unawaited(_visit());
     });
     QuranActivityTracker.instance.startReading();
   }
 
   Future<void> _loadSelectedReciter() async {
     final prefs = await SharedPreferences.getInstance();
-    if (mounted)
-      setState(() => _husary = prefs.getBool('quran_reciter_husary') ?? false);
+    if (!mounted) return;
+    setState(() {
+      _husary = prefs.getBool('quran_reciter_husary') ?? false;
+      _sepia = prefs.getBool('quran_reader_sepia') ?? false;
+    });
+    await _loadOfflineSurahAudio();
   }
 
   Future<void> _loadAutoplay() async {
@@ -123,8 +183,21 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   }
 
   void _onAudioComplete() {
-    if (!mounted || _offlineAudioActive || _playingAyahIndex != _currentIndex)
+    if (!mounted) return;
+    if (_offlineAudioActive) {
+      _offlineAudioActive = false;
+      unawaited(
+        QuranActivityTracker.instance.recordSurahListening(widget.surah.number),
+      );
       return;
+    }
+    if (_playingAyahIndex != _currentIndex) return;
+    unawaited(
+      QuranActivityTracker.instance.recordListening(
+        _currentSurahNumber,
+        _currentVerse.number,
+      ),
+    );
     _playingAyahIndex = null;
     final next = _currentIndex + 1;
     if (!_autoPlayNextAyah ||
@@ -196,22 +269,16 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       ),
     );
     final tracker = QuranActivityTracker.instance;
-    QuranStreakNotice? notice;
-    try {
-      await tracker.recordAyah(
-        verse.sourceSurahNumber ?? widget.surah.number,
-        verse.number,
-      );
-      final progress = await tracker.readAyahsBySurah();
-      if (!mounted) return;
-      setState(() => _readAyahs = progress);
-      if (_streakDialogVisible || ModalRoute.of(context)?.isCurrent == false)
-        return;
-      notice = await tracker.consumeTodayStreakNotice();
-    } catch (_) {
-      // A storage error must not interrupt reading.
+    await tracker.recordAyah(
+      verse.sourceSurahNumber ?? widget.surah.number,
+      verse.number,
+    );
+    final progress = await tracker.readAyahsBySurah();
+    if (!mounted) return;
+    setState(() => _readAyahs = progress);
+    if (_streakDialogVisible || ModalRoute.of(context)?.isCurrent == false)
       return;
-    }
+    final notice = await tracker.consumeTodayStreakNotice();
     if (!mounted || notice == null || _streakDialogVisible) return;
     final celebration = notice;
     final bengali = Localizations.localeOf(context).languageCode == 'bn';
@@ -236,10 +303,13 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     if (widget.surah.verses.any((verse) => verse.sourceSurahNumber != null)) {
       return;
     }
+    final voice = _husary;
     final available = await SurahAudioDownloadService.instance.isDownloaded(
       widget.surah.number,
+      husary: voice,
     );
-    if (mounted) setState(() => _hasOfflineSurahAudio = available);
+    if (mounted && voice == _husary)
+      setState(() => _hasOfflineSurahAudio = available);
   }
 
   Future<void> _downloadCurrentSurahAudio() async {
@@ -256,7 +326,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     }
     setState(() => _audioDownloading = true);
     try {
-      await SurahAudioDownloadService.instance.download(widget.surah.number);
+      await SurahAudioDownloadService.instance.download(
+        widget.surah.number,
+        husary: _husary,
+      );
       if (!mounted) return;
       setState(() => _hasOfflineSurahAudio = true);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -294,6 +367,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
       } else {
         final file = await SurahAudioDownloadService.instance.fileForSurah(
           chapterNumber,
+          husary: _husary,
         );
         if (!_isCurrentAudio(operationId, index)) return;
         await _audioPlayer.stop();
@@ -413,6 +487,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     setState(() => _markingRead = true);
     try {
       final tracker = QuranActivityTracker.instance;
+      await _recordAyahAndCheckMilestone(_currentVerse);
+      if (!mounted) return;
       final readAyahs = await tracker.readAyahsBySurah();
       final total = _surahInfo(chapter).ayahCount;
       final completed = _readAyahCount(readAyahs, chapter);
@@ -521,7 +597,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         }),
       );
     }
-    unawaited(_recordAyahAndCheckMilestone(_currentVerse));
+    unawaited(_visit());
     unawaited(_loadBookmark());
   }
 
@@ -539,22 +615,28 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
         isEnglish &&
         (englishTranslation == null || englishTranslation.trim().isEmpty) &&
         summary == null;
-    final text = buildAyahShareText(
-      surahName:
-          isEnglish
-              ? _allSurahs[_currentSurahNumber - 1].displayName
-              : 'সূরা $_currentSurahNameBn',
-      ayahNumber: verse.number,
-      surahNumber: _currentSurahNumber,
-      arabic: verse.arabic,
-      translation:
-          !isEnglish || useBengali
-              ? verse.translation
-              : summary ?? englishTranslation!,
-      isEnglish: isEnglish,
-      isEnglishSummary: summary != null,
-      useBengaliTranslation: useBengali,
-    );
+    final translated = _meanings[_currentSurahNumber]?[verse.number - 1];
+    if (translationSources.containsKey(_extraLang) && translated == null)
+      return;
+    final text =
+        translated != null
+            ? '$_bookmarkId\n${verse.arabic}\n${translated.$1}\n${translated.$2}\n${translationCredit(_extraLang!)}'
+            : buildAyahShareText(
+              surahName:
+                  isEnglish
+                      ? _allSurahs[_currentSurahNumber - 1].displayName
+                      : 'সূরা $_currentSurahNameBn',
+              ayahNumber: verse.number,
+              surahNumber: _currentSurahNumber,
+              arabic: verse.arabic,
+              translation:
+                  !isEnglish || useBengali
+                      ? verse.translation
+                      : summary ?? englishTranslation!,
+              isEnglish: isEnglish,
+              isEnglishSummary: summary != null,
+              useBengaliTranslation: useBengali,
+            );
     try {
       await SharePlus.instance.share(ShareParams(text: text));
     } catch (_) {
@@ -632,9 +714,14 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = !_sepia && Theme.of(context).brightness == Brightness.dark;
     final english = Localizations.localeOf(context).languageCode != 'bn';
-    final paper = dark ? const Color(0xFF0D231C) : const Color(0xFFEDE6D8);
+    final paper =
+        _sepia
+            ? const Color(0xFFF5E4BC)
+            : dark
+            ? const Color(0xFF0D231C)
+            : const Color(0xFFEDE6D8);
     final ink = dark ? const Color(0xFFF0E5CA) : const Color(0xFF282A22);
     final muted = dark ? const Color(0xFFC5C7AA) : const Color(0xFF515944);
     final panel = dark ? const Color(0xFF1D342A) : const Color(0xFFE7DDC8);
@@ -656,148 +743,219 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     return Scaffold(
       key: const Key('quran_reader_scaffold'),
       backgroundColor: paper,
-      appBar: AppBar(
-        toolbarHeight: 50,
-        backgroundColor: paper,
-        foregroundColor: ink,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        actions: [
-          IconButton(
-            key: const Key('reader_toggle_audio_size'),
-            tooltip:
-                compactAudio
-                    ? _label(context, 'Show audio controls')
-                    : _label(context, 'Compact player'),
-            icon: Icon(
-              compactAudio
-                  ? Icons.unfold_more_rounded
-                  : Icons.unfold_less_rounded,
-            ),
-            onPressed: () => setState(() => _compactAudio = !compactAudio),
-          ),
-          IconButton(
-            tooltip:
-                _isBookmarked
-                    ? (english ? 'Remove bookmark' : 'বুকমার্ক সরান')
-                    : (english ? 'Bookmark' : 'বুকমার্ক'),
-            onPressed: _bookmarkLoading ? null : _toggleBookmark,
-            icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
-          ),
-          IconButton(
-            tooltip: english ? 'Share ayah' : 'আয়াত শেয়ার করুন',
-            onPressed: _shareAyah,
-            icon: const Icon(Icons.share_outlined),
-          ),
-          PopupMenuButton<String>(
-            tooltip: english ? 'More reading options' : 'পড়ার আরও অপশন',
-            icon: Icon(Icons.more_horiz, color: muted),
-            onSelected: (value) {
-              switch (value) {
-                case 'voice':
-                  _husary = !_husary;
-                  unawaited(
-                    SharedPreferences.getInstance().then(
-                      (prefs) => prefs.setBool('quran_reciter_husary', _husary),
+      appBar:
+          _focus
+              ? null
+              : AppBar(
+                toolbarHeight: 50,
+                backgroundColor: paper,
+                foregroundColor: ink,
+                surfaceTintColor: Colors.transparent,
+                scrolledUnderElevation: 0,
+                actions: [
+                  IconButton(
+                    tooltip: trN(context, 'পূর্ণ পর্দা', 'Full screen'),
+                    onPressed: () => setState(() => _focus = true),
+                    icon: const Icon(Icons.fullscreen),
+                  ),
+                  IconButton(
+                    key: const Key('reader_toggle_audio_size'),
+                    tooltip:
+                        compactAudio
+                            ? _label(context, 'Show audio controls')
+                            : _label(context, 'Compact player'),
+                    icon: Icon(
+                      compactAudio
+                          ? Icons.unfold_more_rounded
+                          : Icons.unfold_less_rounded,
                     ),
-                  );
-                  unawaited(
-                    _withAudio((_) async {
-                      await _activePlayer?.stop();
-                      if (mounted) setState(() => _offlineAudioActive = false);
-                    }),
-                  );
-                case 'sleep':
-                  _sleep?.cancel();
-                  setState(() {});
-                case 'sleep_10':
-                case 'sleep_20':
-                case 'sleep_30':
-                case 'sleep_45':
-                case 'sleep_60':
-                  _sleep?.cancel();
-                  final minutes = int.parse(value.substring(6));
-                  _sleep = Timer(Duration(minutes: minutes), () {
-                    if (mounted)
-                      unawaited(
-                        _withAudio((_) async {
-                          await _activePlayer?.stop();
-                        }),
-                      );
-                  });
-                  setState(() {});
-                case 'offline':
-                  if (_hasOfflineSurahAudio) {
-                    _playOfflineSurahAudio();
-                  } else {
-                    _downloadCurrentSurahAudio();
-                  }
-                case 'sources':
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const QuranSources(),
-                    ),
-                  );
-              }
-            },
-            itemBuilder:
-                (context) => [
-                  PopupMenuItem(
-                    value: 'voice',
-                    child: NooriText(
-                      _husary
-                          ? (english
-                              ? 'Stream Alafasy'
-                              : 'আয়াত শুনুন • আলাফাসি')
-                          : (english
-                              ? 'Stream Al-Husary'
-                              : 'আয়াত শুনুন • আল-হুসারি'),
+                    onPressed:
+                        () => setState(() => _compactAudio = !compactAudio),
+                  ),
+                  IconButton(
+                    tooltip:
+                        _isBookmarked
+                            ? (english ? 'Remove bookmark' : 'বুকমার্ক সরান')
+                            : (english ? 'Bookmark' : 'বুকমার্ক'),
+                    onPressed: _bookmarkLoading ? null : _toggleBookmark,
+                    icon: Icon(
+                      _isBookmarked ? Icons.bookmark : Icons.bookmark_border,
                     ),
                   ),
-                  for (final minutes in [10, 20, 30, 45, 60])
-                    PopupMenuItem(
-                      value: 'sleep_$minutes',
-                      child: NooriText(
-                        english
-                            ? 'Sleep timer · $minutes min'
-                            : 'স্লিপ টাইমার · $minutes মিনিট',
-                      ),
-                    ),
-                  if (_sleep?.isActive == true)
-                    PopupMenuItem(
-                      value: 'sleep',
-                      child: NooriText(
-                        english ? 'Cancel sleep timer' : 'স্লিপ টাইমার বাতিল',
-                      ),
-                    ),
-                  if (canDownload)
-                    PopupMenuItem(
-                      value: 'offline',
-                      enabled: !_audioDownloading && !_audioLoading,
-                      child: NooriText(
-                        _audioDownloading
-                            ? (english ? 'Downloading…' : 'নামানো হচ্ছে…')
-                            : _hasOfflineSurahAudio
-                            ? (english
-                                ? 'Play saved Surah audio'
-                                : 'সংরক্ষিত সূরা শুনুন')
-                            : (english
-                                ? 'Download Surah audio'
-                                : 'সূরার অডিও নামান'),
-                      ),
-                    ),
-                  PopupMenuItem(
-                    value: 'sources',
-                    child: NooriText(
-                      english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
-                    ),
+                  IconButton(
+                    tooltip: english ? 'Share ayah' : 'আয়াত শেয়ার করুন',
+                    onPressed: _shareAyah,
+                    icon: const Icon(Icons.share_outlined),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: english ? 'More reading options' : 'পড়ার আরও অপশন',
+                    icon: Icon(Icons.more_horiz, color: muted),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'practice':
+                          _practice();
+                        case 'report':
+                          reportN(
+                            context,
+                            'Quran $_bookmarkId · ${_extraLang}',
+                            publisher:
+                                translationSources.containsKey(_extraLang)
+                                    ? 'https://quranenc.com/en/browse/${translationSources[_extraLang]!.$1}/$_currentSurahNumber'
+                                    : null,
+                          );
+                        case 'sepia':
+                          setState(() => _sepia = !_sepia);
+                          SharedPreferences.getInstance().then(
+                            (p) => p.setBool('quran_reader_sepia', _sepia),
+                          );
+                        case 'storage':
+                          openN(context, const AudioLibrary()).then((_) {
+                            if (mounted) _loadOfflineSurahAudio();
+                          });
+                        case 'voice':
+                          _husary = !_husary;
+                          _hasOfflineSurahAudio = false;
+                          _playingAyahIndex = null;
+                          _loadOfflineSurahAudio();
+                          unawaited(
+                            SharedPreferences.getInstance().then(
+                              (prefs) => prefs.setBool(
+                                'quran_reciter_husary',
+                                _husary,
+                              ),
+                            ),
+                          );
+                          unawaited(
+                            _withAudio((_) async {
+                              await _activePlayer?.stop();
+                              if (mounted)
+                                setState(() => _offlineAudioActive = false);
+                            }),
+                          );
+                        case 'sleep':
+                          _sleep?.cancel();
+                          setState(() {});
+                        case 'sleep_10':
+                        case 'sleep_20':
+                        case 'sleep_30':
+                        case 'sleep_45':
+                        case 'sleep_60':
+                          _sleep?.cancel();
+                          final minutes = int.parse(value.substring(6));
+                          _sleep = Timer(Duration(minutes: minutes), () {
+                            if (mounted)
+                              unawaited(
+                                _withAudio((_) async {
+                                  await _activePlayer?.stop();
+                                }),
+                              );
+                          });
+                          setState(() {});
+                        case 'offline':
+                          if (_hasOfflineSurahAudio) {
+                            _playOfflineSurahAudio();
+                          } else {
+                            _downloadCurrentSurahAudio();
+                          }
+                        case 'sources':
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const QuranSources(),
+                            ),
+                          );
+                      }
+                    },
+                    itemBuilder:
+                        (context) => [
+                          PopupMenuItem(
+                            value: 'practice',
+                            child: NooriText(hifzTitle(context)),
+                          ),
+                          CheckedPopupMenuItem(
+                            value: 'sepia',
+                            checked: _sepia,
+                            child: NooriText(trN(context, 'সেপিয়া', 'Sepia')),
+                          ),
+                          PopupMenuItem(
+                            value: 'storage',
+                            child: NooriText(audioTitle(context)),
+                          ),
+                          PopupMenuItem(
+                            value: 'report',
+                            child: NooriText(reportLabel(context)),
+                          ),
+                          PopupMenuItem(
+                            value: 'voice',
+                            enabled: !_audioDownloading,
+                            child: NooriText(
+                              _husary
+                                  ? (english
+                                      ? 'Stream Alafasy'
+                                      : 'আয়াত শুনুন • আলাফাসি')
+                                  : (english
+                                      ? 'Stream Al-Husary'
+                                      : 'আয়াত শুনুন • আল-হুসারি'),
+                            ),
+                          ),
+                          for (final minutes in [10, 20, 30, 45, 60])
+                            PopupMenuItem(
+                              value: 'sleep_$minutes',
+                              child: NooriText(
+                                english
+                                    ? 'Sleep timer · $minutes min'
+                                    : 'স্লিপ টাইমার · $minutes মিনিট',
+                              ),
+                            ),
+                          if (_sleep?.isActive == true)
+                            PopupMenuItem(
+                              value: 'sleep',
+                              child: NooriText(
+                                english
+                                    ? 'Cancel sleep timer'
+                                    : 'স্লিপ টাইমার বাতিল',
+                              ),
+                            ),
+                          if (canDownload)
+                            PopupMenuItem(
+                              value: 'offline',
+                              enabled: !_audioDownloading && !_audioLoading,
+                              child: NooriText(
+                                _audioDownloading
+                                    ? (english
+                                        ? 'Downloading…'
+                                        : 'নামানো হচ্ছে…')
+                                    : _hasOfflineSurahAudio
+                                    ? (english
+                                        ? 'Play saved Surah audio'
+                                        : 'সংরক্ষিত সূরা শুনুন')
+                                    : (english
+                                        ? 'Download Surah audio'
+                                        : 'সূরার অডিও নামান'),
+                              ),
+                            ),
+                          PopupMenuItem(
+                            value: 'sources',
+                            child: NooriText(
+                              english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
+                            ),
+                          ),
+                        ],
                   ),
                 ],
-          ),
-        ],
-      ),
+              ),
       body: Column(
         children: [
+          if (_focus)
+            SafeArea(
+              bottom: false,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  onPressed: () => setState(() => _focus = false),
+                  icon: Icon(Icons.fullscreen_exit, color: ink),
+                ),
+              ),
+            ),
           Expanded(
             child: Listener(
               key: const Key('quran_reader_zoom_region'),
@@ -819,14 +977,26 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   final chapter =
                       verse.sourceSurahNumber ?? widget.surah.number;
                   final info = _surahInfo(chapter);
+                  final useExtra = translationSources.containsKey(_extraLang);
+                  final extra = _meanings[chapter]?[verse.number - 1];
                   final note =
-                      english
+                      useExtra
+                          ? extra?.$2 ?? ''
+                          : english
                           ? (verse.translationNotesEn ?? '')
                           : verse.translationNotes;
                   final brief = buildShortTafsir(note);
                   final summary = english ? _englishSummaryFor(verse) : null;
                   final translation =
-                      english
+                      useExtra
+                          ? extra?.$1 ??
+                              (_translationError
+                                  ? _label(
+                                    context,
+                                    'Offline text unavailable. Update Noori.',
+                                  )
+                                  : '')
+                          : english
                           ? (verse.translationEn ??
                               summary ??
                               'English translation unavailable. Update Noori.')
@@ -845,54 +1015,60 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             : null,
                     padding: const EdgeInsets.only(bottom: 18),
                     children: [
-                      CustomPaint(
-                        key: ValueKey('quran_reader_hero_$chapter'),
-                        painter: _QuietSurahCover(chapter: chapter, dark: dark),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 27, 24, 17),
-                          child: Column(
-                            children: [
-                              NooriText(
-                                english ? info.displayName : info.displayNameBn,
-                                key: const Key('quran_reader_title'),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: ink,
-                                  fontSize: 24,
-                                  height: 1.18,
-                                  fontWeight: FontWeight.w700,
+                      if (!_focus)
+                        CustomPaint(
+                          key: ValueKey('quran_reader_hero_$chapter'),
+                          painter: _QuietSurahCover(
+                            chapter: chapter,
+                            dark: dark,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 27, 24, 17),
+                            child: Column(
+                              children: [
+                                NooriText(
+                                  english
+                                      ? info.displayName
+                                      : info.displayNameBn,
+                                  key: const Key('quran_reader_title'),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontSize: 24,
+                                    height: 1.18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 9),
-                              Wrap(
-                                key: const Key('quran_reader_metadata'),
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 7,
-                                runSpacing: 5,
-                                children: [
-                                  _ReaderStatusPill(
-                                    text:
-                                        english
-                                            ? info.revelationEn
-                                            : info.revelationBn,
-                                    fill: panel,
-                                    ink: muted,
-                                    border: stroke,
-                                  ),
-                                  _ReaderStatusPill(
-                                    key: const Key('quran_reader_position'),
-                                    text: positionText,
-                                    fill: panel,
-                                    ink: accent,
-                                    border: stroke,
-                                  ),
-                                ],
-                              ),
-                            ],
+                                const SizedBox(height: 9),
+                                Wrap(
+                                  key: const Key('quran_reader_metadata'),
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 7,
+                                  runSpacing: 5,
+                                  children: [
+                                    _ReaderStatusPill(
+                                      text:
+                                          english
+                                              ? info.revelationEn
+                                              : info.revelationBn,
+                                      fill: panel,
+                                      ink: muted,
+                                      border: stroke,
+                                    ),
+                                    _ReaderStatusPill(
+                                      key: const Key('quran_reader_position'),
+                                      text: positionText,
+                                      fill: panel,
+                                      ink: accent,
+                                      border: stroke,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(19, 4, 12, 12),
                         child: Row(
@@ -976,7 +1152,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             size: 17,
                           ),
                           label: NooriText(
-                            '${_label(context, "Sources")} · QuranEnc\n${english ? "English · Saheeh International" : "বাংলা · ড. আবূ বকর মুহাম্মাদ যাকারিয়া"}',
+                            useExtra
+                                ? translationCredit(_extraLang!)
+                                : '${_label(context, "Sources")} · QuranEnc\n${english ? "English · Saheeh International" : "বাংলা · ড. আবূ বকর মুহাম্মাদ যাকারিয়া"}',
                             style: TextStyle(
                               color: accent,
                               fontSize: 13,
@@ -986,7 +1164,46 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           ),
                         ),
                       ),
-                      if (note.trim().isNotEmpty)
+                      if (!_focus)
+                        Center(
+                          child: TextButton.icon(
+                            onPressed:
+                                () => reportN(
+                                  context,
+                                  'Quran $chapter:${verse.number} · $_extraLang',
+                                  publisher:
+                                      useExtra
+                                          ? 'https://quranenc.com/en/browse/${translationSources[_extraLang]!.$1}/$chapter'
+                                          : null,
+                                ),
+                            icon: Icon(
+                              Icons.flag_outlined,
+                              size: 16,
+                              color: muted,
+                            ),
+                            label: NooriText(
+                              reportLabel(context),
+                              style: TextStyle(color: muted),
+                            ),
+                          ),
+                        ),
+                      if (useExtra && note.trim().isNotEmpty)
+                        ExpansionTile(
+                          title: NooriText(
+                            trN(context, 'টীকা', 'Notes', 'टिप्पणी', 'حواشی'),
+                            style: TextStyle(color: ink),
+                          ),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: NooriText(
+                                note,
+                                style: TextStyle(color: ink),
+                              ),
+                            ),
+                          ],
+                        )
+                      else if (note.trim().isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(18, 25, 18, 0),
                           child: Material(
@@ -1062,7 +1279,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
               ),
             ),
           ),
-          if (compactAudio)
+          if (_focus)
+            const SafeArea(top: false, child: SizedBox.shrink())
+          else if (compactAudio)
             SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(12, 4, 12, 10),
@@ -1123,7 +1342,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     ),
                     IconButton(
                       key: const Key('quran_reader_mark_read'),
-                      tooltip: _label(context, 'Save progress'),
+                      tooltip: trN(context, 'আয়াত পড়েছি', 'Mark ayah read'),
                       icon: Icon(
                         chapterComplete
                             ? Icons.check_circle_outline
@@ -1273,7 +1492,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                       label: NooriText(
                         chapterComplete
                             ? (english ? 'Mark as read' : 'পড়া হয়েছে')
-                            : (english ? 'Save progress' : 'অগ্রগতি সেভ'),
+                            : (english ? 'Save progress' : 'পড়েছি'),
                         textAlign: TextAlign.center,
                       ),
                       style: FilledButton.styleFrom(

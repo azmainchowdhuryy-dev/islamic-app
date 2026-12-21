@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 import '../models/home_city.dart';
+import '../services/prayer_calculator.dart';
 
 Future<HomeCity?> pickPrayerLocation(
   BuildContext context, {
@@ -39,6 +40,30 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
   PrayerCountry? _country;
   HomeCity? _city;
   final _search = TextEditingController();
+  String _sMethod(String country) {
+    final method = switch (suggestedPrayerCalculation(country)) {
+      PrayerCalculation.karachi => 'Karachi',
+      PrayerCalculation.ummAlQura => 'Umm al-Qura',
+      PrayerCalculation.dubai => 'Dubai',
+      PrayerCalculation.qatar => 'Qatar',
+      PrayerCalculation.egyptian => 'Egyptian',
+      PrayerCalculation.singapore => 'Singapore',
+      PrayerCalculation.northAmerica => 'ISNA',
+      PrayerCalculation.muslimWorldLeague => 'MWL',
+    };
+    return switch (widget.language) {
+      'bn' => 'প্রস্তাবিত পদ্ধতি · $method',
+      'ar' => 'المقترح · $method',
+      'ur' => 'تجویز کردہ · $method',
+      'hi' => 'सुझाव · $method',
+      'fr' => 'Suggestion · $method',
+      'ms' => 'Cadangan · $method',
+      'tr' => 'Önerilen · $method',
+      'id' => 'Disarankan · $method',
+      _ => 'Suggested · $method',
+    };
+  }
+
   bool get _bn => widget.language == 'bn';
   String _s(String bn, String en) =>
       _bn
@@ -194,7 +219,7 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
-                  textDirection: writingDirection(widget.language),
+                textDirection: writingDirection(widget.language),
                 key: const Key('prayer_location_search'),
                 controller: _search,
                 onChanged: (_) => setState(() {}),
@@ -298,6 +323,10 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                           'Prayer times will use local time in ${city.name(widget.language)}.',
                         ),
                         style: const TextStyle(color: ivory),
+                      ),
+                      NooriText(
+                        '${city.timeZone ?? "Asia/Dhaka"} · ${_sMethod(city.countryCode)}',
+                        style: const TextStyle(color: gold, fontSize: 12),
                       ),
                       if (!compact) const SizedBox(height: 8),
                     ],

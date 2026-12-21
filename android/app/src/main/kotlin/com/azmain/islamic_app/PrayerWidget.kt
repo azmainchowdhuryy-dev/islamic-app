@@ -105,7 +105,15 @@ open class PrayerWidget : AppWidgetProvider() {
                         view.setTextViewText(R.id.next_label, "Noori")
                         view.setTextViewText(
                             R.id.next_prayer,
-                            if (data.optBoolean("bn", true)) "নূরী খুলুন" else "Open Noori",
+                            when(data.optString("lang")) {
+                                "id", "ms" -> "Buka Noori"
+                                "tr" -> "Noori’yi aç"
+                                "fr" -> "Ouvrir Noori"
+                                "hi" -> "नूरी खोलें"
+                                "ar" -> "افتح نوري"
+                                "ur" -> "نوری کھولیں"
+                                else -> if (data.optBoolean("bn", true)) "নূরী খুলুন" else "Open Noori"
+                            },
                         )
                         view.setViewVisibility(R.id.times, View.GONE)
                         view.setViewVisibility(R.id.remaining, View.GONE)
@@ -138,12 +146,20 @@ open class PrayerWidget : AppWidgetProvider() {
             val tall = h >= 157 && w >= 286
             val tiny = headerHeight < 43 || w < 205
             val title = when (s.language) {
+                "id" -> "Salat berikutnya"
+                "ms" -> "Solat seterusnya"
+                "tr" -> "Sonraki namaz"
+                "fr" -> "Prochaine prière"
                 "hi" -> "अगली नमाज़"
                 "ur" -> "اگلی نماز"
                 "ar" -> "الصلاة القادمة"
                 else -> if (bn) "পরবর্তী নামাজ" else "Next prayer"
             }
             val tomorrow = when(s.language) {
+                "id" -> "Besok"
+                "ms" -> "Esok"
+                "tr" -> "Yarın"
+                "fr" -> "Demain"
                 "hi" -> "कल"
                 "ur" -> "کل"
                 "ar" -> "غدًا"
@@ -161,10 +177,18 @@ open class PrayerWidget : AppWidgetProvider() {
 
             v.setImageViewResource(R.id.sky, skies[s.nextIndex])
             v.setTextViewText(R.id.next_label, caption)
-            v.setTextViewText(R.id.city, s.city)
-            show(R.id.city, stacked && w >= 245)
+            val group = if (strip && headerHeight >= 52) s.congregation else null
+            v.setTextViewText(R.id.city, group ?: s.city)
+            if (group != null) {
+                textSize(R.id.city, if (w >= 310) 12 else 10)
+                if (w < 300 || !stacked || group.length > 21) {
+                    v.setTextViewText(R.id.next_label, group)
+                    textSize(R.id.next_label, if (w >= 300) 12 else 10)
+                    show(R.id.city, false)
+                } else show(R.id.city, true)
+            } else show(R.id.city, stacked && w >= 245)
             show(R.id.caption, !tiny)
-            textSize(R.id.next_label, if (stacked) 14 else 12)
+            if (group == null) textSize(R.id.next_label, if (stacked) 14 else 12)
             val name = s.next.name
             val text = SpannableString("$name  ${s.next.clock}")
             val start = name.length + 2
@@ -188,6 +212,10 @@ open class PrayerWidget : AppWidgetProvider() {
             if (countdown) {
                 val format = when {
                     tiny -> "%s"
+                    s.language=="id" -> "Sisa %s"
+                    s.language=="ms" -> "Baki %s"
+                    s.language=="tr" -> "Kalan %s"
+                    s.language=="fr" -> "Dans %s"
                     s.language=="hi" -> "%s शेष"
                     s.language=="ur" -> "باقی %s"
                     s.language=="ar" -> "باقي %s"

@@ -52,6 +52,7 @@ class _MainShellState extends ConsumerState<MainShell>
     });
   }
 
+  Duration _lastZone = DateTime.now().timeZoneOffset;
   Future<void> _refreshReminders() async {
     final service = NoorNotificationService.instance;
     try {
@@ -76,6 +77,11 @@ class _MainShellState extends ConsumerState<MainShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      final offset = DateTime.now().timeZoneOffset;
+      if (offset != _lastZone) {
+        _lastZone = offset;
+        unawaited(_refreshReminders());
+      }
       _schedulePrayerNotificationPrompt();
       _scheduleAdhkarNotificationPrompt();
     } else {

@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/navigation/navigation_provider.dart';
 
-import 'package:share_plus/share_plus.dart';
+import '../../../shared/widgets/content_actions.dart';
 
 import '../../../core/services/prefs.dart';
 import '../../../core/time/bangladesh_clock.dart';
@@ -164,6 +164,14 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
             SourceLinks(
               evidence: dua['verified_by'] as String? ?? '',
               lang: lang,
+            ),
+            SourceActions(
+              lang == 'bn' ? 'দোয়া' : 'Dua',
+              dua['arabic_text'] as String,
+              lang == 'bn' || (dua['english_translation'] ?? '').isEmpty
+                  ? dua['bangla_translation']
+                  : dua['english_translation'],
+              '${dua["source"]} · ${dua["reference"]}',
             ),
           ],
         ),
@@ -690,10 +698,12 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
             IconButton(
               tooltip: _local(lang, 'শেয়ার', 'Share'),
               onPressed:
-                  () => SharePlus.instance.share(
-                    ShareParams(
-                      text: '$meaning\n${item.source} · ${item.reference}',
-                    ),
+                  () => shareSource(
+                    context,
+                    lang == 'bn' ? 'হাদিস · ভাবার্থ' : 'Hadith · Meaning',
+                    item.arabicText,
+                    meaning,
+                    '${item.source} · ${item.reference}',
                   ),
               icon: const Icon(Icons.share_outlined, color: noorIvory),
             ),

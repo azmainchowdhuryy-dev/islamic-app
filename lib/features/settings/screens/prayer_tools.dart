@@ -1,3 +1,4 @@
+import '../../../core/services/companion_schedule.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -202,30 +203,35 @@ class _ToolsState extends State<PrayerTools> with WidgetsBindingObserver {
           title: NooriText(t('Prayer alert settings')),
           children: [
             if (_enabled) ...[
-              for (var i = 0; i < 5; i++)
+              for (final key in obligatory)
                 SwitchListTile(
-                  title: NooriText(AppStrings(lang).t(obligatory[i])),
-                  value: p.getBool('alert_${obligatory[i]}') ?? true,
+                  title: NooriText(AppStrings(lang).t(key)),
+                  value: p.getBool('alert_$key') ?? true,
                   onChanged:
                       busy
                           ? null
-                          : (v) =>
-                              run(() => p.setBool('alert_${obligatory[i]}', v)),
+                          : (v) => run(() => p.setBool('alert_$key', v)),
+                  subtitle: DropdownButton<int>(
+                    isExpanded: true,
+                    value: prayerLead(p, key),
+                    items: [
+                      for (final n in [0, 5, 10, 15, 20, 30])
+                        DropdownMenuItem(
+                          value: n,
+                          child: NooriText(
+                            '${t("Minutes before prayer")} · ${digits(n)}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    itemHeight: null,
+                    onChanged:
+                        busy || p.getBool('alert_$key') == false
+                            ? null
+                            : (n) => run(() => p.setInt('alert_lead_$key', n!)),
+                  ),
                 ),
-              ListTile(
-                title: NooriText(t('Minutes before prayer')),
-                trailing: DropdownButton<int>(
-                  value: p.getInt('alert_lead') ?? 0,
-                  items: [
-                    for (final n in [0, 5, 10, 15])
-                      DropdownMenuItem(value: n, child: NooriText(digits(n))),
-                  ],
-                  onChanged:
-                      busy
-                          ? null
-                          : (n) => run(() => p.setInt('alert_lead', n!)),
-                ),
-              ),
             ],
             Padding(
               padding: const EdgeInsets.all(12),

@@ -5,6 +5,10 @@ import 'dart:async';
 import 'noori_backup_panel.dart';
 import 'prayer_tools.dart';
 import 'amal_dashboard.dart';
+import 'personal_reminders.dart';
+import '../../bookmarks/screens/collections.dart';
+import '../../home/screens/home_preferences.dart';
+import '../../../shared/widgets/companion.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
@@ -178,16 +182,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
     final time =
         '${shownHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
     return '${localizeDigits(time, ref.read(settingsProvider).lang)} $period';
-  }
-
-  String _duration(int seconds, bool bn) {
-    final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60;
-    return bn
-        ? localizeDigits(h.toString(), 'bn') +
-            ' ঘণ্টা ' +
-            localizeDigits(m.toString(), 'bn') +
-            ' মিনিট'
-        : '$h hr $m min';
   }
 
   Future<void> _location() async {
@@ -522,7 +516,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
               return FutureBuilder<int>(
                 future: AppDatabase.instance.bookmarkCount(),
                 builder: (context, count) {
-                  final today = data?['todaySeconds'];
+                  final today = data?['todayConfirmed'];
                   final streak = data?['currentStreak'];
                   final bookmarks = count.data;
                   return LayoutBuilder(
@@ -543,7 +537,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                                   : s.lang == 'ur'
                                   ? 'آج کی تلاوت'
                                   : 'Today’s Quran reading',
-                          value: today == null ? '—' : _duration(today, bn),
+                          value:
+                              today == null
+                                  ? '—'
+                                  : '${AppStrings(s.lang).digits(today)} ${trN(context, "আয়াত", "ayahs", "आयतें", "آیات", "آيات")}',
                           icon: Icons.menu_book_rounded,
                           onTap:
                               () =>
@@ -938,7 +935,15 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                                   onChanged: (v) async {
                                     if (v == null) return;
                                     n.setLang(v);
-                                    if (fridayRemindersEnabled(prefs) ||
+                                    if (prefs.getBool(
+                                              'notifications_extras_active',
+                                            ) ==
+                                            true ||
+                                        prefs.getBool(
+                                              'notifications_adhkar_enabled',
+                                            ) ==
+                                            true ||
+                                        fridayRemindersEnabled(prefs) ||
                                         prefs.getBool(
                                               'notifications_prayer_enabled',
                                             ) ==
@@ -1330,6 +1335,28 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
             _progressDashboard(s),
             const SizedBox(height: 9),
             _ramadanEntry(s, prefs),
+            const SizedBox(height: 10),
+            _toolRow(
+              title: collectionTitle(context),
+              icon: Icons.folder_copy_outlined,
+              onTap: () => openN(context, const Collections()),
+            ),
+            _toolRow(
+              title: layoutTitle(context),
+              icon: Icons.dashboard_customize_outlined,
+              onTap: () => openN(context, const HomePreferences()),
+            ),
+            _toolRow(
+              title: duaTitle(context),
+              icon: Icons.volunteer_activism_outlined,
+              onTap: () => openN(context, const PersonalDuas()),
+            ),
+            _toolRow(
+              title: calendarTitle(context),
+              icon: Icons.calendar_month_outlined,
+              onTap: () => openN(context, const IslamicDays()),
+            ),
+
             const SizedBox(height: 7),
             _toolRow(
               title:

@@ -127,7 +127,7 @@ void main() {
   );
 
   testWidgets(
-    'Opening the tenth distinct ayah shows the daily streak exactly once',
+    'Confirming the tenth distinct ayah shows the daily streak exactly once',
     (tester) async {
       final day = DateTime.now();
       final key =
@@ -146,6 +146,16 @@ void main() {
         ],
       });
       await _open(tester);
+      final initialPrefs = await SharedPreferences.getInstance();
+      expect(
+        initialPrefs.getStringList('quran_activity_ayahs_$key'),
+        hasLength(9),
+      );
+      expect(
+        initialPrefs.getStringList('quran_activity_qualified_days'),
+        isNull,
+      );
+      await tester.tap(find.byKey(const Key('quran_reader_mark_read')));
       for (
         var i = 0;
         i < 8 &&

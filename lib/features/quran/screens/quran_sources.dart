@@ -29,6 +29,15 @@ class QuranSources extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
+          for (final l in translationSources.keys)
+            ActionN(
+              Icons.menu_book,
+              translationCredit(l),
+              () => _openSource(
+                context,
+                'https://quranenc.com/en/browse/${translationSources[l]!.$1}',
+              ),
+            ),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -115,7 +124,7 @@ class QuranSources extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   NooriText(
-                    'তিলাওয়াত: Mishary Rashid Alafasy। অডিও উৎস: MP3Quran.net.',
+                    'Mishary Rashid Alafasy · Mahmoud Khalil Al-Husary\nMP3Quran.net · EveryAyah.com · Quran Foundation',
                     style: style,
                   ),
                   const SizedBox(height: 8),

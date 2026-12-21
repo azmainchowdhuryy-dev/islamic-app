@@ -12,11 +12,22 @@ def check(path=None):
     archive = ZipFile(path) if path else None
     prefix = ('base/' if path and path.endswith('.aab') else '') + 'assets/flutter_assets/'
     numbers = []
+    meanings = {'hi': [], 'ur': []}
     for name, expected in manifest.items():
         key = 'assets/data/' + name
         raw = archive.read(prefix+key) if archive else (root / key).read_bytes()
         if hashlib.sha256(raw).hexdigest() != expected:
             raise ValueError(f'Unexpected offline file: {key}. Review changes against the publisher.')
+        if name[:2] in meanings and name[2] == '_':
+            data = json.loads(gzip.decompress(raw))
+            source, version = {'hi':('hindi_omari','1.1.5'), 'ur':('urdu_junagarhi','1.1.3')}[name[:2]]
+            if (data.get('source'), data.get('version')) != (source, version):
+                raise ValueError(f'Unexpected source: {key}')
+            for chapter, verses in data['text'].items():
+                for i, (translation, note) in enumerate(verses,1):
+                    if not translation.strip():
+                        raise ValueError(f'Blank verse in {key}')
+                    meanings[name[:2]].append((int(chapter),i))
         if name.startswith('mushaf_'):
             data = json.loads(gzip.decompress(raw))
             for num, chapter in data.items():
@@ -28,7 +39,10 @@ def check(path=None):
                     numbers.append((int(num),i))
     if len(set(numbers)) != 6236 or len(numbers) != 6236 or {n for n,_ in numbers} != set(range(1,115)):
         raise ValueError('Unexpected number of verses')
-    print(path or 'Sources', '114 chapters, 6236 verses and verified package contents')
+    for language, keys in meanings.items():
+        if sorted(keys) != sorted(numbers):
+            raise ValueError(f'Verse keys differ for {language}')
+    print(path or 'Sources', '114 chapters, 6236 verses, Bengali, English, Hindi and Urdu package contents')
     if archive:
         archive.close()
 if __name__ == '__main__':
