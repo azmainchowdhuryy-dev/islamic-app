@@ -1004,15 +1004,28 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              subtitle: NooriText(
-                                brief.isEmpty
-                                    ? _label(context, 'Read full note')
-                                    : brief,
-                                style: TextStyle(
-                                  height: 1.52,
-                                  fontSize: 15 * _readerScale,
-                                  color: ink,
-                                ),
+                              subtitle: Builder(
+                                builder: (context) {
+                                  final tile = ExpansibleController.of(context);
+                                  return ListenableBuilder(
+                                    listenable: tile,
+                                    child: NooriText(
+                                      brief.isEmpty
+                                          ? _label(context, 'Read full note')
+                                          : brief,
+                                      style: TextStyle(
+                                        height: 1.52,
+                                        fontSize: 15 * _readerScale,
+                                        color: ink,
+                                      ),
+                                    ),
+                                    builder:
+                                        (context, preview) =>
+                                            tile.isExpanded
+                                                ? const SizedBox.shrink()
+                                                : preview!,
+                                  );
+                                },
                               ),
                               iconColor: muted,
                               collapsedIconColor: muted,

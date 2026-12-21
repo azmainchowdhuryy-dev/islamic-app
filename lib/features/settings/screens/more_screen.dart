@@ -48,7 +48,10 @@ import '../../auth/screens/account_screen.dart';
 import '../../../core/services/noor_auth_service.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
-  const MoreScreen({super.key});
+  const MoreScreen({super.key, this.active = true});
+
+  // A standalone route is visible. Only the tab shell knows when it is hidden.
+  final bool active;
 
   @override
   ConsumerState<MoreScreen> createState() => _MoreScreenState();
@@ -72,10 +75,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _setActive(
-      state == AppLifecycleState.resumed &&
-          ref.read(mainNavigationIndexProvider) == 4,
-    );
+    _setActive(state == AppLifecycleState.resumed && widget.active);
     if (mounted && state == AppLifecycleState.resumed && _accountStream != null)
       setState(() {});
   }
@@ -90,16 +90,18 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ref.listenManual<int>(
-      mainNavigationIndexProvider,
-      (_, next) => _setActive(next == 4),
-    );
-    _setActive(ref.read(mainNavigationIndexProvider) == 4);
+    _setActive(widget.active);
     final prefs = ref.read(sharedPrefsProvider);
     _morningHour = prefs.getInt('adhkar_morning_hour') ?? 6;
     _morningMinute = prefs.getInt('adhkar_morning_minute') ?? 0;
     _eveningHour = prefs.getInt('adhkar_evening_hour') ?? 18;
     _eveningMinute = prefs.getInt('adhkar_evening_minute') ?? 0;
+  }
+
+  @override
+  void didUpdateWidget(covariant MoreScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active) _setActive(widget.active);
   }
 
   @override
@@ -328,7 +330,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
-    if (mounted && ref.read(mainNavigationIndexProvider) == 4) {
+    if (mounted && widget.active) {
       setState(
         () => _accountStream = NoorAuthService.instance.authStateChanges,
       );
@@ -1300,8 +1302,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
         if (mounted) _openUtility(MoreUtility.notifications);
       });
     });
-    if (ref.watch(mainNavigationIndexProvider) != 4)
-      return const SizedBox.shrink();
+    if (!widget.active) return const SizedBox.shrink();
     final prefs = ref.read(sharedPrefsProvider);
     final s = ref.watch(settingsProvider);
     final bn = s.lang == 'bn';

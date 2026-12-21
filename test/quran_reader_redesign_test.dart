@@ -402,18 +402,31 @@ void main() {
       final tafsir = find.byKey(const ValueKey('quran_reader_tafsir_94-4'));
       await tester.scrollUntilVisible(tafsir, 110, scrollable: readerScroll);
       expect(tafsir, findsOneWidget);
-      expect(
-        find.textContaining('Fixture explanatory note', findRichText: true),
-        findsNothing,
+      final preview = find.text('Fixture explanatory note.');
+      final fullNote = find.descendant(
+        of: tafsir,
+        matching: find.byType(SelectableText),
       );
+      expect(preview, findsOneWidget);
+      expect(fullNote, findsNothing);
       final title = find.text('Tafsir & notes');
       await Scrollable.ensureVisible(tester.element(title), alignment: .35);
       await tester.pumpAndSettle();
       await tester.tap(title.hitTestable());
       await tester.pumpAndSettle();
+      expect(fullNote, findsOneWidget);
       expect(
-        find.textContaining('Fixture explanatory note', findRichText: true),
-        findsOneWidget,
+        tester.widget<SelectableText>(fullNote).textSpan!.toPlainText(),
+        contains('Fixture explanatory note.'),
+      );
+      expect(
+        find.descendant(
+          of: tafsir,
+          matching: find.byWidgetPredicate(
+            (w) => w is Text && w.data == 'Fixture explanatory note.',
+          ),
+        ),
+        findsNothing,
       );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

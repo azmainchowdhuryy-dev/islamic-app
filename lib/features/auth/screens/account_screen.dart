@@ -454,11 +454,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ),
       body: SafeArea(
         child: StreamBuilder<User?>(
+          // A slow Firebase bootstrap must not hide sign-in or the local data notice.
+          initialData: NoorAuthService.instance.currentUser,
           stream: _authStream,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [

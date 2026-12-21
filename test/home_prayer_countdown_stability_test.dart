@@ -132,19 +132,26 @@ void main() {
 
         if (language == 'en') {
           final initialCard = tester.widget<Container>(hero);
-          for (final (start, artwork) in [
-            (prayers.fajr, 'prayer_scene_dawn'),
-            (prayers.sunrise, 'prayer_scene_day'),
-            (prayers.asr, 'prayer_scene_afternoon'),
-            (prayers.maghrib, 'prayer_scene_dusk'),
-            (prayers.isha, 'prayer_scene_night'),
+          // Check the named slide even when it is second in the pair. The
+          // artwork must follow the countdown label, not the wall clock.
+          for (final (start, shown, artwork) in [
+            (prayers.fajr, 'Fajr', 'prayer_scene_dawn'),
+            (prayers.sunrise, 'Prohibited prayer time', 'prayer_scene_day'),
+            (prayers.asr, 'Asr', 'prayer_scene_afternoon'),
+            (prayers.maghrib, 'Maghrib', 'prayer_scene_dusk'),
+            (prayers.isha, 'Isha', 'prayer_scene_night'),
           ]) {
-            instant = start.subtract(const Duration(hours: 6)).add(
-              const Duration(minutes: 1),
-            );
+            instant = start
+                .subtract(const Duration(hours: 6))
+                .add(const Duration(minutes: 1));
             await tester.pump(const Duration(seconds: 1));
             await tester.pump(const Duration(milliseconds: 500));
 
+            if (tester.widget<Text>(prayer).data != shown) {
+              await tester.pump(const Duration(seconds: 5));
+              await tester.pump(const Duration(milliseconds: 500));
+            }
+            expect(tester.widget<Text>(prayer).data, shown);
             expect(find.byKey(ValueKey(artwork)), findsOneWidget);
             expect(
               find.byKey(const Key('prayer_scene_mosque')),

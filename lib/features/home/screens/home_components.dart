@@ -274,22 +274,43 @@ class _PrayerScheduleHeading extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         MergeSemantics(
-          child: Wrap(
-            key: const Key('home_pinned_next'),
-            spacing: 6,
-            runSpacing: 2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              NooriText(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final scale = MediaQuery.textScalerOf(context).scale(12);
+              final name = NooriText(
                 label,
                 style: _dateStyle.copyWith(color: const Color(0xFFC0DCD0)),
-              ),
-              NooriText(
+              );
+              final time = NooriText(
                 upcoming,
                 key: const Key('home_upcoming_prayer_time'),
                 style: _goldText.copyWith(fontSize: 12, height: 1.3),
-              ),
-            ],
+              );
+              // Keep both lines stable even when Fajr gains a tomorrow label.
+              if (box.maxWidth < 18 * scale) {
+                Widget line(Widget text) => SizedBox(
+                  height: scale * 1.55,
+                  width: double.infinity,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: text,
+                  ),
+                );
+                return Column(
+                  key: const Key('home_pinned_next'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [line(name), line(time)],
+                );
+              }
+              return Wrap(
+                key: const Key('home_pinned_next'),
+                spacing: 6,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [name, time],
+              );
+            },
           ),
         ),
       ],

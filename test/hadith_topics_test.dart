@@ -74,10 +74,7 @@ void main() {
     expect(find.text('110টি দোয়া'), findsOneWidget);
     expect(find.text('সকাল-সন্ধ্যা'), findsOneWidget);
     // The rotating daily dua may share the topic folder's title.
-    expect(
-      find.widgetWithText(ListTile, 'হিদায়াত ও ঈমান'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(ListTile, 'হিদায়াত ও ঈমান'), findsOneWidget);
     final firstTopicFolder = find.byType(ListTile).first;
     await tester.ensureVisible(firstTopicFolder);
     await tester.tap(firstTopicFolder);
@@ -183,7 +180,7 @@ void main() {
       'intended',
     );
     await tester.pump();
-    expect(find.text('সহিহ আল-বুখারি ১'), findsOneWidget);
+    expect(find.text('Sahih al-Bukhari · সহিহ আল-বুখারি ১'), findsOneWidget);
     await tester.tap(find.byTooltip('বুকমার্ক').first);
     await tester.pump();
     expect(
@@ -195,7 +192,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('noor_library_search')), '');
     await tester.tap(find.byTooltip('সেভ করা হাদিস'));
     await tester.pump();
-    final result = find.text('সহিহ আল-বুখারি ১');
+    final result = find.text('Sahih al-Bukhari · সহিহ আল-বুখারি ১');
     expect(result, findsOneWidget);
     await tester.tap(result);
     await tester.pumpAndSettle();

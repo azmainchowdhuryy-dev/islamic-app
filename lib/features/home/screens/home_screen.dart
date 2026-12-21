@@ -1360,32 +1360,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           key: const Key('home_top_features_panel'),
                           child: Column(
                             children: [
-                              Row(
-                                children: [
-                                  const Expanded(
-                                    child: Divider(color: Color(0xFFAF8A43)),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
+                              LayoutBuilder(
+                                builder:
+                                    (context, space) => Row(
+                                      children: [
+                                        const Expanded(
+                                          child: Divider(
+                                            color: Color(0xFFAF8A43),
+                                          ),
+                                        ),
+                                        ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            maxWidth: space.maxWidth * .9,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                            ),
+                                            child: NooriText(
+                                              lang == 'bn'
+                                                  ? 'টপ ফিচার'
+                                                  : lang == 'hi'
+                                                  ? 'मुख्य सुविधाएँ'
+                                                  : lang == 'ar'
+                                                  ? 'أهم المزايا'
+                                                  : lang == 'ur'
+                                                  ? 'اہم خصوصیات'
+                                                  : 'Top Features',
+                                              textAlign: TextAlign.center,
+                                              style: _goldText.copyWith(
+                                                fontSize: 17,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const Expanded(
+                                          child: Divider(
+                                            color: Color(0xFFAF8A43),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    child: NooriText(
-                                      lang == 'bn'
-                                          ? 'টপ ফিচার'
-                                          : lang == 'hi'
-                                          ? 'मुख्य सुविधाएँ'
-                                          : lang == 'ar'
-                                          ? 'أهم المزايا'
-                                          : lang == 'ur'
-                                          ? 'اہم خصوصیات'
-                                          : 'Top Features',
-                                      style: _goldText.copyWith(fontSize: 17),
-                                    ),
-                                  ),
-                                  const Expanded(
-                                    child: Divider(color: Color(0xFFAF8A43)),
-                                  ),
-                                ],
                               ),
                               const SizedBox(height: 3),
                               GridView(

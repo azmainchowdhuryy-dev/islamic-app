@@ -353,7 +353,7 @@ class _MainShellState extends ConsumerState<MainShell>
           else
             const SizedBox.shrink(),
           // Listen for the Home notification shortcut from the first frame.
-          const MoreScreen(),
+          MoreScreen(active: index == 4),
         ],
       ),
       bottomNavigationBar: NoorNavigationBar(

@@ -30,6 +30,13 @@ void main() {
       );
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const widget = MethodChannel('noori/widget');
+      final widgetCalls = <String>[];
+      messenger.setMockMethodCallHandler(widget, (call) async {
+        widgetCalls.add(call.method);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(widget, null));
       messenger.setMockMethodCallHandler(channel, (call) async {
         switch (call.method) {
           case 'zonedSchedule':
@@ -63,6 +70,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       releaseFirstSchedule.complete();
       await Future.wait([old, latest]);
+      expect(widgetCalls, ['update', 'synced', 'update', 'synced']);
       expect(zone, 'Europe/London');
       expect(pending, isEmpty);
     },

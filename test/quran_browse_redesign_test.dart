@@ -6,7 +6,7 @@ import '../lib/features/quran/screens/short_surahs_screen.dart';
 
 void main() {
   testWidgets(
-    'Quran has a two-column catalog, persisted resume, and filtered tabs',
+    'Quran adapts catalog columns and preserves resume and filtered tabs',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'noor_quran_last_location': '1:3',
@@ -28,6 +28,13 @@ void main() {
       final first = find.byKey(const Key('quran_surah_1'));
       final second = find.byKey(const Key('quran_surah_2'));
       expect(find.byKey(const Key('quran_surah_read_1')), findsNothing);
+      expect(
+        tester.getTopLeft(first).dy,
+        lessThan(tester.getTopLeft(second).dy),
+      );
+      expect(tester.getTopLeft(first).dx, tester.getTopLeft(second).dx);
+      tester.view.physicalSize = const Size(410, 820);
+      await tester.pumpAndSettle();
       expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
       expect(tester.getTopLeft(first).dx, isNot(tester.getTopLeft(second).dx));
 

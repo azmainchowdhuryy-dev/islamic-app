@@ -144,11 +144,11 @@ class NoorNotificationService {
     final appAllowed = await android.areNotificationsEnabled() ?? false;
     final allowed = appAllowed && await _channelAllowed(android);
     final exact = await exactAllowed();
-    final city = await _selectedCity(prefs);
-    final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
     String? name;
     DateTime? time;
     if (allowed && prefs.getBool('notifications_prayer_enabled') == true) {
+      final city = await _selectedCity(prefs);
+      final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
       for (final request in await _plugin.pendingNotificationRequests()) {
         if (request.id < _prayerIdBase ||
             request.id >= _prayerIdBase + _prayerScheduleDays * 5)
