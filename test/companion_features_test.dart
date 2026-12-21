@@ -71,12 +71,18 @@ void main() {
     'Topical references are valid and original Arabic is available',
     () async {
       expect(readingTopics, hasLength(14));
+      final allReferences = <String>{};
       for (final row in readingTopics) {
         for (final key in [...row.$5, ...row.$6]) {
           final (s, a) = parseAyahSearch(key)!;
-          expect((await loadSurahByNumber(s)).verses[a - 1].arabic, isNotEmpty);
+          final verse = (await loadSurahByNumber(s)).verses[a - 1];
+          expect(verse.number, a);
+          expect(verse.arabic.trim(), isNotEmpty);
+          expect(verse.translation.trim(), isNotEmpty);
+          allReferences.add(key);
         }
       }
+      expect(allReferences, hasLength(44));
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );
@@ -470,7 +476,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final label in ['Find an ayah', 'Khatam planner', 'Audio storage']) {
+      for (final label in [
+        'Find an ayah',
+        'Khatam planner',
+        'By topic',
+        'Audio storage',
+      ]) {
         final target = find.text(label, findRichText: true);
         expect(target, findsOneWidget);
         final r = tester.getRect(target);
@@ -480,6 +491,36 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('Public topic index opens the original referenced verse', (
+    tester,
+  ) async {
+    await preferences();
+    await tester.runAsync(() => loadSurahByNumber(13));
+    await tester.pumpWidget(const MaterialApp(home: ShortSurahsScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('By topic'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuranTopics), findsOneWidget);
+    expect(
+      find.textContaining('Topic selection awaits scholarly review'),
+      findsOneWidget,
+    );
+    final topic = find.byKey(const ValueKey('quran_topic_Worry and peace'));
+    await tester.tap(topic);
+    await tester.pumpAndSettle();
+    final verse = find.byKey(const ValueKey('topic_Worry and peace_13:28'));
+    await tester.ensureVisible(verse);
+    await tester.tap(verse);
+    await tester.pumpAndSettle();
+    final reader = tester.widget<ShortSurahDetailScreen>(
+      find.byType(ShortSurahDetailScreen),
+    );
+    expect(reader.surah.number, 13);
+    expect(reader.initialAyah, 28);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Source card produces PNG for Arabic and long translation', (
     tester,
   ) async {

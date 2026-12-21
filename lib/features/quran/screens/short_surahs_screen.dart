@@ -18,7 +18,7 @@ import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:flutter/foundation.dart' show compute, kReleaseMode;
+import 'package:flutter/foundation.dart' show compute;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/database/app_database.dart';
@@ -482,12 +482,11 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                                   planTitle(context),
                                   () => openN(context, const KhatamScreen()),
                                 ),
-                                if (topicsPreview)
-                                  (
-                                    Icons.category_outlined,
-                                    topicsTitle(context),
-                                    () => openN(context, const QuranTopics()),
-                                  ),
+                                (
+                                  Icons.category_outlined,
+                                  topicsTitle(context),
+                                  () => openN(context, const QuranTopics()),
+                                ),
                                 (
                                   Icons.headphones,
                                   audioTitle(context),

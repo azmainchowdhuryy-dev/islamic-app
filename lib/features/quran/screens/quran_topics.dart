@@ -1,11 +1,7 @@
 part of 'short_surahs_screen.dart';
 
-// Internal preview only. The topical associations and reading notes have not
-// received scholarly sign-off. Do not enable the flag in store workflows.
-const topicsPreview = bool.fromEnvironment(
-  'NOORI_TOPICS_REVIEW',
-  defaultValue: !kReleaseMode,
-);
+// Topic index only: the selected references open the existing Quran reader.
+// Notes describe the subject of the references, not an independent tafsir.
 String topicsTitle(BuildContext c) =>
     trN(c, 'বিষয়ভিত্তিক', 'By topic', 'विषय', 'موضوعات', 'الموضوعات');
 const readingTopics = [
@@ -20,8 +16,8 @@ const readingTopics = [
   (
     'রিজিক ও বরকত',
     'Provision',
-    'তাকওয়া, ভরসা ও অপ্রত্যাশিত রিজিক।',
-    'Mindfulness, trust and unexpected provision.',
+    'তালাকের বিধানের প্রসঙ্গে তাকওয়া, ভরসা ও রিজিকের উল্লেখ।',
+    'God-consciousness, trust and provision in the context of divorce rulings.',
     ['65:2', '65:3'],
     ['28:24'],
   ),
@@ -100,8 +96,8 @@ const readingTopics = [
   (
     'জান্নাত',
     'Paradise',
-    'জান্নাতের বর্ণনা ও সেখানে ঘরের জন্য দোয়া।',
-    'Description of Paradise and a prayer for a home there.',
+    'জান্নাতের বর্ণনা ও ফিরআউনের স্ত্রীর জান্নাতে ঘরের জন্য দোয়া।',
+    'Paradise and the prayer of Pharaoh’s wife for a home there.',
     ['47:15', '76:12'],
     ['66:11'],
   ),
@@ -116,8 +112,8 @@ const readingTopics = [
   (
     'ঋণ ও আর্থিক সংকট',
     'Debt and hardship',
-    'অসচ্ছল ঋণগ্রহীতাকে সময় দেওয়া ও ঋণ লিখে রাখা।',
-    'Giving a debtor more time and documenting loans.',
+    'অসচ্ছল ঋণগ্রহীতাকে সময় দেওয়া, মেয়াদি ঋণ লিখে রাখা ও কল্যাণের দোয়া।',
+    'Time for a debtor in hardship, recording deferred debts and a prayer for goodness.',
     ['2:280', '2:282'],
     ['28:24'],
   ),
@@ -134,13 +130,14 @@ class QuranTopics extends StatelessWidget {
         NooriText(
           trN(
             c,
-            'পর্যালোচনার খসড়া। বিষয় নির্বাচন ও পাঠের নোট আলেমের যাচাইয়ের অপেক্ষায়।',
-            'Review draft. Topic selection and notes await scholarly review.',
+            'বিষয় অনুযায়ী নির্বাচিত আয়াত ও দোয়া। পূর্ণ আয়াত, অনুবাদ ও সূত্র দেখতে চাপুন। এটি বিষয়সূচি, তাফসির নয়। বিষয় নির্বাচন আলেমের পর্যালোচনার অপেক্ষায়।',
+            'Selected verses and supplications by topic. Tap to read the complete verse, translation and source. This is a reading index, not tafsir. Topic selection awaits scholarly review.',
           ),
         ),
         for (final (bn, en, note, summary, refs, duas) in readingTopics)
           Card(
             child: ExpansionTile(
+              key: ValueKey('quran_topic_$en'),
               title: NooriText(trN(c, bn, en)),
               children: [
                 Padding(
@@ -149,6 +146,7 @@ class QuranTopics extends StatelessWidget {
                 ),
                 for (final ref in [...refs, ...duas])
                   ListTile(
+                    key: ValueKey('topic_${en}_$ref'),
                     leading: Icon(
                       duas.contains(ref)
                           ? Icons.volunteer_activism_outlined
@@ -180,9 +178,23 @@ class _DebtPrayer extends StatelessWidget {
     future: rootBundle.loadString('assets/data/dua.json'),
     builder: (c, s) {
       if (!s.hasData) return const SizedBox.shrink();
-      final prayer = (jsonDecode(s.data!) as List).firstWhere(
-        (v) => v['id'] == 'morning-bukhari-6369',
-      );
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(s.data!);
+      } catch (_) {
+        return const SizedBox.shrink();
+      }
+      if (decoded is! List) return const SizedBox.shrink();
+      final prayer =
+          decoded
+              .whereType<Map<String, dynamic>>()
+              .where((v) => v['id'] == 'morning-bukhari-6369')
+              .firstOrNull;
+      if (prayer == null ||
+          prayer['arabic_text'] is! String ||
+          prayer['bangla_translation'] is! String) {
+        return const SizedBox.shrink();
+      }
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -199,9 +211,10 @@ class _DebtPrayer extends StatelessWidget {
                 prayer['english_translation'] ?? prayer['bangla_translation'],
               ),
             ),
+            const NooriText('Sahih al-Bukhari 6369'),
             TextButton(
               onPressed: () => reportN(c, 'Sahih al-Bukhari 6369'),
-              child: NooriText('Sahih al-Bukhari 6369 · ${reportLabel(c)}'),
+              child: NooriText(reportLabel(c)),
             ),
           ],
         ),
