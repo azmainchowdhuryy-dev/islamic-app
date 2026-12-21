@@ -63,25 +63,81 @@ class MoreScreen extends ConsumerStatefulWidget {
 
 class _MoreScreenState extends ConsumerState<MoreScreen>
     with WidgetsBindingObserver {
-  Stream<User?>? _accountStream;
+  StreamSubscription<User?>? _accountSubscription;
+  User? _accountUser;
+
+  User? _currentAccount() {
+    try {
+      return NoorAuthService.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _stopAccountListener() {
+    final subscription = _accountSubscription;
+    _accountSubscription = null;
+    if (subscription != null) unawaited(subscription.cancel());
+  }
+
+  void _startAccountListener() {
+    if (_accountSubscription != null) return;
+    _accountUser = _currentAccount();
+    // A single-subscription async* stream must never be reused by a lazy
+    // ListView child after it gets disposed and rebuilt during scrolling.
+    // Own the subscription at screen level, independently of the login tile.
+    _accountSubscription = NoorAuthService.instance.authStateChanges.listen(
+      (user) {
+        if (mounted && widget.active && _accountSubscription != null) {
+          setState(() => _accountUser = user);
+        }
+      },
+      onError: (Object error, StackTrace stack) {
+        if (mounted && widget.active && _accountSubscription != null) {
+          setState(() => _accountUser = _currentAccount());
+        }
+      },
+    );
+  }
+
+  Future<Map<String, int>?>? _readingSummary;
+  Future<int?>? _bookmarkTotal;
+
+  // Create requests at explicit refresh points, not while a scroll child builds.
+  Future<T?> _safeMetric<T>(Future<T> Function() load) async {
+    try {
+      return await load();
+    } catch (_) {
+      // The dashboard remains available when local storage is unavailable.
+      return null;
+    }
+  }
+
+  void _refreshProgress() {
+    _readingSummary = _safeMetric(QuranActivityTracker.instance.summary);
+    _bookmarkTotal = _safeMetric(AppDatabase.instance.bookmarkCount);
+  }
+
   void _setActive(bool active) {
     _activityRefreshTimer?.cancel();
     final state = WidgetsBinding.instance.lifecycleState;
     if (!active || (state != null && state != AppLifecycleState.resumed)) {
-      _accountStream = null;
+      _stopAccountListener();
       return;
     }
-    _accountStream ??= NoorAuthService.instance.authStateChanges;
+    _startAccountListener();
+    _refreshProgress();
     _activityRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted) setState(_refreshProgress);
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _setActive(state == AppLifecycleState.resumed && widget.active);
-    if (mounted && state == AppLifecycleState.resumed && _accountStream != null)
+    if (mounted && state == AppLifecycleState.resumed && widget.active) {
       setState(() {});
+    }
   }
 
   Timer? _activityRefreshTimer;
@@ -112,6 +168,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _activityRefreshTimer?.cancel();
+    _stopAccountListener();
     super.dispose();
   }
 
@@ -325,9 +382,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
     if (mounted && widget.active) {
-      setState(
-        () => _accountStream = NoorAuthService.instance.authStateChanges,
-      );
+      setState(() {
+        _accountUser = _currentAccount();
+        _refreshProgress();
+      });
     }
   }
 
@@ -366,60 +424,54 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
     );
   }
 
-  Widget _accountEntry(String lang) => DecoratedBox(
-    decoration: noorPanel(radius: 16),
-    child: StreamBuilder<User?>(
-      stream: _accountStream,
-      builder: (context, snapshot) {
-        final user = snapshot.data ?? NoorAuthService.instance.currentUser;
-        final name = noorAccountName(user);
-        return ListTile(
-          key: const Key('more_login'),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 2,
-          ),
-          horizontalTitleGap: 8,
-          leading: IconButton(
-            key: const Key('more_logo_preview'),
-            tooltip: lang == 'bn' ? 'নূরী লোগো দেখুন' : 'View Noori logo',
-            onPressed:
-                () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const LogoPreviewScreen(),
-                  ),
+  Widget _accountEntry(String lang) {
+    final user = _accountUser;
+    final name = noorAccountName(user);
+    return DecoratedBox(
+      decoration: noorPanel(radius: 16),
+      child: ListTile(
+        key: const Key('more_login'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        horizontalTitleGap: 8,
+        leading: IconButton(
+          key: const Key('more_logo_preview'),
+          tooltip: lang == 'bn' ? 'নূরী লোগো দেখুন' : 'View Noori logo',
+          onPressed:
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LogoPreviewScreen(),
                 ),
-            icon: const ClipOval(child: IslamicAppLogo(size: 32)),
+              ),
+          icon: const ClipOval(child: IslamicAppLogo(size: 32)),
+        ),
+        title: NooriText(
+          uiLabel(
+            lang,
+            user == null ? 'Sign in with Google' : 'Manage account',
           ),
-          title: NooriText(
-            uiLabel(
-              lang,
-              user == null ? 'Sign in with Google' : 'Manage account',
-            ),
-            style: const TextStyle(
-              color: noorIvory,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+          style: const TextStyle(
+            color: noorIvory,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
           ),
-          subtitle:
-              name == null
-                  ? null
-                  : NooriText(
-                    name,
-                    key: const Key('more_google_account_name'),
-                    style: const TextStyle(color: noorGold),
-                  ),
-          trailing: Icon(
-            user == null ? Icons.login : Icons.manage_accounts_outlined,
-            color: noorGold,
-            size: 20,
-          ),
-          onTap: _openAccount,
-        );
-      },
-    ),
-  );
+        ),
+        subtitle:
+            name == null
+                ? null
+                : NooriText(
+                  name,
+                  key: const Key('more_google_account_name'),
+                  style: const TextStyle(color: noorGold),
+                ),
+        trailing: Icon(
+          user == null ? Icons.login : Icons.manage_accounts_outlined,
+          color: noorGold,
+          size: 20,
+        ),
+        onTap: _openAccount,
+      ),
+    );
+  }
 
   Widget _metricTile({
     Key? key,
@@ -472,7 +524,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const SavedBookmarksScreen()),
     );
-    if (mounted) setState(() {});
+    if (mounted) setState(_refreshProgress);
   }
 
   Widget _progressDashboard(SettingsState s) {
@@ -509,12 +561,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
             ],
           ),
           const SizedBox(height: 9),
-          FutureBuilder<Map<String, int>>(
-            future: QuranActivityTracker.instance.summary(),
+          FutureBuilder<Map<String, int>?>(
+            future: _readingSummary,
             builder: (context, snap) {
               final data = snap.data;
-              return FutureBuilder<int>(
-                future: AppDatabase.instance.bookmarkCount(),
+              return FutureBuilder<int?>(
+                future: _bookmarkTotal,
                 builder: (context, count) {
                   final today = data?['todayConfirmed'];
                   final streak = data?['currentStreak'];

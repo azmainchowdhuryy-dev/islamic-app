@@ -1,4 +1,7 @@
 import 'package:flutter/services.dart';
+import 'package:islamic_app/features/settings/providers/settings_provider.dart';
+import 'package:islamic_app/core/time/bangladesh_clock.dart';
+import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -166,5 +169,91 @@ void main() {
       await tester.pumpAndSettle();
       expect(dashboard, findsOneWidget);
     }
+  });
+
+  testWidgets('More stays usable during repeated scrolling and refresh', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'lang': 'bn'});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        appClockProvider.overrideWithValue(() => DateTime(2026, 12, 21, 18, 2)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (context, ref, _) {
+            final settings = ref.watch(settingsProvider);
+            return MaterialApp(
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: settings.themeMode,
+              builder:
+                  (context, child) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(settings.fontScale),
+                    ),
+                    child: child!,
+                  ),
+              home: const MoreScreen(),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final list = find.byKey(const Key('more_scroll'));
+    final scrollable =
+        find.descendant(of: list, matching: find.byType(Scrollable)).first;
+    for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+      container.read(settingsProvider.notifier).setThemeMode(mode);
+      for (final scale in [1.0, 1.4]) {
+        container.read(settingsProvider.notifier).setFontScale(scale);
+        await tester.pumpAndSettle();
+        expect(
+          Theme.of(tester.element(list)).brightness,
+          mode == ThemeMode.dark ? Brightness.dark : Brightness.light,
+        );
+        expect(
+          MediaQuery.textScalerOf(tester.element(list)).scale(10),
+          closeTo(scale * 10, 0.01),
+        );
+        for (var round = 0; round < 3; round++) {
+          for (final delta in [-900.0, -900.0, 900.0, 900.0]) {
+            await tester.fling(list, Offset(0, delta), 2500);
+            await tester.pump(const Duration(milliseconds: 30));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            expect(find.byType(ErrorWidget), findsNothing);
+          }
+          await tester.pump(const Duration(minutes: 1));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('more_donate')),
+          250,
+          scrollable: scrollable,
+        );
+        expect(find.byKey(const Key('more_utility_dashboard')), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('more_amal_dashboard')),
+          -250,
+          scrollable: scrollable,
+        );
+        expect(find.byKey(const Key('more_amal_dashboard')), findsOneWidget);
+        expect(find.byKey(const Key('more_login')), findsOneWidget);
+      }
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
