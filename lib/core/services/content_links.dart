@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'first_run_language.dart';
 
-// Filled only by tool/noori_web.py configure after hosting is verified.
-const nooriHost = '';
+// Keep in sync with the verified Android intent filters and hosting/firebase.json.
+const nooriHost = 'noor-prayer-times-dua.web.app';
 const linkBridge = MethodChannel('noori/content');
 String? publicLink(String path, String locale, {String host = nooriHost}) {
   if (host.isEmpty) return null;

@@ -9,20 +9,29 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--host',default='preview.invalid')
 parser.add_argument('--certificate')
 parser.add_argument('--configure',action='store_true')
+parser.add_argument('--firebase',action='store_true',help='Package the Noori production site with the Play Console declaration')
 args=parser.parse_args()
+if args.firebase:
+    if args.host!='preview.invalid' or args.configure or args.certificate:
+        parser.error('Use --firebase alone')
+    args.host='noor-prayer-times-dua.web.app'
 host=args.host
 if not re.fullmatch(r'([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}',host):
     parser.error('Expected a hostname without a URL path')
 if args.certificate and not re.fullmatch(r'([A-F0-9]{2}:){31}[A-F0-9]{2}',args.certificate):
     parser.error('Expected the Play app signing certificate SHA-256 fingerprint')
-live=bool(args.certificate and not host.endswith('.invalid'))
+live=args.firebase or bool(args.certificate and not host.endswith('.invalid'))
 if args.configure and not live:
     parser.error('Supply the verified HTTPS host and Play signing fingerprint')
 check()
 data=root/'assets/data'
 out=root/'build'/'noori-web'/host
+if args.firebase:
+    out=root/'build/noori-firebase/public'
+    if out.is_symlink():raise ValueError('Unexpected symlink')
+    if out.exists():shutil.rmtree(out)
 out.mkdir(exist_ok=True,parents=True)
-web=json.loads((root/'build/web_data.json').read_text())
+web={} if args.firebase else json.loads((root/'build/web_data.json').read_text())
 shutil.copyfile(root/'assets/images/noor_emerald_mosque.webp',out/'banner.webp')
 base='https://'+host
 links=[]
@@ -73,7 +82,7 @@ def page(lang,key,title,body,summary='',app=True):
     label='নূরীতে খুলুন' if lang=='bn' else 'Open in Noori'
     openbtn=f'<a id="open" href="{url}">{label}</a>' if app else ''
     title=e(title)
-    desc=e((summary or title)[:170])
+    desc=e(summary if summary and len(summary)<=170 else title)
     (folder/'index.html').write_text(f"""<!doctype html><html lang="{lang}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} | Noori</title>
 <link rel="canonical" href="{url}">{meta}<meta name="description" content="{desc}">
@@ -102,8 +111,8 @@ for lang in ['bn','en']:
             suffix='' if bn else '_en'
             text=v['translation'+suffix]
             notes=v.get('translation_notes'+suffix) or ''
-            notes=e(re.sub('<[^>]+>','',notes))
-            credit='ড. আবূ বকর মুহাম্মাদ যাকারিয়া' if bn else 'Saheeh International'
+            notes=e(notes)
+            credit='ড. আবূ বকর মুহাম্মাদ যাকারিয়া · v1.1.1' if bn else 'Saheeh International · Noor International Center · v1.1.2'
             src='bengali_zakaria' if bn else 'english_saheeh'
             block=f"""<article><p lang="ar" dir="rtl">{e(v['arabic'])}</p><p>{e(text)}</p><small>{notes}</small>
 <a href="https://quranenc.com/en/browse/{src}/{n}">QuranEnc · {credit}</a></article>"""
@@ -121,8 +130,24 @@ for lang in ['bn','en']:
             body=f"""<article><p dir="rtl" lang="ar">{e(r['arabic_text'])}</p>
 <p>{e(meaning)}</p><small>{e(r['source'])} · {e(r['reference'])} · {e(r.get('grade',''))}
 {e(r.get('translation_source',''))} {e(r.get('recitation_note',''))}</small></article>"""
+            if not r.get('license_note'):
+                # Show the full cited Quran verse instead of an unattributed translation.
+                _,chapter,ayah=r['id'].split('-')
+                v=chapters[chapter]['verses'][int(ayah)-1]
+                assert v['number']==int(ayah)
+                meaning=v['translation'+suffix]
+                label='সম্পূর্ণ আয়াত' if bn else 'Full verse'
+                body=f'<article><p dir="rtl" lang="ar">{e(v["arabic"])}</p><p>{e(meaning)}</p><small>{e(v.get("translation_notes"+suffix) or "")}</small><a href="https://quranenc.com/en/browse/{src}/{chapter}">QuranEnc · {credit}</a></article>'+anchor(lang,f'quran/{chapter}/{ayah}',label)
+            elif r['id'].startswith('deenone-'):
+                # Publish a source reference until the upstream notice is available.
+                title=('দোয়া' if bn else 'Dua')+' · '+r['reference']
+                meaning='সম্পূর্ণ দোয়া নূরীতে পড়ুন।' if bn else 'Read the full dua in Noori.'
+                body=f'<article>{e(r["source"])} · {e(r["reference"])}<p>{meaning}</p></article>'
             home.append(anchor(lang,key,title))
             page(lang,key,title,body,meaning)
+    if args.firebase:
+        page(lang,'','নূরী' if bn else 'Noori',' '.join(home)+'</div>',app=False)
+        continue
     home.append('<h2>'+('শিক্ষা' if bn else 'Guides')+'</h2>')
     for name,g in web['guides'].items():
         key='guide/'+name
@@ -149,7 +174,14 @@ if len(set(links))!=len(links):raise ValueError('Duplicate page')
 (out/'index.html').write_text('<meta charset="utf-8"><link rel="stylesheet" href="/style.css"><h1>Noori</h1>'+anchor('bn','','বাংলা')+anchor('en','','English'))
 (out/'sitemap.xml').write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{u}</loc></url>' for u in links)+'</urlset>')
 (out/'robots.txt').write_text('User-agent: *\n'+('Allow: /\nSitemap: '+base+'/sitemap.xml' if live else 'Disallow: /'))
-if live:
+if args.firebase:
+    cfg=root/'hosting'
+    shutil.copyfile(cfg/'firebase.json',out.parent/'firebase.json')
+    shutil.copyfile(cfg/'index.html',out/'index.html')
+    shutil.copyfile(out/'banner.webp',out/'cover.webp')
+    (out/'.well-known').mkdir()
+    shutil.copyfile(cfg/'assetlinks.json',out/'.well-known/assetlinks.json')
+elif live:
     (out/'.well-known').mkdir(exist_ok=True)
     (out/'.well-known/assetlinks.json').write_text(json.dumps([{'relation':['delegate_permission/common.handle_all_urls'],'target':{'namespace':'android_app','package_name':pkg,'sha256_cert_fingerprints':[args.certificate]}}]))
 if args.configure:

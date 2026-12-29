@@ -1,0 +1,19 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.azmain.islamic_app",
+      "sha256_cert_fingerprints": [
+        "80:BC:E6:AE:AB:BB:E4:75:C5:0A:01:6A:95:F4:20:BB:F0:EB:AF:F9:5A:C0:65:71:F1:85:37:2C:63:8C:EB:31",
+        "28:71:C8:9B:9E:F5:E9:BA:43:0D:64:0C:05:6C:82:94:F5:0B:16:66:B8:21:32:AD:CC:D5:83:1E:DB:6C:44:3F",
+        "8E:CD:EB:F6:2C:10:30:E7:4D:BD:B6:57:53:6F:0F:AE:9B:5B:42:19:6E:5F:22:3C:F4:C8:1C:E6:2C:43:4A:9E",
+        "3E:35:7C:AE:34:3D:F4:A3:1E:57:43:B2:9A:FE:6A:85:A3:41:F2:FB:96:CC:24:18:7B:D3:3A:89:89:8E:86:29",
+        "2D:B9:81:89:D1:12:1E:A3:66:64:3E:91:A1:B2:25:42:C2:BA:CC:04:AE:BD:01:B0:8C:19:74:70:2D:2A:1D:F0",
+        "C1:FA:F4:72:A0:60:13:8D:77:AE:90:66:86:56:DE:8E:19:3D:80:1B:C0:6B:81:CF:A5:EC:4C:75:75:51:D0:1C"
+      ]
+    }
+  }
+]

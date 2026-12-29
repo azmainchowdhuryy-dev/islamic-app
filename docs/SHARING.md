@@ -1,4 +1,19 @@
 # Noori content links and local reading tools
+## Firebase release for Noori
+
+The Android branch now declares the six English and Bengali App Links paths. Use the following commands from the repository root to rebuild the live site package. Use an empty staging directory for the ZIP contents.
+
+```sh
+python3 tool/noori_web.py --firebase
+python3 tool/check_noori_web.py --firebase
+cd build/noori-firebase
+firebase deploy --only hosting --project noor-prayer-times-dua
+```
+
+The production build uses the public Play Console declaration in hosting/assetlinks.json, with credential sharing disabled. Update this file from Play Console after signing changes. Include the hidden public/.well-known directory. Inspect the HTTPS response before creating the website association in Play Console. Confirm a direct HTTP 200, application/json and the expected declaration. Test an internal Play-signed Android release on device before wider distribution.
+
+The Firebase build excludes time-limited prayer tables and guides. Five supplication pages display the full cited Quran verse with QuranEnc sources instead of unsourced standalone translations. Seven DeenOne pages are reference-only until the original license notice is included. The single-certificate workflow below is for a separate unconfigured staging copy only. Do not use it to replace the production declaration.
+
 
 This branch keeps the dashboard artwork and layout intact. More contains a cross-library search and a reading calendar. Customize Home has an optional reduced shortcut set. The Quran reader menu has separate translation and typeface choices. Availability of system fonts and Arabic glyph coverage varies by device. The ten card choices are color palettes on the same layout. The 9:16 option preserves complete passages, so long passages may appear small.
 
