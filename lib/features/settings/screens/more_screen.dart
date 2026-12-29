@@ -1,3 +1,5 @@
+import 'reading_month.dart';
+import '../../../shared/widgets/library_search.dart';
 import '../../../core/localization/noori_labels.dart';
 import 'health_panel.dart';
 import '../../../core/services/first_run_language.dart';
@@ -987,27 +989,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                                   onChanged: (v) async {
                                     if (v == null) return;
                                     n.setLang(v);
-                                    if (prefs.getBool(
-                                              'notifications_extras_active',
-                                            ) ==
-                                            true ||
-                                        prefs.getBool(
-                                              'notifications_adhkar_enabled',
-                                            ) ==
-                                            true ||
-                                        fridayRemindersEnabled(prefs) ||
-                                        prefs.getBool(
-                                              'notifications_prayer_enabled',
-                                            ) ==
-                                            true) {
-                                      try {
-                                        await NoorNotificationService.instance
-                                            .syncFromPreferences(prefs);
-                                      } catch (error) {
-                                        debugPrint(
-                                          'Noor reminder sync failed: ${error.runtimeType}',
-                                        );
-                                      }
+                                    // Widgets also need localized labels when all alerts are off.
+                                    try {
+                                      await NoorNotificationService.instance
+                                          .syncFromPreferences(prefs);
+                                    } catch (error) {
+                                      debugPrint(
+                                        'Noor reminder sync failed: ${error.runtimeType}',
+                                      );
                                     }
                                   },
                                 ),
@@ -1388,6 +1377,16 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
             const SizedBox(height: 9),
             _ramadanEntry(s, prefs),
             const SizedBox(height: 10),
+            _toolRow(
+              title: readingLabel(context, 0),
+              icon: Icons.search,
+              onTap: () => openN(context, const LibrarySearch()),
+            ),
+            _toolRow(
+              title: readingLabel(context, 1),
+              icon: Icons.calendar_month_outlined,
+              onTap: () => openN(context, ReadingMonth(prefs)),
+            ),
             _toolRow(
               title: collectionTitle(context),
               icon: Icons.folder_copy_outlined,

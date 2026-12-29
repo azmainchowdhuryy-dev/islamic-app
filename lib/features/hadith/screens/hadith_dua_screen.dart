@@ -172,6 +172,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   ? dua['bangla_translation']
                   : dua['english_translation'],
               '${dua["source"]} · ${dua["reference"]}',
+              path: 'dua/${dua["id"]}',
             ),
           ],
         ),
@@ -704,6 +705,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     item.arabicText,
                     meaning,
                     '${item.source} · ${item.reference}',
+                    path: 'hadith/${item.id}',
                   ),
               icon: const Icon(Icons.share_outlined, color: noorIvory),
             ),

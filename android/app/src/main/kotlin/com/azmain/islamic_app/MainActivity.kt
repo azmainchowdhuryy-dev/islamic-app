@@ -1,5 +1,7 @@
 package com.azmain.islamic_app
 
+import com.android.installreferrer.api.InstallReferrerClient
+import com.android.installreferrer.api.InstallReferrerStateListener
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -11,6 +13,54 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var contentChannel: MethodChannel? = null
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == android.content.Intent.ACTION_VIEW) {
+            contentChannel?.invokeMethod("pending", null)
+        }
+    }
+
+    // Store one coarse campaign label locally. Never persist raw referrer URLs,
+    // user identifiers, or the shared religious content.
+    private fun readCampaign() {
+        val pref = getSharedPreferences("noori_source", MODE_PRIVATE)
+        if (pref.getBoolean("checked", false)) return
+        val client = InstallReferrerClient.newBuilder(applicationContext).build()
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val close = Runnable { runCatching { client.endConnection() } }
+        handler.postDelayed(close, 10000)
+        runCatching {
+            client.startConnection(object : InstallReferrerStateListener {
+                override fun onInstallReferrerSetupFinished(code: Int) {
+                    try {
+                        if (code != InstallReferrerClient.InstallReferrerResponse.OK) return
+                        val raw = client.installReferrer.installReferrer
+                        val fields = android.net.Uri.parse("https://localhost/?$raw")
+                        val label = fields.getQueryParameter("utm_campaign")
+                        val edit = pref.edit().putBoolean("checked", true)
+                        if (fields.getQueryParameter("utm_source") == "noori" &&
+                            label != null && Regex("[A-Za-z0-9_-]{1,48}").matches(label)) {
+                            edit.putString("campaign", label)
+                        }
+                        edit.apply()
+                    } catch (_: Exception) {
+                        // Offline Play Store. Retry on a future launch.
+                    } finally {
+                        handler.removeCallbacks(close)
+                        close.run()
+                    }
+                }
+                override fun onInstallReferrerServiceDisconnected() {
+                    handler.removeCallbacks(close)
+                    close.run()
+                }
+            })
+        }.onFailure { handler.removeCallbacks(close); close.run() }
+    }
+
     private var backupReply: MethodChannel.Result? = null
     private var pendingBackupJson: String? = null
     private val feedbackChannel = "com.azmain.islamic_app/feedback"
@@ -19,6 +69,17 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        contentChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noori/content")
+        contentChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "campaign") {
+                runCatching { readCampaign() }
+                result.success(null)
+            } else if (call.method == "take") {
+                val url = if (intent.action == android.content.Intent.ACTION_VIEW) intent.dataString else null
+                if (url != null) intent.data = null
+                result.success(url)
+            } else result.notImplemented()
+        }
         NooriRefreshJob.install(this)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, "noori/device", io.flutter.plugin.common.StandardMethodCodec.INSTANCE,

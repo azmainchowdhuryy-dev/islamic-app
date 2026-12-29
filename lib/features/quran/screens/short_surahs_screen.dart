@@ -1,3 +1,4 @@
+import '../../settings/screens/reading_month.dart' show readingLabel;
 import '../../../shared/widgets/companion.dart';
 import '../../../core/services/companion_schedule.dart' show numericInput;
 import '../../../core/localization/noori_labels.dart';
@@ -17,7 +18,7 @@ import '../../../shared/widgets/noor_emerald_style.dart';
 
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../../shared/widgets/content_actions.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:url_launcher/url_launcher.dart';
 

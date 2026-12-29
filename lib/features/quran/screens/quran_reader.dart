@@ -27,13 +27,19 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   int _currentIndex = 0;
   bool _markingRead = false;
   bool _focus = false, _sepia = false, _loadedSaved = false;
-  String? _extraLang;
+  String? _extraLang, _translationChoice;
+  String _arabicFamily = 'Amiri';
   bool _translationError = false;
   Map<int, List<(String, String)>> _meanings = {};
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final lang = Localizations.localeOf(context).languageCode;
+    _selectTranslation();
+  }
+
+  void _selectTranslation() {
+    final lang =
+        _translationChoice ?? Localizations.localeOf(context).languageCode;
     if (_extraLang == lang) return;
     _extraLang = lang;
     _meanings = {};
@@ -160,6 +166,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
+      _arabicFamily = prefs.getString('reader_arabic_family') ?? 'Amiri';
+      _translationChoice = prefs.getString('reader_translation');
+      _selectTranslation();
       _husary = prefs.getBool('quran_reciter_husary') ?? false;
       _sepia = prefs.getBool('quran_reader_sepia') ?? false;
     });
@@ -606,9 +615,78 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
           ? widget.initialAyahEnglishSummary
           : null;
 
+  Future<void> _chooseFont() async {
+    final family = await showDialog<String>(
+      context: context,
+      builder:
+          (c) => SimpleDialog(
+            children: [
+              for (final f in ['Amiri', 'serif', 'sans-serif'])
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(c, f),
+                  child: Column(
+                    children: [
+                      Text(f == 'Amiri' ? 'Default' : f),
+                      Text(
+                        _currentVerse.arabic,
+                        maxLines: 2,
+                        overflow: TextOverflow.fade,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(fontFamily: f, fontSize: 26),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+    );
+    if (family == null || !mounted) return;
+    setState(() => _arabicFamily = family);
+    await (await SharedPreferences.getInstance()).setString(
+      'reader_arabic_family',
+      family,
+    );
+  }
+
+  Future<void> _chooseTranslation() async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder:
+          (c) => SimpleDialog(
+            title: Text(readingLabel(c, 10)),
+            children: [
+              for (final e
+                  in {
+                    '': readingLabel(c, 11),
+                    'bn': 'বাংলা',
+                    'en': 'English',
+                    'hi': 'हिन्दी',
+                    'ur': 'اردو',
+                  }.entries)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(c, e.key),
+                  child: Text(e.value),
+                ),
+            ],
+          ),
+    );
+    if (choice == null || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (choice.isEmpty) {
+      await prefs.remove('reader_translation');
+    } else {
+      await prefs.setString('reader_translation', choice);
+    }
+    if (mounted)
+      setState(() {
+        _translationChoice = choice.isEmpty ? null : choice;
+        _selectTranslation();
+      });
+  }
+
   Future<void> _shareAyah() async {
     final verse = _currentVerse;
-    final isEnglish = Localizations.localeOf(context).languageCode != 'bn';
+    final isEnglish = _extraLang != 'bn';
     final summary = isEnglish ? _englishSummaryFor(verse) : null;
     final englishTranslation = verse.translationEn;
     final useBengali =
@@ -638,7 +716,20 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
               useBengaliTranslation: useBengali,
             );
     try {
-      await SharePlus.instance.share(ShareParams(text: text));
+      await shareSource(
+        context,
+        '${isEnglish ? _surahInfo(_currentSurahNumber).displayName : _currentSurahNameBn} · $_currentSurahNumber:${verse.number}',
+        verse.arabic,
+        translated?.$1 ??
+            (!isEnglish || useBengali
+                ? verse.translation
+                : summary ?? englishTranslation!),
+        translated != null
+            ? translationCredit(_extraLang!)
+            : 'Quran · $_currentSurahNumber:${verse.number}',
+        path: 'quran/$_currentSurahNumber/${verse.number}',
+        customText: text,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -792,6 +883,22 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     icon: Icon(Icons.more_horiz, color: muted),
                     onSelected: (value) {
                       switch (value) {
+                        case 'arabicFont':
+                          _chooseFont();
+                        case 'translation':
+                          _chooseTranslation();
+                        case 'shareChapter':
+                          final info = _surahInfo(_currentSurahNumber);
+                          shareSource(
+                            context,
+                            english ? info.displayName : info.displayNameBn,
+                            widget.surah.number == _currentSurahNumber
+                                ? widget.surah.nameAr
+                                : '',
+                            '',
+                            'Quran · $_currentSurahNumber',
+                            path: 'quran/$_currentSurahNumber',
+                          );
                         case 'practice':
                           _practice();
                         case 'report':
@@ -867,6 +974,22 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     },
                     itemBuilder:
                         (context) => [
+                          PopupMenuItem(
+                            value: 'arabicFont',
+                            child: Text(
+                              english ? 'Arabic typeface' : 'আরবি ফন্ট',
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'translation',
+                            child: Text(readingLabel(context, 10)),
+                          ),
+                          PopupMenuItem(
+                            value: 'shareChapter',
+                            child: Text(
+                              english ? 'Share surah' : 'সূরা শেয়ার করুন',
+                            ),
+                          ),
                           PopupMenuItem(
                             value: 'practice',
                             child: NooriText(hifzTitle(context)),
@@ -979,14 +1102,16 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   final info = _surahInfo(chapter);
                   final useExtra = translationSources.containsKey(_extraLang);
                   final extra = _meanings[chapter]?[verse.number - 1];
+                  final englishText = _extraLang != 'bn';
                   final note =
                       useExtra
                           ? extra?.$2 ?? ''
-                          : english
+                          : englishText
                           ? (verse.translationNotesEn ?? '')
                           : verse.translationNotes;
                   final brief = buildShortTafsir(note);
-                  final summary = english ? _englishSummaryFor(verse) : null;
+                  final summary =
+                      englishText ? _englishSummaryFor(verse) : null;
                   final translation =
                       useExtra
                           ? extra?.$1 ??
@@ -996,7 +1121,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                     'Offline text unavailable. Update Noori.',
                                   )
                                   : '')
-                          : english
+                          : englishText
                           ? (verse.translationEn ??
                               summary ??
                               'English translation unavailable. Update Noori.')
@@ -1113,7 +1238,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                   fontSize: 35 * _readerScale,
                                   height: 1.68,
                                   color: ink,
-                                  fontFamily: 'Amiri',
+                                  fontFamily: _arabicFamily,
                                 ),
                               ),
                             ),
@@ -1128,7 +1253,9 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                 height: 1.58,
                               ),
                             ),
-                            if (summary != null)
+                            if (!useExtra &&
+                                summary != null &&
+                                verse.translationEn == null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
                                 child: NooriText(
@@ -1154,7 +1281,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           label: NooriText(
                             useExtra
                                 ? translationCredit(_extraLang!)
-                                : '${_label(context, "Sources")} · QuranEnc\n${english ? "English · Saheeh International" : "বাংলা · ড. আবূ বকর মুহাম্মাদ যাকারিয়া"}',
+                                : '${_label(context, "Sources")} · QuranEnc\n${englishText ? "English · Saheeh International" : "বাংলা · ড. আবূ বকর মুহাম্মাদ যাকারিয়া"}',
                             style: TextStyle(
                               color: accent,
                               fontSize: 13,

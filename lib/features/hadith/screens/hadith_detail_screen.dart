@@ -128,6 +128,7 @@ class HadithDetailScreen extends ConsumerWidget {
                   ? hadith.banglaTranslation
                   : hadith.englishTranslation,
               '${hadith.source} · ${hadith.reference}',
+              path: 'hadith/${hadith.id}',
             ),
           ],
         ),

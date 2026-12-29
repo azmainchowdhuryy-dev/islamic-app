@@ -171,6 +171,45 @@ class _LayoutState extends ConsumerState<HomePreferences> {
               },
             ),
           ),
+          SwitchListTile(
+            title: NooriText(
+              trN(
+                c,
+                'কম শর্টকাট',
+                'Minimal shortcuts',
+                'कम शॉर्टकट',
+                'کم شارٹ کٹس',
+                'اختصارات أقل',
+              ),
+            ),
+            subtitle: NooriText(
+              [
+                'quran',
+                'prayer',
+                'dua',
+              ].map((key) => label(c, key)).join(' · '),
+            ),
+            value: p.containsKey('minimal_previous_hidden'),
+            onChanged: (on) async {
+              if (on) {
+                await p.setStringList(
+                  'minimal_previous_hidden',
+                  hidden.toList(),
+                );
+                hidden =
+                    featureKeys
+                        .where((k) => !['quran', 'prayer', 'dua'].contains(k))
+                        .toSet();
+              } else {
+                hidden =
+                    (p.getStringList('minimal_previous_hidden') ?? []).toSet();
+                await p.remove('minimal_previous_hidden');
+              }
+              if (!mounted) return;
+              setState(() {});
+              await save();
+            },
+          ),
           section(
             c,
             trN(c, 'হোমে আছে', 'On Home', 'होम पर', 'ہوم پر', 'على الرئيسية'),

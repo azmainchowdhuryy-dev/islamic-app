@@ -1,3 +1,5 @@
+import '../../core/services/content_links.dart';
+import 'library_search.dart';
 import '../../core/services/app_health.dart';
 import 'dart:async';
 
@@ -45,11 +47,40 @@ class _MainShellState extends ConsumerState<MainShell>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        if (nooriHost.isNotEmpty) {
+          unawaited(
+            linkBridge.invokeMethod<void>('campaign').catchError((Object _) {}),
+          );
+          linkBridge.setMethodCallHandler((call) async {
+            if (call.method == 'pending') unawaited(_readShared());
+          });
+          unawaited(_readShared());
+        }
         unawaited(_refreshReminders());
         _schedulePrayerNotificationPrompt();
         _scheduleAdhkarNotificationPrompt();
       }
     });
+  }
+
+  Future<void> _readShared() async {
+    try {
+      final raw = await linkBridge.invokeMethod<String>('take');
+      if (raw == null || !mounted) return;
+      final path = readLink(raw);
+      if (path != null) await openContent(context, path);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              Localizations.localeOf(context).languageCode == 'bn'
+                  ? 'লিংকটি খোলা যায়নি'
+                  : 'Content unavailable',
+            ),
+          ),
+        );
+    }
   }
 
   Duration _lastZone = DateTime.now().timeZoneOffset;
@@ -68,6 +99,7 @@ class _MainShellState extends ConsumerState<MainShell>
 
   @override
   void dispose() {
+    if (nooriHost.isNotEmpty) linkBridge.setMethodCallHandler(null);
     WidgetsBinding.instance.removeObserver(this);
     _prayerPromptTimer?.cancel();
     _adhkarPromptTimer?.cancel();
