@@ -88,6 +88,19 @@ void main() {
       codec.dispose();
     }
   });
+  testWidgets('Search submits from the keyboard, and clears old results', (
+    t,
+  ) async {
+    await t.pumpWidget(const MaterialApp(home: LibrarySearch()));
+    await t.enterText(find.byType(TextField), '২:২৫৫');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pump();
+    expect(t.takeException(), isNull);
+    await t.tap(find.byIcon(Icons.clear));
+    await t.pump();
+    expect(find.text('2:255'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
   testWidgets('Calendar and search fit narrow screens in all UI locales', (
     t,
   ) async {

@@ -1,3 +1,5 @@
+import '../../../core/localization/bn_digits.dart';
+import '../../../shared/widgets/noori_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
@@ -76,17 +78,70 @@ class _Month extends State<ReadingMonth> {
     final start = DateTime(day.year, day.month);
     final offset = (start.weekday - l.firstDayOfWeekIndex) % 7;
     final count = DateTime(day.year, day.month + 1, 0).day;
-    final goal = p.getInt('reading_daily_target') ?? 5;
+    final lang = Localizations.localeOf(c).languageCode;
+    String digits(Object n) => localizeDigits(n, lang);
+    const targets = [1, 3, 5, 10, 15, 20, 30, 50, 100];
+    final saved = p.getInt('reading_daily_target');
+    final goal = targets.contains(saved) ? saved! : 5;
+    final today = readingSummary(p, now, 1).$1;
+    final dark = Theme.of(c).brightness == Brightness.dark;
+    final accent = dark ? noorGold : noorEmerald;
+    Widget panel(Widget child, {bool featured = false}) => Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration:
+          dark
+              ? noorPanel(selected: featured)
+              : BoxDecoration(
+                color: Theme.of(c).colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
+      child: child,
+    );
     final resume = parseAyahSearch(
       p.getString('noor_quran_last_location') ?? '',
     );
     String label(int i) => readingLabel(c, i);
     Widget summary(String name, DateTime d, int n) {
       final (v, r, a) = readingSummary(p, d, n);
-      return ListTile(
-        title: Text(name),
-        subtitle: Text(
-          '${label(3)} $v   ·   ${label(4)} $r   ·   ${label(5)} $a',
+      return panel(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          child: Column(
+            children: [
+              NooriText(
+                name,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  for (final item in [(v, 3), (r, 4), (a, 5)])
+                    Expanded(
+                      child: Column(
+                        children: [
+                          NooriText(
+                            digits(item.$1),
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          NooriText(
+                            label(item.$2),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -94,35 +149,66 @@ class _Month extends State<ReadingMonth> {
     void shift(int n) =>
         setState(() => day = DateTime(day.year, day.month + n));
     return Scaffold(
+      backgroundColor: dark ? noorEmerald : null,
       appBar: noorAppBar(title: label(1)),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
           if (resume != null)
-            ListTile(
-              leading: const Icon(Icons.menu_book),
-              title: Text(label(7)),
-              subtitle: Text('${resume.$1}:${resume.$2}'),
-              onTap: () async {
-                await openAyahN(c, resume.$1, resume.$2);
-                if (mounted) setState(() {});
-              },
+            panel(
+              ListTile(
+                trailing: Icon(Icons.arrow_forward, color: accent),
+                leading: Icon(Icons.menu_book, color: accent),
+                title: NooriText(
+                  label(7),
+                  style: TextStyle(color: accent, fontWeight: FontWeight.bold),
+                ),
+                subtitle: NooriText(
+                  '${lang == 'bn' ? getBengaliSurahName(resume.$1) : getEnglishSurahName(resume.$1)} · ${digits(resume.$1)}:${digits(resume.$2)}',
+                ),
+                onTap: () async {
+                  await openAyahN(c, resume.$1, resume.$2);
+                  if (mounted) setState(() {});
+                },
+              ),
+              featured: true,
             ),
-          ListTile(
-            title: Text(label(6)),
-            subtitle: Text(
-              '${label(9)} · ${readingSummary(p, now, 1).$1} / $goal ${label(3)}',
-            ),
-            trailing: DropdownButton<int>(
-              value: goal,
-              items: [
-                for (final n in [1, 3, 5, 10, 15, 20, 30, 50, 100])
-                  DropdownMenuItem(value: n, child: Text('$n')),
+          panel(
+            Column(
+              children: [
+                ListTile(
+                  title: NooriText(
+                    label(6),
+                    style: TextStyle(
+                      color: accent,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${label(9)} · ${digits(today)} / ${digits(goal)} ${label(3)}',
+                  ),
+                  trailing: DropdownButton<int>(
+                    value: goal,
+                    items: [
+                      for (final n in targets)
+                        DropdownMenuItem(value: n, child: Text(digits(n))),
+                    ],
+                    onChanged: (n) async {
+                      if (n != null) await p.setInt('reading_daily_target', n);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  child: LinearProgressIndicator(
+                    value: (today / goal).clamp(0, 1).toDouble(),
+                    color: accent,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ],
-              onChanged: (n) async {
-                if (n != null) await p.setInt('reading_daily_target', n);
-                if (mounted) setState(() {});
-              },
             ),
           ),
           summary(label(2), now, 7),
@@ -178,14 +264,19 @@ class _Month extends State<ReadingMonth> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: n > 0 ? noorEmerald : null,
+                          color:
+                              n > 0
+                                  ? (dark
+                                      ? const Color(0xff19694c)
+                                      : noorEmerald)
+                                  : null,
                           border:
                               i == day.day
-                                  ? Border.all(width: 2, color: noorGold)
+                                  ? Border.all(width: 2, color: accent)
                                   : null,
                         ),
                         child: Text(
-                          '$i',
+                          digits(i),
                           style: TextStyle(color: n > 0 ? noorIvory : null),
                         ),
                       ),
@@ -195,7 +286,11 @@ class _Month extends State<ReadingMonth> {
             ],
           ),
           summary(l.formatMediumDate(day), day, 1),
-          OutlinedButton(
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: dark ? noorEmerald : noorIvory,
+            ),
             onPressed: () => openN(c, const KhatamScreen()),
             child: Text(label(8)),
           ),

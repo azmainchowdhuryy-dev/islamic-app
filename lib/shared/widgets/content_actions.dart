@@ -42,6 +42,12 @@ Future<Uint8List> renderSourceCard(
       text: value,
       style: TextStyle(
         color: color,
+        fontFamily: 'Roboto',
+        fontFamilyFallback: const [
+          'Noto Sans Bengali',
+          'Noto Naskh Arabic',
+          'Noto Sans Devanagari',
+        ],
         fontSize: size,
         height: rtl ? 1.75 : 1.45,
         fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
@@ -197,7 +203,10 @@ Future<void> shareSource(
                             icon: const Icon(Icons.chevron_right),
                           ),
                           ChoiceChip(
-                            label: const Text('9:16'),
+                            label: const Text(
+                              '9:16',
+                              style: TextStyle(fontFamily: 'Roboto'),
+                            ),
                             selected: story,
                             onSelected: (v) => update(theme, v),
                           ),

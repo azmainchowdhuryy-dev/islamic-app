@@ -28,6 +28,17 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   bool _markingRead = false;
   bool _focus = false, _sepia = false, _loadedSaved = false;
   String? _extraLang, _translationChoice;
+  ShortSurah? _englishChapter;
+  ShortSurahVerse _englishFor(ShortSurahVerse verse) {
+    final chapter = _englishChapter;
+    if (verse.translationEn != null ||
+        chapter == null ||
+        verse.number < 1 ||
+        verse.number > chapter.verses.length)
+      return verse;
+    return chapter.verses[verse.number - 1];
+  }
+
   String _arabicFamily = 'Amiri';
   bool _translationError = false;
   Map<int, List<(String, String)>> _meanings = {};
@@ -44,6 +55,25 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     _extraLang = lang;
     _meanings = {};
     _translationError = false;
+    if (lang != 'bn' &&
+        !translationSources.containsKey(lang) &&
+        _englishChapter == null &&
+        widget.surah.verses.any((v) => v.translationEn == null) &&
+        widget.surah.verses.every((v) => v.sourceSurahNumber == null) &&
+        widget.surah.number >= 1 &&
+        widget.surah.number <= 114 &&
+        widget.surah.verses.length ==
+            _surahInfo(widget.surah.number).ayahCount) {
+      withEnglishIfAvailable(widget.surah).then((loaded) {
+        if (mounted &&
+            _extraLang == lang &&
+            loaded.number == widget.surah.number) {
+          setState(() {
+            _englishChapter = loaded;
+          });
+        }
+      });
+    }
     if (translationSources.containsKey(lang)) {
       final ids =
           widget.surah.verses
@@ -611,7 +641,8 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
   }
 
   String? _englishSummaryFor(ShortSurahVerse verse) =>
-      verse.translationEn == null && verse.number == widget.initialAyah
+      _englishFor(verse).translationEn == null &&
+              verse.number == widget.initialAyah
           ? widget.initialAyahEnglishSummary
           : null;
 
@@ -626,7 +657,17 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                   onPressed: () => Navigator.pop(c, f),
                   child: Column(
                     children: [
-                      Text(f == 'Amiri' ? 'Default' : f),
+                      Text(
+                        Localizations.localeOf(c).languageCode == 'bn'
+                            ? const {
+                              'Amiri': 'ডিফল্ট',
+                              'serif': 'সেরিফ',
+                              'sans-serif': 'স্যান্স সেরিফ',
+                            }[f]!
+                            : f == 'Amiri'
+                            ? 'Default'
+                            : f,
+                      ),
                       Text(
                         _currentVerse.arabic,
                         maxLines: 2,
@@ -688,7 +729,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
     final verse = _currentVerse;
     final isEnglish = _extraLang != 'bn';
     final summary = isEnglish ? _englishSummaryFor(verse) : null;
-    final englishTranslation = verse.translationEn;
+    final englishTranslation = _englishFor(verse).translationEn;
     final useBengali =
         isEnglish &&
         (englishTranslation == null || englishTranslation.trim().isEmpty) &&
@@ -703,7 +744,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
               surahName:
                   isEnglish
                       ? _allSurahs[_currentSurahNumber - 1].displayName
-                      : 'সূরা $_currentSurahNameBn',
+                      : _currentSurahNameBn,
               ayahNumber: verse.number,
               surahNumber: _currentSurahNumber,
               arabic: verse.arabic,
@@ -1107,7 +1148,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                       useExtra
                           ? extra?.$2 ?? ''
                           : englishText
-                          ? (verse.translationNotesEn ?? '')
+                          ? (_englishFor(verse).translationNotesEn ?? '')
                           : verse.translationNotes;
                   final brief = buildShortTafsir(note);
                   final summary =
@@ -1122,7 +1163,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                   )
                                   : '')
                           : englishText
-                          ? (verse.translationEn ??
+                          ? (_englishFor(verse).translationEn ??
                               summary ??
                               'English translation unavailable. Update Noori.')
                           : verse.translation;
