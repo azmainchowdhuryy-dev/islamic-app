@@ -1,3 +1,5 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidFlutterLocalNotificationsPlugin;
 import 'dart:io';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:islamic_app/app.dart';
@@ -14,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  AndroidFlutterLocalNotificationsPlugin.registerWith();
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('com.azmain.islamic_app/startup');
   final messenger =

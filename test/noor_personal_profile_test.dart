@@ -1,3 +1,5 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidFlutterLocalNotificationsPlugin;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,6 +142,7 @@ class TestGoogleInfo implements UserInfo {
 }
 
 void main() {
+  AndroidFlutterLocalNotificationsPlugin.registerWith();
   test('Account label prefers the Google display name over the fallback', () {
     expect(noorAccountName(TestGoogleUser()), 'Google Profile Name');
     expect(noorAccountName(null), isNull);

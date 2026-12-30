@@ -110,7 +110,7 @@ class SurahAudioDownloadService {
         return destination;
       }
 
-      final partial = await _partialFileFor(destination);
+      final partial = _partialFileFor(destination);
       var offset = await partial.exists() ? await partial.length() : 0;
       final name = surahNumber.toString().padLeft(3, '0');
       final uri =
