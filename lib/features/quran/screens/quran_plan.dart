@@ -317,10 +317,18 @@ class _KhatamState extends State<KhatamScreen> {
                     children: [
                       for (final i in [10, 15, 30, 60, 90, 180])
                         ActionChip(
+                          labelStyle: const TextStyle(
+                            fontFamily: 'Roboto',
+                            fontSize: 14,
+                          ),
                           label: NooriText('${n(i)} ${trN(c, "দিন", "days")}'),
                           onPressed: () => start(i),
                         ),
                       ActionChip(
+                        labelStyle: const TextStyle(
+                          fontFamily: 'Roboto',
+                          fontSize: 14,
+                        ),
                         label: UiCaption(trN(c, 'নিজে ঠিক করুন', 'Custom')),
                         onPressed: () => start(null),
                       ),

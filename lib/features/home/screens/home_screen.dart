@@ -1,3 +1,4 @@
+import '../../ramadan/screens/ramadan_journal.dart';
 import '../../quran/screens/short_surahs_screen.dart' show KhatamScreen;
 import '../../../core/localization/noori_labels.dart';
 import 'home_preferences.dart';
@@ -647,6 +648,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               hijriOffset: _hijriOffset,
             );
             final specialHadith = specialReading?.hadith;
+            final lastEvening =
+                hijriDate.month == 9 &&
+                tomorrowHijriDate.month != 9 &&
+                !beforeIftar;
             final ramadanTarget =
                 beforeSuhoor
                     ? prayers.fajr
@@ -1342,6 +1347,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             ),
                       ),
                     ),
+                  if (hijriDate.month == 10)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.calendar_month),
+                        title: UiCaption(
+                          lang == 'bn'
+                              ? 'রমজানের ব্যক্তিগত হিসাব'
+                              : 'Ramadan summary',
+                        ),
+                        onTap: () {
+                          final last = prayerDate(
+                            bangladeshDate,
+                            -hijriDate.day,
+                          );
+                          final days = ramadanHijri(last, _hijriOffset).day;
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder:
+                                  (_) => RamadanJournal(
+                                    prefs: ref.read(sharedPrefsProvider),
+                                    first: prayerDate(last, 1 - days),
+                                    days: days,
+                                    lang: lang,
+                                    city: city.id,
+                                    finished: true,
+                                  ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   if (showRamadanHome) ...[
                     const SizedBox(height: 12),
                     Padding(
@@ -1353,9 +1389,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         onLocationTap: () => _choosePrayerLocation(lang),
                         language: lang,
                         countdownLabel:
-                            hijriDate.month == 9 ? ramadanCountdownLabel : null,
+                            hijriDate.month == 9 && !lastEvening
+                                ? ramadanCountdownLabel
+                                : null,
                         countdownValue:
-                            hijriDate.month != 9
+                            hijriDate.month != 9 || lastEvening
                                 ? null
                                 : ValueListenableBuilder<DateTime>(
                                   valueListenable: _liveClock,
@@ -1374,10 +1412,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     );
                                   },
                                 ),
-                        suhoorTime: _withPeriod(
-                          beforeIftar ? prayers.fajr : tomorrow.fajr,
-                          s,
-                        ),
+                        suhoorTime: _withPeriod(prayers.fajr, s),
                         iftarTime: _withPeriod(prayers.maghrib, s),
                         onTap: openRamadanCorner,
                         showFastingGuideLabel: true,

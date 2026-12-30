@@ -1,3 +1,4 @@
+import 'ramadan_journal.dart';
 import 'ramadan_export.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/services/noor_notification_service.dart';
@@ -95,6 +96,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             for (final f in RamadanFormat.values)
               if (f != RamadanFormat.today || day > 0)
                 ActionChip(
+                  labelStyle: const TextStyle(
+                    fontFamily: 'Roboto',
+                    fontSize: 14,
+                  ),
                   avatar: const Icon(Icons.share_outlined, size: 17),
                   label: UiCaption(switch (f) {
                     RamadanFormat.today => bn ? 'আজকের কার্ড' : 'Today',
@@ -152,6 +157,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
         if (_busy) const LinearProgressIndicator(),
         Card(
           child: ExpansionTile(
+            key: const Key('meal_options'),
             leading: const Icon(Icons.notifications_outlined),
             title: UiCaption(bn ? 'রমজানের রিমাইন্ডার' : 'Ramadan reminders'),
             children: [
@@ -171,6 +177,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                     children: [
                       for (final n in [-1, ...e.value])
                         ChoiceChip(
+                          labelStyle: const TextStyle(
+                            fontFamily: 'Roboto',
+                            fontSize: 14,
+                          ),
                           selected: (p.getInt('meal_${e.key}') ?? -1) == n,
                           label: UiCaption(
                             n < 0
@@ -229,6 +239,30 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 title: UiCaption(bn ? 'খতমের পরিকল্পনা' : 'Khatam planner'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const KhatamScreen()),
+              ),
+              if (day > 0)
+                ListTile(
+                  key: const Key('open_journal'),
+                  leading: const Icon(Icons.calendar_month),
+                  title: UiCaption(bn ? 'আমার রমজান' : 'My Ramadan'),
+                  onTap:
+                      () => open(
+                        RamadanJournal(
+                          prefs: p,
+                          first: _ramadanCalendar.first.date,
+                          days: day,
+                          lang: s.lang,
+                          city: _district?.id ?? 'dhaka',
+                          finished: false,
+                        ),
+                      ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.calculate_outlined),
+                title: UiCaption(
+                  bn ? 'যাকাতের আনুমানিক হিসাব' : 'Zakat estimate',
+                ),
+                onTap: () => open(ZakatEstimate(bn)),
               ),
               if (day >= 20)
                 ListTile(
@@ -779,6 +813,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             : isRamadan && _now.isBefore(todayTimes.maghrib)
             ? todayTimes.maghrib
             : nextFajr;
+    final finalEvening =
+        isRamadan &&
+        !_now.isBefore(todayTimes.maghrib) &&
+        _hijri(prayerDate(today, 1)).month != 9;
     final targetLabel =
         target == nextIftar
             ? (bn ? 'ইফতার পর্যন্ত বাকি' : 'Time until Iftar')
@@ -864,11 +902,17 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                       RamadanStatusPanel(
                         key: const Key('ramadan_corner_status_panel'),
                         label:
-                            isRamadan
+                            finalEvening
+                                ? (bn
+                                    ? "চাঁদ দেখার ঘোষণা মিলিয়ে নিন"
+                                    : "Check local moon sighting")
+                                : isRamadan
                                 ? targetLabel
                                 : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
                         value:
-                            isRamadan
+                            finalEvening
+                                ? UiCaption(bn ? 'ইফতার শেষ' : 'After iftar')
+                                : isRamadan
                                 ? RamadanCountdownText(
                                   _countdown(target.difference(_now), strings),
                                   key: const Key(
