@@ -10,6 +10,8 @@ import '../../../core/services/ramadan_schedule.dart';
 
 typedef MealRow = ({DateTime date, DateTime fajr, DateTime maghrib});
 
+enum CardStyle { emerald, midnight, plum }
+
 enum RamadanFormat { today, month, story, pdf }
 
 String ramadanLink(String source) =>
@@ -27,6 +29,7 @@ Future<Uint8List> renderRamadan({
   required int year,
   required int day,
   required String source,
+  CardStyle design = CardStyle.emerald,
   bool draft = false,
   String? font,
 }) async {
@@ -40,9 +43,28 @@ Future<Uint8List> renderRamadan({
   const w = 1080;
   final rec = ui.PictureRecorder();
   final c = Canvas(rec);
-  const green = Color(0xff073b32),
-      gold = Color(0xfff4cf80),
-      mint = Color(0xffd8f1e5);
+  final (green, gold, mint, panel) = switch (daily
+      ? design
+      : CardStyle.emerald) {
+    CardStyle.emerald => (
+      const Color(0xff073b32),
+      const Color(0xfff4cf80),
+      const Color(0xffd8f1e5),
+      const Color(0xff125349),
+    ),
+    CardStyle.midnight => (
+      const Color(0xff111f40),
+      const Color(0xffb7deff),
+      const Color(0xffe7efff),
+      const Color(0xff213459),
+    ),
+    CardStyle.plum => (
+      const Color(0xff3a1934),
+      const Color(0xffffce9d),
+      const Color(0xffffe8eb),
+      const Color(0xff582743),
+    ),
+  };
   void box(
     double x,
     double y,
@@ -136,15 +158,47 @@ Future<Uint8List> renderRamadan({
     );
     for (int i = 0; i < 2; i++) {
       final y = 352.0 + 310 * i;
-      box(54, y, 972, 278, const Color(0xff125349), 30);
-      line(headings[i + 2], 540, y + 65, 46, color: mint);
+      final wide = design == CardStyle.midnight;
+      final x = wide ? 294.0 + 492 * i : 540.0;
+      final top = wide ? 352.0 : y;
+      box(
+        wide ? x - 231 : 54,
+        top,
+        wide ? 462 : 972,
+        wide ? 554 : 278,
+        panel,
+        design == CardStyle.plum ? 100 : 30,
+      );
+      if (design == CardStyle.plum) {
+        for (final side in [135.0, 945.0]) {
+          c.drawCircle(Offset(side, y + 139), 17, Paint()..color = gold);
+        }
+      }
+      line(
+        headings[i + 2],
+        x,
+        top + (wide ? 154 : 65),
+        46,
+        width: wide ? 414 : 760,
+        color: mint,
+      );
       line(
         clock(i == 0 ? row.fajr : row.maghrib),
-        540,
-        y + 176,
-        128,
+        x,
+        top + (wide ? 323 : 176),
+        wide ? 112 : 128,
+        width: wide ? 425 : 755,
         color: gold,
         strong: true,
+      );
+    }
+    if (day < rows.length) {
+      line(
+        '${bn ? "আগামীকাল সেহরি শেষ" : "Tomorrow · Suhoor ends"}   ${clock(rows[day].fajr)}',
+        540,
+        1012,
+        40,
+        color: gold,
       );
     }
   } else {
