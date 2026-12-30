@@ -162,6 +162,14 @@ void main() {
           findsNWidgets(2),
         );
       }
+      if (entry.key == 'donate') {
+        final purpose = find.byKey(const Key('donation_purpose'));
+        expect(
+          find.text('আপনার অনুদানের অর্থ নূরী অ্যাপের ভবিষ্যৎ উন্নয়ন ও মানুষের কল্যাণে ব্যয় করা হবে।'),
+          findsOneWidget,
+        );
+        expect(tester.getBottomLeft(purpose).dy, lessThan(tester.getTopLeft(entry.value).dy));
+      }
       if (entry.key == 'help') {
         expect(find.byKey(const Key('more_account_deletion')), findsOneWidget);
       }

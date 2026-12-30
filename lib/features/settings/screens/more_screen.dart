@@ -1257,7 +1257,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                             ],
                           ),
                         ],
-                        MoreUtility.donate => [_donationMethods(context, bn)],
+                        MoreUtility.donate => [_donationMethods(context, s.lang)],
                       },
                     ),
                   );
@@ -1270,7 +1270,19 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
     }
   }
 
-  Widget _donationMethods(BuildContext context, bool bn) {
+  Widget _donationMethods(BuildContext context, String lang) {
+    final bn = lang == 'bn';
+    final purpose = switch (lang) {
+      'bn' => 'আপনার অনুদানের অর্থ নূরী অ্যাপের ভবিষ্যৎ উন্নয়ন ও মানুষের কল্যাণে ব্যয় করা হবে।',
+      'hi' => 'आपके दान का उपयोग नूरी ऐप के आगे के विकास और जनकल्याण के लिए किया जाएगा।',
+      'ur' => 'آپ کا عطیہ نوری ایپ کی مزید ترقی اور لوگوں کی فلاح و بہبود کے لیے استعمال کیا جائے گا۔',
+      'ar' => 'سيُستخدم تبرعك في تطوير تطبيق نوري مستقبلاً وفي أعمال تنفع الناس.',
+      'id' => 'Donasi Anda akan digunakan untuk pengembangan aplikasi Noori ke depan dan untuk kesejahteraan masyarakat.',
+      'ms' => 'Sumbangan anda akan digunakan untuk pembangunan aplikasi Noori pada masa hadapan dan untuk kebajikan masyarakat.',
+      'tr' => 'Bağışınız, Noori uygulamasının geliştirilmesi ve toplum yararına çalışmalar için kullanılacaktır.',
+      'fr' => 'Votre don servira à poursuivre le développement de l’application Noori et à financer des actions de solidarité.',
+      _ => 'Your donation will support the future development of the Noori app and help people in the community.',
+    };
     const accounts = {
       'bKash': '01750888880',
       'Nagad': '01750888880',
@@ -1278,6 +1290,15 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
     };
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: NooriText(
+            purpose,
+            key: const Key('donation_purpose'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
+          ),
+        ),
         for (final account in accounts.entries)
           ListTile(
             leading: const Icon(
