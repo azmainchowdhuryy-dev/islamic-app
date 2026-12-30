@@ -41,6 +41,11 @@ fun main() {
             check(read(hours).congregation == "Fajr · 05:30")
             check(read(hours+6).congregation == null)
         }
+        days.getJSONObject(0).put("suhoor","Suhoor ends").put("iftar","Iftar")
+        check(read(4).mealTitle == "Suhoor ends")
+        check(read(5).mealTitle == "Iftar" && read(5).refreshAt == 12*millis)
+        check(read(18).next.name == "Isha" && read(18).mealTitle == null)
+        check(read(21).next.name == "Fajr")
         days.getJSONObject(1).put("start", midnight + 1)
         check(WidgetSchedule.read(data, midnight - 1) == null)
     }

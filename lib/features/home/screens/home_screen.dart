@@ -1,3 +1,4 @@
+import '../../quran/screens/short_surahs_screen.dart' show KhatamScreen;
 import '../../../core/localization/noori_labels.dart';
 import 'home_preferences.dart';
 import '../../../core/services/app_health.dart';
@@ -610,6 +611,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             final showRamadanHome =
                 hijriDate.month == 9 ||
                 (tomorrowHijriDate.month == 9 && tomorrowHijriDate.day == 1);
+            final upcoming =
+                hijriDate.month == 8 ||
+                        hijriDate.month == 7 && hijriDate.day >= 29
+                    ? ramadanStart(
+                      bangladeshDate,
+                      _hijriOffset,
+                    )?.difference(prayerDate(bangladeshDate)).inDays
+                    : null;
             final eidAlFitr = hijriDate.month == 10 && hijriDate.day == 1;
             final eidAlAdha = hijriDate.month == 12 && hijriDate.day == 10;
             final isEid = eidAlFitr || eidAlAdha;
@@ -1281,6 +1290,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             () => showDialog<void>(
                               context: context,
                               builder: (_) => EidGreetingDialog(language: lang),
+                            ),
+                      ),
+                    ),
+                  if (upcoming != null && upcoming > 1 && upcoming <= 30)
+                    Card(
+                      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      color: const Color(0xff0c483b),
+                      child: ListTile(
+                        key: const Key('prepare_ramadan'),
+                        onTap: openRamadanCorner,
+                        leading: const Icon(
+                          Icons.nightlight_round,
+                          color: Color(0xfff1d594),
+                        ),
+                        trailing: const Icon(
+                          Icons.chevron_right,
+                          color: Colors.white,
+                        ),
+                        title: UiCaption(
+                          lang == 'bn'
+                              ? 'রমজান আসতে প্রায় ${s.digits(upcoming)} দিন'
+                              : 'Ramadan in about $upcoming days',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        subtitle: UiCaption(
+                          lang == 'bn'
+                              ? 'ক্যালেন্ডার, শেয়ার ও রিমাইন্ডার'
+                              : 'Calendar, sharing and reminders',
+                          style: const TextStyle(color: Color(0xffceecdf)),
+                        ),
+                      ),
+                    ),
+                  if (hijriDate.month == 10 && hijriDate.day <= 7)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.menu_book),
+                        title: UiCaption(
+                          lang == 'bn'
+                              ? 'শাওয়ালেও কুরআন পড়া চালিয়ে যান'
+                              : 'Continue reading in Shawwal',
+                        ),
+                        onTap:
+                            () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const KhatamScreen(),
+                              ),
                             ),
                       ),
                     ),

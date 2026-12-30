@@ -1,3 +1,4 @@
+import 'ramadan_schedule.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'dart:convert';
 import '../localization/bn_digits.dart';
@@ -277,6 +278,11 @@ class NoorNotificationService {
           });
         }
       days.add({
+        if (islamicEvent(date, prefs.getInt('hijri_offset') ?? 0, lang).month ==
+            9) ...{
+          'suhoor': mealName('end', lang),
+          'iftar': mealName('iftar', lang),
+        },
         'start': start.millisecondsSinceEpoch,
         'end': end.millisecondsSinceEpoch,
         'events': events,
@@ -366,6 +372,7 @@ class NoorNotificationService {
       prayerZone(city.timeZone ?? 'Asia/Dhaka'),
       DateTime.now(),
     );
+    extra.addAll(mealAlerts(p, city, DateTime.now()));
     var id = 40000;
     bool precise = extra.isNotEmpty && await exactAllowed();
     for (final e in extra) {
@@ -420,7 +427,7 @@ class NoorNotificationService {
     }
     await p.setBool(
       'notifications_extras_active',
-      renewCompanionSchedule(p, city.id),
+      renewCompanionSchedule(p, city.id) || mealEnabled(p),
     );
   }
 

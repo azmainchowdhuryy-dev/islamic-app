@@ -262,7 +262,7 @@ Future<void> shareSource(
           ? ShareParams(
             files: [
               XFile.fromData(
-                choice == 'qr' ? await _PaintCode(link!).png() : png,
+                choice == 'qr' ? await NooriQrPainter(link!).png() : png,
                 mimeType: 'image/png',
               ),
             ],
@@ -320,9 +320,9 @@ class SourceActions extends StatelessWidget {
   );
 }
 
-class _PaintCode extends CustomPainter {
+class NooriQrPainter extends CustomPainter {
   final QrImage image;
-  _PaintCode(String text)
+  NooriQrPainter(String text)
     : image = QrImage(
         QrCode.fromData(data: text, errorCorrectLevel: QrErrorCorrectLevel.M),
       );
@@ -359,5 +359,5 @@ class _PaintCode extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PaintCode old) => old.image != image;
+  bool shouldRepaint(NooriQrPainter old) => old.image != image;
 }

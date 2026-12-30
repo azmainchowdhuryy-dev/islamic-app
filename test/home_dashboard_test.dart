@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart' show AndroidFlutterLocalNotificationsPlugin;
 import 'dart:convert';
 import 'dart:io';
 
@@ -106,6 +107,7 @@ Future<SharedPreferences> _pumpMainShell(
 }
 
 void main() {
+  AndroidFlutterLocalNotificationsPlugin.registerWith();
   // Prewarm both catalog assets outside the fake-async widget clock.
   setUp(() async {
     await loadPrayerCountries();

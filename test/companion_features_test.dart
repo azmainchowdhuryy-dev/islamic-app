@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart' show AndroidFlutterLocalNotificationsPlugin;
 import 'dart:convert';
 import 'package:islamic_app/features/settings/screens/prayer_tools.dart';
 import 'package:islamic_app/features/home/models/home_city.dart';
@@ -20,6 +21,7 @@ import 'package:islamic_app/shared/widgets/content_actions.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
 
 void main() {
+  AndroidFlutterLocalNotificationsPlugin.registerWith();
   TestWidgetsFlutterBinding.ensureInitialized();
   Future<SharedPreferences> preferences([
     Map<String, Object> data = const {},

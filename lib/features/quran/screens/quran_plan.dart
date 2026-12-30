@@ -315,7 +315,7 @@ class _KhatamState extends State<KhatamScreen> {
                   Wrap(
                     spacing: 10,
                     children: [
-                      for (final i in [30, 60, 90, 180])
+                      for (final i in [10, 15, 30, 60, 90, 180])
                         ActionChip(
                           label: NooriText('${n(i)} ${trN(c, "দিন", "days")}'),
                           onPressed: () => start(i),

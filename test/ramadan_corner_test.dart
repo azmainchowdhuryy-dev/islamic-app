@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart' show AndroidFlutterLocalNotificationsPlugin;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:islamic_app/features/settings/screens/more_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  AndroidFlutterLocalNotificationsPlugin.registerWith();
   testWidgets('Ramadan Corner opens both fasting guides at 320px', (
     tester,
   ) async {

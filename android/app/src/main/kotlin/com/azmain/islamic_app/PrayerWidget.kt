@@ -145,7 +145,7 @@ open class PrayerWidget : AppWidgetProvider() {
             val stacked = headerHeight >= 76
             val tall = h >= 157 && w >= 286
             val tiny = headerHeight < 43 || w < 205
-            val title = when (s.language) {
+            val title = if (s.mealTitle != null) (if (bn) "রমজান" else "Ramadan") else when (s.language) {
                 "id" -> "Salat berikutnya"
                 "ms" -> "Solat seterusnya"
                 "tr" -> "Sonraki namaz"
@@ -189,7 +189,7 @@ open class PrayerWidget : AppWidgetProvider() {
             } else show(R.id.city, stacked && w >= 245)
             show(R.id.caption, !tiny)
             if (group == null) textSize(R.id.next_label, if (stacked) 14 else 12)
-            val name = s.next.name
+            val name = s.mealTitle ?: s.next.name
             val text = SpannableString("$name  ${s.next.clock}")
             val start = name.length + 2
             text.setSpan(ForegroundColorSpan(GOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

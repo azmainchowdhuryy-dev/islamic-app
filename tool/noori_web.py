@@ -145,6 +145,23 @@ for lang in ['bn','en']:
                 body=f'<article>{e(r["source"])} · {e(r["reference"])}<p>{meaning}</p></article>'
             home.append(anchor(lang,key,title))
             page(lang,key,title,body,meaning)
+    draft=root/'build/ramadan1448.json'
+    if draft.exists() and not live and not args.firebase:
+        district_links=[]
+        name='রমজান ১৪৪৮' if bn else 'Ramadan 1448'
+        for ident,district in json.loads(draft.read_text()).items():
+            assert re.fullmatch('[a-z0-9_-]+',ident)
+            title=district[lang]+' · '+name
+            key='ramadan/'+ident
+            district_links.append(anchor(lang,key,title))
+            headers=['তারিখ','সেহরি শেষ','ইফতার'] if bn else ['Date','Suhoor ends','Iftar']
+            note='খসড়া। স্থানীয় সময়সূচি ও চাঁদ দেখার ঘোষণা যাচাই করুন।' if bn else 'Draft. Check local timings and moon sighting.'
+            table='<tr>'+''.join(f'<th>{v}</th>' for v in headers)+'</tr>'
+            for row in district['rows']:
+                table+='<tr>'+''.join(f'<td>{e(v)}</td>' for v in row)+'</tr>'
+            page(lang,key,title,f'<p>{note}</p><p>Karachi · Asia/Dhaka · 24h</p><table>{table}</table>'+anchor(lang,'ramadan',name),app=False)
+        page(lang,'ramadan',name,'<div class="directory">'+''.join(district_links)+'</div>',app=False)
+        home.append(anchor(lang,'ramadan',name))
     if args.firebase:
         page(lang,'','নূরী' if bn else 'Noori',' '.join(home)+'</div>',app=False)
         continue

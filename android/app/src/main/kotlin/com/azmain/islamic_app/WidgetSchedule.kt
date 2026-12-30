@@ -13,6 +13,7 @@ internal data class WidgetSchedule(
     val refreshAt: Long,
     val language: String = if (bengali) "bn" else "en",
     val congregation: String? = null,
+    val mealTitle: String? = null,
 ) {
     val next get() = prayers[nextIndex]
 
@@ -73,10 +74,17 @@ internal data class WidgetSchedule(
                     if (at <= 0 || name.isBlank()) return null
                     WidgetPrayer(name, clock, at)
                 }
-                val index = prayers.indexOfFirst { it.at > now }
+                val nextPrayer = prayers.indexOfFirst { it.at > now }
+                val meal = when {
+                    nextPrayer == 0 && row.has("suhoor") -> 0
+                    nextPrayer in 1..3 && row.has("iftar") -> 3
+                    else -> null
+                }
+                val index = meal ?: nextPrayer
+                val title = meal?.let { row.getString(if (it == 0) "suhoor" else "iftar") }
                 if (index >= 0) return WidgetSchedule(
                     bn, data.optString("city"), prayers, index, i > today,
-                    minOf(midnight, prayers[index].at, groupTime), lang, group,
+                    minOf(midnight, prayers[nextPrayer].at, groupTime), lang, group, title,
                 )
             }
             return null

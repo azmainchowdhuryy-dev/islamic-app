@@ -1,3 +1,10 @@
+import 'ramadan_export.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../core/services/noor_notification_service.dart';
+import '../../../core/services/ramadan_schedule.dart';
+import '../../quran/screens/short_surahs_screen.dart' show KhatamScreen;
+import '../../settings/screens/amal_dashboard.dart';
+import '../../settings/screens/personal_reminders.dart';
 import '../../../core/time/prayer_clock.dart';
 import '../../home/models/prayer_location_preferences.dart';
 import '../../home/widgets/prayer_location_screen.dart';
@@ -52,6 +59,200 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
 
 class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late DateTime _now;
+  bool _busy = false;
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: UiCaption(
+              ref.read(stringsProvider).lang == 'bn'
+                  ? 'কাজটি সম্পন্ন হয়নি। অনুমতি দেখে আবার চেষ্টা করুন।'
+                  : 'Could not complete. Check permissions and retry.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _tools(AppStrings s, int day) {
+    final bn = s.lang == 'bn', p = ref.read(sharedPrefsProvider);
+    void open(Widget page) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final f in RamadanFormat.values)
+              if (f != RamadanFormat.today || day > 0)
+                ActionChip(
+                  avatar: const Icon(Icons.share_outlined, size: 17),
+                  label: UiCaption(switch (f) {
+                    RamadanFormat.today => bn ? 'আজকের কার্ড' : 'Today',
+                    RamadanFormat.month => bn ? 'ক্যালেন্ডার' : 'Calendar',
+                    RamadanFormat.story => bn ? 'স্টোরি' : 'Story',
+                    RamadanFormat.pdf => 'PDF',
+                  }),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () => _run(() async {
+                            final source =
+                                'RAMADAN_${_hijri(_ramadanCalendar.first.date).year}_${f.name}';
+                            final bytes = await renderRamadan(
+                              rows: [
+                                for (final v in _ramadanCalendar)
+                                  (
+                                    date: v.date,
+                                    fajr: v.fajr,
+                                    maghrib: v.maghrib,
+                                  ),
+                              ],
+                              place: [
+                                if (_upazila != null) _upazila!.name(s.lang),
+                                _district?.name(s.lang) ?? widget.cityName,
+                              ].join(', '),
+                              method: _options.method.name,
+                              strings: s,
+                              format: f,
+                              year: _hijri(_ramadanCalendar.first.date).year,
+                              day: day,
+                              source: source,
+                            );
+                            if (!mounted) return;
+                            final pdf = f == RamadanFormat.pdf;
+                            await SharePlus.instance.share(
+                              ShareParams(
+                                files: [
+                                  XFile.fromData(
+                                    bytes,
+                                    mimeType:
+                                        pdf ? 'application/pdf' : 'image/png',
+                                  ),
+                                ],
+                                fileNameOverrides: [
+                                  'Noori-${f.name}.${pdf ? "pdf" : "png"}',
+                                ],
+                                text: ramadanLink(source),
+                              ),
+                            );
+                          }),
+                ),
+          ],
+        ),
+        if (_busy) const LinearProgressIndicator(),
+        Card(
+          child: ExpansionTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: UiCaption(bn ? 'রমজানের রিমাইন্ডার' : 'Ramadan reminders'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: UiCaption(
+                  bn
+                      ? 'রিমাইন্ডার হোমের শহর অনুযায়ী চলবে। ক্যালেন্ডারে আলাদা উপজেলা বেছে নিলে সময় ভিন্ন হতে পারে।'
+                      : 'Alerts use your home city. A separate calendar subdistrict may have different times.',
+                ),
+              ),
+              for (final e in mealLeads.entries)
+                ListTile(
+                  title: NooriText(mealName(e.key, s.lang)),
+                  subtitle: Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final n in [-1, ...e.value])
+                        ChoiceChip(
+                          selected: (p.getInt('meal_${e.key}') ?? -1) == n,
+                          label: UiCaption(
+                            n < 0
+                                ? (bn ? 'বন্ধ' : 'Off')
+                                : n == 0
+                                ? (bn ? 'সময়মতো' : 'On time')
+                                : e.key == 'tara'
+                                ? (bn ? '${s.digits(n)} মিনিট পর' : '+$n min')
+                                : (bn ? '${s.digits(n)} মিনিট আগে' : '−$n min'),
+                          ),
+                          onSelected:
+                              _busy
+                                  ? null
+                                  : (_) => _run(() async {
+                                    final service =
+                                        NoorNotificationService.instance;
+                                    if (n >= 0 &&
+                                        !await service.requestPermission()) {
+                                      throw StateError('permission');
+                                    }
+                                    final k = 'meal_${e.key}';
+                                    if (n < 0) {
+                                      await p.remove(k);
+                                    } else {
+                                      await p.setInt(k, n);
+                                    }
+                                    await service.syncFromPreferences(p);
+                                    if (n >= 0 &&
+                                        !await service.exactAllowed() &&
+                                        mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: UiCaption(
+                                            bn
+                                                ? 'ফোনের সেটিংসের কারণে দেরি হতে পারে'
+                                                : 'Your device may delay alerts.',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  }),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.menu_book),
+                title: UiCaption(bn ? 'খতমের পরিকল্পনা' : 'Khatam planner'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const KhatamScreen()),
+              ),
+              if (day >= 20)
+                ListTile(
+                  leading: const Icon(Icons.nights_stay),
+                  title: UiCaption(
+                    bn
+                        ? 'শেষ দশ রাতের দোয়ার তালিকা'
+                        : 'Personal duas for the final nights',
+                  ),
+                  onTap: () => open(const PersonalDuas()),
+                ),
+              ExpansionTile(
+                title: UiCaption(
+                  bn ? 'আমার আমল ও জামাত' : 'My worship and congregation',
+                ),
+                children: [AmalCard(prefs: p, bn: bn)],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Timer? _clock;
   late List<_RamadanDay> _ramadanCalendar;
   HomeCity? _district;
@@ -759,6 +960,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               backgroundColor: const Color(0xFF114635),
             ),
           ),
+          if (calendar.isNotEmpty)
+            _tools(strings, isRamadan ? todayHijri.day : 0),
           const SizedBox(height: 18),
           KeyedSubtree(
             key: _timetableKey,
