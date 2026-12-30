@@ -32,7 +32,10 @@ import '../../home/services/prayer_calculator.dart';
 import '../../home/models/home_city.dart';
 import '../../worship_guide/worship_guide_screen.dart';
 
+enum RamadanSection { calendar, reminders }
+
 class RamadanCornerScreen extends ConsumerStatefulWidget {
+  final RamadanSection? initialSection;
   final String cityName;
   final HomeCity? selectedCity;
   final double latitude;
@@ -47,6 +50,7 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
     super.key,
     required this.cityName,
     this.selectedCity,
+    this.initialSection,
     required this.latitude,
     required this.longitude,
     required this.calculation,
@@ -206,7 +210,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
         const SizedBox(height: 6),
         if (_busy) const LinearProgressIndicator(),
         NoorSeasonPanel(
+          key: _reminderKey,
           child: ExpansionTile(
+            initiallyExpanded:
+                widget.initialSection == RamadanSection.reminders,
             key: const Key('meal_options'),
             collapsedIconColor: seasonInk(context),
             iconColor: seasonInk(context),
@@ -365,6 +372,21 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late double _latitude;
   late double _longitude;
   final _timetableKey = GlobalKey();
+  final _reminderKey = GlobalKey();
+
+  // Both destinations must be mounted before the first scroll, even at large text sizes.
+  Widget _dashboard({
+    required Key key,
+    required EdgeInsets padding,
+    required List<Widget> children,
+  }) => SingleChildScrollView(
+    key: key,
+    padding: padding,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
 
   @override
   void initState() {
@@ -382,6 +404,17 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     _latitude = widget.latitude;
     _longitude = widget.longitude;
     _ramadanCalendar = _calendar();
+    if (widget.initialSection != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final target =
+            widget.initialSection == RamadanSection.calendar
+                ? _timetableKey
+                : _reminderKey;
+        final anchor = target.currentContext;
+        if (anchor != null) Scrollable.ensureVisible(anchor);
+      });
+    }
     unawaited(_loadUpazilas());
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -910,7 +943,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       backgroundColor:
           light ? Theme.of(context).scaffoldBackgroundColor : noorEmerald,
       appBar: noorMasthead(title: bn ? 'রমজান কর্নার' : 'Ramadan Corner'),
-      body: ListView(
+      body: _dashboard(
         key: const Key('ramadan_corner_dashboard'),
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
         children: [
