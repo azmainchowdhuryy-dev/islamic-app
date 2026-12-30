@@ -108,7 +108,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              NooriText(
+                              UiCaption(
                                 bn ? 'রমজান মোবারক' : 'Ramadan Mubarak',
                                 key: const Key('home_ramadan_heading'),
                                 style: TextStyle(
@@ -119,7 +119,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                                 ),
                               ),
                               const SizedBox(height: 7),
-                              NooriText(
+                              UiCaption(
                                 widget.isRamadan
                                     ? (bn
                                         ? 'আজ ${day}তম রোজা'
@@ -535,7 +535,7 @@ class RamadanCalendarHomeTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      NooriText(
+                      UiCaption(
                         bn ? 'রমজানের ক্যালেন্ডার' : 'Ramadan Calendar',
                         style: const TextStyle(
                           color: Color(0xFFFFEDBD),
@@ -544,7 +544,7 @@ class RamadanCalendarHomeTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      NooriText(
+                      UiCaption(
                         bn
                             ? 'দিনভিত্তিক সেহরি ও ইফতারের সময়সূচি'
                             : 'Daily Suhoor and Iftar timetable',

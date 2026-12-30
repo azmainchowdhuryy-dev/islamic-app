@@ -506,7 +506,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                 ),
               ),
               const SizedBox(height: 3),
-              NooriText(
+              UiCaption(
                 value,
                 textAlign: TextAlign.center,
                 style: const TextStyle(

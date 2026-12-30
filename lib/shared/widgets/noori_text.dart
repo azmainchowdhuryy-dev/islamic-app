@@ -86,10 +86,21 @@ class UiCaption extends NooriText {
   }
 }
 
+final _ramadanDay = RegExp(r'^Day ([1-9]|[12][0-9]|30) of Ramadan$');
 final _captionParts = RegExp(
   r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Favourites|Showing|Sleep timer|Next Ramadan|Surah|Ayah|Makki|Madani|Last viewed|Confirmed ayahs|Listened|full surahs|prayers|remaining|days|duas|topics|tools|sections|surahs|ayahs)\b",
 );
 String localizedCaption(String lang, String label) {
+  final day = _ramadanDay.firstMatch(label)?[1];
+  if (day != null) {
+    return switch (lang) {
+      'id' => 'Hari ke-$day Ramadan',
+      'ms' => 'Hari ke-$day Ramadan',
+      'tr' => 'Ramazan’ın $day. günü',
+      'fr' => 'Jour $day du ramadan',
+      _ => label,
+    };
+  }
   final exact = extraLabel(lang, label);
   if (exact != label ||
       label.length > 100 ||

@@ -89,7 +89,7 @@ class RamadanStatusPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (label != null)
-                  NooriText(
+                  UiCaption(
                     label!,
                     style: const TextStyle(
                       color: Color(0xFFD3E7DA),
@@ -300,7 +300,7 @@ class _RamadanMealTime extends StatelessWidget {
         ),
         if (note != null) ...[
           const SizedBox(height: 3),
-          NooriText(
+          UiCaption(
             note!,
             style: const TextStyle(color: Color(0xFFD2E5D8), fontSize: 11),
           ),

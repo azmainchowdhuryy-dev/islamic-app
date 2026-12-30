@@ -16,6 +16,18 @@ void main() {
     }
     expect(localizedCaption('fr', '29 December 2026'), '29 décembre 2026');
     expect(localizedCaption('tr', '8 Feb'), '8 Şub');
+    expect(localizedCaption('fr', 'Day 9 of Ramadan'), 'Jour 9 du ramadan');
+    for (final lang in extensionLocales) {
+      for (final label in [
+        'Estimated start',
+        'Until iftar',
+        'Fajr begins',
+        'Maghrib begins',
+        'Current Ramadan',
+      ]) {
+        expect(localizedCaption(lang, label), isNot(label), reason: lang);
+      }
+    }
     expect(localizedCaption('en', 'Daily Ayah'), 'Daily Ayah');
   });
   for (final lang in extensionLocales) {
