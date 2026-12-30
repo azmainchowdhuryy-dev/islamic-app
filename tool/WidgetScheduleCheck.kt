@@ -42,6 +42,9 @@ fun main() {
             check(read(hours+6).congregation == null)
         }
         days.getJSONObject(0).put("suhoor","Suhoor ends").put("iftar","Iftar")
+        data.put("quran", "Quran 42%")
+        check(read(4).quran == "Quran 42%" && read(18).quran == "Quran 42%")
+        check(read(hours).quran == null)
         check(read(4).mealTitle == "Suhoor ends")
         check(read(5).mealTitle == "Iftar" && read(5).refreshAt == 12*millis)
         check(read(18).next.name == "Isha" && read(18).mealTitle == null)

@@ -189,6 +189,13 @@ open class PrayerWidget : AppWidgetProvider() {
             } else show(R.id.city, stacked && w >= 245)
             show(R.id.caption, !tiny)
             if (group == null) textSize(R.id.next_label, if (stacked) 14 else 12)
+            s.quran?.let { progress ->
+                if (!tiny) {
+                    v.setTextViewText(R.id.next_label, if (s.tomorrow) "$tomorrow · $progress" else progress)
+                    textSize(R.id.next_label, if (w < 300) 11 else 13)
+                    if (group != null && w >= 280 && !s.tomorrow) show(R.id.city, true)
+                }
+            }
             val name = s.mealTitle ?: s.next.name
             val text = SpannableString("$name  ${s.next.clock}")
             val start = name.length + 2

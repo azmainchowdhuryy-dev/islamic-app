@@ -155,6 +155,15 @@ class MainActivity : FlutterActivity() {
             if(call.method == "synced") {
                 getSharedPreferences("noori_widget",0).edit().putLong("lastSync",System.currentTimeMillis()).apply()
                 result.success(null)
+            } else if(call.method == "progress") {
+                val prefs = getSharedPreferences("noori_widget",0)
+                val data = prefs.getString("data", null)
+                if (data != null) {
+                    val payload = org.json.JSONObject(data).put("quran", call.arguments as String)
+                    prefs.edit().putString("data", payload.toString()).apply()
+                    PrayerWidget.refresh(this)
+                }
+                result.success(null)
             } else if(call.method == "update") {
                 getSharedPreferences("noori_widget",0).edit().putString("data",call.arguments as String).apply()
                 PrayerWidget.refresh(this)
