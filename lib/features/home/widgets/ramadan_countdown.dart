@@ -236,7 +236,7 @@ class RamadanCountdownCard extends StatelessWidget {
                   ),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 12, 15),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 9),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
@@ -252,77 +252,84 @@ class RamadanCountdownCard extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 7),
+                          const SizedBox(height: 3),
                           NooriText(
                             t.heading,
                             style: const TextStyle(
-                              fontSize: 22,
+                              fontSize: 20,
                               height: 1.35,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 5),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
+                          const SizedBox(height: 2),
+                          Wrap(
+                            spacing: 10,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text.rich(
                                   TextSpan(
-                                    text:
-                                        ar && date.days <= 2
-                                            ? count(date.days, false)
-                                            : d(date.days),
-                                    style: TextStyle(
-                                      fontSize: ar && date.days <= 2 ? 34 : 60,
+                                    children: [
+                                      TextSpan(
+                                        text:
+                                            ar && date.days <= 2
+                                                ? count(date.days, false)
+                                                : d(date.days),
+                                        style: TextStyle(
+                                          fontSize:
+                                              ar && date.days <= 2 ? 32 : 46,
+                                        ),
+                                      ),
+                                      if (!(ar && date.days <= 2))
+                                        TextSpan(
+                                          text:
+                                              ' ${ar && date.days > 10 || date.days == 1 ? t.day : t.days}',
+                                          style: const TextStyle(fontSize: 20),
+                                        ),
+                                    ],
+                                  ),
+                                  textDirection: rtl,
+                                  style: const TextStyle(
+                                    color: gold,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.18,
+                                  ),
+                                ),
+                              ),
+                              if (weeks > 0)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 4,
+                                  ),
+                                  margin: const EdgeInsets.only(top: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xb6042b22),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: const Color(0xaae6bf71),
                                     ),
                                   ),
-                                  if (!(ar && date.days <= 2))
-                                    TextSpan(
-                                      text:
-                                          ' ${ar && date.days > 10 || date.days == 1 ? t.day : t.days}',
-                                      style: const TextStyle(fontSize: 24),
+                                  child: NooriText(
+                                    parts.join(
+                                      ar
+                                          ? ' و'
+                                          : lang == 'fr'
+                                          ? ' et '
+                                          : lang == 'bn'
+                                          ? ' '
+                                          : ' · ',
                                     ),
-                                ],
-                              ),
-                              textDirection: rtl,
-                              style: const TextStyle(
-                                color: gold,
-                                fontWeight: FontWeight.bold,
-                                height: 1.28,
-                              ),
-                            ),
+                                    textDirection: rtl,
+                                    style: const TextStyle(
+                                      color: gold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                          if (weeks > 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 4,
-                              ),
-                              margin: const EdgeInsets.only(top: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xb6042b22),
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: const Color(0xaae6bf71),
-                                ),
-                              ),
-                              child: NooriText(
-                                parts.join(
-                                  ar
-                                      ? ' و'
-                                      : lang == 'fr'
-                                      ? ' et '
-                                      : lang == 'bn'
-                                      ? ' '
-                                      : ' · ',
-                                ),
-                                textDirection: rtl,
-                                style: const TextStyle(
-                                  color: gold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                     ),
@@ -331,48 +338,71 @@ class RamadanCountdownCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(15, 12, 15, 14),
+              padding: const EdgeInsets.fromLTRB(14, 7, 14, 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
                     children: [
-                      const Icon(Icons.event_available_outlined, color: gold),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            NooriText(
-                              t.first,
-                              style: const TextStyle(color: Color(0xffcde5d8)),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.event_available_outlined,
+                            color: gold,
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                NooriText(
+                                  t.first,
+                                  style: const TextStyle(
+                                    color: Color(0xffcde5d8),
+                                  ),
+                                ),
+                                NooriText(
+                                  fullDate,
+                                  textDirection: rtl,
+                                  style: const TextStyle(
+                                    color: gold,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
-                            NooriText(
-                              fullDate,
-                              textDirection: rtl,
-                              style: const TextStyle(
-                                color: gold,
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
+                          ),
+                        ],
+                      ),
+                      InkWell(
+                        onTap: onLocation,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(height: 48),
+                            const Icon(
+                              Icons.place_outlined,
+                              color: gold,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(child: NooriText(city)),
+                            const Icon(
+                              Icons.expand_more,
+                              color: gold,
+                              size: 19,
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  InkWell(
-                    onTap: onLocation,
-                    child: Row(
-                      children: [
-                        const SizedBox(height: 48),
-                        const Icon(Icons.place_outlined, color: gold, size: 20),
-                        const SizedBox(width: 8),
-                        Flexible(child: NooriText(city)),
-                        const Icon(Icons.expand_more, color: gold, size: 19),
-                      ],
-                    ),
-                  ),
+                  const SizedBox(height: 6),
                   LayoutBuilder(
                     builder:
                         (context, box) =>
@@ -394,7 +424,7 @@ class RamadanCountdownCard extends StatelessWidget {
                                   ],
                                 ),
                   ),
-                  const SizedBox(height: 11),
+                  const SizedBox(height: 6),
                   NooriText(
                     t.note,
                     textAlign: TextAlign.center,
