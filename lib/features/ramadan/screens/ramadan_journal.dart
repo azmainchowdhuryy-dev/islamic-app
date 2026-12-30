@@ -1,3 +1,4 @@
+import '../../../core/localization/season.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/widgets/noori_text.dart';
@@ -42,14 +43,16 @@ class _JournalState extends State<RamadanJournal> {
       widget.days,
     );
     final items = {
-      'fast': bn ? 'রোজা' : 'Fast',
-      'tara': bn ? 'তারাবিহ' : 'Tarawih',
-      'night': bn ? 'তাহাজ্জুদ' : 'Tahajjud',
+      'fast': bn ? 'রোজা' : season(widget.lang, 'Fast'),
+      'tara': bn ? 'তারাবিহ' : season(widget.lang, 'Tarawih'),
+      'night': bn ? 'তাহাজ্জুদ' : season(widget.lang, 'Tahajjud'),
     };
     final date = prayerDate(widget.first, index);
     final n = s.digits;
     return Scaffold(
-      appBar: AppBar(title: UiCaption(bn ? 'আমার রমজান' : 'My Ramadan')),
+      appBar: AppBar(
+        title: UiCaption(bn ? 'আমার রমজান' : season(widget.lang, 'My Ramadan')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -65,7 +68,7 @@ class _JournalState extends State<RamadanJournal> {
                 NooriText(
                   bn
                       ? '${n(widget.days)} দিনের হিসাব'
-                      : '${n(widget.days)} days',
+                      : '${n(widget.days)} ${season(widget.lang, "days")}',
                   style: const TextStyle(
                     color: Color(0xffffdb91),
                     fontSize: 23,
@@ -74,13 +77,21 @@ class _JournalState extends State<RamadanJournal> {
                 ),
                 const SizedBox(height: 16),
                 for (final row in [
-                  (bn ? 'নামাজ' : 'Prayers', summary.total, widget.days * 5),
                   (
-                    bn ? 'কুরআন পাঠ' : 'Quran reading',
+                    bn ? 'নামাজ' : season(widget.lang, 'Prayers'),
+                    summary.total,
+                    widget.days * 5,
+                  ),
+                  (
+                    bn ? 'কুরআন পাঠ' : season(widget.lang, 'Quran reading'),
                     summary.quranDays,
                     widget.days,
                   ),
-                  (bn ? 'যিকির' : 'Dhikr', summary.dhikrDays, widget.days),
+                  (
+                    bn ? 'যিকির' : season(widget.lang, 'Dhikr'),
+                    summary.dhikrDays,
+                    widget.days,
+                  ),
                   for (final e in items.entries)
                     (
                       e.value,
@@ -122,7 +133,7 @@ class _JournalState extends State<RamadanJournal> {
           UiCaption(
             bn
                 ? 'শুধু আপনার সংরক্ষিত তথ্য দেখানো হচ্ছে। কোনো ঘর ফাঁকা থাকলে ধরে নেওয়া হবে না যে আপনি আমল করেননি।'
-                : 'Only saved entries are counted. A blank entry does not mean you missed an act of worship.',
+                : season(widget.lang, 'Saved entries only'),
           ),
           Card(
             child: Column(
@@ -140,7 +151,7 @@ class _JournalState extends State<RamadanJournal> {
                       child: NooriText(
                         bn
                             ? '${n(index + 1)} রমজান  ·  ${n(date.day)}/${n(date.month)}'
-                            : 'Ramadan ${index + 1}  ·  ${date.day}/${date.month}',
+                            : '${season(widget.lang, "Ramadan")} ${index + 1}  ·  ${date.day}/${date.month}',
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -195,7 +206,7 @@ class _JournalState extends State<RamadanJournal> {
                   ? (widget.finished
                       ? 'শাওয়ালেও পড়া চালিয়ে যান'
                       : 'খতমের পরিকল্পনা')
-                  : 'Continue reading',
+                  : season(widget.lang, 'Continue reading'),
             ),
           ),
         ],
@@ -227,14 +238,22 @@ class _EstimateState extends State<ZakatEstimate> {
   final fields = ['', '', ''];
   @override
   Widget build(BuildContext context) {
+    final lang =
+        widget.bn ? "bn" : Localizations.localeOf(context).languageCode;
     final bn = widget.bn, value = estimateZakat(fields);
     final labels =
         bn
             ? ['যাকাতযোগ্য নিট সম্পদ', 'নিসাবের মূল্য', 'প্রযোজ্য হার (%)']
-            : ['Eligible net assets', 'Nisab value', 'Applicable rate (%)'];
+            : [
+              season(lang, 'Eligible net assets'),
+              season(lang, 'Nisab value'),
+              season(lang, 'Applicable rate (%)'),
+            ];
     return Scaffold(
       appBar: AppBar(
-        title: UiCaption(bn ? 'যাকাতের আনুমানিক হিসাব' : 'Zakat estimate'),
+        title: UiCaption(
+          bn ? 'যাকাতের আনুমানিক হিসাব' : season(lang, 'Zakat estimate'),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -242,7 +261,10 @@ class _EstimateState extends State<ZakatEstimate> {
           UiCaption(
             bn
                 ? 'একই মুদ্রায় পরিমাণ লিখুন। সম্পদের ধরন, সময়কাল, নিসাব ও হার আলেমের সঙ্গে মিলিয়ে নিন। এটি শুধু আপনার দেওয়া সংখ্যার হিসাব।'
-                : 'Use one currency. Check eligibility, holding period, nisab and rate with a scholar. This only calculates from the numbers entered.',
+                : season(
+                  lang,
+                  'Use one currency. Confirm nisab and rate with a scholar.',
+                ),
           ),
           for (int i = 0; i < 3; i++)
             Padding(
@@ -263,8 +285,8 @@ class _EstimateState extends State<ZakatEstimate> {
             value == null
                 ? (bn
                     ? 'তিনটি ঘরেই সঠিক সংখ্যা লিখুন'
-                    : 'Enter three valid amounts')
-                : (bn ? 'আনুমানিক পরিমাণ  ' : 'Estimate  ') +
+                    : season(lang, 'Enter three valid amounts'))
+                : (bn ? 'আনুমানিক পরিমাণ  ' : season(lang, 'Estimate') + '  ') +
                     AppStrings(
                       bn ? 'bn' : 'en',
                     ).digits(value.toStringAsFixed(2)),

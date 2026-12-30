@@ -1,3 +1,5 @@
+import '../../../core/localization/season.dart';
+import 'season_tools.dart';
 import 'ramadan_journal.dart';
 import 'ramadan_export.dart';
 import 'package:share_plus/share_plus.dart';
@@ -5,7 +7,7 @@ import '../../../core/services/noor_notification_service.dart';
 import '../../../core/services/ramadan_schedule.dart';
 import '../../quran/screens/short_surahs_screen.dart' show KhatamScreen;
 import '../../settings/screens/amal_dashboard.dart';
-import '../../settings/screens/personal_reminders.dart';
+
 import '../../../core/time/prayer_clock.dart';
 import '../../home/models/prayer_location_preferences.dart';
 import '../../home/widgets/prayer_location_screen.dart';
@@ -73,7 +75,10 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             content: UiCaption(
               ref.read(stringsProvider).lang == 'bn'
                   ? 'কাজটি সম্পন্ন হয়নি। অনুমতি দেখে আবার চেষ্টা করুন।'
-                  : 'Could not complete. Check permissions and retry.',
+                  : season(
+                    ref.read(stringsProvider).lang,
+                    'Could not complete. Check permissions and retry.',
+                  ),
             ),
           ),
         );
@@ -102,9 +107,9 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   ),
                   avatar: const Icon(Icons.share_outlined, size: 17),
                   label: UiCaption(switch (f) {
-                    RamadanFormat.today => bn ? 'আজকের কার্ড' : 'Today',
-                    RamadanFormat.month => bn ? 'ক্যালেন্ডার' : 'Calendar',
-                    RamadanFormat.story => bn ? 'স্টোরি' : 'Story',
+                    RamadanFormat.today => season(s.lang, 'Today'),
+                    RamadanFormat.month => season(s.lang, 'Calendar'),
+                    RamadanFormat.story => season(s.lang, 'Story'),
                     RamadanFormat.pdf => 'PDF',
                   }),
                   onPressed:
@@ -159,14 +164,14 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           child: ExpansionTile(
             key: const Key('meal_options'),
             leading: const Icon(Icons.notifications_outlined),
-            title: UiCaption(bn ? 'রমজানের রিমাইন্ডার' : 'Ramadan reminders'),
+            title: UiCaption(season(s.lang, 'Ramadan reminders')),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: UiCaption(
                   bn
                       ? 'রিমাইন্ডার হোমের শহর অনুযায়ী চলবে। ক্যালেন্ডারে আলাদা উপজেলা বেছে নিলে সময় ভিন্ন হতে পারে।'
-                      : 'Alerts use your home city. A separate calendar subdistrict may have different times.',
+                      : season(s.lang, 'Alerts follow the home city'),
                 ),
               ),
               for (final e in mealLeads.entries)
@@ -184,9 +189,9 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                           selected: (p.getInt('meal_${e.key}') ?? -1) == n,
                           label: UiCaption(
                             n < 0
-                                ? (bn ? 'বন্ধ' : 'Off')
+                                ? (season(s.lang, 'Off'))
                                 : n == 0
-                                ? (bn ? 'সময়মতো' : 'On time')
+                                ? (season(s.lang, 'On time'))
                                 : e.key == 'tara'
                                 ? (bn ? '${s.digits(n)} মিনিট পর' : '+$n min')
                                 : (bn ? '${s.digits(n)} মিনিট আগে' : '−$n min'),
@@ -218,7 +223,12 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                                           content: UiCaption(
                                             bn
                                                 ? 'ফোনের সেটিংসের কারণে দেরি হতে পারে'
-                                                : 'Your device may delay alerts.',
+                                                : season(
+                                                  ref
+                                                      .read(stringsProvider)
+                                                      .lang,
+                                                  'Your device may delay alerts.',
+                                                ),
                                           ),
                                         ),
                                       );
@@ -236,7 +246,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.menu_book),
-                title: UiCaption(bn ? 'খতমের পরিকল্পনা' : 'Khatam planner'),
+                title: UiCaption(season(s.lang, 'Khatam planner')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const KhatamScreen()),
               ),
@@ -244,7 +254,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 ListTile(
                   key: const Key('open_journal'),
                   leading: const Icon(Icons.calendar_month),
-                  title: UiCaption(bn ? 'আমার রমজান' : 'My Ramadan'),
+                  title: UiCaption(season(s.lang, 'My Ramadan')),
                   onTap:
                       () => open(
                         RamadanJournal(
@@ -259,24 +269,17 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 ),
               ListTile(
                 leading: const Icon(Icons.calculate_outlined),
-                title: UiCaption(
-                  bn ? 'যাকাতের আনুমানিক হিসাব' : 'Zakat estimate',
-                ),
+                title: UiCaption(season(s.lang, 'Zakat estimate')),
                 onTap: () => open(ZakatEstimate(bn)),
               ),
-              if (day >= 20)
-                ListTile(
-                  leading: const Icon(Icons.nights_stay),
-                  title: UiCaption(
-                    bn
-                        ? 'শেষ দশ রাতের দোয়ার তালিকা'
-                        : 'Personal duas for the final nights',
-                  ),
-                  onTap: () => open(const PersonalDuas()),
-                ),
               ExpansionTile(
                 title: UiCaption(
-                  bn ? 'আমার আমল ও জামাত' : 'My worship and congregation',
+                  bn
+                      ? 'আমার আমল ও জামাত'
+                      : season(
+                        ref.read(stringsProvider).lang,
+                        'My worship and congregation',
+                      ),
                 ),
                 children: [AmalCard(prefs: p, bn: bn)],
               ),
@@ -801,6 +804,12 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       method: _options.method,
       timeZone: _district?.timeZone,
     );
+    final afterDawn = !_now.isBefore(todayTimes.fajr);
+    final currentNight = todayHijri.day + (afterDawn ? 1 : 0);
+    final showNight =
+        isRamadan && currentNight >= 21 && currentNight <= calendar.length;
+    final nightStart = showNight ? calendar[currentNight - 2].maghrib : null;
+    final nightEnd = showNight ? calendar[currentNight - 1].fajr : null;
     final nextFajr =
         _now.isBefore(todayTimes.fajr) ? todayTimes.fajr : tomorrowTimes.fajr;
     final nextIftar =
@@ -911,7 +920,11 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                                 : (bn ? 'সম্ভাব্য শুরু' : 'Estimated start'),
                         value:
                             finalEvening
-                                ? UiCaption(bn ? 'ইফতার শেষ' : 'After iftar')
+                                ? UiCaption(
+                                  bn
+                                      ? 'ইফতার শেষ'
+                                      : season(strings.lang, 'After iftar'),
+                                )
                                 : isRamadan
                                 ? RamadanCountdownText(
                                   _countdown(target.difference(_now), strings),
@@ -945,6 +958,18 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               ],
             ),
           ),
+          if (nightStart != null &&
+              nightEnd != null &&
+              nightEnd.isAfter(nightStart))
+            NightPanel(
+              lang: strings.lang,
+              night: currentNight,
+              third: _time(
+                DailyPrayerTimes.tahajjudStart(nightStart, nightEnd),
+                strings,
+              ),
+              dawn: _time(nightEnd, strings),
+            ),
           const SizedBox(height: 15),
           _sectionTitle(
             icon: Icons.schedule_rounded,

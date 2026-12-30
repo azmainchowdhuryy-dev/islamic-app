@@ -1,3 +1,5 @@
+import '../../../core/localization/season.dart';
+import '../../ramadan/screens/season_tools.dart';
 import '../../ramadan/screens/ramadan_journal.dart';
 import '../../quran/screens/short_surahs_screen.dart' show KhatamScreen;
 import '../../../core/localization/noori_labels.dart';
@@ -1316,7 +1318,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         title: UiCaption(
                           lang == 'bn'
                               ? 'রমজান আসতে প্রায় ${s.digits(upcoming)} দিন'
-                              : 'Ramadan in about $upcoming days',
+                              : "${season(lang, 'Ramadan')} ≈ ${s.digits(upcoming)} ${season(lang, 'days')}",
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -1325,10 +1327,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         subtitle: UiCaption(
                           lang == 'bn'
                               ? 'ক্যালেন্ডার, শেয়ার ও রিমাইন্ডার'
-                              : 'Calendar, sharing and reminders',
+                              : season(lang, 'Calendar, sharing and reminders'),
                           style: const TextStyle(color: Color(0xffceecdf)),
                         ),
                       ),
+                    ),
+                  if (hijriDate.month == 10)
+                    ShawwalCard(
+                      key: ValueKey(hijriDate.year),
+                      prefs: ref.read(sharedPrefsProvider),
+                      year: hijriDate.year,
+                      day: hijriDate.day,
+                      lang: lang,
                     ),
                   if (hijriDate.month == 10 && hijriDate.day <= 7)
                     Card(
@@ -1337,7 +1347,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         title: UiCaption(
                           lang == 'bn'
                               ? 'শাওয়ালেও কুরআন পড়া চালিয়ে যান'
-                              : 'Continue reading in Shawwal',
+                              : season(lang, 'Continue reading in Shawwal'),
                         ),
                         onTap:
                             () => Navigator.of(context).push(
@@ -1354,7 +1364,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         title: UiCaption(
                           lang == 'bn'
                               ? 'রমজানের ব্যক্তিগত হিসাব'
-                              : 'Ramadan summary',
+                              : season(lang, 'Ramadan summary'),
                         ),
                         onTap: () {
                           final last = prayerDate(

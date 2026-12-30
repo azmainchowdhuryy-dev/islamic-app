@@ -163,6 +163,12 @@ for lang in ['bn','en']:
         page(lang,'ramadan',name,'<div class="directory">'+''.join(district_links)+'</div>',app=False)
         home.append(anchor(lang,'ramadan',name))
     if args.firebase:
+        name='রমজানে নূরী' if bn else 'Ramadan with Noori'
+        intro=('হোমে নিজের শহর বেছে নিন। আরও থেকে রমজান কর্নার খুলুন। সেহরি ও ইফতারের সময় স্থানীয় সময়সূচির সঙ্গে এবং তারিখ চাঁদ দেখার ঘোষণার সঙ্গে মিলিয়ে নিন।' if bn else 'Select your city on Home and open Ramadan Corner from More. Check times against your local calendar and dates against the moon sighting announcement.')
+        reading='আজকের পাঠ' if bn else 'Reading for today'
+        body=f'<p>{intro}</p><h2>{reading}</h2>'+anchor(lang,'quran/2/185','২:১৮৫' if bn else '2:185')+anchor(lang,'quran/97','সূরা আল-কদর' if bn else 'Al-Qadr')
+        page(lang,'ramadan',name,body,intro,app=False)
+        home.insert(1,anchor(lang,'ramadan',name))
         page(lang,'','নূরী' if bn else 'Noori',' '.join(home)+'</div>',app=False)
         continue
     home.append('<h2>'+('শিক্ষা' if bn else 'Guides')+'</h2>')

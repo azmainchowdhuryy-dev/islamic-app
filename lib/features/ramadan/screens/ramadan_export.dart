@@ -1,3 +1,4 @@
+import '../../../core/localization/season.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -98,7 +99,7 @@ Future<Uint8List> renderRamadan({
   c.drawCircle(const Offset(86, 76), 33, Paint()..color = gold);
   c.drawCircle(const Offset(100, 65), 30, Paint()..color = green);
   line(
-    'N O O R I    /    ${bn ? "রমজান" : "RAMADAN"}  ${d(year)}',
+    'N O O R I    /    ${bn ? "রমজান" : season(strings.lang, "Ramadan")}  ${d(year)}',
     540,
     70,
     34,
@@ -119,8 +120,8 @@ Future<Uint8List> renderRamadan({
     );
   }
   final headings = [
-    bn ? 'রোজা' : 'Day',
-    bn ? 'তারিখ' : 'Date',
+    bn ? 'রোজা' : season(strings.lang, 'Day'),
+    bn ? 'তারিখ' : season(strings.lang, 'Date'),
     mealName('end', strings.lang),
     mealName('iftar', strings.lang),
   ];
@@ -190,7 +191,7 @@ Future<Uint8List> renderRamadan({
   }
   final bottom = h.toDouble();
   line(
-    '24h   ·   ${bn ? "গণনাপদ্ধতি" : "Calculation"}  $method',
+    '24h   ·   ${bn ? "গণনাপদ্ধতি" : season(strings.lang, "Calculation")}  $method',
     394,
     bottom - 198,
     27,
@@ -200,7 +201,7 @@ Future<Uint8List> renderRamadan({
   line(
     bn
         ? 'স্থানীয় সময়সূচি ও চাঁদ দেখার ঘোষণার সঙ্গে মিলিয়ে নিন।'
-        : 'Check local timings and moon sighting.',
+        : season(strings.lang, 'Check local timings and moon sighting.'),
     394,
     bottom - 140,
     25,
@@ -208,7 +209,9 @@ Future<Uint8List> renderRamadan({
     color: mint,
   );
   line(
-    bn ? 'Google Play থেকে Noori ডাউনলোড করুন' : 'Get Noori on Google Play',
+    bn
+        ? 'Google Play থেকে Noori ডাউনলোড করুন'
+        : season(strings.lang, 'Get Noori on Google Play'),
     394,
     bottom - 73,
     31,
