@@ -1,3 +1,4 @@
+import '../services/ramadan_readings.dart';
 import '../../../core/localization/noori_labels.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,11 +46,13 @@ class NoorDailyAyah extends ConsumerWidget {
     required this.date,
     required this.language,
     this.specialDay,
+    this.ramadanDay,
   });
 
   final DateTime date;
   final String language;
   final SpecialDayReading? specialDay;
+  final int? ramadanDay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,10 +60,15 @@ class NoorDailyAyah extends ConsumerWidget {
         translationSources.containsKey(language)
             ? ref.watch(_dailyTranslation((language, surah, ayah))).valueOrNull
             : null;
-    final day = specialDay;
-    final specialVerse = day?.ayah;
+    final campaign = ramadanAyah(ramadanDay ?? 0);
+    final day = campaign == null ? specialDay : SpecialDayReading.ramadan;
+    final specialVerse = campaign ?? day?.ayah;
     if (day != null && specialVerse != null) {
       final bn = language == 'bn';
+      final heading =
+          campaign == null
+              ? day.label(language)
+              : '${day.label(language)} ${localizeDigits(ramadanDay.toString(), language)}';
       final citation = localizeDigits(
         '${specialVerse.surah}:${specialVerse.verse}',
         language,
@@ -72,7 +80,7 @@ class NoorDailyAyah extends ConsumerWidget {
         key: const Key('home_daily_ayah'),
         illustration: 'assets/images/noor_home_ayah_lantern.webp',
         title:
-            '${bn ? 'আজকের আয়াত' : extraLabel(language, 'Daily Ayah')} · ${day.label(language)}',
+            '${bn ? 'আজকের আয়াত' : extraLabel(language, 'Daily Ayah')} · $heading',
         text:
             bn ? specialVerse.summaryBn : translated ?? specialVerse.summaryEn,
         source: source,
@@ -201,6 +209,22 @@ class _SpecialAyahScreen extends StatelessWidget {
                       height: 1.6,
                     ),
                   ),
+                  if (day == SpecialDayReading.ramadan) ...[
+                    const Divider(height: 28),
+                    NooriText(
+                      bn ? 'প্রেক্ষাপট' : 'Context',
+                      style: const TextStyle(color: noorGold),
+                    ),
+                    NooriText(
+                      bn ? ayah.summaryBn : ayah.summaryEn,
+                      style: const TextStyle(color: noorIvory, height: 1.6),
+                    ),
+                    TextButton(
+                      onPressed:
+                          () => openAyahN(context, ayah.surah, ayah.verse),
+                      child: NooriText(bn ? 'কুরআনে পড়ুন' : 'Read in Quran'),
+                    ),
+                  ],
                 ],
               ),
             ),
