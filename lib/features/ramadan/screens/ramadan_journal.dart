@@ -1,3 +1,5 @@
+import '../../../shared/widgets/noor_season_panel.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
 import '../../../core/localization/season.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,18 +52,18 @@ class _JournalState extends State<RamadanJournal> {
     final date = prayerDate(widget.first, index);
     final n = s.digits;
     return Scaffold(
-      appBar: AppBar(
-        title: UiCaption(bn ? 'আমার রমজান' : season(widget.lang, 'My Ramadan')),
+      backgroundColor:
+          Theme.of(context).brightness == Brightness.dark ? noorEmerald : null,
+      appBar: noorMasthead(
+        title: bn ? 'আমার রমজান' : season(widget.lang, 'My Ramadan'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: const Color(0xff0b4439),
-              borderRadius: BorderRadius.circular(22),
-            ),
+          NoorSeasonPanel(
+            featured: true,
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -75,7 +77,7 @@ class _JournalState extends State<RamadanJournal> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const Divider(color: Color(0x66ffda81), height: 20),
                 for (final row in [
                   (
                     bn ? 'নামাজ' : season(widget.lang, 'Prayers'),
@@ -135,7 +137,8 @@ class _JournalState extends State<RamadanJournal> {
                 ? 'শুধু আপনার সংরক্ষিত তথ্য দেখানো হচ্ছে। কোনো ঘর ফাঁকা থাকলে ধরে নেওয়া হবে না যে আপনি আমল করেননি।'
                 : season(widget.lang, 'Saved entries only'),
           ),
-          Card(
+          NoorSeasonPanel(
+            margin: const EdgeInsets.symmetric(vertical: 14),
             child: Column(
               children: [
                 Row(
@@ -164,8 +167,14 @@ class _JournalState extends State<RamadanJournal> {
                     ),
                   ],
                 ),
+                const Divider(height: 1, color: Color(0x77cba96c)),
                 for (final e in items.entries)
                   CheckboxListTile(
+                    activeColor: seasonInk(context),
+                    checkColor:
+                        Theme.of(context).brightness == Brightness.dark
+                            ? noorEmerald
+                            : noorIvory,
                     title: NooriText(e.value),
                     value: read(index).contains(e.key),
                     onChanged:
@@ -194,6 +203,11 @@ class _JournalState extends State<RamadanJournal> {
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xff10543d),
+              foregroundColor: noorGold,
+              side: seasonLine,
+              minimumSize: const Size(0, 48),
+              shape: seasonPill,
               textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 15),
             ),
             onPressed:
@@ -250,21 +264,32 @@ class _EstimateState extends State<ZakatEstimate> {
               season(lang, 'Applicable rate (%)'),
             ];
     return Scaffold(
-      appBar: AppBar(
-        title: UiCaption(
-          bn ? 'যাকাতের আনুমানিক হিসাব' : season(lang, 'Zakat estimate'),
-        ),
+      backgroundColor:
+          Theme.of(context).brightness == Brightness.dark ? noorEmerald : null,
+      appBar: noorMasthead(
+        title: bn ? 'যাকাতের আনুমানিক হিসাব' : season(lang, 'Zakat estimate'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          UiCaption(
-            bn
-                ? 'একই মুদ্রায় পরিমাণ লিখুন। সম্পদের ধরন, সময়কাল, নিসাব ও হার আলেমের সঙ্গে মিলিয়ে নিন। এটি শুধু আপনার দেওয়া সংখ্যার হিসাব।'
-                : season(
-                  lang,
-                  'Use one currency. Confirm nisab and rate with a scholar.',
+          NoorSeasonPanel(
+            featured: true,
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.calculate_outlined, color: noorGold, size: 30),
+                const SizedBox(height: 10),
+                UiCaption(
+                  bn
+                      ? 'একই মুদ্রায় পরিমাণ লিখুন। সম্পদের ধরন, সময়কাল, নিসাব ও হার আলেমের সঙ্গে মিলিয়ে নিন। এটি শুধু আপনার দেওয়া সংখ্যার হিসাব।'
+                      : season(
+                        lang,
+                        'Use one currency. Confirm nisab and rate with a scholar.',
+                      ),
                 ),
+              ],
+            ),
           ),
           for (int i = 0; i < 3; i++)
             Padding(
@@ -274,23 +299,52 @@ class _EstimateState extends State<ZakatEstimate> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
+                  filled: true,
+                  fillColor:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xff0b3c30)
+                          : const Color(0xfffffdf6),
+                  prefixIcon: Icon(
+                    [
+                      Icons.account_balance_wallet_outlined,
+                      Icons.balance,
+                      Icons.percent,
+                    ][i],
+                    color: seasonInk(context),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: seasonLine,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: seasonInk(context), width: 2),
+                  ),
                   labelText: labels[i],
                 ),
                 onChanged: (v) => setState(() => fields[i] = v),
               ),
             ),
           const SizedBox(height: 24),
-          NooriText(
-            value == null
-                ? (bn
-                    ? 'তিনটি ঘরেই সঠিক সংখ্যা লিখুন'
-                    : season(lang, 'Enter three valid amounts'))
-                : (bn ? 'আনুমানিক পরিমাণ  ' : season(lang, 'Estimate') + '  ') +
-                    AppStrings(
-                      bn ? 'bn' : 'en',
-                    ).digits(value.toStringAsFixed(2)),
-            style: Theme.of(context).textTheme.titleLarge,
+          NoorSeasonPanel(
+            padding: const EdgeInsets.all(18),
+            child: NooriText(
+              value == null
+                  ? (bn
+                      ? 'তিনটি ঘরেই সঠিক সংখ্যা লিখুন'
+                      : season(lang, 'Enter three valid amounts'))
+                  : (bn
+                          ? 'আনুমানিক পরিমাণ  '
+                          : season(lang, 'Estimate') + '  ') +
+                      AppStrings(
+                        bn ? 'bn' : 'en',
+                      ).digits(value.toStringAsFixed(2)),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: value == null ? 16 : 22,
+                color: seasonInk(context),
+              ),
+            ),
           ),
         ],
       ),

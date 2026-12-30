@@ -1,3 +1,4 @@
+import '../../../shared/widgets/noor_season_panel.dart';
 import '../../../core/localization/season.dart';
 import '../../ramadan/screens/season_tools.dart';
 import '../../ramadan/screens/ramadan_journal.dart';
@@ -1301,9 +1302,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ),
                   if (upcoming != null && upcoming > 1 && upcoming <= 30)
-                    Card(
+                    NoorSeasonPanel(
+                      featured: true,
                       margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      color: const Color(0xff0c483b),
+
                       child: ListTile(
                         key: const Key('prepare_ramadan'),
                         onTap: openRamadanCorner,
@@ -1341,8 +1343,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       lang: lang,
                     ),
                   if (hijriDate.month == 10 && hijriDate.day <= 7)
-                    Card(
+                    NoorSeasonPanel(
+                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                       child: ListTile(
+                        trailing: const Icon(Icons.chevron_right),
                         leading: const Icon(Icons.menu_book),
                         title: UiCaption(
                           lang == 'bn'
@@ -1358,8 +1362,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ),
                   if (hijriDate.month == 10)
-                    Card(
+                    NoorSeasonPanel(
+                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                       child: ListTile(
+                        trailing: const Icon(Icons.chevron_right),
                         leading: const Icon(Icons.calendar_month),
                         title: UiCaption(
                           lang == 'bn'

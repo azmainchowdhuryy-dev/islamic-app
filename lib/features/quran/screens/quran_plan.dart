@@ -199,14 +199,16 @@ class _KhatamState extends State<KhatamScreen> {
     String n(Object v) => bn ? toBengaliDigits('$v') : '$v';
     int count(String key) => p?.getStringList('${key}_$day')?.length ?? 0;
     return Scaffold(
-      appBar: AppBar(title: companionTitle(planTitle(c))),
+      backgroundColor:
+          Theme.of(c).brightness == Brightness.dark ? noorEmerald : null,
+      appBar: noorMasthead(title: planTitle(c)),
       body:
           p == null || busy
               ? const Center(child: CircularProgressIndicator())
               : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Card(
+                  NoorSeasonPanel(
                     child: Padding(
                       padding: const EdgeInsets.all(18),
                       child: Column(
@@ -214,7 +216,10 @@ class _KhatamState extends State<KhatamScreen> {
                         children: [
                           UiCaption(
                             trN(c, 'আজকের তিলাওয়াত', 'Today'),
-                            style: Theme.of(c).textTheme.titleLarge,
+                            style: Theme.of(c).textTheme.titleLarge?.copyWith(
+                              color: seasonInk(c),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           NooriText(
@@ -239,7 +244,7 @@ class _KhatamState extends State<KhatamScreen> {
                     ),
                   ),
                   if (k != null) ...[
-                    Card(
+                    NoorSeasonPanel(
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Column(
@@ -253,7 +258,10 @@ class _KhatamState extends State<KhatamScreen> {
                                     'আজকের লক্ষ্য · ${n(k.today)}/${n(k.goal)} পৃষ্ঠা',
                                     'Today · ${k.today}/${k.goal} pages',
                                   ),
-                              style: Theme.of(c).textTheme.titleLarge,
+                              style: Theme.of(c).textTheme.titleLarge?.copyWith(
+                                color: seasonInk(c),
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             const SizedBox(height: 14),
                             LinearProgressIndicator(value: k.completed / 604),
@@ -312,27 +320,40 @@ class _KhatamState extends State<KhatamScreen> {
                     trN(c, 'নতুন পরিকল্পনা', 'New plan'),
                     style: Theme.of(c).textTheme.titleMedium,
                   ),
-                  Wrap(
-                    spacing: 10,
-                    children: [
-                      for (final i in [10, 15, 30, 60, 90, 180])
+                  NoorSeasonPanel(
+                    padding: const EdgeInsets.all(14),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final i in [10, 15, 30, 60, 90, 180])
+                          ActionChip(
+                            side: seasonLine,
+                            shape: seasonPill,
+                            backgroundColor: noorEmerald,
+                            labelStyle: const TextStyle(
+                              fontFamily: 'Roboto',
+                              color: noorIvory,
+                              fontSize: 14,
+                            ),
+                            label: NooriText(
+                              '${n(i)} ${trN(c, "দিন", "days")}',
+                            ),
+                            onPressed: () => start(i),
+                          ),
                         ActionChip(
+                          side: seasonLine,
+                          shape: seasonPill,
+                          backgroundColor: noorEmerald,
                           labelStyle: const TextStyle(
                             fontFamily: 'Roboto',
+                            color: noorIvory,
                             fontSize: 14,
                           ),
-                          label: NooriText('${n(i)} ${trN(c, "দিন", "days")}'),
-                          onPressed: () => start(i),
+                          label: UiCaption(trN(c, 'নিজে ঠিক করুন', 'Custom')),
+                          onPressed: () => start(null),
                         ),
-                      ActionChip(
-                        labelStyle: const TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 14,
-                        ),
-                        label: UiCaption(trN(c, 'নিজে ঠিক করুন', 'Custom')),
-                        onPressed: () => start(null),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),

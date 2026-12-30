@@ -1,3 +1,5 @@
+import '../../../shared/widgets/noor_season_panel.dart';
+import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/localization/season.dart';
@@ -34,7 +36,7 @@ class _ShawwalState extends State<ShawwalCard> {
             .toSet();
     final count = saved.where((n) => n <= widget.day).length;
     final d = AppStrings(widget.lang).digits;
-    return Card(
+    return NoorSeasonPanel(
       margin: const EdgeInsets.all(12),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -46,14 +48,31 @@ class _ShawwalState extends State<ShawwalCard> {
                 Expanded(
                   child: NooriText(
                     season(widget.lang, 'Six fasts of Shawwal'),
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: TextStyle(
+                      color: seasonInk(context),
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                NooriText('${d(count)} / ${d(6)}'),
+                NooriText(
+                  '${d(count)} / ${d(6)}',
+                  style: TextStyle(
+                    color: seasonInk(context),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
-            LinearProgressIndicator(value: (count / 6).clamp(0, 1).toDouble()),
+            LinearProgressIndicator(
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(8),
+              color: seasonInk(context),
+              backgroundColor: const Color(0x5576aa94),
+              value: (count / 6).clamp(0, 1).toDouble(),
+            ),
             const SizedBox(height: 12),
             NooriText(season(widget.lang, 'Select completed days after Eid')),
             Wrap(
@@ -61,9 +80,22 @@ class _ShawwalState extends State<ShawwalCard> {
               children: [
                 for (int i = 2; i <= widget.day; i++)
                   FilterChip(
+                    side: seasonLine,
+                    shape: seasonPill,
+                    selectedColor: noorGold,
+                    checkmarkColor: noorEmerald,
+                    backgroundColor:
+                        Theme.of(context).brightness == Brightness.light
+                            ? Colors.white
+                            : const Color(0xff0b382e),
                     key: Key('shawwal_$i'),
                     label: NooriText(d(i)),
-                    labelStyle: const TextStyle(fontFamily: 'Roboto'),
+                    labelStyle: TextStyle(
+                      fontFamily: 'Roboto',
+                      fontWeight: FontWeight.bold,
+                      color:
+                          saved.contains(i) ? noorEmerald : seasonInk(context),
+                    ),
                     selected: saved.contains(i),
                     onSelected:
                         busy || (!saved.contains(i) && saved.length >= 6)
@@ -90,6 +122,7 @@ class _ShawwalState extends State<ShawwalCard> {
             ),
             NooriText(
               widget.lang == 'bn' ? 'সহিহ মুসলিম ১১৬৪ক' : 'Sahih Muslim 1164a',
+              style: TextStyle(color: seasonInk(context), fontSize: 13),
             ),
           ],
         ),
@@ -117,14 +150,7 @@ class NightPanel extends StatelessWidget {
       key: const Key('last_nights'),
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xff101732), Color(0xff29375c), Color(0xff154545)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+      decoration: seasonSurface(mosque: true),
       child: DefaultTextStyle(
         style: const TextStyle(
           fontFamily: 'Roboto',
@@ -170,7 +196,9 @@ class NightPanel extends StatelessWidget {
                 ])
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
+                      side: seasonLine,
+                      backgroundColor: const Color(0x99052e21),
+                      foregroundColor: noorGold,
                       textStyle: const TextStyle(fontFamily: 'Roboto'),
                     ),
                     onPressed: () => open(pair.$2),
@@ -182,6 +210,7 @@ class NightPanel extends StatelessWidget {
               lang == 'bn'
                   ? 'সূরা আল-কদর ৯৭ • সহিহ বুখারি ২০১৭'
                   : 'Quran 97 · Sahih al-Bukhari 2017',
+              style: const TextStyle(color: noorGold, fontSize: 13),
             ),
           ],
         ),

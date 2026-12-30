@@ -1,3 +1,4 @@
+import '../../../shared/widgets/noor_season_panel.dart';
 import '../../../core/localization/season.dart';
 import 'season_tools.dart';
 import 'ramadan_journal.dart';
@@ -95,74 +96,122 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final f in RamadanFormat.values)
-              if (f != RamadanFormat.today || day > 0)
-                ActionChip(
-                  labelStyle: const TextStyle(
-                    fontFamily: 'Roboto',
-                    fontSize: 14,
-                  ),
-                  avatar: const Icon(Icons.share_outlined, size: 17),
-                  label: UiCaption(switch (f) {
-                    RamadanFormat.today => season(s.lang, 'Today'),
-                    RamadanFormat.month => season(s.lang, 'Calendar'),
-                    RamadanFormat.story => season(s.lang, 'Story'),
-                    RamadanFormat.pdf => 'PDF',
-                  }),
-                  onPressed:
-                      _busy
-                          ? null
-                          : () => _run(() async {
-                            final source =
-                                'RAMADAN_${_hijri(_ramadanCalendar.first.date).year}_${f.name}';
-                            final bytes = await renderRamadan(
-                              rows: [
-                                for (final v in _ramadanCalendar)
-                                  (
-                                    date: v.date,
-                                    fajr: v.fajr,
-                                    maghrib: v.maghrib,
-                                  ),
-                              ],
-                              place: [
-                                if (_upazila != null) _upazila!.name(s.lang),
-                                _district?.name(s.lang) ?? widget.cityName,
-                              ].join(', '),
-                              method: _options.method.name,
-                              strings: s,
-                              format: f,
-                              year: _hijri(_ramadanCalendar.first.date).year,
-                              day: day,
-                              source: source,
-                            );
-                            if (!mounted) return;
-                            final pdf = f == RamadanFormat.pdf;
-                            await SharePlus.instance.share(
-                              ShareParams(
-                                files: [
-                                  XFile.fromData(
-                                    bytes,
-                                    mimeType:
-                                        pdf ? 'application/pdf' : 'image/png',
-                                  ),
-                                ],
-                                fileNameOverrides: [
-                                  'Noori-${f.name}.${pdf ? "pdf" : "png"}',
-                                ],
-                                text: ramadanLink(source),
-                              ),
-                            );
-                          }),
-                ),
-          ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final wide =
+                box.maxWidth >= 345 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 18;
+            final columns =
+                wide ? (day > 0 ? 2 : (box.maxWidth >= 500 ? 3 : 1)) : 1;
+            final width = (box.maxWidth - 8 * (columns - 1)) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final f in RamadanFormat.values)
+                  if (f != RamadanFormat.today || day > 0)
+                    SizedBox(
+                      width: width,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: noorIvory,
+                          backgroundColor: const Color(0xff0b4434),
+                          side: seasonLine,
+                          shape: seasonPill,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                            horizontal: 8,
+                          ),
+                          minimumSize: const Size(0, 46),
+                          textStyle: const TextStyle(
+                            fontFamily: 'Roboto',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                        icon: Icon(
+                          switch (f) {
+                            RamadanFormat.today => Icons.share_outlined,
+                            RamadanFormat.month =>
+                              Icons.calendar_month_outlined,
+                            RamadanFormat.story => Icons.photo_library_outlined,
+                            RamadanFormat.pdf => Icons.picture_as_pdf_outlined,
+                          },
+                          color: noorGold,
+                          size: 19,
+                        ),
+                        label: UiCaption(switch (f) {
+                          RamadanFormat.today => season(s.lang, 'Today'),
+                          RamadanFormat.month => season(s.lang, 'Calendar'),
+                          RamadanFormat.story => season(s.lang, 'Story'),
+                          RamadanFormat.pdf => 'PDF',
+                        }),
+                        onPressed:
+                            _busy
+                                ? null
+                                : () => _run(() async {
+                                  final source =
+                                      'RAMADAN_${_hijri(_ramadanCalendar.first.date).year}_${f.name}';
+                                  final bytes = await renderRamadan(
+                                    rows: [
+                                      for (final v in _ramadanCalendar)
+                                        (
+                                          date: v.date,
+                                          fajr: v.fajr,
+                                          maghrib: v.maghrib,
+                                        ),
+                                    ],
+                                    place: [
+                                      if (_upazila != null)
+                                        _upazila!.name(s.lang),
+                                      _district?.name(s.lang) ??
+                                          widget.cityName,
+                                    ].join(', '),
+                                    method: _options.method.name,
+                                    strings: s,
+                                    format: f,
+                                    year:
+                                        _hijri(
+                                          _ramadanCalendar.first.date,
+                                        ).year,
+                                    day: day,
+                                    source: source,
+                                  );
+                                  if (!mounted) return;
+                                  final pdf = f == RamadanFormat.pdf;
+                                  await SharePlus.instance.share(
+                                    ShareParams(
+                                      files: [
+                                        XFile.fromData(
+                                          bytes,
+                                          mimeType:
+                                              pdf
+                                                  ? 'application/pdf'
+                                                  : 'image/png',
+                                        ),
+                                      ],
+                                      fileNameOverrides: [
+                                        'Noori-${f.name}.${pdf ? "pdf" : "png"}',
+                                      ],
+                                      text: ramadanLink(source),
+                                    ),
+                                  );
+                                }),
+                      ),
+                    ),
+              ],
+            );
+          },
         ),
+        const SizedBox(height: 6),
         if (_busy) const LinearProgressIndicator(),
-        Card(
+        NoorSeasonPanel(
           child: ExpansionTile(
             key: const Key('meal_options'),
+            collapsedIconColor: seasonInk(context),
+            iconColor: seasonInk(context),
+            shape: const Border(),
+            collapsedShape: const Border(),
             leading: const Icon(Icons.notifications_outlined),
             title: UiCaption(season(s.lang, 'Ramadan reminders')),
             children: [
@@ -182,7 +231,16 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                     children: [
                       for (final n in [-1, ...e.value])
                         ChoiceChip(
-                          labelStyle: const TextStyle(
+                          shape: seasonPill,
+                          side: seasonLine,
+                          selectedColor: noorGold,
+                          checkmarkColor: noorEmerald,
+                          backgroundColor: const Color(0xff0b4434),
+                          labelStyle: TextStyle(
+                            color:
+                                (p.getInt('meal_${e.key}') ?? -1) == n
+                                    ? noorEmerald
+                                    : noorIvory,
                             fontFamily: 'Roboto',
                             fontSize: 14,
                           ),
@@ -241,7 +299,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
             ],
           ),
         ),
-        Card(
+        NoorSeasonPanel(
           child: Column(
             children: [
               ListTile(
@@ -252,6 +310,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               ),
               if (day > 0)
                 ListTile(
+                  trailing: const Icon(Icons.chevron_right),
                   key: const Key('open_journal'),
                   leading: const Icon(Icons.calendar_month),
                   title: UiCaption(season(s.lang, 'My Ramadan')),
@@ -269,10 +328,16 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                 ),
               ListTile(
                 leading: const Icon(Icons.calculate_outlined),
+                trailing: const Icon(Icons.chevron_right),
                 title: UiCaption(season(s.lang, 'Zakat estimate')),
                 onTap: () => open(ZakatEstimate(bn)),
               ),
               ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                collapsedIconColor: seasonInk(context),
+                iconColor: seasonInk(context),
+                leading: const Icon(Icons.checklist_rounded),
                 title: UiCaption(
                   bn
                       ? 'আমার আমল ও জামাত'
@@ -1053,8 +1118,15 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               ),
             )
           else
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: seasonEdge, width: 1.3),
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Material(
                 color: const Color(0xFF0B392C),
                 child: Column(

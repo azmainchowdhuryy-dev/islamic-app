@@ -1,3 +1,4 @@
+import '../../../shared/widgets/noor_season_panel.dart';
 import '../../settings/screens/reading_month.dart' show readingLabel;
 import '../../../shared/widgets/companion.dart';
 import '../../../core/services/companion_schedule.dart' show numericInput;
