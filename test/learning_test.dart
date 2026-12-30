@@ -56,15 +56,23 @@ void main() {
       }
     },
   );
-  testWidgets('Offline verse with all translations', (t) async {
-    await t.runAsync(() async {
-      for (final lang in learningLocales) {
-        final v = await readVerse('1:1', lang);
-        expect(v.$1, isNotEmpty);
-        if (lang != 'ar') expect(v.$2, isNotEmpty, reason: lang);
+
+  test('Arabic text stays unchanged across all offline languages', () async {
+    final refs =
+        readings
+            .expand((x) => x.references)
+            .where((x) => int.tryParse(x.split(':').first) != null)
+            .toSet();
+    final seen = <String, String>{};
+    for (final l in learningLocales) {
+      for (final r in refs) {
+        final v = await readVerse(r, l);
+        expect(v.$1.trim(), isNotEmpty, reason: '$l $r');
+        expect(seen.putIfAbsent(r, () => v.$1), v.$1, reason: '$l $r');
+        if (l != 'ar') expect(v.$2.trim(), isNotEmpty, reason: '$l $r');
       }
-    });
-  });
+    }
+  }, timeout: const Timeout(Duration(minutes: 4)));
   setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets('Search, sources, bookmarks and resume', (t) async {
     await t.pumpWidget(const MaterialApp(home: LearningLibrary()));

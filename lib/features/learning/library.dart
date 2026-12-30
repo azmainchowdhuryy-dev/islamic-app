@@ -246,9 +246,11 @@ class _LibraryState extends State<LearningLibrary> {
           section == 'saved' && (prefs?.getBool('learn.star.${x.id}') ?? false),
     );
     final filtered = all.where(
-      (x) => '${sections[x.section]} ${x.title} ${x.note} ${x.refs}'
-          .toLowerCase()
-          .contains(query),
+      (x) =>
+          query.isEmpty ||
+          normalizeAyahQuery(
+            '${sections[x.section]} ${x.title} ${x.note} ${x.refs}',
+          ).contains(query),
     );
     final last =
         all.where((x) => x.id == prefs?.getString('learn.last')).firstOrNull;
@@ -304,7 +306,7 @@ class _LibraryState extends State<LearningLibrary> {
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 32),
           children: [
             TextField(
-              onChanged: (s) => setState(() => query = s.trim().toLowerCase()),
+              onChanged: (s) => setState(() => query = normalizeAyahQuery(s)),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
                 hintText: _t(c, _search),
@@ -419,7 +421,9 @@ class _LibraryState extends State<LearningLibrary> {
               for (final item
                   in section == 'names'
                       ? (entries
-                          .where((x) => x.title.toLowerCase().contains(query))
+                          .where(
+                            (x) => normalizeAyahQuery(x.title).contains(query),
+                          )
                           .toList()
                         ..sort(
                           (a, b) => a.label(lang).compareTo(b.label(lang)),
@@ -642,12 +646,48 @@ class _VerseState extends State<_VerseBody> {
   );
 }
 
+// Adjacent verses share one decode, including when widgets mount together.
+typedef _Chapter = (ShortSurah, List<(String, String)>?);
+final _chapters = <(int, String), Future<_Chapter>>{};
+Future<_Chapter> _decodeChapter(int number, String lang) async {
+  final chapter = await loadSurahByNumber(number);
+  if (lang == 'en') {
+    final translated = await loadEnglishTranslationForSurah(chapter);
+    if (translated.number != number ||
+        translated.verses.length != chapter.verses.length) {
+      throw const FormatException('English chapter mismatch');
+    }
+    return (
+      chapter,
+      [
+        for (final v in translated.verses)
+          (v.translationEn!, v.translationNotesEn ?? ''),
+      ],
+    );
+  }
+  final extra =
+      const {'ar', 'bn'}.contains(lang)
+          ? null
+          : (await loadExtraMeanings(lang, [number]))[number]!;
+  return (chapter, extra);
+}
+
 Future<(String, String, String)> readVerse(String ref, String lang) async {
   final n = ref.split(':').map(int.parse).toList();
-  var chapter = await loadSurahByNumber(n.first);
-  if (lang == 'en') {
-    chapter = await loadEnglishTranslationForSurah(chapter);
+  final key = (n.first, lang);
+  final pending = _chapters.putIfAbsent(
+    key,
+    () => _decodeChapter(n.first, lang),
+  );
+  if (_chapters.length > 6) _chapters.remove(_chapters.keys.first);
+  late _Chapter loaded;
+  try {
+    loaded = await pending;
+  } catch (_) {
+    if (identical(_chapters[key], pending)) _chapters.remove(key);
+    rethrow;
   }
+  final (chapter, extra) = loaded;
   final v = chapter.verses[n.last - 1];
   if (v.number != n.last || chapter.number != n.first) {
     throw const FormatException('Verse mismatch');
@@ -658,9 +698,7 @@ Future<(String, String, String)> readVerse(String ref, String lang) async {
   if (lang == 'bn') {
     return (v.arabic, v.translation, v.translationNotes);
   }
-  if (lang == 'en') {
-    return (v.arabic, v.translationEn!, v.translationNotesEn ?? '');
-  }
-  final tr = (await loadExtraMeanings(lang, [n.first]))[n.first]![n.last - 1];
+
+  final tr = extra![n.last - 1];
   return (v.arabic, tr.$1, tr.$2);
 }
