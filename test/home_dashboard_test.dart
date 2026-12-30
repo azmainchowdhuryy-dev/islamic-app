@@ -1,4 +1,5 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart' show AndroidFlutterLocalNotificationsPlugin;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidFlutterLocalNotificationsPlugin;
 import 'dart:convert';
 import 'dart:io';
 
@@ -849,9 +850,16 @@ void main() {
       await _pumpMainShell(tester);
       final home = find.byKey(const Key('home_main_scroll_view'));
       final shortcut = find.byKey(Key(key));
-      await tester.drag(home, const Offset(0, -240));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      // Seasonal cards change the distance to the shortcut grid.
+      for (
+        var step = 0;
+        step < 10 && shortcut.hitTestable().evaluate().isEmpty;
+        step++
+      ) {
+        await tester.drag(home, const Offset(0, -180));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
       await tester.tap(shortcut.hitTestable());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -1013,13 +1021,6 @@ void main() {
         ],
       },
     );
-    final grid = find.byKey(const Key('home_feature_grid'));
-    expect(
-      (tester.widget<GridView>(grid).childrenDelegate
-              as SliverChildListDelegate)
-          .children,
-      isEmpty,
-    );
     final restore = find.byKey(const Key('home_restore_shortcuts'));
     final scrollable =
         find
@@ -1029,13 +1030,20 @@ void main() {
             )
             .first;
     await tester.scrollUntilVisible(restore, 200, scrollable: scrollable);
+    final grid = find.byKey(const Key('home_feature_grid'));
+    expect(
+      (tester.widget<GridView>(grid).childrenDelegate
+              as SliverChildListDelegate)
+          .children,
+      isEmpty,
+    );
     expect(restore, findsOneWidget);
   });
 
   testWidgets('Home keeps the mosque unobstructed and groups separated', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 2200);
+    tester.view.physicalSize = const Size(400, 3200);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 26);
     addTearDown(tester.view.resetPhysicalSize);
@@ -1043,6 +1051,7 @@ void main() {
     addTearDown(tester.view.resetPadding);
     await _pumpMainShell(
       tester,
+      clock: () => DateTime.utc(2026, 12, 30, 6),
       dailyChapters:
           ((jsonDecode(File('assets/data/short_surahs.json').readAsStringSync())
                       as Map<String, dynamic>)['surahs']
@@ -1059,6 +1068,7 @@ void main() {
       ],
     );
 
+    expect(find.byKey(const Key('countdown_calendar')), findsOneWidget);
     Rect bounds(String key) => tester.getRect(find.byKey(Key(key)));
     final header = bounds('home_header_panel');
     final location = bounds('home_location_chip');
