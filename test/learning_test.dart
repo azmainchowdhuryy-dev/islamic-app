@@ -1,0 +1,131 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamic_app/features/learning/library.dart';
+import 'package:islamic_app/features/learning/lessons.dart';
+
+void main() {
+  test('Unique readings, localized labels and valid offline references', () {
+    expect(readings.map((r) => r.id).toSet().length, readings.length);
+    expect(readings.where((x) => x.section == 'prophets').length, 25);
+    final chapters = <String, dynamic>{};
+    for (final f in Directory(
+      'assets/data',
+    ).listSync().whereType<File>().where((f) => f.path.contains('mushaf_'))) {
+      chapters.addAll(
+        jsonDecode(utf8.decode(gzip.decode(f.readAsBytesSync())))
+            as Map<String, dynamic>,
+      );
+    }
+    for (final label in [
+      libraryTitle,
+      sourcesTitle,
+      ...sections.values,
+      for (final r in readings)
+        if (r.note.isNotEmpty) r.note,
+      ...readings.map((x) => x.title),
+    ]) {
+      expect(label.split('|'), hasLength(9));
+      for (final lang in learningLocales) {
+        expect(localLesson(label, lang).trim(), isNotEmpty);
+      }
+    }
+    for (final x in readings) {
+      expect(sections.containsKey(x.section), true);
+      for (final r in x.references) {
+        if (RegExp(r'^(bukhari|muslim):[1-9]\d*[a-z]?$').hasMatch(r)) continue;
+        final a = r.split(':');
+        final verse = chapters[a.first]['verses'][int.parse(a.last) - 1];
+        expect(verse['number'], int.parse(a.last));
+        expect(verse['arabic'], isNotEmpty);
+      }
+    }
+  });
+  test(
+    'Prayer order has two prostrations in each unit and one final sitting',
+    () {
+      for (final count in dailyUnits) {
+        final seq = prayerSequence(count);
+        for (final step in [2, 3, 4, 5, 6, 7]) {
+          expect(seq.where((x) => x == step).length, count);
+        }
+        expect(seq.where((x) => x == 10).length, count > 2 ? 1 : 0);
+        expect(seq.last, 9);
+      }
+    },
+  );
+  testWidgets('Offline verse with all translations', (t) async {
+    await t.runAsync(() async {
+      for (final lang in learningLocales) {
+        final v = await readVerse('1:1', lang);
+        expect(v.$1, isNotEmpty);
+        if (lang != 'ar') expect(v.$2, isNotEmpty, reason: lang);
+      }
+    });
+  });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('Search, sources, bookmarks and resume', (t) async {
+    await t.pumpWidget(const MaterialApp(home: LearningLibrary()));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'iqamah');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Iqamah'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Sources and numbers'));
+    await t.pumpAndSettle();
+    expect(find.text('Ṣaḥīḥ al-Bukhārī 605'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.bookmark_border));
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.bookmark), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), '');
+    await t.pumpAndSettle();
+    expect(find.text('Continue'), findsOneWidget);
+  });
+  testWidgets('Compact quiz opens source index', (t) async {
+    await t.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      const MaterialApp(home: LearningLibrary(section: 'kids')),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Quiz'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Which reading contains this verse?'), findsOneWidget);
+    await t.tap(find.byTooltip('Sources and numbers'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Qur’an 1:1'), findsWidgets);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('Prayer and counter tools', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: LearningLibrary(section: 'prayer')),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Prayer steps'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Women'));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.arrow_forward).last);
+    await t.pumpAndSettle();
+    expect(find.text('Opening takbir'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(
+      const MaterialApp(home: LearningLibrary(section: 'hajj')),
+    );
+    await t.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await t.tap(find.byKey(const Key('add-tawaf')));
+      await t.pumpAndSettle();
+    }
+    expect(find.text('7 / 7'), findsOneWidget);
+    expect(find.text('0 / 7'), findsOneWidget);
+  });
+}

@@ -1,3 +1,5 @@
+import '../../learning/library.dart';
+import '../../learning/lessons.dart';
 import 'reading_month.dart';
 import '../../../shared/widgets/library_search.dart';
 import '../../../core/localization/noori_labels.dart';
@@ -1398,6 +1400,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
             const SizedBox(height: 9),
             _ramadanEntry(s, prefs),
             const SizedBox(height: 10),
+            _toolRow(
+              title: localLesson(libraryTitle, s.lang),
+              icon: Icons.auto_stories_outlined,
+              onTap: () => openN(context, const LearningLibrary()),
+            ),
             _toolRow(
               title: readingLabel(context, 0),
               icon: Icons.search,

@@ -1,3 +1,4 @@
+import '../learning/lessons.dart';
 import 'guide_languages.dart';
 import '../../shared/widgets/noori_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -447,7 +448,34 @@ class WorshipGuideScreen extends StatelessWidget {
     return Scaffold(
       key: Key('worship_guide_${guide.name}'),
       backgroundColor: noorEmerald,
-      appBar: noorAppBar(title: guideCopy(language, guide.title(bn))),
+      appBar: noorAppBar(
+        title: guideCopy(language, guide.title(bn)),
+        actions: [
+          IconButton(
+            tooltip: localLesson(sourcesTitle, language),
+            icon: const Icon(Icons.library_books_outlined),
+            onPressed:
+                () => showModalBottomSheet<void>(
+                  context: context,
+                  builder:
+                      (sheet) => SafeArea(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final r
+                                in guide.entries.expand((x) => x.$5).toSet())
+                              ListTile(
+                                title: NooriText(r.$1),
+                                subtitle: NooriText(r.$2),
+                                onTap: () => _source(context, r.$2, bn),
+                              ),
+                          ],
+                        ),
+                      ),
+                ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(13, 11, 13, 24),
