@@ -1,3 +1,4 @@
+import 'related_reading.dart';
 import '../../../core/localization/noori_labels.dart';
 import 'dart:convert';
 
@@ -161,6 +162,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            RelatedReading(dua['id'] as String,lang),
             SourceLinks(
               evidence: dua['verified_by'] as String? ?? '',
               lang: lang,

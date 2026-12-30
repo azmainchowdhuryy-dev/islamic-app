@@ -1,3 +1,4 @@
+import '../../../core/localization/name_glosses.dart';
 import '../../../core/localization/noori_labels.dart';
 import 'dart:async';
 
@@ -587,6 +588,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                 name.transliteration,
                 name.bn,
                 name.en,
+                nameGloss(name.number,strings.lang) ?? name.en,
                 '${name.number}',
                 strings.digits(name.number),
               ].any((value) => _queryKey(value).contains(q));
@@ -937,7 +939,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                     ),
                     const SizedBox(height: 3),
                     NooriText(
-                      bn ? name.bn : name.en,
+                      bn ? name.bn : nameGloss(name.number,strings.lang) ?? name.en,
                       key: Key('asma_meaning_${name.number}'),
                       textAlign: TextAlign.start,
                       style: const TextStyle(

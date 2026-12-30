@@ -1,3 +1,4 @@
+import 'guide_languages.dart';
 import '../../shared/widgets/noori_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -446,7 +447,7 @@ class WorshipGuideScreen extends StatelessWidget {
     return Scaffold(
       key: Key('worship_guide_${guide.name}'),
       backgroundColor: noorEmerald,
-      appBar: noorAppBar(title: guide.title(bn)),
+      appBar: noorAppBar(title: guideCopy(language, guide.title(bn))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(13, 11, 13, 24),
@@ -461,7 +462,7 @@ class WorshipGuideScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      bn ? titleBn : titleEn,
+                      bn ? titleBn : guideCopy(language, titleEn),
                       style: const TextStyle(
                         color: noorGold,
                         fontSize: 19,
@@ -470,7 +471,7 @@ class WorshipGuideScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      bn ? textBn : textEn,
+                      bn ? textBn : guideCopy(language, textEn),
                       style: const TextStyle(
                         color: noorIvory,
                         fontSize: 15,
@@ -497,7 +498,10 @@ class WorshipGuideScreen extends StatelessWidget {
             Text(
               bn
                   ? 'এটি প্রাথমিক গাইড। বিস্তারিত মাসআলায় মাজহাবভেদে পার্থক্য থাকতে পারে।'
-                  : 'This is a beginner’s guide. Some detailed rulings differ among schools of law.',
+                  : guideCopy(
+                    language,
+                    'This is a beginner’s guide. Some detailed rulings differ among schools of law.',
+                  ),
               style: const TextStyle(color: Color(0xFFC0D8CB), height: 1.5),
             ),
           ],

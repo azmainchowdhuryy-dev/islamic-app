@@ -1,3 +1,4 @@
+import 'related_reading.dart';
 import '../../../core/localization/noori_labels.dart';
 import '../../../shared/widgets/content_actions.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -120,6 +121,7 @@ class HadithDetailScreen extends ConsumerWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            RelatedReading(hadith.id,lang),
             SourceLinks(evidence: hadith.verifiedBy, lang: lang),
             SourceActions(
               lang == 'bn' ? 'হাদিস · ভাবার্থ' : 'Hadith · Meaning',
