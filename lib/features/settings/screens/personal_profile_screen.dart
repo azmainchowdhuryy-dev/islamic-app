@@ -72,7 +72,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
     setState(() => _saving = true);
     final prefs = ref.read(sharedPrefsProvider);
     final revision = ref.read(homeCityRevisionProvider.notifier);
-    final language = bn ? 'bn' : 'en';
+    final language = ref.read(stringsProvider).lang;
     try {
       final ok = await NoorPersonalProfile(
         name: _name.text,
@@ -126,7 +126,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
           content: NooriText(
             language == 'bn'
                 ? 'সেভ করা যায়নি। আবার চেষ্টা করুন।'
-                : 'Could not save. Please try again.',
+                : extraLabel(language, 'Could not save. Please try again.'),
           ),
         ),
       );
@@ -228,12 +228,12 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
         context: context,
         builder:
             (context) => SimpleDialog(
-              title: NooriText(title),
+              title: UiCaption(title),
               children: [
                 for (final (value, label) in choices)
                   SimpleDialogOption(
                     onPressed: () => Navigator.of(context).pop(value),
-                    child: NooriText(label),
+                    child: UiCaption(label),
                   ),
               ],
             ),
@@ -273,9 +273,10 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final bn = strings.lang == 'bn';
+    String local(String text) => extraLabel(strings.lang, text);
     final prefs = ref.read(sharedPrefsProvider);
     final location = ref.watch(prayerCountriesProvider);
-    final panelTitle = bn ? 'ব্যক্তিগত প্রোফাইল' : 'Personal profile';
+    final panelTitle = bn ? 'ব্যক্তিগত প্রোফাইল' : local('Personal profile');
     return Scaffold(
       key: const Key('personal_profile_screen'),
       backgroundColor: noorEmerald,
@@ -289,7 +290,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                 child: TextButton(
                   onPressed: () => ref.invalidate(prayerCountriesProvider),
                   child: NooriText(
-                    bn ? 'লোকেশন আবার লোড করুন' : 'Reload locations',
+                    bn ? 'লোকেশন আবার লোড করুন' : local('Reload locations'),
                     style: const TextStyle(color: noorGold),
                   ),
                 ),
@@ -384,7 +385,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                       _setting(
                         'madhhab',
                         bn ? 'মাজহাব' : 'Madhhab',
-                        '${_madhhab?.label(bn) ?? (bn ? 'নির্বাচিত নয়' : 'Not selected')} · ${bn ? 'আসর' : 'Asr'}: ${hanafi ? (bn ? 'হানাফি' : 'Hanafi') : (bn ? 'স্ট্যান্ডার্ড' : 'Standard')}',
+                        '${local(_madhhab?.label(bn) ?? (bn ? 'নির্বাচিত নয়' : 'Not selected'))} · ${bn ? 'আসর' : local('Asr')}: ${hanafi ? (bn ? 'হানাফি' : local('Hanafi')) : (bn ? 'স্ট্যান্ডার্ড' : local('Standard'))}',
                         Icons.account_balance_outlined,
                         () async {
                           final result = await _pickOption<(NoorMadhhab?,)>(
