@@ -1,3 +1,5 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidFlutterLocalNotificationsPlugin;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +88,7 @@ Future<void> _seek(WidgetTester tester, Finder card, String scrollKey) async {
 }
 
 void main() {
+  AndroidFlutterLocalNotificationsPlugin.registerWith();
   testWidgets('Home rating card opens Noori directly in the Play Store', (
     tester,
   ) async {

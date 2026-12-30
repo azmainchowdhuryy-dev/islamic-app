@@ -97,6 +97,7 @@ Future<void> startKhatam(SharedPreferences p, int days, DateTime now) async {
     'quran_plan_until',
     _dayKeyN(_civil(now).add(Duration(days: days - 1))),
   );
+  await refreshPlanWidget(p);
 }
 
 class KhatamScreen extends StatefulWidget {

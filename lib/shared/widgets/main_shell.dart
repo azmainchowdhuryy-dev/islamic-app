@@ -224,9 +224,12 @@ class _MainShellState extends ConsumerState<MainShell>
       if (granted) {
         await prefs.setBool('notifications_prayer_enabled', true);
         await prefs.setBool(_acceptedKey, true);
-        ref.read(notificationSettingsRevisionProvider.notifier).state++;
+        if (mounted) {
+          ref.read(notificationSettingsRevisionProvider.notifier).state++;
+        }
         await prefs.remove(_nextPromptKey);
         await NoorNotificationService.instance.syncFromPreferences(prefs);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: NooriText(
@@ -238,6 +241,7 @@ class _MainShellState extends ConsumerState<MainShell>
         );
       } else {
         await _scheduleNextPrompt(prefs);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: NooriText(
@@ -327,8 +331,11 @@ class _MainShellState extends ConsumerState<MainShell>
         await prefs.setBool('notifications_adhkar_enabled', true);
         await prefs.setBool(_adhkarAcceptedKey, true);
         await prefs.remove(_adhkarNextPromptKey);
-        ref.read(notificationSettingsRevisionProvider.notifier).state++;
+        if (mounted) {
+          ref.read(notificationSettingsRevisionProvider.notifier).state++;
+        }
         await NoorNotificationService.instance.syncFromPreferences(prefs);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: NooriText(

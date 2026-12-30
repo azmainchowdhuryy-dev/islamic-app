@@ -1,7 +1,44 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
+import '../../../core/localization/season.dart';
+import '../../../core/localization/app_strings.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+// Only confirmed ayahs from the current plan count, never audio or a page visit.
+String? widgetQuran(SharedPreferences p) {
+  if (!p.containsKey('quran_plan_until')) return null;
+  final lang = p.getString('lang') ?? 'bn';
+  int count = 0;
+  for (int i = 1; i <= 114; i++) {
+    count +=
+        (p.getStringList('quran_plan_chapter_$i') ?? const <String>[])
+            .toSet()
+            .length;
+  }
+  final percent = (100 * count ~/ 6236).clamp(0, 100);
+  final progress =
+      count > 0 && percent == 0
+          ? '<${AppStrings(lang).digits(1)}'
+          : AppStrings(lang).digits(percent);
+  return '${season(lang, "Quran")} $progress%';
+}
+
+Future<void> refreshPlanWidget(SharedPreferences p) async {
+  final label = widgetQuran(p);
+  if (label == null || label == p.getString('widget_plan_label')) return;
+  try {
+    await const MethodChannel(
+      'noori/widget',
+    ).invokeMethod<void>('progress', label);
+    await p.setString('widget_plan_label', label);
+  } on MissingPluginException {
+    // No Android launcher on this platform.
+  } on PlatformException {
+    // The next full widget refresh will retry with the latest count.
+  }
+}
 
 class QuranStreakNotice {
   const QuranStreakNotice({required this.streak, required this.isMilestone});
@@ -111,6 +148,7 @@ class QuranActivityTracker {
         final saved = prefs.getStringList(key) ?? <String>[];
         if (!saved.any((row) => row.startsWith('$ayah@'))) {
           await prefs.setStringList(key, [...saved, '$ayah@$today']);
+          await refreshPlanWidget(prefs);
         }
       }
       final all =
