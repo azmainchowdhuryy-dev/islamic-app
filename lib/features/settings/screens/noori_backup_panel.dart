@@ -70,7 +70,7 @@ class _BackupPanelState extends State<NooriBackupPanel> {
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: NooriText(b ? 'বাতিল' : 'Cancel'),
+                      child: UiCaption(b ? 'বাতিল' : 'Cancel'),
                     ),
                     FilledButton(
                       onPressed:
@@ -105,11 +105,11 @@ class _BackupPanelState extends State<NooriBackupPanel> {
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: NooriText(b ? 'বাতিল' : 'Cancel'),
+                    child: UiCaption(b ? 'বাতিল' : 'Cancel'),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: NooriText(b ? 'ফিরিয়ে আনুন' : 'Restore'),
+                    child: UiCaption(b ? 'ফিরিয়ে আনুন' : 'Restore'),
                   ),
                 ],
               ),
@@ -173,11 +173,11 @@ class _BackupPanelState extends State<NooriBackupPanel> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: NooriText(b ? 'বাতিল' : 'Cancel'),
+                child: UiCaption(b ? 'বাতিল' : 'Cancel'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: NooriText(b ? 'ফিরিয়ে আনুন' : 'Restore'),
+                child: UiCaption(b ? 'ফিরিয়ে আনুন' : 'Restore'),
               ),
             ],
           ),
@@ -229,10 +229,10 @@ class _BackupPanelState extends State<NooriBackupPanel> {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     leading: const Icon(Icons.cloud_outlined),
-    title: NooriText(
+    title: UiCaption(
       widget.bengali ? 'ব্যাকআপ ও রিস্টোর' : 'Backup and restore',
     ),
-    subtitle: NooriText(
+    subtitle: UiCaption(
       widget.bengali
           ? 'ফোনে বা নিজের বেছে নেওয়া ফাইলে'
           : 'On your phone or a file you choose',

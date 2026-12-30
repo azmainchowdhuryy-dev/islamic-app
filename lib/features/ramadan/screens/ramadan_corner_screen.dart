@@ -353,11 +353,11 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            NooriText(
+                            UiCaption(
                               label,
                               style: TextStyle(color: accent, fontSize: 11),
                             ),
-                            NooriText(
+                            UiCaption(
                               value,
                               style: TextStyle(
                                 color: ink,
@@ -479,7 +479,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                NooriText(ramadanDate(day.date, strings)),
+                UiCaption(ramadanDate(day.date, strings)),
                 const SizedBox(height: 16),
                 _detailLine(
                   Icons.nights_stay_rounded,
@@ -508,7 +508,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
                 style: TextButton.styleFrom(foregroundColor: noorGold),
-                child: NooriText(bn ? 'বন্ধ করুন' : 'Close'),
+                child: UiCaption(bn ? 'বন্ধ করুন' : 'Close'),
               ),
             ],
           ),
@@ -525,7 +525,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              NooriText(label, style: Theme.of(context).textTheme.bodySmall),
+              UiCaption(label, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 3),
               NooriText(
                 time,
@@ -631,7 +631,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: NooriText(
+                            child: UiCaption(
                               isRamadan
                                   ? (bn ? 'রমজান মুবারক' : 'Ramadan Mubarak')
                                   : (bn
@@ -647,7 +647,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                         ],
                       ),
                       const SizedBox(height: 7),
-                      NooriText(
+                      UiCaption(
                         isRamadan
                             ? '${strings.digits(todayHijri.day)} ${bn ? 'রমজান' : 'Ramadan'} ${strings.digits(todayHijri.year)}'
                             : calendar.isNotEmpty
@@ -674,7 +674,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                                     'ramadan_corner_primary_status',
                                   ),
                                 )
-                                : NooriText(
+                                : UiCaption(
                                   calendar.isNotEmpty
                                       ? ramadanDate(
                                         calendar.first.date,
@@ -721,7 +721,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
               iftarNote: bn ? 'মাগরিবের ওয়াক্ত শুরু' : 'Maghrib begins',
             ),
           const SizedBox(height: 9),
-          NooriText(
+          UiCaption(
             bn
                 ? 'সেহরির শেষ সময় ফজরের শুরু; আলাদা বাধ্যতামূলক ইমসাক সময় নেই।'
                 : 'Suhoor ends at Fajr; a separate Imsak cutoff is not required.',
@@ -751,7 +751,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                         );
                     },
             icon: const Icon(Icons.calendar_month_rounded),
-            label: NooriText(bn ? 'পুরো মাসের সময়সূচি' : 'View full month'),
+            label: UiCaption(bn ? 'পুরো মাসের সময়সূচি' : 'View full month'),
             style: OutlinedButton.styleFrom(
               foregroundColor: noorGold,
               minimumSize: const Size(0, 46),
@@ -771,7 +771,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           if (calendar.isEmpty)
             Padding(
               padding: const EdgeInsets.all(12),
-              child: NooriText(
+              child: UiCaption(
                 bn
                     ? 'রমজানের তারিখের হিসাব পাওয়া যায়নি।'
                     : 'Could not calculate Ramadan dates.',
@@ -852,7 +852,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      NooriText(
+                      UiCaption(
                         note,
                         style: const TextStyle(
                           color: Color(0xFFD2E5D8),
@@ -860,7 +860,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                         ),
                       ),
                       const SizedBox(height: 5),
-                      NooriText(
+                      UiCaption(
                         bn
                             ? 'উপজেলার তথ্য: Open Admin Data · CC BY 4.0'
                             : 'Upazila data: Open Admin Data · CC BY 4.0',
@@ -892,7 +892,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           Icon(icon, color: color, size: 20),
           const SizedBox(width: 7),
           Expanded(
-            child: NooriText(
+            child: UiCaption(
               title,
               style: TextStyle(
                 color: color,
@@ -922,7 +922,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                   : 10,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: NooriText(
+            child: UiCaption(
               values[index],
               textAlign: index >= 2 ? TextAlign.center : TextAlign.start,
               style: TextStyle(

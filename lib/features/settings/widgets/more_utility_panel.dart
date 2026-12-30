@@ -97,7 +97,7 @@ class MoreUtilityDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NooriText(
+          UiCaption(
             bengali ? 'সেটিংস ও সহায়তা' : 'Settings & support',
             style: TextStyle(
               color:
@@ -209,7 +209,7 @@ class _UtilityTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                NooriText(
+                UiCaption(
                   entry.title(
                     bengali,
                     language: Localizations.localeOf(context).languageCode,
@@ -221,7 +221,7 @@ class _UtilityTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                NooriText(
+                UiCaption(
                   entry.subtitle(
                     bengali,
                     language: Localizations.localeOf(context).languageCode,
@@ -266,7 +266,7 @@ class MoreUtilityPage extends StatelessWidget {
         foregroundColor: dark ? noorIvory : theme.colorScheme.onSurface,
         surfaceTintColor: Colors.transparent,
         leading: BackButton(key: const Key('more_utility_back')),
-        title: NooriText(
+        title: UiCaption(
           entry.title(
             bengali,
             language: Localizations.localeOf(context).languageCode,
@@ -297,7 +297,7 @@ class MoreUtilityPage extends StatelessWidget {
                 Icon(entry.icon, color: entry.accent, size: 29),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: NooriText(
+                  child: UiCaption(
                     entry.subtitle(
                       bengali,
                       language: Localizations.localeOf(context).languageCode,

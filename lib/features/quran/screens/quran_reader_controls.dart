@@ -20,7 +20,7 @@ class _ReaderStatusPill extends StatelessWidget {
       border: Border.all(color: border),
     ),
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    child: NooriText(
+    child: UiCaption(
       text,
       textAlign: TextAlign.center,
       style: TextStyle(color: ink, fontSize: 11.5, fontWeight: FontWeight.w700),
@@ -74,7 +74,7 @@ class _ReaderPlaybackButton extends StatelessWidget {
         else
           Icon(icon, size: primary ? 25 : 20),
         const SizedBox(height: 2),
-        NooriText(
+        UiCaption(
           label,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),

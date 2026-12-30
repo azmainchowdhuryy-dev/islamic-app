@@ -155,7 +155,7 @@ class QuranStreakDialog extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 13, 16, 0),
                 child: Column(
                   children: [
-                    NooriText(
+                    UiCaption(
                       title,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -165,7 +165,7 @@ class QuranStreakDialog extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    NooriText(
+                    UiCaption(
                       caption,
                       textAlign: TextAlign.center,
                       style: const TextStyle(

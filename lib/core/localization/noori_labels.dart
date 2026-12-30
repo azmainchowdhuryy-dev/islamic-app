@@ -1,3 +1,5 @@
+import 'expanded_labels.dart';
+
 /// New dashboard and reader actions. Only application-owned labels are passed
 /// here. Never translate user input, names, Arabic scripture or translations.
 const _labels = <String, List<String>>{
@@ -587,7 +589,7 @@ const _extras = <String, List<String>>{
 };
 String extraLabel(String lang, String en) {
   final i = extensionLocales.indexOf(lang);
-  return i < 0 ? en : (_extras[en]?[i] ?? en);
+  return i < 0 ? en : (expandedLabels[en]?[i] ?? _extras[en]?[i] ?? en);
 }
 
 String uiLabel(String lang, String english) {

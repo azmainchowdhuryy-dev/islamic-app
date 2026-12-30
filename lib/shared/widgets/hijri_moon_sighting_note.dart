@@ -8,7 +8,7 @@ class HijriMoonSightingNote extends StatelessWidget {
   final bool bengali;
 
   @override
-  Widget build(BuildContext context) => NooriText(
+  Widget build(BuildContext context) => UiCaption(
     bengali
         ? 'স্থানীয় চাঁদ দেখার ওপর হিজরি তারিখ নির্ভর করে।'
         : 'Hijri dates depend on local moon sighting.',

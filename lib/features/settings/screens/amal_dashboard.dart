@@ -270,7 +270,7 @@ class _AmalCardState extends ConsumerState<AmalCard> {
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: NooriText(
+          child: UiCaption(
             label,
             style: _text(11.5, upcoming && !done ? noorGold : _muted),
           ),
@@ -400,7 +400,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                                 n == days ? noorEmerald : noorIvory,
                           ),
                           onPressed: () => setState(() => days = n),
-                          child: NooriText(
+                          child: UiCaption(
                             bn ? 'গত ${digits(n)} দিন' : 'Last $n days',
                             style: const TextStyle(
                               fontSize: 15,
@@ -475,19 +475,19 @@ class _AmalDashboardState extends State<AmalDashboard> {
             children: [
               Icon(e.$1, color: noorGold, size: 25),
               const SizedBox(height: 5),
-              NooriText(e.$2, style: _text(14)),
+              UiCaption(e.$2, style: _text(14)),
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    NooriText(
+                    UiCaption(
                       digits('${e.$3}/${e.$4}'),
                       style: _text(20, noorGold, true),
                     ),
                     const SizedBox(width: 4),
-                    NooriText(e.$5, style: _text(12)),
+                    UiCaption(e.$5, style: _text(12)),
                   ],
                 ),
               ),
@@ -585,14 +585,14 @@ class _AmalDashboardState extends State<AmalDashboard> {
                   const Icon(Icons.bar_chart_rounded, color: noorGold),
                   const SizedBox(width: 6),
                   Flexible(
-                    child: NooriText(
+                    child: UiCaption(
                       bn ? 'দৈনিক নামাজ' : 'Daily prayers',
                       style: _text(16, noorGold, true),
                     ),
                   ),
                 ],
               ),
-              NooriText(range, style: _text(12, _muted)),
+              UiCaption(range, style: _text(12, _muted)),
             ],
           ),
           const SizedBox(height: 15),
@@ -667,7 +667,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                                 ).scale(18),
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: NooriText(
+                                  child: UiCaption(
                                     label,
                                     style: _text(
                                       12,
@@ -689,7 +689,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
           ),
           if (days == 30) ...[
             const SizedBox(height: 9),
-            NooriText(
+            UiCaption(
               bn
                   ? 'আগের দিনগুলো দেখতে ডানে সোয়াইপ করুন'
                   : 'Swipe right to see earlier days',
@@ -738,7 +738,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                   const Icon(Icons.mosque_outlined, color: noorGold),
                   const SizedBox(width: 7),
                   Flexible(
-                    child: NooriText(
+                    child: UiCaption(
                       bn ? 'জামাতের সময়' : 'Congregation times',
                       style: _text(16, noorGold, true),
                     ),
@@ -759,7 +759,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
             ],
           ),
           const SizedBox(height: 4),
-          NooriText(
+          UiCaption(
             bn
                 ? 'আপনার দেওয়া স্থানীয় মসজিদের সময়'
                 : 'Your saved local mosque times',
@@ -829,7 +829,7 @@ class _AmalDashboardState extends State<AmalDashboard> {
                           style: _text(11, noorEmerald, true),
                         ),
                       ),
-                    NooriText(label, style: _text(15, color)),
+                    UiCaption(label, style: _text(15, color)),
                   ],
                 ),
               ),

@@ -703,6 +703,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                     'en': 'English',
                     'hi': 'हिन्दी',
                     'ur': 'اردو',
+                    'id': 'Bahasa Indonesia',
+                    'ms': 'Bahasa Melayu',
+                    'tr': 'Türkçe',
+                    'fr': 'Français',
                   }.entries)
                 SimpleDialogOption(
                   onPressed: () => Navigator.pop(c, e.key),
@@ -948,7 +952,10 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             'Quran $_bookmarkId · ${_extraLang}',
                             publisher:
                                 translationSources.containsKey(_extraLang)
-                                    ? 'https://quranenc.com/en/browse/${translationSources[_extraLang]!.$1}/$_currentSurahNumber'
+                                    ? translationUrl(
+                                      _extraLang!,
+                                      _currentSurahNumber,
+                                    )
                                     : null,
                           );
                         case 'sepia':
@@ -1017,7 +1024,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                         (context) => [
                           PopupMenuItem(
                             value: 'arabicFont',
-                            child: Text(
+                            child: UiCaption(
                               english ? 'Arabic typeface' : 'আরবি ফন্ট',
                             ),
                           ),
@@ -1027,7 +1034,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           ),
                           PopupMenuItem(
                             value: 'shareChapter',
-                            child: Text(
+                            child: UiCaption(
                               english ? 'Share surah' : 'সূরা শেয়ার করুন',
                             ),
                           ),
@@ -1051,7 +1058,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           PopupMenuItem(
                             value: 'voice',
                             enabled: !_audioDownloading,
-                            child: NooriText(
+                            child: UiCaption(
                               _husary
                                   ? (english
                                       ? 'Stream Alafasy'
@@ -1064,7 +1071,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           for (final minutes in [10, 20, 30, 45, 60])
                             PopupMenuItem(
                               value: 'sleep_$minutes',
-                              child: NooriText(
+                              child: UiCaption(
                                 english
                                     ? 'Sleep timer · $minutes min'
                                     : 'স্লিপ টাইমার · $minutes মিনিট',
@@ -1073,7 +1080,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                           if (_sleep?.isActive == true)
                             PopupMenuItem(
                               value: 'sleep',
-                              child: NooriText(
+                              child: UiCaption(
                                 english
                                     ? 'Cancel sleep timer'
                                     : 'স্লিপ টাইমার বাতিল',
@@ -1083,7 +1090,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             PopupMenuItem(
                               value: 'offline',
                               enabled: !_audioDownloading && !_audioLoading,
-                              child: NooriText(
+                              child: UiCaption(
                                 _audioDownloading
                                     ? (english
                                         ? 'Downloading…'
@@ -1099,7 +1106,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             ),
                           PopupMenuItem(
                             value: 'sources',
-                            child: NooriText(
+                            child: UiCaption(
                               english ? 'Sources & Copyright' : 'উৎস ও স্বত্ব',
                             ),
                           ),
@@ -1192,7 +1199,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             padding: const EdgeInsets.fromLTRB(24, 27, 24, 17),
                             child: Column(
                               children: [
-                                NooriText(
+                                UiCaption(
                                   english
                                       ? info.displayName
                                       : info.displayNameBn,
@@ -1341,7 +1348,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                                   'Quran $chapter:${verse.number} · $_extraLang',
                                   publisher:
                                       useExtra
-                                          ? 'https://quranenc.com/en/browse/${translationSources[_extraLang]!.$1}/$chapter'
+                                          ? translationUrl(_extraLang!, chapter)
                                           : null,
                                 ),
                             icon: Icon(
@@ -1550,7 +1557,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             ),
                             const SizedBox(width: 7),
                             Expanded(
-                              child: NooriText(
+                              child: UiCaption(
                                 english
                                     ? 'Auto-play next ayah'
                                     : 'পরের আয়াত অটো-প্লে',
@@ -1657,7 +1664,7 @@ class _ShortSurahDetailScreenState extends State<ShortSurahDetailScreen>
                             : Icons.bookmark_outline,
                         size: 22,
                       ),
-                      label: NooriText(
+                      label: UiCaption(
                         chapterComplete
                             ? (english ? 'Mark as read' : 'পড়া হয়েছে')
                             : (english ? 'Save progress' : 'পড়েছি'),

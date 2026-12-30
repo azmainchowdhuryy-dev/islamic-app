@@ -184,7 +184,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: NooriText(bn ? 'ফিরে যান' : 'Cancel'),
+                child: UiCaption(bn ? 'ফিরে যান' : 'Cancel'),
               ),
               FilledButton(
                 key: const Key('account_delete_confirm'),
@@ -226,7 +226,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Widget _sectionTitle(String text) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: NooriText(
+    child: UiCaption(
       text,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w800,
@@ -249,7 +249,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
                 : const Icon(Icons.account_circle_outlined),
-        label: NooriText(
+        label: UiCaption(
           _googleBusy
               ? (_isBangla ? 'সংযোগ হচ্ছে...' : 'Connecting...')
               : label,
@@ -334,7 +334,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           key: const Key('account_sign_out'),
           onPressed: canUseAuth ? _signOut : null,
           icon: const Icon(Icons.logout_rounded),
-          label: NooriText(bn ? 'সাইন আউট' : 'Sign out'),
+          label: UiCaption(bn ? 'সাইন আউট' : 'Sign out'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
           ),
@@ -359,7 +359,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                   : const Icon(Icons.delete_forever_outlined),
-          label: NooriText(
+          label: UiCaption(
             _deleteBusy
                 ? (bn ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...')
                 : (bn ? 'নূরী অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Noori account'),
@@ -373,7 +373,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         TextButton(
           key: const Key('account_deletion_help'),
           onPressed: _deleteBusy ? null : _openDeletionInstructions,
-          child: NooriText(
+          child: UiCaption(
             bn
                 ? 'অ্যাকাউন্ট মুছে ফেলার অনলাইন নির্দেশনা'
                 : 'Online account deletion instructions',
@@ -401,7 +401,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   child: Icon(Icons.shield_outlined, color: noorGold, size: 29),
                 ),
                 const SizedBox(height: 12),
-                NooriText(
+                UiCaption(
                   bn ? 'নূরী অ্যাকাউন্টে প্রবেশ করুন' : 'Sign in to Noori',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -411,7 +411,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                NooriText(
+                UiCaption(
                   bn
                       ? 'অ্যাকাউন্ট ঐচ্ছিক। লগইন ছাড়াও নূরীর মূল ফিচার ব্যবহার করতে পারবেন।'
                       : 'An account is optional. You can use Noori’s core features without signing in.',
@@ -450,7 +450,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       appBar: AppBar(
         backgroundColor: noorEmerald,
         foregroundColor: noorIvory,
-        title: NooriText(bn ? 'লগইন / অ্যাকাউন্ট' : 'Login / Account'),
+        title: UiCaption(bn ? 'লগইন / অ্যাকাউন্ট' : 'Login / Account'),
       ),
       body: SafeArea(
         child: StreamBuilder<User?>(

@@ -2,11 +2,32 @@ part of 'short_surahs_screen.dart';
 
 const _parts = [3, 6, 10, 15, 19, 23, 27, 35, 39, 47, 56, 73, 85, 114];
 const translationSources = {
+  'id': (
+    'indonesian_affairs',
+    '1.0.1',
+    'Bahasa Indonesia · Kementerian Agama RI',
+  ),
+  'ms': (
+    'ms.basmeih',
+    '2012-09-07',
+    'Bahasa Melayu · Abdullah Muhammad Basmeih',
+  ),
+  'tr': ('turkish_rwwad', '1.0.4', 'Türkçe · Rowwad Translation Center'),
+  'fr': ('french_rashid', '1.0.6', 'Français · Rachid Maach'),
+
   'hi': ('hindi_omari', '1.1.5', 'हिन्दी · Azizul Haq Al-Omari'),
   'ur': ('urdu_junagarhi', '1.1.3', 'اردو · محمد ابراہیم جوناگڑھی'),
 };
+String translationUrl(String lang, [int? chapter]) {
+  if (lang == 'ms') return 'https://tanzil.net/trans/';
+  final source = translationSources[lang]!.$1;
+  return 'https://quranenc.com/en/browse/$source' +
+      (chapter == null ? '' : '/$chapter');
+}
+
 String translationCredit(String lang) {
   final t = translationSources[lang]!;
+  if (lang == 'ms') return '${t.$3} · Tanzil.net · ${t.$2}';
   return '${t.$3} · QuranEnc.com v${t.$2}';
 }
 
@@ -110,6 +131,9 @@ Future<List<SearchHit>> findAyahs(String raw, {String? language}) async {
           ? 'hi'
           : language == 'ur' && RegExp(r'[\u0600-\u06ff]').hasMatch(query)
           ? 'ur'
+          : extensionLocales.contains(language) &&
+              !RegExp(r'[\u0600-\u06ff\u0980-\u09ff]').hasMatch(query)
+          ? language
           : null;
   final bytes = <List<int>>[];
   for (final p in _parts) {
@@ -191,7 +215,13 @@ class _AyahSearchState extends State<AyahSearch> {
               : urdu && RegExp(r'[\u0600-\u06ff]').hasMatch(input.text)
               ? 'ur'
               : null;
-      hits = findAyahs(input.text, language: urdu ? 'ur' : null);
+      final ui = Localizations.localeOf(context).languageCode;
+      if (extensionLocales.contains(ui) &&
+          !RegExp(
+            r'[\u0600-\u06ff\u0980-\u09ff\u0900-\u097f]',
+          ).hasMatch(input.text))
+        credit = ui;
+      hits = findAyahs(input.text, language: credit);
     });
   }
 
@@ -209,7 +239,13 @@ class _AyahSearchState extends State<AyahSearch> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => run(),
               decoration: InputDecoration(
-                hintText: '২:২৫৫ · ধৈর্য · رزق · forgiveness',
+                hintText: switch (Localizations.localeOf(c).languageCode) {
+                  'id' => '2:255 · sabar · رزق',
+                  'ms' => '2:255 · sabar · رزق',
+                  'tr' => '2:255 · sabır · رزق',
+                  'fr' => '2:255 · patience · رزق',
+                  _ => '২:২৫৫ · ধৈর্য · رزق · forgiveness',
+                },
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.search),
                   onPressed: run,
@@ -232,7 +268,7 @@ class _AyahSearchState extends State<AyahSearch> {
             child:
                 hits == null
                     ? Center(
-                      child: NooriText(
+                      child: UiCaption(
                         trN(
                           c,
                           'সূরা:আয়াত অথবা অন্তত দুই অক্ষর লিখুন',

@@ -666,7 +666,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                     : null,
             padding: const EdgeInsets.symmetric(vertical: 10),
             alignment: Alignment.center,
-            child: NooriText(
+            child: UiCaption(
               label,
               style: TextStyle(
                 color: selected ? noorGold : noorIvory,
@@ -731,7 +731,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      NooriText(
+                      UiCaption(
                         '${bn ? info.nameBn : info.name} · ${bn ? 'আয়াত' : 'Ayah'} ${_number(location?.$2 ?? 1, bn)}',
                         key: const Key('quran_resume_location'),
                         style: const TextStyle(color: noorIvory),
@@ -833,7 +833,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                     ],
                   ],
                 ),
-                NooriText(
+                UiCaption(
                   bn ? info.displayNameBn : info.displayName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -843,7 +843,7 @@ class _ShortSurahsScreenState extends State<ShortSurahsScreen> {
                     height: 1.15,
                   ),
                 ),
-                NooriText(
+                UiCaption(
                   bn
                       ? '${info.revelationBn} · ${_number(info.ayahCount, bn)} আয়াত'
                       : '${info.revelationEn} · ${info.ayahCount} ayahs',

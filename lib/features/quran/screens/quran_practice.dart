@@ -159,7 +159,7 @@ class _HifzState extends State<HifzScreen> with WidgetsBindingObserver {
         NooriText(
           '${trN(c, widget.surah.nameBn, getEnglishSurahName(widget.surah.number))} · ${widget.husary ? "Al-Husary" : "Alafasy"}',
         ),
-        NooriText(
+        UiCaption(
           trN(
             c,
             'আয়াতভিত্তিক অডিওর জন্য ইন্টারনেট প্রয়োজন।',
@@ -200,12 +200,12 @@ class _HifzState extends State<HifzScreen> with WidgetsBindingObserver {
         FilledButton.icon(
           onPressed: running ? stop : start,
           icon: Icon(running ? Icons.stop : Icons.play_arrow),
-          label: NooriText(
+          label: UiCaption(
             running ? trN(c, 'থামান', 'Stop') : trN(c, 'শুরু', 'Start'),
           ),
         ),
         SwitchListTile(
-          title: NooriText(trN(c, 'আয়াত লুকান', 'Hide ayah')),
+          title: UiCaption(trN(c, 'আয়াত লুকান', 'Hide ayah')),
           value: hide,
           onChanged: (v) => setState(() => hide = v),
         ),
@@ -264,7 +264,7 @@ class _AudioLibraryState extends State<AudioLibrary> {
       padding: const EdgeInsets.all(12),
       children: [
         SwitchListTile(
-          title: NooriText(
+          title: UiCaption(
             trN(c, 'শুধু Wi-Fi দিয়ে ডাউনলোড', 'Download over Wi-Fi only'),
           ),
           value: wifi,
@@ -274,7 +274,7 @@ class _AudioLibraryState extends State<AudioLibrary> {
             if (mounted) setState(() => wifi = v);
           },
         ),
-        NooriText(
+        UiCaption(
           trN(
             c,
             'পূর্ণ সূরা নামাতে রিডারে কারি বেছে ডাউনলোড চাপুন।',

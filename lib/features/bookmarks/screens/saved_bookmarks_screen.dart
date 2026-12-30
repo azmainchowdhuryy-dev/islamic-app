@@ -48,7 +48,7 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
             },
           ),
         ],
-        title: NooriText(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'),
+        title: UiCaption(bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'),
       ),
       body: FutureBuilder<List<Map<String, Object?>>>(
         future: _bookmarksFuture,
@@ -97,7 +97,7 @@ class _SavedBookmarksScreenState extends State<SavedBookmarksScreen> {
                   textColor: noorIvory,
                   iconColor: noorGold,
                   leading: const Icon(Icons.bookmarks_rounded),
-                  title: NooriText(bn ? 'আমার সংরক্ষণ' : 'My collection'),
+                  title: UiCaption(bn ? 'আমার সংরক্ষণ' : 'My collection'),
                 );
               final item = bookmarks[index - 1];
               final type = item['item_type'] as String? ?? '';
@@ -207,7 +207,7 @@ class _QuranBookmarkTile extends StatelessWidget {
           return Card(
             child: ListTile(
               leading: const Icon(Icons.menu_book_rounded),
-              title: NooriText(
+              title: UiCaption(
                 bengali
                     ? 'সূরা $surahNumber, আয়াত $ayahNumber'
                     : 'Surah $surahNumber, Ayah $ayahNumber',
@@ -261,7 +261,7 @@ class _QuranBookmarkTile extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: NooriText(
+                        child: UiCaption(
                           'Surah ${surah.nameBn}  •  ${bengali ? 'আয়াত' : 'Ayah'} $ayahNumber',
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: noorGold,
@@ -308,7 +308,7 @@ class _QuranBookmarkTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  NooriText(
+                  UiCaption(
                     bengali
                         ? 'সম্পূর্ণ আয়াত দেখতে চাপ দিন'
                         : 'Tap to open the full ayah',

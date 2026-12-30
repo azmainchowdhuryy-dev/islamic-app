@@ -129,7 +129,7 @@ class RamadanCountdownText extends StatelessWidget {
   Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
     alignment: Alignment.centerLeft,
-    child: NooriText(
+    child: UiCaption(
       text,
       maxLines: 1,
       softWrap: false,
@@ -279,7 +279,7 @@ class _RamadanMealTime extends StatelessWidget {
       children: [
         Icon(icon, color: noorGold, size: 22),
         const SizedBox(height: 6),
-        NooriText(
+        UiCaption(
           title,
           style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w700),
         ),
@@ -400,7 +400,7 @@ class RamadanCornerTeaser extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: NooriText(
+                          child: UiCaption(
                             bn ? 'রমজান কর্নার' : 'Ramadan Corner',
                             style: const TextStyle(
                               color: noorGold,
@@ -434,7 +434,7 @@ class RamadanCornerTeaser extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    NooriText(
+                    UiCaption(
                       bn
                           ? 'সেহরি ও ইফতারের সময়সূচি দেখুন'
                           : 'View the Suhoor and Iftar timetable',
@@ -482,7 +482,7 @@ class _TeaserTile extends StatelessWidget {
               Icon(icon, size: 15, color: noorGold),
               const SizedBox(width: 5),
               Expanded(
-                child: NooriText(
+                child: UiCaption(
                   label,
                   style: const TextStyle(
                     color: Color(0xFFD2E4D7),
@@ -493,7 +493,7 @@ class _TeaserTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          NooriText(
+          UiCaption(
             value,
             style: const TextStyle(
               color: noorIvory,

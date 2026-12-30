@@ -233,14 +233,14 @@ Future<void> shareSource(
                               Navigator.pop(d, 'text');
                             },
                             icon: const Icon(Icons.notes),
-                            label: NooriText(trN(c, 'লেখা', 'Text')),
+                            label: UiCaption(trN(c, 'লেখা', 'Text')),
                           ),
                           FilledButton.icon(
                             onPressed: () {
                               Navigator.pop(d, 'image');
                             },
                             icon: const Icon(Icons.image_outlined),
-                            label: NooriText(
+                            label: UiCaption(
                               trN(c, 'ছবি শেয়ার', 'Share image'),
                             ),
                           ),

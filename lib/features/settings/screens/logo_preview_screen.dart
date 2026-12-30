@@ -42,7 +42,7 @@ class LogoPreviewScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   const Divider(color: noorGold, indent: 45, endIndent: 45),
-                  NooriText(
+                  UiCaption(
                     bn ? 'কুরআন ও নামাজের সময়' : 'Quran & Prayer Times',
                     style: const TextStyle(color: noorIvory),
                   ),

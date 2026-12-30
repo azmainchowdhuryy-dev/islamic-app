@@ -129,7 +129,7 @@ class _LayoutState extends ConsumerState<HomePreferences> {
 
   Widget section(BuildContext c, String title) => Padding(
     padding: const EdgeInsets.fromLTRB(10, 14, 10, 5),
-    child: NooriText(title, style: Theme.of(c).textTheme.titleMedium),
+    child: UiCaption(title, style: Theme.of(c).textTheme.titleMedium),
   );
 
   @override
@@ -154,7 +154,7 @@ class _LayoutState extends ConsumerState<HomePreferences> {
                   'الوضع السهل',
                 ),
               ),
-              subtitle: NooriText(
+              subtitle: UiCaption(
                 trN(
                   c,
                   'বড় লেখা ও বড় বাটন। প্রতি সারিতে ৩টি ফিচার।',
@@ -172,7 +172,7 @@ class _LayoutState extends ConsumerState<HomePreferences> {
             ),
           ),
           SwitchListTile(
-            title: NooriText(
+            title: UiCaption(
               trN(
                 c,
                 'কম শর্টকাট',

@@ -76,7 +76,7 @@ class FeaturesScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 9),
-                NooriText(
+                UiCaption(
                   feature.title,
                   style: TextStyle(
                     color: foreground,
@@ -86,7 +86,7 @@ class FeaturesScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                NooriText(
+                UiCaption(
                   feature.description,
                   style: TextStyle(
                     color: foreground.withValues(alpha: .83),
@@ -159,7 +159,7 @@ class FeaturesScreen extends ConsumerWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: NooriText(
+                child: UiCaption(
                   title,
                   style: TextStyle(
                     color: accent,
@@ -171,7 +171,7 @@ class FeaturesScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 6),
-            NooriText(
+            UiCaption(
               count,
               style: TextStyle(
                 color: accent,
@@ -243,7 +243,7 @@ class FeaturesScreen extends ConsumerWidget {
         Icon(icon, color: noorGold, size: 13),
         const SizedBox(width: 5),
         Flexible(
-          child: NooriText(
+          child: UiCaption(
             text,
             style: const TextStyle(
               color: noorIvory,
@@ -267,7 +267,7 @@ class FeaturesScreen extends ConsumerWidget {
         backgroundColor: dark ? noorEmerald : const Color(0xFFEAF4ED),
         foregroundColor: dark ? noorGold : const Color(0xFF153B2E),
         surfaceTintColor: Colors.transparent,
-        title: NooriText(
+        title: UiCaption(
           bn ? 'সব ফিচার' : 'All Features',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
@@ -332,7 +332,7 @@ class FeaturesScreen extends ConsumerWidget {
                             ),
                             const SizedBox(width: 6),
                             Flexible(
-                              child: NooriText(
+                              child: UiCaption(
                                 bn ? 'নূরী টুলকিট' : 'NOORI TOOLKIT',
                                 style: const TextStyle(
                                   color: noorGold,
@@ -344,7 +344,7 @@ class FeaturesScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        NooriText(
+                        UiCaption(
                           bn ? 'ইবাদতের সঙ্গী' : 'Your worship companion',
                           style: const TextStyle(
                             color: noorGold,
@@ -354,7 +354,7 @@ class FeaturesScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        NooriText(
+                        UiCaption(
                           bn
                               ? 'নামাজ, কুরআন ও যিকির এক জায়গায়'
                               : 'Prayer, Quran and dhikr in one place',

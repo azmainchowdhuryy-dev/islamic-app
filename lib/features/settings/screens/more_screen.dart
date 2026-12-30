@@ -335,7 +335,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  title: NooriText(
+                  title: UiCaption(
                     bn ? 'যোগাযোগ করুন' : 'Contact Us',
                     style: const TextStyle(
                       color: noorGold,
@@ -496,7 +496,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
             children: [
               Icon(icon, color: noorGold, size: 23),
               const SizedBox(height: 4),
-              NooriText(
+              UiCaption(
                 label,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -543,7 +543,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
               const Icon(Icons.bar_chart_rounded, color: noorGold),
               const SizedBox(width: 7),
               Expanded(
-                child: NooriText(
+                child: UiCaption(
                   bn
                       ? 'আমার ইবাদতের অগ্রগতি'
                       : s.lang == 'hi'
@@ -725,7 +725,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
               borderRadius: BorderRadius.circular(15),
             ),
             leading: Icon(icon, color: noorGold, size: 28),
-            title: NooriText(
+            title: UiCaption(
               title,
               style: const TextStyle(
                 color: noorIvory,
@@ -833,7 +833,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: NooriText(bn ? 'বাতিল' : 'Cancel'),
+                child: UiCaption(bn ? 'বাতিল' : 'Cancel'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
@@ -907,7 +907,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                       sections: switch (entry) {
                         MoreUtility.settings => [
                           SwitchListTile(
-                            title: NooriText(
+                            title: UiCaption(
                               bn
                                   ? 'বড় লেখা'
                                   : s.lang == 'hi'
@@ -954,7 +954,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                                       'Dhaka';
                                   return ListTile(
                                     leading: const Icon(Icons.location_on),
-                                    title: NooriText(
+                                    title: UiCaption(
                                       s.lang == 'bn'
                                           ? 'দেশ / শহর / জেলা'
                                           : s.lang == 'hi'
@@ -1074,7 +1074,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                             children: [
                               SwitchListTile(
                                 key: const Key('prayer_notifications_switch'),
-                                title: NooriText(
+                                title: UiCaption(
                                   s.lang == 'bn'
                                       ? 'পাঁচ ওয়াক্ত নামাজের নোটিফিকেশন'
                                       : s.lang == 'hi'
@@ -1102,7 +1102,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                               PrayerTools(prefs, bn),
                               SwitchListTile(
                                 key: const Key('adhkar_notifications_switch'),
-                                title: NooriText(
+                                title: UiCaption(
                                   s.lang == 'bn'
                                       ? 'সকাল-সন্ধ্যার আমলের রিমাইন্ডার'
                                       : s.lang == 'hi'
@@ -1113,7 +1113,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                                       ? 'صبح و شام کے اذکار'
                                       : 'Morning and evening adhkar reminders',
                                 ),
-                                subtitle: NooriText(
+                                subtitle: UiCaption(
                                   s.lang == 'bn'
                                       ? 'প্রতিদিন দুই সময়ে মনে করিয়ে দেবে'
                                       : 'A daily reminder at two selected times',
@@ -1128,7 +1128,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                               const Divider(height: 1),
                               SwitchListTile(
                                 key: const Key('friday_notifications_switch'),
-                                title: NooriText(
+                                title: UiCaption(
                                   bn
                                       ? 'জুমার দরুদ ও আল-কাহফ'
                                       : s.lang == 'hi'
@@ -1190,7 +1190,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                         MoreUtility.help => [
                           ListTile(
                             leading: const Icon(Icons.menu_book),
-                            title: NooriText(
+                            title: UiCaption(
                               bn
                                   ? 'কুরআন ও তিলাওয়াতের তথ্যসূত্র'
                                   : s.lang == 'hi'
@@ -1211,12 +1211,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                           ),
                           ListTile(
                             leading: const Icon(Icons.flag_outlined),
-                            title: NooriText(
+                            title: UiCaption(
                               bn
                                   ? 'কুরআন, হাদিস বা দোয়ার ভুল জানান'
                                   : 'Report Quran, Hadith or Dua text',
                             ),
-                            subtitle: NooriText(
+                            subtitle: UiCaption(
                               bn
                                   ? 'বিষয় ও নম্বর লিখে শেয়ার করুন'
                                   : 'Share the item and reference for review',
@@ -1227,7 +1227,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                             children: [
                               ListTile(
                                 leading: const Icon(Icons.support_agent),
-                                title: NooriText(
+                                title: UiCaption(
                                   s.lang == 'bn'
                                       ? 'যোগাযোগ করুন'
                                       : 'Contact Us',
@@ -1237,7 +1237,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                               ListTile(
                                 key: const Key('more_privacy_policy'),
                                 leading: const Icon(Icons.privacy_tip_outlined),
-                                title: NooriText(
+                                title: UiCaption(
                                   s.lang == 'bn'
                                       ? 'প্রাইভেসি পলিসি'
                                       : 'Privacy Policy',
@@ -1247,7 +1247,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                               ListTile(
                                 key: const Key('more_account_deletion'),
                                 leading: const Icon(Icons.delete_outline),
-                                title: NooriText(
+                                title: UiCaption(
                                   s.lang == 'bn'
                                       ? 'অ্যাকাউন্ট মুছে ফেলা'
                                       : 'Delete Account',
@@ -1305,7 +1305,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
           ),
         Padding(
           padding: const EdgeInsets.all(12),
-          child: NooriText(
+          child: UiCaption(
             bn
                 ? 'পেমেন্টের আগে নম্বর যাচাই করুন।'
                 : 'Verify the number before payment.',

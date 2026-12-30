@@ -41,7 +41,7 @@ class HadithDetailScreen extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: NooriText(
+                  child: UiCaption(
                     lang == 'bn' ? hadith.category : hadith.categoryEn,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: noorGold,
@@ -62,7 +62,7 @@ class HadithDetailScreen extends ConsumerWidget {
               const SizedBox(height: 14),
               if (hadith.id == 'bukhari-1' ||
                   hadith.id.startsWith('noor-special-'))
-                NooriText(
+                UiCaption(
                   lang == 'bn'
                       ? 'আরবি বর্ণনার অংশ'
                       : 'Excerpt from the Arabic narration',
@@ -81,7 +81,7 @@ class HadithDetailScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 14),
-            NooriText(
+            UiCaption(
               hadith.translationSource.contains('সংক্ষিপ্ত')
                   ? (lang == 'bn'
                       ? 'সংক্ষিপ্ত বাংলা ভাবার্থ'

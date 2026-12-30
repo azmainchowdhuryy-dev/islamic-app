@@ -189,7 +189,7 @@ class _RamadanHomeCardState extends State<RamadanHomeCard>
                     ),
                     if (widget.showFastingGuideLabel) ...[
                       const SizedBox(height: 13),
-                      NooriText(
+                      UiCaption(
                         bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
                         key: const Key('home_ramadan_fasting_guide_label'),
                         style: const TextStyle(

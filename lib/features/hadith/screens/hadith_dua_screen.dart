@@ -67,7 +67,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if ((dua['title_bn'] as String? ?? '').isNotEmpty) ...[
-              NooriText(
+              UiCaption(
                 lang == 'bn'
                     ? dua['title_bn'] as String
                     : dua['category_en'] as String,
@@ -284,7 +284,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   minimumSize: const Size(0, 48),
                 ),
                 icon: const Icon(Icons.arrow_back_rounded),
-                label: NooriText(_local(lang, 'সব দোয়া', 'All duas')),
+                label: UiCaption(_local(lang, 'সব দোয়া', 'All duas')),
               ),
             ),
           ),
@@ -390,7 +390,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         flex: 5,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9),
-          child: NooriText(title, style: style, textAlign: TextAlign.center),
+          child: UiCaption(title, style: style, textAlign: TextAlign.center),
         ),
       ),
       const Expanded(child: Divider(color: Color(0x66FFDA81))),
@@ -472,7 +472,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         const Icon(Icons.menu_book, size: 23, color: noorGold),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: NooriText(
+                          child: UiCaption(
                             title,
                             style: const TextStyle(
                               color: noorGold,
@@ -633,7 +633,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: NooriText(
+                          child: UiCaption(
                             label(topics[i]),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -724,8 +724,8 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            NooriText(label, style: heading),
-            NooriText(
+            UiCaption(label, style: heading),
+            UiCaption(
               count,
               style: TextStyle(
                 color: noorIvory.withValues(alpha: .76),
@@ -809,7 +809,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      NooriText(
+                      UiCaption(
                         _local(lang, 'আজকের পাঠ', 'Today’s reading'),
                         style: const TextStyle(
                           color: noorGold,
@@ -818,7 +818,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      NooriText(
+                      UiCaption(
                         _duaTitle(dua, lang),
                         style: const TextStyle(
                           color: noorIvory,
@@ -916,7 +916,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  subtitle: NooriText(
+                  subtitle: UiCaption(
                     _local(
                       lang,
                       '${topics[topic]!.length}টি দোয়া',
@@ -940,7 +940,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     _onlySavedDuas = false;
                   }),
               icon: const Icon(Icons.arrow_back_rounded, color: noorGold),
-              label: NooriText(
+              label: UiCaption(
                 _local(lang, 'সব বিষয়', 'All topics'),
                 style: heading,
               ),
@@ -967,7 +967,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     Icons.auto_stories_outlined,
                     color: noorGold,
                   ),
-                  title: NooriText(
+                  title: UiCaption(
                     _duaTitle(item, lang),
                     style: const TextStyle(
                       color: noorIvory,
@@ -1064,7 +1064,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           padding: const EdgeInsets.fromLTRB(12, 5, 12, 18),
           children: [
             if (combined) ...[
-              NooriText(title, style: heading.copyWith(fontSize: 24)),
+              UiCaption(title, style: heading.copyWith(fontSize: 24)),
               const SizedBox(height: 6),
             ],
             TextField(
@@ -1256,7 +1256,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         TextButton.icon(
                           onPressed: _leaveHadithSubView,
                           icon: const Icon(Icons.arrow_back, color: noorGold),
-                          label: NooriText(
+                          label: UiCaption(
                             _local(lang, 'সব বিষয়', 'All topics'),
                             style: heading,
                           ),
@@ -1332,7 +1332,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      NooriText(
+                      UiCaption(
                         _local(lang, 'দোয়ার বিষয়সমূহ', 'Dua Topics'),
                         style: heading,
                       ),
@@ -1345,7 +1345,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                         )
                       else ...[
                         if (_duaCategory != null)
-                          NooriText(topics[_duaCategory] ?? '', style: heading),
+                          UiCaption(topics[_duaCategory] ?? '', style: heading),
                         for (final item in matching)
                           _duaCard(context, item, lang),
                         if (matching.isEmpty)
@@ -1383,7 +1383,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
 
     final screen = Scaffold(
       appBar: AppBar(
-        title: NooriText(
+        title: UiCaption(
           widget.section == HadithDuaSection.morningEveningDua
               ? _local(lang, 'সকাল-সন্ধ্যার দোয়া', 'Morning & Evening Duas')
               : _local(lang, 'দৈনন্দিন ব্যবহার', 'Daily Use'),
@@ -1397,7 +1397,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             const SizedBox(height: 18),
-            NooriText(
+            UiCaption(
               widget.section == HadithDuaSection.morningEveningDua
                   ? (lang == 'bn' ? 'সকাল-সন্ধ্যা' : 'Morning & Evening')
                   : _local(lang, 'দোয়ার বিষয়সমূহ', 'Dua Topics'),
@@ -1458,7 +1458,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      NooriText(
+                      UiCaption(
                         lang == 'bn'
                             ? '${duas.length}টি দোয়া'
                             : '${duas.length} duas',
@@ -1489,7 +1489,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                                 title: NooriText(
                                   lang == 'bn' ? category : englishName,
                                 ),
-                                subtitle: NooriText(
+                                subtitle: UiCaption(
                                   lang == 'bn'
                                       ? '${categoryDuas.length}টি দোয়া'
                                       : '${categoryDuas.length} duas',
@@ -1523,7 +1523,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                    NooriText(
+                    UiCaption(
                       lang == 'bn'
                           ? '${visibleDuas.length}টি দোয়া'
                           : '${visibleDuas.length} duas',

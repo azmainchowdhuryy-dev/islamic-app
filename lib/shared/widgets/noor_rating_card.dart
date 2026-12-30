@@ -69,11 +69,11 @@ class NoorRatingCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: Icon(Icons.star_outline_rounded, color: accent),
-        title: NooriText(
+        title: UiCaption(
           bengali ? 'নূরীকে রেটিং দিন' : 'Rate Noori',
           style: TextStyle(color: foreground, fontWeight: FontWeight.w800),
         ),
-        subtitle: NooriText(
+        subtitle: UiCaption(
           bengali
               ? 'Google Play-তে আপনার মতামত দিন'
               : 'Leave a rating on Google Play',

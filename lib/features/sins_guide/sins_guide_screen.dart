@@ -1,3 +1,4 @@
+import '../../shared/widgets/noori_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -51,7 +52,7 @@ class SinsGuideScreen extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 4, 4, 3),
-                      child: Text(
+                      child: UiCaption(
                         bn ? 'বিষয়ভিত্তিক ফোল্ডার' : 'Topic folders',
                         style: const TextStyle(
                           color: noorGold,
@@ -118,7 +119,7 @@ class _FolderTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    UiCaption(
                       bn ? folder.bn : folder.en,
                       style: const TextStyle(
                         color: noorIvory,
@@ -127,7 +128,7 @@ class _FolderTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    UiCaption(
                       bn ? folder.summaryBn : folder.summaryEn,
                       style: const TextStyle(
                         color: Color(0xFFD4E9DE),
@@ -136,7 +137,7 @@ class _FolderTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    UiCaption(
                       bn ? '${count}টি বিষয়' : '$count topics',
                       style: const TextStyle(
                         color: noorGold,
@@ -347,7 +348,7 @@ class _GuideBanner extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      UiCaption(
                         eyebrow,
                         style: const TextStyle(
                           color: noorGold,
@@ -356,7 +357,7 @@ class _GuideBanner extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      UiCaption(
                         title,
                         style: const TextStyle(
                           color: noorIvory,
@@ -365,7 +366,7 @@ class _GuideBanner extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      UiCaption(
                         subtitle,
                         style: const TextStyle(color: noorIvory, height: 1.4),
                       ),

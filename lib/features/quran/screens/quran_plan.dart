@@ -212,7 +212,7 @@ class _KhatamState extends State<KhatamScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          NooriText(
+                          UiCaption(
                             trN(c, 'আজকের তিলাওয়াত', 'Today'),
                             style: Theme.of(c).textTheme.titleLarge,
                           ),
@@ -227,7 +227,7 @@ class _KhatamState extends State<KhatamScreen> {
                             '${trN(c, "শুনেছি", "Listened")}   ${n(count("quran_heard"))} ${trN(c, "আয়াত", "ayahs")} · ${n(count("quran_heard_surah"))} ${trN(c, "পূর্ণ সূরা", "full surahs")}',
                           ),
                           const SizedBox(height: 8),
-                          NooriText(
+                          UiCaption(
                             trN(
                               c,
                               'আয়াত পড়ার পর ‘পড়েছি’ চাপুন। শুধু দেখলে বা শুনলে খতমে যোগ হবে না।',
@@ -308,7 +308,7 @@ class _KhatamState extends State<KhatamScreen> {
                     ],
                   ],
                   const SizedBox(height: 18),
-                  NooriText(
+                  UiCaption(
                     trN(c, 'নতুন পরিকল্পনা', 'New plan'),
                     style: Theme.of(c).textTheme.titleMedium,
                   ),
@@ -321,7 +321,7 @@ class _KhatamState extends State<KhatamScreen> {
                           onPressed: () => start(i),
                         ),
                       ActionChip(
-                        label: NooriText(trN(c, 'নিজে ঠিক করুন', 'Custom')),
+                        label: UiCaption(trN(c, 'নিজে ঠিক করুন', 'Custom')),
                         onPressed: () => start(null),
                       ),
                     ],

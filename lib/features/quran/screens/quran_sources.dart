@@ -33,10 +33,7 @@ class QuranSources extends StatelessWidget {
             ActionN(
               Icons.menu_book,
               translationCredit(l),
-              () => _openSource(
-                context,
-                'https://quranenc.com/en/browse/${translationSources[l]!.$1}',
-              ),
+              () => _openSource(context, translationUrl(l)),
             ),
           Card(
             child: Padding(

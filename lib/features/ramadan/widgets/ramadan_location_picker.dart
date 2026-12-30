@@ -125,7 +125,7 @@ class _RamadanLocationPickerState<T> extends State<RamadanLocationPicker<T>> {
                               ),
                             ),
                             const SizedBox(height: 3),
-                            NooriText(
+                            UiCaption(
                               widget.title,
                               style: const TextStyle(
                                 color: noorGold,

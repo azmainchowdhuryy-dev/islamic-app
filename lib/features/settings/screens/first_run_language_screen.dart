@@ -291,7 +291,7 @@ class _LanguageCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      NooriText(
+                      UiCaption(
                         label,
                         style: const TextStyle(
                           fontSize: 24,
@@ -299,7 +299,7 @@ class _LanguageCard extends StatelessWidget {
                           color: Color(0xfffff1cc),
                         ),
                       ),
-                      NooriText(
+                      UiCaption(
                         subtitle,
                         style: const TextStyle(
                           fontSize: 15,

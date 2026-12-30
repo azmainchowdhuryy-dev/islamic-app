@@ -158,7 +158,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: NooriText(
+                    child: UiCaption(
                       _prayers
                           ? (_bn
                               ? 'আজকের পাঁচ ওয়াক্ত'
@@ -175,7 +175,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            NooriText(
+            UiCaption(
               _bn
                   ? 'সম্পন্ন হলে সংশ্লিষ্ট কার্ডে ট্যাপ করুন।'
                   : 'Tap an item to mark it complete.',
@@ -271,7 +271,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: NooriText(
+                    child: UiCaption(
                       _bn ? 'অন্যান্য নামাজ' : 'Other prayers',
                       style: const TextStyle(
                         color: noorGold,
@@ -307,7 +307,7 @@ class IbadahTrackerDashboard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 5),
-            NooriText(
+            UiCaption(
               _bn
                   ? 'পাঁচ ওয়াক্তের হিসাব থেকে আলাদা'
                   : 'Logged separately from the five daily prayers',
@@ -399,7 +399,7 @@ class _TrackerHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                NooriText(
+                UiCaption(
                   title,
                   style: const TextStyle(
                     color: noorGold,
@@ -417,7 +417,7 @@ class _TrackerHero extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: NooriText(
+                      child: UiCaption(
                         formattedDate,
                         style: const TextStyle(
                           color: noorIvory,
@@ -438,7 +438,7 @@ class _TrackerHero extends StatelessWidget {
                       spacing: 9,
                       runSpacing: 3,
                       children: [
-                        NooriText(
+                        UiCaption(
                           count,
                           style: const TextStyle(
                             color: noorGold,
@@ -458,7 +458,7 @@ class _TrackerHero extends StatelessWidget {
                               horizontal: 9,
                               vertical: 4,
                             ),
-                            child: NooriText(
+                            child: UiCaption(
                               statusLabel,
                               style: const TextStyle(
                                 color: noorIvory,
@@ -551,7 +551,7 @@ class _TrackerTile extends StatelessWidget {
       color: done ? noorGold : const Color(0xFF91BDAB),
       size: 21,
     );
-    final nameText = NooriText(
+    final nameText = UiCaption(
       label,
       style: const TextStyle(
         color: noorIvory,
@@ -559,7 +559,7 @@ class _TrackerTile extends StatelessWidget {
         fontWeight: FontWeight.w800,
       ),
     );
-    final status = NooriText(
+    final status = UiCaption(
       done ? doneLabel : openLabel,
       style: TextStyle(
         color: done ? noorGold : const Color(0xFFD0E4D8),

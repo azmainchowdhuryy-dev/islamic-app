@@ -12,7 +12,8 @@ def check(path=None):
     archive = ZipFile(path) if path else None
     prefix = ('base/' if path and path.endswith('.aab') else '') + 'assets/flutter_assets/'
     numbers = []
-    meanings = {'hi': [], 'ur': []}
+    editions = {'hi': ('hindi_omari', '1.1.5'), 'ur': ('urdu_junagarhi', '1.1.3'), 'id': ('indonesian_affairs', '1.0.1'), 'ms': ('ms.basmeih', '2012-09-07'), 'tr': ('turkish_rwwad', '1.0.4'), 'fr': ('french_rashid', '1.0.6')}
+    meanings = {lang: [] for lang in editions}
     for name, expected in manifest.items():
         key = 'assets/data/' + name
         raw = archive.read(prefix+key) if archive else (root / key).read_bytes()
@@ -20,7 +21,7 @@ def check(path=None):
             raise ValueError(f'Unexpected offline file: {key}. Review changes against the publisher.')
         if name[:2] in meanings and name[2] == '_':
             data = json.loads(gzip.decompress(raw))
-            source, version = {'hi':('hindi_omari','1.1.5'), 'ur':('urdu_junagarhi','1.1.3')}[name[:2]]
+            source, version = editions[name[:2]]
             if (data.get('source'), data.get('version')) != (source, version):
                 raise ValueError(f'Unexpected source: {key}')
             for chapter, verses in data['text'].items():
@@ -42,7 +43,7 @@ def check(path=None):
     for language, keys in meanings.items():
         if sorted(keys) != sorted(numbers):
             raise ValueError(f'Verse keys differ for {language}')
-    print(path or 'Sources', '114 chapters, 6236 verses, Bengali, English, Hindi and Urdu package contents')
+    print(path or 'Sources', '114 chapters, 6236 verses, Bengali, English, Hindi, Urdu, Indonesian, Malay, Turkish and French package contents')
     if archive:
         archive.close()
 if __name__ == '__main__':

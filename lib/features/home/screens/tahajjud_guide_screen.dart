@@ -84,7 +84,7 @@ class TahajjudGuideScreen extends StatelessWidget {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            NooriText(label, style: const TextStyle(color: noorIvory, fontSize: 14)),
+            UiCaption(label, style: const TextStyle(color: noorIvory, fontSize: 14)),
             NooriText(
               value,
               style: TextStyle(
@@ -139,7 +139,7 @@ class TahajjudGuideScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              NooriText(
+              UiCaption(
                 _t('রাতের সালাতের সময়', 'Night prayer window'),
                 style: const TextStyle(
                   color: noorGold,
@@ -203,7 +203,7 @@ class TahajjudGuideScreen extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: NooriText(
+                child: UiCaption(
                   title,
                   style: const TextStyle(
                     color: noorGold,

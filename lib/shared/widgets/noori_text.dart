@@ -1,7 +1,10 @@
+import '../../core/localization/noori_labels.dart';
 import 'package:material_ui/material_ui.dart';
 
 TextDirection writingDirection(String language) =>
-    language == 'ar' || language == 'ur' ? TextDirection.rtl : TextDirection.ltr;
+    language == 'ar' || language == 'ur'
+        ? TextDirection.rtl
+        : TextDirection.ltr;
 
 /// Scope bidi to the paragraph. Rows, icons and routes retain their positions.
 class NooriText extends Text {
@@ -35,4 +38,62 @@ class NooriText extends Text {
       child: Builder(builder: (inner) => super.build(inner)),
     );
   }
+}
+
+/// Opt in only for interface labels. Keep personal data and religious texts
+/// in NooriText, in the language of their original source.
+class UiCaption extends NooriText {
+  const UiCaption(
+    super.data, {
+    super.key,
+    super.style,
+    super.strutStyle,
+    super.textAlign,
+    super.textDirection,
+    super.locale,
+    super.softWrap,
+    super.overflow,
+    super.textScaler,
+    super.maxLines,
+    super.semanticsLabel,
+    super.textWidthBasis,
+    super.textHeightBehavior,
+    super.selectionColor,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.maybeLocaleOf(context)?.languageCode;
+    if (lang == null || !extensionLocales.contains(lang))
+      return super.build(context);
+    final caption = localizedCaption(lang, data!);
+    if (caption == data) return super.build(context);
+    return NooriText(
+      caption,
+      style: style,
+      strutStyle: strutStyle,
+      textAlign: textAlign,
+      textDirection: textDirection,
+      locale: locale,
+      softWrap: softWrap,
+      overflow: overflow,
+      textScaler: textScaler,
+      maxLines: maxLines,
+      semanticsLabel: semanticsLabel,
+      textWidthBasis: textWidthBasis,
+      textHeightBehavior: textHeightBehavior,
+      selectionColor: selectionColor,
+    );
+  }
+}
+
+final _captionParts = RegExp(
+  r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Favourites|Showing|Sleep timer|Next Ramadan|Surah|Ayah|Makki|Madani|Last viewed|Confirmed ayahs|Listened|full surahs|prayers|remaining|days|duas|topics|tools|sections|surahs|ayahs)\b",
+);
+String localizedCaption(String lang, String label) {
+  final exact = extraLabel(lang, label);
+  if (exact != label ||
+      label.length > 100 ||
+      !RegExp(r'\d|^Surah ').hasMatch(label))
+    return exact;
+  return label.replaceAllMapped(_captionParts, (m) => extraLabel(lang, m[0]!));
 }

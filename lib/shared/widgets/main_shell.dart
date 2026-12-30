@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MissingPluginException;
 import '../../core/services/content_links.dart';
 import 'library_search.dart';
 import '../../core/services/app_health.dart';
@@ -69,6 +70,8 @@ class _MainShellState extends ConsumerState<MainShell>
       if (raw == null || !mounted) return;
       final path = readLink(raw);
       if (path != null) await openContent(context, path);
+    } on MissingPluginException {
+      return;
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(

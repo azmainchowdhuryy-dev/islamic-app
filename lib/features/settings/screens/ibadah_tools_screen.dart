@@ -1,3 +1,4 @@
+import '../../../core/localization/noori_labels.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -633,7 +634,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                             hintText:
                                 bn
                                     ? 'নাম বা অর্থ খুঁজুন'
-                                    : 'Search name or meaning',
+                                    : extraLabel(strings.lang, 'Search name or meaning'),
                             hintStyle: const TextStyle(
                               color: Color(0xFFBDD7C8),
                             ),
@@ -719,7 +720,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        NooriText(
+                        UiCaption(
                           bn
                               ? 'দেখানো হচ্ছে ${strings.digits(visible.length)} / ${strings.digits(_names.length)}'
                               : 'Showing ${visible.length} / ${_names.length}',
@@ -809,7 +810,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
                       Icon(icon, color: color, size: 17),
                       const SizedBox(width: 5),
                       Flexible(
-                        child: NooriText(
+                        child: UiCaption(
                           label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -838,7 +839,7 @@ class _IbadahToolsScreenState extends ConsumerState<IbadahToolsScreen> {
       collapsedIconColor: noorGold,
       iconColor: noorGold,
       leading: const Icon(Icons.info_outline, color: noorGold, size: 19),
-      title: NooriText(
+      title: UiCaption(
         bn ? 'তথ্যসূত্র ও তালিকা সম্পর্কে' : 'Sources and notes',
         style: const TextStyle(
           color: noorGold,
@@ -1034,7 +1035,7 @@ class _AsmaLibraryHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    NooriText(
+                    UiCaption(
                       title,
                       style: const TextStyle(
                         color: noorGold,
@@ -1043,7 +1044,7 @@ class _AsmaLibraryHero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    NooriText(
+                    UiCaption(
                       subtitle,
                       style: const TextStyle(
                         color: noorIvory,
@@ -1052,7 +1053,7 @@ class _AsmaLibraryHero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    NooriText(
+                    UiCaption(
                       offlineLabel,
                       style: const TextStyle(
                         color: Color(0xFFD3E6DA),
@@ -1168,7 +1169,7 @@ class _OverviewHero extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 7),
-                NooriText(
+                UiCaption(
                   description,
                   style: const TextStyle(color: noorIvory, fontSize: 13),
                 ),
@@ -1251,7 +1252,7 @@ class _OverviewTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        NooriText(
+                        UiCaption(
                           title,
                           style: const TextStyle(
                             color: noorIvory,
@@ -1273,7 +1274,7 @@ class _OverviewTile extends StatelessWidget {
                   if (count case final countLabel?)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: NooriText(
+                      child: UiCaption(
                         countLabel,
                         style: TextStyle(
                           color: accent,

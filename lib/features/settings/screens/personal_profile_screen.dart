@@ -1,3 +1,4 @@
+import '../../../core/localization/noori_labels.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
@@ -162,7 +163,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                 Icon(icon, color: noorGold),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: NooriText(
+                  child: UiCaption(
                     title,
                     style: const TextStyle(
                       color: noorGold,
@@ -180,7 +181,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
       );
 
   InputDecoration _label(String label) => InputDecoration(
-    labelText: label,
+    labelText: extraLabel(Localizations.localeOf(context).languageCode, label),
     labelStyle: const TextStyle(color: noorIvory),
     filled: true,
     fillColor: const Color(0xFF0A3C2F),
@@ -202,7 +203,9 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
     TextInputType? type,
     String? Function(String?)? validate,
   }) => TextFormField(
-                  textDirection: writingDirection(Localizations.localeOf(context).languageCode),
+    textDirection: writingDirection(
+      Localizations.localeOf(context).languageCode,
+    ),
     key: Key('personal_profile_$id'),
     controller: controller,
     enabled: !_saving,
@@ -253,11 +256,11 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
       key: Key('personal_profile_$id'),
       enabled: !_saving,
       leading: Icon(icon, color: noorGold),
-      title: NooriText(
+      title: UiCaption(
         title,
         style: const TextStyle(color: noorIvory, fontWeight: FontWeight.w700),
       ),
-      subtitle: NooriText(
+      subtitle: UiCaption(
         subtitle,
         style: const TextStyle(color: Color(0xFFD3EADB)),
       ),
@@ -354,7 +357,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                       },
                     ),
                     const SizedBox(height: 9),
-                    NooriText(
+                    UiCaption(
                       bn
                           ? 'এই তথ্য নূরীর স্থানীয় প্রোফাইলে থাকে; Google অ্যাকাউন্টের নাম বা ইমেইল বদলায় না।'
                           : 'These details stay in your local Noori profile and do not change your Google account.',
@@ -451,7 +454,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                       minimumSize: const Size(0, 49),
                     ),
                     icon: const Icon(Icons.check_rounded),
-                    label: NooriText(
+                    label: UiCaption(
                       _saving
                           ? (bn ? 'সেভ হচ্ছে…' : 'Saving…')
                           : (bn ? 'প্রোফাইল সেভ করুন' : 'Save profile'),

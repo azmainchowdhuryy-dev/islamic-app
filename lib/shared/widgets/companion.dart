@@ -23,7 +23,7 @@ String trN(
 Widget companionTitle(String title) => FittedBox(
   fit: BoxFit.scaleDown,
   alignment: Alignment.centerLeft,
-  child: NooriText(title, maxLines: 1, softWrap: false),
+  child: UiCaption(title, maxLines: 1, softWrap: false),
 );
 
 Future<void> openN(BuildContext c, Widget page) async {
@@ -176,7 +176,7 @@ class ActionN extends StatelessWidget {
     child: ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: NooriText(
+      title: UiCaption(
         title,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),

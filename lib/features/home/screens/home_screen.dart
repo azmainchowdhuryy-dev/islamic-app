@@ -572,7 +572,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             final weekdayLabel =
                 lang == 'bn'
                     ? weekdaysBn[now.weekday - 1]
-                    : weekdaysEn[now.weekday - 1];
+                    : extraLabel(lang, weekdaysEn[now.weekday - 1]);
             const hijriMonthsAr = [
               'مُحَرَّم',
               'صَفَر',
@@ -818,7 +818,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       horizontal: 13,
                                       vertical: 15,
                                     ),
-                                    child: NooriText(
+                                    child: UiCaption(
                                       weekdayLabel,
                                       textAlign: TextAlign.center,
                                       key: const Key('home_weekday'),

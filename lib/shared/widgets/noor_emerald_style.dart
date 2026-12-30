@@ -47,7 +47,7 @@ class NoorBrandLockup extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: NooriText(
+                child: UiCaption(
                   bn ? 'কুরআন ও নামাজের সময়' : 'Quran & Prayer Times',
                   maxLines: 1,
                   style: const TextStyle(color: noorIvory, fontSize: 11),
@@ -120,7 +120,7 @@ PreferredSizeWidget noorMasthead({
                             ),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: NooriText(
+                              child: UiCaption(
                                 title,
                                 maxLines: 1,
 

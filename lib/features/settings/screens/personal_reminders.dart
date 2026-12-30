@@ -164,7 +164,7 @@ class _PersonalDuasState extends State<PersonalDuas> {
                 FilledButton.icon(
                   onPressed: () => write(),
                   icon: const Icon(Icons.add),
-                  label: NooriText(trN(c, 'দোয়া লিখুন', 'Write a dua')),
+                  label: UiCaption(trN(c, 'দোয়া লিখুন', 'Write a dua')),
                 ),
                 for (final d in entries.reversed)
                   Card(
@@ -287,7 +287,7 @@ class _IslamicDaysState extends State<IslamicDays> {
               : ListView(
                 padding: const EdgeInsets.all(14),
                 children: [
-                  NooriText(
+                  UiCaption(
                     trN(
                       c,
                       'সম্ভাব্য তারিখ। স্থানীয় চাঁদ দেখার ঘোষণা মিলিয়ে নিন। আগের রাত ৮টায় মনে করানো হবে।',
@@ -296,7 +296,7 @@ class _IslamicDaysState extends State<IslamicDays> {
                   ),
                   NooriText(zone),
                   SwitchListTile(
-                    title: NooriText(
+                    title: UiCaption(
                       trN(
                         c,
                         'গুরুত্বপূর্ণ দিনের রিমাইন্ডার',
@@ -307,7 +307,7 @@ class _IslamicDaysState extends State<IslamicDays> {
                     onChanged: (v) => toggle('alert_calendar', v),
                   ),
                   SwitchListTile(
-                    title: NooriText(
+                    title: UiCaption(
                       trN(
                         c,
                         'সোম ও বৃহস্পতিবারের ঐচ্ছিক রোজা',
@@ -318,7 +318,7 @@ class _IslamicDaysState extends State<IslamicDays> {
                     value: p.getBool('alert_fasts') ?? false,
                     onChanged: (v) => toggle('alert_fasts', v),
                   ),
-                  NooriText(
+                  UiCaption(
                     trN(
                       c,
                       'আগামী বছরের উল্লেখযোগ্য দিন ও আগামী ৩০ দিনের ঐচ্ছিক রোজা',
@@ -524,7 +524,7 @@ class _MosquesState extends State<MyMosques> {
                 ),
             ],
           ),
-          NooriText(
+          UiCaption(
             trN(
               c,
               'শুধু নির্বাচিত মসজিদের সময় ব্যবহার হবে। ওয়াক্ত বদলালে জামাতের সময় মিলিয়ে নিন।',
@@ -534,7 +534,7 @@ class _MosquesState extends State<MyMosques> {
           for (int i = 0; i < 5; i++)
             ListTile(
               title: NooriText(prayerN(lang, prayersN[i])),
-              subtitle: NooriText(
+              subtitle: UiCaption(
                 data.daily[i] == null
                     ? trN(c, 'সময় দিন', 'Set time')
                     : wallTime(data.daily[i]!),

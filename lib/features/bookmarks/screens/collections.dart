@@ -293,11 +293,11 @@ class _CollectionState extends State<Collections> {
                                   }
                                 },
                                 icon: const Icon(Icons.delete_outline),
-                                label: NooriText(trN(c, 'মুছুন', 'Delete')),
+                                label: UiCaption(trN(c, 'মুছুন', 'Delete')),
                               ),
                             ],
                           ),
-                        NooriText(
+                        UiCaption(
                           trN(
                             c,
                             'আয়াত, হাদিস বা দোয়া বুকমার্ক করে পাশের ফোল্ডার বাটন চাপুন।',

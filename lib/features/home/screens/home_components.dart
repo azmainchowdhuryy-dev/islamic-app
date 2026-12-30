@@ -80,7 +80,7 @@ class _HomeDateLine extends StatelessWidget {
           child: FittedBox(
             alignment: Alignment.centerLeft,
             fit: BoxFit.scaleDown,
-            child: NooriText(label, key: labelKey, style: _dateStyle),
+            child: UiCaption(label, key: labelKey, style: _dateStyle),
           ),
         ),
       ),
@@ -135,7 +135,7 @@ class _HomePrayerHeroText extends StatelessWidget {
       ),
     );
 
-    final statusText = NooriText(
+    final statusText = UiCaption(
       status,
       key: const Key('next_prayer_remaining_label'),
       style: _dateStyle,
@@ -143,7 +143,7 @@ class _HomePrayerHeroText extends StatelessWidget {
     final prayerBadge = Container(
       decoration: _goldFrame(radius: 15),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: NooriText(
+      child: UiCaption(
         prayer,
         key: const Key('next_prayer_name'),
         style: _goldText.copyWith(fontSize: 17),
@@ -211,7 +211,7 @@ class _HomePrayerHeroText extends StatelessWidget {
                 ),
               ),
               if (detail ?? remainingLabel case final String label)
-                line(statusHeight, NooriText(label, style: _dateStyle))
+                line(statusHeight, UiCaption(label, style: _dateStyle))
               else
                 SizedBox(height: statusHeight),
               const SizedBox(height: 3),
@@ -264,7 +264,7 @@ class _PrayerScheduleHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        NooriText(
+        UiCaption(
           title,
           style: const TextStyle(
             color: AppColors.primaryText,
@@ -277,7 +277,7 @@ class _PrayerScheduleHeading extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, box) {
               final scale = MediaQuery.textScalerOf(context).scale(12);
-              final name = NooriText(
+              final name = UiCaption(
                 label,
                 style: _dateStyle.copyWith(color: const Color(0xFFC0DCD0)),
               );
@@ -389,7 +389,7 @@ class _HomeInfoChip extends StatelessWidget {
         Localizations.localeOf(context).languageCode == 'ur';
     final name = FittedBox(
       fit: BoxFit.scaleDown,
-      child: NooriText(
+      child: UiCaption(
         label,
         style: const TextStyle(
           color: Color(0xffc8e0d3),
@@ -492,7 +492,7 @@ class _HomeTrackerCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              NooriText(
+              UiCaption(
                 title,
                 style: const TextStyle(
                   color: Color(0xFFFFF6DF),
@@ -684,7 +684,7 @@ class _HomeCircleFeature extends StatelessWidget {
                     ExcludeSemantics(child: _HomeFeatureIcon(icon)),
                     SizedBox(width: stacked ? 0 : 8, height: stacked ? 5 : 0),
                     Flexible(
-                      child: NooriText(
+                      child: UiCaption(
                         title,
                         textAlign: stacked ? TextAlign.center : TextAlign.start,
                         maxLines: stacked ? 3 : 2,

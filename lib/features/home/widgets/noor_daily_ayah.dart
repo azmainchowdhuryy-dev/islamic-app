@@ -1,3 +1,4 @@
+import '../../../core/localization/noori_labels.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:islamic_app/shared/widgets/noori_text.dart';
@@ -31,6 +32,13 @@ final dailyAyahChaptersProvider = FutureProvider<List<ShortSurah>>(
   (ref) => loadShortSurahs(),
 );
 
+final _dailyTranslation = FutureProvider.autoDispose
+    .family<String, (String, int, int)>((ref, key) async {
+      final (language, chapter, verse) = key;
+      final meanings = await loadExtraMeanings(language, [chapter]);
+      return meanings[chapter]![verse - 1].$1;
+    });
+
 class NoorDailyAyah extends ConsumerWidget {
   const NoorDailyAyah({
     super.key,
@@ -45,6 +53,10 @@ class NoorDailyAyah extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    String? meaningFor(int surah, int ayah) =>
+        translationSources.containsKey(language)
+            ? ref.watch(_dailyTranslation((language, surah, ayah))).valueOrNull
+            : null;
     final day = specialDay;
     final specialVerse = day?.ayah;
     if (day != null && specialVerse != null) {
@@ -53,13 +65,16 @@ class NoorDailyAyah extends ConsumerWidget {
         '${specialVerse.surah}:${specialVerse.verse}',
         language,
       );
+      final translated = meaningFor(specialVerse.surah, specialVerse.verse);
       final source =
           bn ? '${specialVerse.nameBn} · $citation' : 'Quran · $citation';
       return NoorDailyCard(
         key: const Key('home_daily_ayah'),
         illustration: 'assets/images/noor_home_ayah_lantern.webp',
-        title: '${bn ? 'আজকের আয়াত' : 'Daily Ayah'} · ${day.label(language)}',
-        text: bn ? specialVerse.summaryBn : specialVerse.summaryEn,
+        title:
+            '${bn ? 'আজকের আয়াত' : extraLabel(language, 'Daily Ayah')} · ${day.label(language)}',
+        text:
+            bn ? specialVerse.summaryBn : translated ?? specialVerse.summaryEn,
         source: source,
         action: bn ? 'দেখুন' : 'View',
         onOpen:
@@ -68,6 +83,7 @@ class NoorDailyAyah extends ConsumerWidget {
                 builder:
                     (_) => _SpecialAyahScreen(
                       ayah: specialVerse,
+                      translated: translated,
                       day: day,
                       language: language,
                       source: source,
@@ -86,8 +102,8 @@ class NoorDailyAyah extends ConsumerWidget {
     return NoorDailyCard(
       key: const Key('home_daily_ayah'),
       illustration: 'assets/images/noor_home_ayah_lantern.webp',
-      title: bn ? 'আজকের আয়াত' : 'Daily Ayah',
-      text: bn ? verse.translation : meaning,
+      title: bn ? 'আজকের আয়াত' : extraLabel(language, 'Daily Ayah'),
+      text: bn ? verse.translation : meaningFor(surah, ayah) ?? meaning,
       arabic: verse.arabic,
       source: bn ? '${chapter.nameBn} · $citation' : 'Quran · $citation',
       action: bn ? 'দেখুন' : 'View',
@@ -110,11 +126,13 @@ class NoorDailyAyah extends ConsumerWidget {
 class _SpecialAyahScreen extends StatelessWidget {
   const _SpecialAyahScreen({
     required this.ayah,
+    required this.translated,
     required this.day,
     required this.language,
     required this.source,
   });
   final SpecialAyah ayah;
+  final String? translated;
   final SpecialDayReading day;
   final String language, source;
 
@@ -161,7 +179,7 @@ class _SpecialAyahScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   NooriText(
-                    bn ? 'অর্থ' : 'Meaning',
+                    bn ? 'অর্থ' : extraLabel(language, 'Meaning'),
                     style: const TextStyle(color: noorGold, fontSize: 15),
                   ),
                   const SizedBox(height: 7),
@@ -176,7 +194,7 @@ class _SpecialAyahScreen extends StatelessWidget {
                       ),
                     ),
                   NooriText(
-                    bn ? ayah.meaningBn : ayah.meaningEn,
+                    bn ? ayah.meaningBn : translated ?? ayah.meaningEn,
                     style: const TextStyle(
                       color: noorIvory,
                       fontSize: 17,
@@ -345,7 +363,7 @@ class NoorDailyCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: NooriText(
+                            child: UiCaption(
                               title,
                               style: const TextStyle(
                                 color: gold,
@@ -359,7 +377,7 @@ class NoorDailyCard extends StatelessWidget {
                             constraints: BoxConstraints(
                               maxWidth: constraints.maxWidth * .35,
                             ),
-                            child: NooriText(
+                            child: UiCaption(
                               '$action →',
                               textAlign: TextAlign.end,
                               style: const TextStyle(

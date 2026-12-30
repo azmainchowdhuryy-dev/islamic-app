@@ -1,3 +1,4 @@
+import '../../shared/widgets/noori_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -75,7 +76,7 @@ class NoorWorshipGuideCards extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          UiCaption(
                             prayer
                                 ? (bn ? 'নামাজ শিখুন' : 'Learn to pray')
                                 : (bn ? 'ওজু শিখুন' : 'Learn wudu'),
@@ -86,7 +87,7 @@ class NoorWorshipGuideCards extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
+                          UiCaption(
                             bn
                                 ? 'কুরআন ও হাদিসের সূত্রসহ'
                                 : 'With Quran and Hadith references',
@@ -194,7 +195,7 @@ class _PrayerGuideTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    UiCaption(
                       guide.title(language == 'bn'),
                       style: const TextStyle(
                         color: noorIvory,
@@ -203,7 +204,7 @@ class _PrayerGuideTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    UiCaption(
                       subtitle,
                       style: const TextStyle(
                         color: Color(0xFFDCEEE6),
@@ -273,7 +274,7 @@ class _FastingGuideDashboard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
+                UiCaption(
                   guide.title(bn),
                   style: const TextStyle(
                     color: noorIvory,
@@ -282,7 +283,7 @@ class _FastingGuideDashboard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                UiCaption(
                   subtitle,
                   style: const TextStyle(
                     color: Color(0xFFDAEAD9),
@@ -323,7 +324,7 @@ class _FastingGuideDashboard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        UiCaption(
                           bn ? 'রমজানের গাইড' : 'Ramadan guide',
                           style: const TextStyle(
                             color: noorGold,
@@ -332,7 +333,7 @@ class _FastingGuideDashboard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        UiCaption(
                           bn ? 'রোজা সম্পর্কে জানুন' : 'Learn about fasting',
                           style: const TextStyle(
                             color: noorIvory,
@@ -341,7 +342,7 @@ class _FastingGuideDashboard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
+                        UiCaption(
                           bn
                               ? 'কুরআন ও হাদিসের সূত্রসহ'
                               : 'With Quran and Hadith references',

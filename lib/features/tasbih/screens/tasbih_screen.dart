@@ -403,7 +403,7 @@ class TasbihScreen extends ConsumerWidget {
                                   textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w900),
                                 ),
                                 onPressed: () => _onTap(context, ref),
-                                child: NooriText(strings.lang == 'bn' ? 'গণনা করুন' : 'Count'),
+                                child: UiCaption(strings.lang == 'bn' ? 'গণনা করুন' : 'Count'),
                               ),
                             ),
                           ),

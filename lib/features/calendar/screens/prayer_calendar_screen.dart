@@ -1,3 +1,4 @@
+import '../../../core/localization/noori_labels.dart';
 import '../../home/models/home_city.dart';
 import '../../home/models/prayer_location_preferences.dart';
 import '../../home/widgets/prayer_location_screen.dart';
@@ -124,16 +125,24 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     'Choitro',
   ];
   bool _bn = true;
+  String _language = 'bn';
   bool _monthOpen = false;
 
-  String _s(String bn, String en) => _bn ? bn : en;
+  String _s(String bn, String en) {
+    if (_bn) return bn;
+    if (!extensionLocales.contains(_language)) return en;
+    if (en.endsWith(': '))
+      return '${extraLabel(_language, en.substring(0, en.length - 2))}: ';
+    return extraLabel(_language, en);
+  }
+
   String _digits(Object value) =>
       _bn ? toBanglaDigits(value) : value.toString();
   String get _todayLabel => _s('আজ', 'Today');
   String _monthLabel(DateTime date) =>
-      '${(_bn ? _months : _enMonths)[date.month - 1]} ${_digits(date.year)}';
+      '${_s(_months[date.month - 1], _enMonths[date.month - 1])} ${_digits(date.year)}';
   String _gregorianLabel(DateTime date) =>
-      '${_digits(date.day)} ${(_bn ? _months : _enMonths)[date.month - 1]}, ${_digits(date.year)}';
+      '${_digits(date.day)} ${_s(_months[date.month - 1], _enMonths[date.month - 1])}, ${_digits(date.year)}';
   String _districtName(HomeCity district) =>
       _bn ? district.nameBn : district.nameEn;
 
@@ -177,7 +186,8 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
     );
     final options = prayerSettingsFor(prefs, city);
     setState(() {
-      _bn = (prefs.getString('lang') ?? 'bn') == 'bn';
+      _language = prefs.getString('lang') ?? 'bn';
+      _bn = _language == 'bn';
       _districtId = city.id;
       _timeZone = city.timeZone;
       _selectedDate = _today;
@@ -350,7 +360,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    NooriText(
+                    UiCaption(
                       title,
                       style: const TextStyle(
                         color: noorIvory,
@@ -451,7 +461,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               ),
               const SizedBox(width: 7),
               Expanded(
-                child: NooriText(
+                child: UiCaption(
                   title,
                   style: TextStyle(
                     color: danger ? _danger : noorGold,
@@ -482,7 +492,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           ),
           const SizedBox(width: 7),
           Flexible(
-            child: NooriText(
+            child: UiCaption(
               text,
               style: TextStyle(color: color, fontSize: 11.5),
             ),
@@ -525,7 +535,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
               ),
               const SizedBox(width: 9),
               Expanded(
-                child: NooriText(
+                child: UiCaption(
                   title,
                   style: const TextStyle(
                     color: noorIvory,
@@ -586,7 +596,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                NooriText(
+                UiCaption(
                   title,
                   style: const TextStyle(
                     color: noorIvory,
@@ -596,7 +606,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 3),
-                  NooriText(
+                  UiCaption(
                     subtitle,
                     style: const TextStyle(color: _muted, fontSize: 11),
                   ),
@@ -606,7 +616,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           ),
           const SizedBox(width: 8),
           Flexible(
-            child: NooriText(
+            child: UiCaption(
               value,
               textAlign: TextAlign.end,
               style: const TextStyle(
@@ -632,7 +642,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
         ),
         child: Column(
           children: [
-            NooriText(
+            UiCaption(
               title,
               style: const TextStyle(
                 color: _danger,
@@ -708,7 +718,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      NooriText(
+                      UiCaption(
                         _s('নির্বাচিত তারিখ', 'Selected date'),
                         style: const TextStyle(
                           color: _muted,
@@ -940,7 +950,10 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
                     Expanded(
                       key: ValueKey('calendar_weekday_heading_$index'),
                       child: NooriText(
-                        (_bn ? _weekdays : _enDays)[(index + 4) % 7],
+                        _s(
+                          _weekdays[(index + 4) % 7],
+                          _enDays[(index + 4) % 7],
+                        ),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: noorIvory,
@@ -1405,7 +1418,10 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
     'ডিসেম্বর',
   ];
 
-  String _s(String bn, String en) => widget.bangla ? bn : en;
+  String _s(String bn, String en) =>
+      widget.bangla
+          ? bn
+          : extraLabel(Localizations.localeOf(context).languageCode, en);
   String _digits(Object value) =>
       widget.bangla ? toBanglaDigits(value) : value.toString();
 
@@ -1482,7 +1498,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: NooriText(
+              child: UiCaption(
                 label(index),
                 maxLines: 1,
                 style: TextStyle(
@@ -1540,7 +1556,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: const StadiumBorder(),
                   ),
-                  child: NooriText(
+                  child: UiCaption(
                     _s('আজ', 'Today'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
@@ -1556,7 +1572,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                   _s('বছর', 'Year'),
                 ])
                   Expanded(
-                    child: NooriText(
+                    child: UiCaption(
                       label,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -1619,7 +1635,7 @@ class _BengaliDatePickerDialogState extends State<_BengaliDatePickerDialog> {
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: TextButton.styleFrom(foregroundColor: _muted),
-                  child: NooriText(_s('বাতিল', 'Cancel')),
+                  child: UiCaption(_s('বাতিল', 'Cancel')),
                 ),
                 FilledButton(
                   onPressed:
