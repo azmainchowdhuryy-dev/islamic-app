@@ -15,6 +15,25 @@ const _studyLinks = {
   ),
 };
 const _photos = {
+  'wsujud': ("IM_4356_(48_of_57).jpg", "Bakurakurama", "by-sa/4.0"),
+  'wstand': (
+    "Eid_al-Fitr_prayer,_Sanandaj_(1396040513401974411250054).jpg",
+    "Keyvan Firouzei",
+    "by/4.0",
+  ),
+  'wruku': (
+    "Zabol_University_Women's_Dormitory_-_14_May_2006_(13_8502240416_L600).jpg",
+    "Mansoreh Motamedi",
+    "by/4.0",
+  ),
+  'left': ("Намоз._8.jpg", "Нурмуҳаммад Шамс", "by-sa/4.0"),
+  'right': ("Намоз._7.jpg", "Нурмуҳаммад Шамс", "by-sa/4.0"),
+  'iftirash': (
+    "Duduk_Iftirasy_Adalah_Salah_Satu_Gerakan_Salat.jpg",
+    "Muhamad Izzul Fiqih",
+    "by-sa/4.0",
+  ),
+  'upright': ("Намоз._1.jpg", "Нурмуҳаммад Шамс", "by-sa/4.0"),
   'prayer': ('Muslims_praying_at_Fatih_Mosque.jpg', 'Mors et Vita', 'by/4.0'),
   'wudu': ('New_Mosque_wudu.jpg', 'Brian Jeffery Beggerly', 'by/2.0'),
   'w1': ('নামাজরত_মহিলা.jpg', 'Tanti Ruwani', 'by/2.0'),

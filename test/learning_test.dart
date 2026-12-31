@@ -7,7 +7,53 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:islamic_app/features/learning/library.dart';
 import 'package:islamic_app/features/learning/lessons.dart';
 
+import 'package:islamic_app/features/learning/biographies.dart';
+
 void main() {
+  test(
+    'All life episodes have both summaries and the exact offline source list',
+    () {
+      final prophets = readings.where((x) => x.section == 'prophets');
+      expect(biographies.keys, unorderedEquals(prophets.map((x) => x.id)));
+      for (final x in prophets) {
+        final episodes = biographies[x.id]!;
+        expect(episodes.length, greaterThanOrEqualTo(2));
+        expect(episodes.expand((e) => e.verses), orderedEquals(x.references));
+        for (final e in episodes) {
+          expect(e.bn, isNotEmpty);
+          expect(e.en, isNotEmpty);
+          final actual = <String>[];
+          for (final range in e.range.split(' ')) {
+            final a = range.split(':');
+            final v = a.last.split('-').map(int.parse);
+            for (int i = v.first; i <= v.last; i++) {
+              actual.add('${a.first}:$i');
+            }
+          }
+          expect(actual, orderedEquals(e.verses));
+        }
+      }
+    },
+  );
+  test(
+    'Every prayer step shows bundled photographs, with both turns for salam',
+    () {
+      for (final f in [true, false]) {
+        for (final i in prayerSequence(4)) {
+          final photos = prayerPhotos(i, female: f);
+          expect(photos, isNotEmpty);
+          if (i == 9) expect(photos, ['right', 'left']);
+          for (final k in photos) {
+            expect(
+              File('assets/images/learn_$k.jpg').readAsBytesSync().take(2),
+              [255, 216],
+            );
+          }
+        }
+      }
+    },
+  );
+
   test('Glossary spellings, localized meanings and bundled photos', () {
     final names = glossary.values.expand((row) => row.split(' ')).toList();
     expect(names, hasLength(1000));

@@ -14,6 +14,7 @@ import '../worship_guide/guide_content.dart';
 import '../worship_guide/guide_languages.dart';
 import '../worship_guide/worship_guide_screen.dart';
 import 'lessons.dart';
+import 'biographies.dart';
 import 'dictionary.dart';
 part 'study.dart';
 part 'practice.dart';
@@ -261,7 +262,8 @@ class _LibraryState extends State<LearningLibrary> {
       (x) =>
           query.isEmpty ||
           normalizeAyahQuery(
-            '${sections[x.section]} ${x.title} ${x.note} ${x.refs}',
+            '${sections[x.section]} ${x.title} ${x.note} ${x.refs} '
+            '${biographies[x.id]?.map((e) => "${e.bn} ${e.en}").join(" ") ?? ""}',
           ).contains(query),
     );
     final last =
@@ -554,6 +556,58 @@ class _LessonState extends State<_Lesson> {
               _ref(x.references.first),
               () => _openRef(c, x.references.first),
             ),
+            if (biographies[x.id] case final episodes?) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: NooriText(
+                  _t(
+                    c,
+                    'কুরআনের আলোকে জীবনী · সারসংক্ষেপ|Life in the Quran · Summary|क़ुरआन में जीवन परिचय|قرآنی سیرت|السيرة في القرآن|Kisah dalam Al-Quran|Kisah dalam al-Quran|Kur’an’da hayatı|Récit coranique',
+                  ),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              for (final episode in episodes)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (l == 'bn' || l == 'en')
+                          NooriText(
+                            l == 'bn' ? episode.bn : episode.en,
+                            style: const TextStyle(height: 1.65, fontSize: 17),
+                          )
+                        else ...[
+                          _VerseBody(episode.verses.first, l),
+                          ExpansionTile(
+                            title: const Text('English'),
+                            children: [NooriText(episode.en)],
+                          ),
+                        ],
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: NooriText('Qur’an  ${episode.range}'),
+                          children: [
+                            for (final ref in episode.verses) ...[
+                              _link(
+                                _ref(ref),
+                                Icons.menu_book,
+                                () => _openRef(c, ref),
+                              ),
+                              _VerseBody(ref, l),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
             if (x.note.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -567,38 +621,27 @@ class _LessonState extends State<_Lesson> {
                 x.ar,
                 style: const TextStyle(fontSize: 25, height: 1.8),
               ),
-            for (final r in x.references) ...[
-              _link(
-                _ref(r),
-                _verse(r) ? Icons.menu_book : Icons.open_in_new,
-                () => _openRef(c, r),
-                sub:
-                    _verse(r)
-                        ? null
-                        : r.contains('-')
-                        ? 'Quran.com'
-                        : 'Sunnah.com',
-              ),
-              if (_verse(r)) _VerseBody(r, l),
-              if (_verse(r))
-                TextButton.icon(
-                  onPressed: () async {
-                    final n = r.split(':').map(int.parse).toList();
-                    try {
-                      final surah = await loadSurahByNumber(n.first);
-                      if (c.mounted) {
-                        await _push(c, HifzScreen(surah, n.last, false));
-                      }
-                    } catch (_) {
-                      if (c.mounted) {
-                        await _openRef(c, r);
-                      }
-                    }
-                  },
-                  icon: const Icon(Icons.repeat),
-                  label: NooriText(_t(c, _practice)),
+            if (biographies.containsKey(x.id))
+              ExpansionTile(
+                title: NooriText(_t(c, _practice)),
+                children: [for (final r in x.references) _practiceButton(c, r)],
+              )
+            else
+              for (final r in x.references) ...[
+                _link(
+                  _ref(r),
+                  _verse(r) ? Icons.menu_book : Icons.open_in_new,
+                  () => _openRef(c, r),
+                  sub:
+                      _verse(r)
+                          ? null
+                          : r.contains('-')
+                          ? 'Quran.com'
+                          : 'Sunnah.com',
                 ),
-            ],
+                if (_verse(r)) _VerseBody(r, l),
+                if (_verse(r)) _practiceButton(c, r),
+              ],
             CheckboxListTile(
               title: NooriText(
                 _t(
@@ -627,6 +670,24 @@ class _LessonState extends State<_Lesson> {
     );
   }
 }
+
+Widget _practiceButton(BuildContext c, String r) => TextButton.icon(
+  onPressed: () async {
+    final n = r.split(':').map(int.parse).toList();
+    try {
+      final surah = await loadSurahByNumber(n.first);
+      if (c.mounted) {
+        await _push(c, HifzScreen(surah, n.last, false));
+      }
+    } catch (_) {
+      if (c.mounted) {
+        await _openRef(c, r);
+      }
+    }
+  },
+  icon: const Icon(Icons.repeat),
+  label: NooriText('${_t(c, _practice)} · $r'),
+);
 
 class _VerseBody extends StatefulWidget {
   const _VerseBody(this.ref, this.lang);

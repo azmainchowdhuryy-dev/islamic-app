@@ -46,7 +46,7 @@ const _stepData = [
   ),
   (
     'সালাম|Taslim|सलाम|سلام|التسليم|Salam|Salam|Selam|Salutations finales',
-    'bukhari:838',
+    'bukhari:838 muslim:582',
   ),
 ];
 final _stepRefs = _stepData.expand((s) => s.$2.split(' ')).toSet();
@@ -126,17 +126,33 @@ class _Steps extends StatefulWidget {
   State<_Steps> createState() => _StepState();
 }
 
-const _female = {0: 'w1', 2: 'w1', 5: 'w5', 7: 'w5', 8: 'w2', 10: 'w2'};
+const _female = {
+  0: 'w1',
+  2: 'wstand',
+  3: 'wruku',
+  5: 'wsujud',
+  6: 'w2',
+  7: 'w5',
+  8: 'w2',
+  10: 'w2',
+};
 const _male = {
   0: 'prayer',
   1: 'takbir',
   2: 'qiyam',
   3: 'ruku',
+  4: 'upright',
   5: 'sajda',
+  6: 'iftirash',
   7: 'sajda',
   8: 'sit',
+  9: 'right',
   10: 'sit',
 };
+List<String> prayerPhotos(int step, {required bool female}) => [
+  (female ? _female[step] : null) ?? _male[step]!,
+  if (step == 9) 'left',
+];
 
 class _StepState extends State<_Steps> {
   int index = 0;
@@ -219,8 +235,25 @@ class _StepState extends State<_Steps> {
                 style: const TextStyle(fontSize: 27, height: 1.7),
               ),
 
-            if ((female ? _female : _male)[i] case final String name)
+            if (female && !_female.containsKey(i))
+              NooriText(
+                _t(
+                  c,
+                  'এই ধাপে ভঙ্গি বোঝাতে একজন পুরুষের ছবি দেখানো হয়েছে।|A man demonstrates this movement.|इस चरण में पुरुष का उदाहरण है।|اس حرکت کی مثال مرد کی تصویر میں ہے۔|يوضّح رجل هذه الحركة.|Gerakan ini dicontohkan oleh pria.|Gerakan ini ditunjukkan oleh lelaki.|Bu hareketi bir erkek gösteriyor.|Un homme montre ce mouvement.',
+                ),
+              ),
+            for (final name in prayerPhotos(i, female: female)) ...[
+              if (i == 9)
+                NooriText(
+                  _t(
+                    c,
+                    name == 'right'
+                        ? '১. ডানে|1. Right|१. दाएँ|۱۔ دائیں|١. اليمين|1. Kanan|1. Kanan|1. Sağ|1. À droite'
+                        : '২. বামে|2. Left|२. बाएँ|۲۔ بائیں|٢. اليسار|2. Kiri|2. Kiri|2. Sol|2. À gauche',
+                  ),
+                ),
               _Photo(name),
+            ],
 
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
