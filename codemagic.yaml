@@ -237,3 +237,56 @@ workflows:
             -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release
     artifacts:
       - noor-release.keystore
+
+  offline-device-preview:
+    name: Noori offline test APK (separate install)
+    max_build_duration: 40
+    instance_type: mac_mini_m2
+    environment:
+      flutter: "3.50.1"
+    scripts:
+      - name: Prepare isolated test package in disposable checkout
+        script: |
+          set -eu
+          test ! -e android/app/noor-release.keystore
+          # Keep namespace for activity resolution. Use the project's default
+          # development signing config and no production Firebase resources.
+          if [ -f android/app/google-services.json ]; then
+            mv android/app/google-services.json "$CM_BUILD_DIR/preview-google-services.disabled"
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          for path, old, new in [
+              ('android/app/build.gradle.kts', 'applicationId = "com.azmain.islamic_app"', 'applicationId = "com.azmain.islamic_app.preview"'),
+              ('android/app/src/main/AndroidManifest.xml', 'android:label="Noori: Quran &amp; Prayer Times"', 'android:label="Noori Preview"'),
+          ]:
+              p = Path(path)
+              s = p.read_text()
+              assert s.count(old) == 1
+              p.write_text(s.replace(old, new))
+          PY
+      - name: Build offline device APK
+        script: |
+          set -eu
+          flutter pub get
+          flutter build apk --release
+      - name: Check test ID, signature, photos and Quran data
+        script: |
+          set -eu
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          tools="$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner -type f | sort | tail -1)"
+          "$tools" verify "$apk"
+          "$(dirname "$tools")/aapt" dump badging "$apk" | grep -F "package: name='com.azmain.islamic_app.preview'"
+          python3 tool/check_noori_package.py "$apk"
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              photos = list(Path('assets/images').glob('learn_*.jpg'))
+              assert len(photos) == 10
+              for photo in photos:
+                  assert z.read('assets/flutter_assets/' + str(photo)) == photo.read_bytes()
+          PY
+          mv "$apk" build/app/outputs/flutter-apk/Noori-Preview.apk
+    artifacts:
+      - build/app/outputs/flutter-apk/Noori-Preview.apk
