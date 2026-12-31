@@ -269,7 +269,7 @@ class _StepState extends State<_Steps> {
               ],
             ),
             for (final r in data.$2.split(' ')) ...[
-              if (_verse(r))
+              if (i == 2 && _verse(r))
                 _VerseBody(r, Localizations.localeOf(c).languageCode),
               _link(
                 _ref(r),
