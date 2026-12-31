@@ -14,7 +14,10 @@ import '../worship_guide/guide_content.dart';
 import '../worship_guide/guide_languages.dart';
 import '../worship_guide/worship_guide_screen.dart';
 import 'lessons.dart';
+import 'dictionary.dart';
+part 'study.dart';
 part 'practice.dart';
+part 'visual.dart';
 
 String _t(BuildContext c, String row) =>
     localLesson(row, Localizations.localeOf(c).languageCode);
@@ -31,7 +34,7 @@ const _saved =
 const _steps =
     'ছবিতে নামাজ|Prayer steps|नमाज़ के चरण|نماز کے مراحل|خطوات الصلاة|Langkah salat|Langkah solat|Namaz adımları|Étapes de la prière';
 const _units =
-    'ফরজ রাকাত|Obligatory units|फ़र्ज़ रकअत|فرض رکعتیں|الركعات المفروضة|Rakaat wajib|Rakaat fardu|Farz rekâtlar|Unités obligatoires';
+    'রাকাতের চার্ট|Prayer units|रकअत तालिका|رکعتوں کی جدول|جدول الركعات|Tabel rakaat|Jadual rakaat|Rekât tablosu|Tableau des unités';
 const _days =
     'ইসলামিক ক্যালেন্ডার|Islamic calendar|इस्लामी कैलेंडर|اسلامی کیلنڈر|التقويم الهجري|Kalender Islam|Kalendar Islam|Hicri takvim|Calendrier hégirien';
 const _tools =
@@ -131,13 +134,18 @@ String _fromUrl(String url) {
 }
 
 String _ref(String r) =>
-    r.startsWith('bukhari:')
+    _webLinks[r]?.$1 ??
+    (r.startsWith('tirmidhi:')
+        ? r.replaceFirst('tirmidhi:', 'Jami at-Tirmidhi ')
+        : r.startsWith('nasai:')
+        ? r.replaceFirst('nasai:', 'Sunan an-Nasai ')
+        : r.startsWith('bukhari:')
         ? r.replaceFirst('bukhari:', 'Ṣaḥīḥ al-Bukhārī ')
         : r.startsWith('muslim:')
         ? r.replaceFirst('muslim:', 'Ṣaḥīḥ Muslim ')
         : r.startsWith('abudawud:')
         ? r.replaceFirst('abudawud:', 'Sunan Abi Dawud ')
-        : 'Qur’an $r';
+        : 'Qur’an $r');
 bool _verse(String r) => RegExp(r'^\d+:\d+$').hasMatch(r);
 Future<void> _openRef(BuildContext c, String r) async {
   if (_verse(r)) {
@@ -145,7 +153,9 @@ Future<void> _openRef(BuildContext c, String r) async {
     return openAyahN(c, n.first, n.last);
   }
   final url =
-      r.contains(':') && int.tryParse(r.split(':').first) != null
+      _webLinks.containsKey(r)
+          ? Uri.parse(_webLinks[r]!.$2)
+          : r.contains(':') && int.tryParse(r.split(':').first) != null
           ? Uri.https('quran.com', '/${r.replaceAll(":", "/")}')
           : Uri.https('sunnah.com', '/$r');
   try {
@@ -190,7 +200,9 @@ class _References extends StatelessWidget {
           _verse(r) ? Icons.menu_book : Icons.open_in_new,
           () => _openRef(c, r),
           sub:
-              _verse(r)
+              _webLinks.containsKey(r)
+                  ? Uri.parse(_webLinks[r]!.$2).host
+                  : _verse(r)
                   ? null
                   : r.contains('-')
                   ? 'Quran.com'
@@ -288,6 +300,10 @@ class _LibraryState extends State<LearningLibrary> {
         title: NooriText(title, style: const TextStyle(fontSize: 17)),
         actions: [
           _source(c, [
+            if (home || section == 'prayer' || section == 'start')
+              ..._prayerCredits,
+            if (home || section == 'purity') ..._credits('wudu'),
+            if (home || section == 'names') 'names:lexicon',
             ...refs,
             ...guideRefs.map(_fromUrl),
             if (home || section == 'prayer' || section == 'start') ..._unitRefs,
@@ -302,7 +318,7 @@ class _LibraryState extends State<LearningLibrary> {
         ],
       ),
       body: SafeArea(
-        child: ListView(
+        child: _LazyList(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 32),
           children: [
             TextField(
@@ -370,6 +386,7 @@ class _LibraryState extends State<LearningLibrary> {
                     () =>
                         _push(c, WorshipGuideScreen(guide: g, language: lang)),
                   ),
+                if (section == 'purity') const _Photo('wudu'),
                 if (section == 'fast')
                   _link(
                     _t(c, _days),
@@ -397,6 +414,12 @@ class _LibraryState extends State<LearningLibrary> {
                     () => _push(c, const PersonalDuas()),
                   ),
                 ],
+                if (section == 'names' && prefs != null)
+                  _link(
+                    '${_t(c, _lexTitle)} · ${_index.length}',
+                    Icons.sort_by_alpha,
+                    () => _push(c, _Dictionary(prefs!)),
+                  ),
                 if (section == 'names')
                   Padding(
                     padding: const EdgeInsets.all(10),
@@ -408,14 +431,21 @@ class _LibraryState extends State<LearningLibrary> {
                     ),
                   ),
                 if (section == 'hajj') const _Counters(),
-                if (section == 'kids' ||
-                    section == 'prophets' ||
-                    section == 'start' ||
-                    section == 'prayer')
+                if (section != null &&
+                    section != 'saved' &&
+                    section != 'names' &&
+                    _hasQuiz(all))
                   _link(
                     _t(c, _quiz),
                     Icons.quiz_outlined,
-                    () => _push(c, const _Quiz()),
+                    () => _push(c, _Quiz(section)),
+                  ),
+                if (section != 'saved' && section != 'names' && all.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: NooriText(
+                      '${_t(c, _learned)} · ${all.where((r) => prefs?.getBool("learn.done.${r.id}") == true).length}/${all.length}',
+                    ),
                   ),
               ],
               for (final item
@@ -484,6 +514,9 @@ class _LessonState extends State<_Lesson> {
 
   @override
   Widget build(BuildContext c) {
+    final course =
+        readings.where((e) => e.section == widget.item.section).toList();
+    final next = course.indexOf(widget.item) + 1;
     final x = widget.item, l = Localizations.localeOf(c).languageCode;
     return Scaffold(
       appBar: AppBar(
@@ -513,7 +546,7 @@ class _LessonState extends State<_Lesson> {
         ],
       ),
       body: SafeArea(
-        child: ListView(
+        child: _LazyList(
           padding: const EdgeInsets.all(16),
           children: [
             _hero(
@@ -576,6 +609,18 @@ class _LessonState extends State<_Lesson> {
               value: flag('done'),
               onChanged: (_) => toggle('done'),
             ),
+            if (next < course.length)
+              _link(_t(c, _next), Icons.arrow_forward, () async {
+                final item = course[next];
+                await widget.prefs.setString('learn.last', item.id);
+                if (c.mounted) {
+                  Navigator.of(c).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _Lesson(item, widget.prefs),
+                    ),
+                  );
+                }
+              }, sub: course[next].label(l)),
           ],
         ),
       ),
@@ -701,4 +746,16 @@ Future<(String, String, String)> readVerse(String ref, String lang) async {
 
   final tr = extra![n.last - 1];
   return (v.arabic, tr.$1, tr.$2);
+}
+
+class _LazyList extends StatelessWidget {
+  const _LazyList({required this.children, required this.padding});
+  final List<Widget> children;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    padding: padding,
+    itemCount: children.length,
+    itemBuilder: (_, i) => children[i],
+  );
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:islamic_app/features/learning/dictionary.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +8,53 @@ import 'package:islamic_app/features/learning/library.dart';
 import 'package:islamic_app/features/learning/lessons.dart';
 
 void main() {
+  test('Glossary spellings, localized meanings and bundled photos', () {
+    final names = glossary.values.expand((row) => row.split(' ')).toList();
+    expect(names, hasLength(1000));
+    expect(names.map((n) => n.toLowerCase()).toSet(), hasLength(names.length));
+    for (final row in glossary.keys) {
+      expect(row.split('|'), hasLength(learningLocales.length));
+      expect(row.split('|').every((m) => m.trim().isNotEmpty), isTrue);
+    }
+    for (final k in [
+      'wudu',
+      'w1',
+      'w2',
+      'w5',
+      'prayer',
+      'takbir',
+      'qiyam',
+      'ruku',
+      'sajda',
+      'sit',
+    ]) {
+      final img = File('assets/images/learn_$k.jpg').readAsBytesSync();
+      expect(img.take(2), [255, 216]);
+    }
+  });
+  testWidgets('Name dictionary filters and saves locally', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: LearningLibrary(section: 'names')),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Name dictionary · 1000'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Sabir');
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Sabir'), findsOneWidget);
+    await t.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Sabir'),
+        matching: find.byIcon(Icons.bookmark_border),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.bookmarks_outlined));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Sabir'), findsOneWidget);
+    expect(find.byIcon(Icons.bookmark), findsOneWidget);
+  });
+
   test('Unique readings, localized labels and valid offline references', () {
     expect(readings.map((r) => r.id).toSet().length, readings.length);
     expect(readings.where((x) => x.section == 'prophets').length, 25);
@@ -35,7 +83,9 @@ void main() {
     for (final x in readings) {
       expect(sections.containsKey(x.section), true);
       for (final r in x.references) {
-        if (RegExp(r'^(bukhari|muslim):[1-9]\d*[a-z]?$').hasMatch(r)) continue;
+        if (RegExp(r'^(bukhari|muslim|abudawud):[1-9]\d*[a-z]?$').hasMatch(r)) {
+          continue;
+        }
         final a = r.split(':');
         final verse = chapters[a.first]['verses'][int.parse(a.last) - 1];
         expect(verse['number'], int.parse(a.last));
@@ -109,7 +159,7 @@ void main() {
     await t.tap(find.byTooltip('Sources and numbers'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Qur’an 1:1'), findsWidgets);
+    expect(find.text('Qur’an 31:13'), findsWidgets);
     await t.pumpWidget(const SizedBox());
   });
   testWidgets('Prayer and counter tools', (t) async {
