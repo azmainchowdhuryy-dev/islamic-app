@@ -244,6 +244,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       flutter: "3.50.1"
+      java: 21
     scripts:
       - name: Prepare isolated test package in disposable checkout
         script: |
@@ -268,6 +269,7 @@ workflows:
       - name: Build offline device APK
         script: |
           set -eu
+          flutter config --jdk-dir "$JAVA_HOME"
           flutter pub get
           flutter build apk --release
       - name: Check test ID, signature, photos and Quran data
