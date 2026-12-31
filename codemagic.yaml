@@ -5,6 +5,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       flutter: "3.50.1"
+      java: 21
       groups:
         - noor_keystore_generation
     scripts:
@@ -46,8 +47,8 @@ workflows:
           set -euo pipefail
           KEYSTORE_FILE="$CM_BUILD_DIR/android/app/noor-release.keystore"
 
-          if ! keytool -list -v -storetype JKS -keystore "$KEYSTORE_FILE" \
-            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release > "$CM_BUILD_DIR/noor-certificate.txt"; then
+          if ! keytool -J-Duser.language=en -list -v -keystore "$KEYSTORE_FILE" \
+            -storepass:env NOOR_KEYSTORE_PASSWORD -alias noor_release > "$CM_BUILD_DIR/noor-certificate.txt"; then
             echo "ERROR: Keytool could not verify the keystore password or alias noor_release."
             exit 15
           fi
@@ -64,7 +65,10 @@ workflows:
           echo "PASS: Codemagic uses the same verified upload key as GitHub Actions."
 
       - name: Get packages
-        script: flutter pub get
+        script: |
+          set -eu
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter pub get
 
       - name: Check Google sign-in and offline data
         script: |
@@ -110,7 +114,10 @@ workflows:
           set -eu
           verifier="$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner -type f | sort | tail -1)"
           for apk in build/app/outputs/flutter-apk/*release.apk; do
-            fingerprint="$("$verifier" verify --print-certs "$apk" | awk '/certificate SHA-1 digest:/{print $NF;exit}')"
+            signer="$("$verifier" verify --print-certs "$apk")"
+            expected=8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e
+            test "$(printf '%s\n' "$signer" | awk '/certificate SHA-256 digest:/{print $NF}')" = "$expected"
+            fingerprint="$(printf '%s\n' "$signer" | awk '/certificate SHA-1 digest:/{print $NF;exit}')"
             python3 tool/verify_google_config.py "$fingerprint"
             python3 tool/check_noori_package.py "$apk"
           done
@@ -125,6 +132,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       flutter: "3.50.1"
+      java: 21
       groups:
         - noor_keystore_generation
     scripts:
@@ -166,8 +174,8 @@ workflows:
           set -euo pipefail
           KEYSTORE_FILE="$CM_BUILD_DIR/android/app/noor-release.keystore"
 
-          if ! keytool -list -v -storetype JKS -keystore "$KEYSTORE_FILE" \
-            -storepass "$NOOR_KEYSTORE_PASSWORD" -alias noor_release > "$CM_BUILD_DIR/noor-certificate.txt"; then
+          if ! keytool -J-Duser.language=en -list -v -keystore "$KEYSTORE_FILE" \
+            -storepass:env NOOR_KEYSTORE_PASSWORD -alias noor_release > "$CM_BUILD_DIR/noor-certificate.txt"; then
             echo "ERROR: Keytool could not verify the keystore password or alias noor_release."
             exit 15
           fi
@@ -184,7 +192,10 @@ workflows:
           echo "PASS: Codemagic uses the same verified upload key as GitHub Actions."
 
       - name: Get packages
-        script: flutter pub get
+        script: |
+          set -eu
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter pub get
 
       - name: Check Google sign-in and offline data
         script: |
@@ -202,7 +213,10 @@ workflows:
           set -eu
           verifier="$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner -type f | sort | tail -1)"
           for apk in build/app/outputs/flutter-apk/*release.apk; do
-            fingerprint="$("$verifier" verify --print-certs "$apk" | awk '/certificate SHA-1 digest:/{print $NF;exit}')"
+            signer="$("$verifier" verify --print-certs "$apk")"
+            expected=8ecdebf62c1030e74dbdb657536f0fae9b5b42196e5f223cf4c81ce62c434a9e
+            test "$(printf '%s\n' "$signer" | awk '/certificate SHA-256 digest:/{print $NF}')" = "$expected"
+            fingerprint="$(printf '%s\n' "$signer" | awk '/certificate SHA-1 digest:/{print $NF;exit}')"
             python3 tool/verify_google_config.py "$fingerprint"
             python3 tool/check_noori_package.py "$apk"
           done
