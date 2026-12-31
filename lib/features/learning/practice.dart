@@ -126,38 +126,9 @@ class _Steps extends StatefulWidget {
   State<_Steps> createState() => _StepState();
 }
 
-const _female = {
-  0: 'w1',
-  2: 'wstand',
-  3: 'wruku',
-  5: 'wsujud',
-  6: 'w2',
-  7: 'w5',
-  8: 'w2',
-  10: 'w2',
-};
-const _male = {
-  0: 'prayer',
-  1: 'takbir',
-  2: 'qiyam',
-  3: 'ruku',
-  4: 'upright',
-  5: 'sajda',
-  6: 'iftirash',
-  7: 'sajda',
-  8: 'sit',
-  9: 'right',
-  10: 'sit',
-};
-List<String> prayerPhotos(int step, {required bool female}) => [
-  (female ? _female[step] : null) ?? _male[step]!,
-  if (step == 9) 'left',
-];
-
 class _StepState extends State<_Steps> {
   int index = 0;
   Timer? auto;
-  bool female = false;
   @override
   void dispose() {
     auto?.cancel();
@@ -192,32 +163,12 @@ class _StepState extends State<_Steps> {
     return Scaffold(
       appBar: AppBar(
         title: NooriText(_t(c, _steps)),
-        actions: [
-          _source(c, {..._stepRefs, ..._prayerCredits}),
-        ],
+        actions: [_source(c, _stepRefs)],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final f in [false, true])
-                  ChoiceChip(
-                    label: NooriText(
-                      _t(
-                        c,
-                        f
-                            ? 'নারী|Women|महिला|خواتین|نساء|Wanita|Wanita|Kadın|Femmes'
-                            : 'পুরুষ|Men|पुरुष|مرد|رجال|Pria|Lelaki|Erkek|Hommes',
-                      ),
-                    ),
-                    selected: f == female,
-                    onSelected: (_) => setState(() => female = f),
-                  ),
-              ],
-            ),
             LinearProgressIndicator(value: (index + 1) / seq.length),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -235,15 +186,8 @@ class _StepState extends State<_Steps> {
                 style: const TextStyle(fontSize: 27, height: 1.7),
               ),
 
-            if (female && !_female.containsKey(i))
-              NooriText(
-                _t(
-                  c,
-                  'এই ধাপে ভঙ্গি বোঝাতে একজন পুরুষের ছবি দেখানো হয়েছে।|A man demonstrates this movement.|इस चरण में पुरुष का उदाहरण है।|اس حرکت کی مثال مرد کی تصویر میں ہے۔|يوضّح رجل هذه الحركة.|Gerakan ini dicontohkan oleh pria.|Gerakan ini ditunjukkan oleh lelaki.|Bu hareketi bir erkek gösteriyor.|Un homme montre ce mouvement.',
-                ),
-              ),
-            for (final name in prayerPhotos(i, female: female)) ...[
-              if (i == 9)
+            if (i == 9)
+              for (final name in ["right", "left"])
                 NooriText(
                   _t(
                     c,
@@ -252,8 +196,6 @@ class _StepState extends State<_Steps> {
                         : '২. বামে|2. Left|२. बाएँ|۲۔ بائیں|٢. اليسار|2. Kiri|2. Kiri|2. Sol|2. À gauche',
                   ),
                 ),
-              _Photo(name),
-            ],
 
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -313,12 +255,6 @@ class _StepState extends State<_Steps> {
                 },
               ),
             ],
-            NooriText(
-              _t(
-                c,
-                'ছবিগুলো উদাহরণ। প্রতিটি ধাপের নির্দেশনা পড়ুন।|Photos are examples. Follow each written step.|चित्र उदाहरण हैं। निर्देश पढ़ें।|تصاویر مثالیں ہیں۔ ہدایات پڑھیں۔|الصور أمثلة. اقرأ التعليمات.|Foto hanya contoh. Baca petunjuk.|Foto sebagai contoh. Baca arahan.|Fotoğraflar örnektir. Talimatı okuyun.|Photos indicatives. Lisez les étapes.',
-              ),
-            ),
             _link(_t(c, sections['prayer']!), Icons.menu_book, () {
               move(index);
               _push(

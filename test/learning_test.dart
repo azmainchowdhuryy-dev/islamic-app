@@ -35,47 +35,21 @@ void main() {
       }
     },
   );
-  test(
-    'Every prayer step shows bundled photographs, with both turns for salam',
-    () {
-      for (final f in [true, false]) {
-        for (final i in prayerSequence(4)) {
-          final photos = prayerPhotos(i, female: f);
-          expect(photos, isNotEmpty);
-          if (i == 9) expect(photos, ['right', 'left']);
-          for (final k in photos) {
-            expect(
-              File('assets/images/learn_$k.jpg').readAsBytesSync().take(2),
-              [255, 216],
-            );
-          }
-        }
-      }
-    },
-  );
-
-  test('Glossary spellings, localized meanings and bundled photos', () {
+  test('Prayer and wudu photos are excluded from assets', () {
+    expect(
+      Directory(
+        'assets/images',
+      ).listSync().where((f) => RegExp(r'learn_.*[.]jpg$').hasMatch(f.path)),
+      isEmpty,
+    );
+  });
+  test('Glossary spellings and localized meanings', () {
     final names = glossary.values.expand((row) => row.split(' ')).toList();
     expect(names, hasLength(1000));
     expect(names.map((n) => n.toLowerCase()).toSet(), hasLength(names.length));
     for (final row in glossary.keys) {
       expect(row.split('|'), hasLength(learningLocales.length));
       expect(row.split('|').every((m) => m.trim().isNotEmpty), isTrue);
-    }
-    for (final k in [
-      'wudu',
-      'w1',
-      'w2',
-      'w5',
-      'prayer',
-      'takbir',
-      'qiyam',
-      'ruku',
-      'sajda',
-      'sit',
-    ]) {
-      final img = File('assets/images/learn_$k.jpg').readAsBytesSync();
-      expect(img.take(2), [255, 216]);
     }
   });
   testWidgets('Name dictionary filters and saves locally', (t) async {
@@ -215,11 +189,17 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Prayer steps'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Women'));
+    expect(find.byType(Image), findsNothing);
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.arrow_forward).last);
     await t.pumpAndSettle();
     expect(find.text('Opening takbir'), findsOneWidget);
+    await t.pumpWidget(
+      const MaterialApp(home: LearningLibrary(section: 'purity')),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(Image), findsNothing);
+    expect(find.byTooltip('Sources and numbers'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(
       const MaterialApp(home: LearningLibrary(section: 'hajj')),

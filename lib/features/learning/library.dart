@@ -33,7 +33,7 @@ const _practice =
 const _saved =
     'সংরক্ষিত|Saved|सहेजे गए|محفوظ|المحفوظات|Tersimpan|Disimpan|Kaydedilenler|Favoris';
 const _steps =
-    'ছবিতে নামাজ|Prayer steps|नमाज़ के चरण|نماز کے مراحل|خطوات الصلاة|Langkah salat|Langkah solat|Namaz adımları|Étapes de la prière';
+    'নামাজের ধাপ|Prayer steps|नमाज़ के चरण|نماز کے مراحل|خطوات الصلاة|Langkah salat|Langkah solat|Namaz adımları|Étapes de la prière';
 const _units =
     'রাকাতের চার্ট|Prayer units|रकअत तालिका|رکعتوں کی جدول|جدول الركعات|Tabel rakaat|Jadual rakaat|Rekât tablosu|Tableau des unités';
 const _days =
@@ -302,9 +302,6 @@ class _LibraryState extends State<LearningLibrary> {
         title: NooriText(title, style: const TextStyle(fontSize: 17)),
         actions: [
           _source(c, [
-            if (home || section == 'prayer' || section == 'start')
-              ..._prayerCredits,
-            if (home || section == 'purity') ..._credits('wudu'),
             if (home || section == 'names') 'names:lexicon',
             ...refs,
             ...guideRefs.map(_fromUrl),
@@ -388,7 +385,6 @@ class _LibraryState extends State<LearningLibrary> {
                     () =>
                         _push(c, WorshipGuideScreen(guide: g, language: lang)),
                   ),
-                if (section == 'purity') const _Photo('wudu'),
                 if (section == 'fast')
                   _link(
                     _t(c, _days),

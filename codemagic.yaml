@@ -286,7 +286,7 @@ workflows:
           flutter config --jdk-dir "$JAVA_HOME"
           flutter pub get
           flutter build apk --release
-      - name: Check test ID, signature, photos and Quran data
+      - name: Check test ID, signature, photo exclusion and Quran data
         script: |
           set -eu
           apk=build/app/outputs/flutter-apk/app-release.apk
@@ -296,12 +296,8 @@ workflows:
           python3 tool/check_noori_package.py "$apk"
           python3 - "$apk" <<'PY'
           import sys, zipfile
-          from pathlib import Path
           with zipfile.ZipFile(sys.argv[1]) as z:
-              photos = list(Path('assets/images').glob('learn_*.jpg'))
-              assert len(photos) == 17
-              for photo in photos:
-                  assert z.read('assets/flutter_assets/' + str(photo)) == photo.read_bytes()
+              assert not any(p.startswith("assets/flutter_assets/assets/images/learn_") and p.endswith(".jpg") for p in z.namelist())
           PY
           mv "$apk" build/app/outputs/flutter-apk/Noori-Preview.apk
     artifacts:
