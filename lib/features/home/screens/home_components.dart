@@ -6,15 +6,15 @@ const _dateStyle = TextStyle(
   height: 1.25,
 );
 const _goldText = TextStyle(
-  color: Color(0xFFFFD878),
+  color: Color(0xFFF5D490),
   fontWeight: FontWeight.w800,
 );
 
 BoxDecoration _goldFrame({required double radius}) => BoxDecoration(
   borderRadius: BorderRadius.circular(radius),
-  border: Border.all(color: const Color(0xFFAF8A43)),
+  border: Border.all(color: const Color(0x5071AC98)),
   gradient: const LinearGradient(
-    colors: [Color(0xFF14513D), Color(0xFF072E23)],
+    colors: [Color(0xFF11453B), Color(0xFF0B352F)],
   ),
 );
 
@@ -25,7 +25,7 @@ BoxDecoration _highlightPrayer() => _goldFrame(radius: 12).copyWith(
     end: Alignment.bottomCenter,
     colors: [Color(0xFF207757), Color(0xFF093627), Color(0xFF196445)],
   ),
-  boxShadow: const [BoxShadow(color: Color(0x60FFCB43), blurRadius: 6)],
+  boxShadow: const [BoxShadow(color: Color(0x165CD4B2), blurRadius: 6)],
 );
 
 class _HomeSectionSurface extends StatelessWidget {
@@ -95,6 +95,8 @@ class _HomeDateLine extends StatelessWidget {
 class _HomePrayerHeroText extends StatelessWidget {
   const _HomePrayerHeroText({
     required this.status,
+    required this.upcoming,
+    required this.tomorrow,
     required this.prayer,
     required this.time,
     required this.clock,
@@ -106,6 +108,8 @@ class _HomePrayerHeroText extends StatelessWidget {
   });
 
   final String status;
+  final String? upcoming;
+  final bool tomorrow;
   final String prayer;
   final String time;
   final ValueListenable<DateTime> clock;
@@ -118,202 +122,225 @@ class _HomePrayerHeroText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final statusHeight = scaler.scale(12) * 1.5;
-    final nameHeight = scaler.scale(17) * 1.4 + 6;
-    final timeHeight = scaler.scale(15) * 1.45;
-    final durationHeight = scaler.scale(23) * 1.4;
-
-    Widget line(double height, Widget child) => SizedBox(
-      height: height,
+    final bn = strings.lang == 'bn';
+    Widget line(double size, Widget child) => SizedBox(
+      height: scaler.scale(size),
       child: Align(
-        alignment: AlignmentDirectional.centerStart,
+        alignment: Alignment.centerLeft,
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
+          alignment: Alignment.centerLeft,
           child: child,
         ),
       ),
     );
-
-    final statusText = UiCaption(
+    final title = UiCaption(
+      prayer,
+      key: const Key('next_prayer_name'),
+      style: _goldText.copyWith(fontSize: 20),
+    );
+    final state = UiCaption(
       status,
       key: const Key('next_prayer_remaining_label'),
-      style: _dateStyle,
+      style: _dateStyle.copyWith(fontSize: 14),
     );
-    final prayerBadge = Container(
-      decoration: _goldFrame(radius: 15),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: UiCaption(
-        prayer,
-        key: const Key('next_prayer_name'),
-        style: _goldText.copyWith(fontSize: 17),
+    final caption = bn ? 'পরবর্তী ফরজ নামাজ' : strings.t('next_prayer');
+    final countdown = line(
+      46,
+      SizedBox(
+        width: scaler.scale(184),
+        child: ValueListenableBuilder<DateTime>(
+          valueListenable: clock,
+          builder:
+              (_, instant, _) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: NooriText(
+                  _HomeScreenState._countdown(
+                    target.difference(prayerClock(instant, timeZone)),
+                    strings,
+                  ),
+                  key: const Key('next_prayer_countdown'),
+                  style: _goldText.copyWith(
+                    fontSize: 33,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+        ),
       ),
     );
-
     return Padding(
-      padding: const EdgeInsets.fromLTRB(13, 9, 14, 9),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final stackHeading =
-              constraints.maxWidth < 255 || scaler.scale(17) > 22;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (stackHeading) ...[
-                line(statusHeight, statusText),
-                const SizedBox(height: 2),
-                line(nameHeight, prayerBadge),
-              ] else
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          line(
+            29,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (bn && remainingLabel == null) ...[
+                  title,
+                  const SizedBox(width: 6),
+                  state,
+                ] else ...[
+                  state,
+                  const SizedBox(width: 6),
+                  title,
+                ],
+              ],
+            ),
+          ),
+          if (upcoming == null) ...[
+            SizedBox(height: scaler.scale(8)),
+            line(20, UiCaption(remainingLabel ?? '', style: _dateStyle)),
+          ],
+          countdown,
+          line(
+            24,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.access_time_rounded,
+                  size: 15,
+                  color: Color(0xfff5d490),
+                ),
+                const SizedBox(width: 5),
+                NooriText(time, style: _dateStyle.copyWith(fontSize: 15)),
+                if (upcoming != null && detail != null) ...[
+                  const SizedBox(width: 6),
+                  NooriText(detail!, style: _dateStyle),
+                ],
+              ],
+            ),
+          ),
+          if (upcoming != null || detail != null)
+            const Divider(height: 15, color: Color(0x50a6c9bc))
+          else
+            const SizedBox(height: 15),
+          if (upcoming != null)
+            Column(
+              key: const Key('home_pinned_next'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 line(
-                  nameHeight,
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      statusText,
-                      const SizedBox(width: 5),
-                      prayerBadge,
-                    ],
+                  20,
+                  UiCaption(
+                    tomorrow
+                        ? '$caption · ${uiLabel(strings.lang, "Tomorrow")}'
+                        : caption,
+                    style: _dateStyle.copyWith(
+                      color: const Color(0xffc5dfd3),
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-              const SizedBox(height: 3),
-              line(
-                timeHeight,
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.access_time_rounded,
-                      size: 14,
-                      color: Color(0xFFEFCB77),
-                    ),
-                    const SizedBox(width: 5),
-                    NooriText(
-                      time,
-                      style: const TextStyle(
-                        color: AppColors.primaryText,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: SizedBox(
-                  width: 146,
-                  height: 3,
-                  child:
-                      remainingLabel == null
-                          ? null
-                          : const Divider(height: 3, color: Color(0x9AFFD878)),
-                ),
-              ),
-              if (detail ?? remainingLabel case final String label)
-                line(statusHeight, UiCaption(label, style: _dateStyle))
-              else
-                SizedBox(height: statusHeight),
-              const SizedBox(height: 3),
-              line(
-                durationHeight,
-                SizedBox(
-                  width: scaler.scale(23) * 6.3,
-                  child: ValueListenableBuilder<DateTime>(
-                    valueListenable: clock,
-                    builder:
-                        (_, instant, _) => NooriText(
-                          _HomeScreenState._countdown(
-                            target.difference(prayerClock(instant, timeZone)),
-                            strings,
-                          ),
-                          key: const Key('next_prayer_countdown'),
-                          style: _goldText.copyWith(
-                            fontSize: 23,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
+                line(
+                  26,
+                  NooriText(
+                    upcoming!,
+                    key: const Key('home_upcoming_prayer_time'),
+                    style: _goldText.copyWith(fontSize: 17),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            )
+          else ...[
+            line(
+              18,
+              NooriText(detail ?? '', style: _dateStyle.copyWith(fontSize: 14)),
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
-/// This line belongs to the schedule, independent of the rotating countdown.
-/// At large text sizes the prayer and time wrap together to a second line.
-class _PrayerScheduleHeading extends StatelessWidget {
-  const _PrayerScheduleHeading({
-    required this.title,
+class _PrayerChoice<T> extends StatelessWidget {
+  const _PrayerChoice({
+    super.key,
     required this.label,
-    required this.upcoming,
+    required this.value,
+    required this.values,
+    required this.name,
+    required this.onChanged,
   });
-
-  final String title;
   final String label;
-  final String upcoming;
-
+  final T value;
+  final List<T> values;
+  final String Function(T) name;
+  final ValueChanged<T> onChanged;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        UiCaption(
-          title,
-          style: const TextStyle(
-            color: AppColors.primaryText,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 2),
-        MergeSemantics(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final scale = MediaQuery.textScalerOf(context).scale(12);
-              final name = UiCaption(
-                label,
-                style: _dateStyle.copyWith(color: const Color(0xFFC0DCD0)),
-              );
-              final time = NooriText(
-                upcoming,
-                key: const Key('home_upcoming_prayer_time'),
-                style: _goldText.copyWith(fontSize: 12, height: 1.3),
-              );
-              // Keep both lines stable even when Fajr gains a tomorrow label.
-              if (box.maxWidth < 18 * scale) {
-                Widget line(Widget text) => SizedBox(
-                  height: scale * 1.55,
-                  width: double.infinity,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: text,
+  Widget build(BuildContext context) => PopupMenuButton<T>(
+    tooltip: label,
+    initialValue: value,
+    onSelected: onChanged,
+    color: const Color(0xff0b3932),
+    position: PopupMenuPosition.under,
+    itemBuilder:
+        (_) => [
+          for (final item in values)
+            PopupMenuItem<T>(
+              value: item,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: NooriText(
+                      name(item),
+                      style: TextStyle(
+                        color:
+                            item == value
+                                ? const Color(0xfff5d490)
+                                : const Color(0xfffaf9ef),
+                      ),
+                    ),
                   ),
-                );
-                return Column(
-                  key: const Key('home_pinned_next'),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [line(name), line(time)],
-                );
-              }
-              return Wrap(
-                key: const Key('home_pinned_next'),
-                spacing: 6,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [name, time],
-              );
-            },
+                  if (item == value)
+                    const Icon(Icons.check, size: 18, color: Color(0xfff5d490)),
+                ],
+              ),
+            ),
+        ],
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 58),
+      decoration: BoxDecoration(
+        color: const Color(0xff052d29),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xff477067)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NooriText(
+            label,
+            style: const TextStyle(color: Color(0xffc3d8d1), fontSize: 12),
           ),
-        ),
-      ],
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              Expanded(
+                child: NooriText(
+                  name(value),
+                  style: const TextStyle(
+                    color: Color(0xfffaf9ef),
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.keyboard_arrow_down,
+                size: 19,
+                color: Color(0xfff5d490),
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -357,7 +384,7 @@ class _HomePrayerPagination extends StatelessWidget {
                 decoration: BoxDecoration(
                   color:
                       i == page
-                          ? const Color(0xFFFFD878)
+                          ? const Color(0xFFF5D490)
                           : const Color(0xFF3B876B),
                   borderRadius: BorderRadius.circular(4),
                 ),
@@ -412,18 +439,10 @@ class _HomeInfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       constraints: const BoxConstraints(minHeight: 38),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF176047), Color(0xFF073927)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 22, color: const Color(0xFFFFD878)),
+          Icon(icon, size: 22, color: const Color(0xFFF5D490)),
           const SizedBox(width: 5),
           if (stack)
             Flexible(
@@ -651,11 +670,11 @@ class _HomeCircleFeature extends StatelessWidget {
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: radius,
-          border: Border.all(color: const Color(0xFF3C956D)),
+          border: Border.all(color: const Color(0x505E9689)),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF237A53), Color(0xFF11583A), Color(0xFF052C24)],
+            colors: [Color(0xFF154A40), Color(0xFF103F35), Color(0xFF0B352F)],
             stops: [0, .49, 1],
           ),
           boxShadow: const [

@@ -154,7 +154,7 @@ class RamadanCountdownCard extends StatelessWidget {
   final CountdownDate date;
   final String lang, city;
   final VoidCallback onCalendar, onReminders, onLocation;
-  static const gold = Color(0xffffdc91), ink = Color(0xff063b30);
+  static const gold = Color(0xfff5d490), ink = Color(0xff09352e);
   @override
   Widget build(BuildContext context) {
     final t = _copy[lang] ?? _copy['en']!;
@@ -203,7 +203,7 @@ class RamadanCountdownCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: gold, width: 1.6),
+        border: Border.all(color: const Color(0x809f975e)),
         color: ink,
       ),
       clipBehavior: Clip.antiAlias,
@@ -216,31 +216,24 @@ class RamadanCountdownCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
+            DecoratedBox(
               decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/images/noor_emerald_mosque.webp'),
-                  fit: BoxFit.cover,
-                  alignment: Alignment(.88, 0),
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xff114b40),
+                    Color(0xff073331),
+                    Color(0xff082526),
+                  ],
                 ),
               ),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0xf0033026),
-                      Color(0xc0033026),
-                      Color(0x00033026),
-                    ],
-                    stops: [0, .45, 1],
-                  ),
-                ),
+              child: CustomPaint(
+                painter: const _RamadanLights(),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 12, 9),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
-                      widthFactor: .74,
+                      widthFactor: .59,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -256,7 +249,7 @@ class RamadanCountdownCard extends StatelessWidget {
                           NooriText(
                             t.heading,
                             style: const TextStyle(
-                              fontSize: 20,
+                              fontSize: 17,
                               height: 1.35,
                               fontWeight: FontWeight.bold,
                             ),
@@ -441,4 +434,164 @@ class RamadanCountdownCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The right third is reserved for the lanterns even with large text.
+class _RamadanLights extends CustomPainter {
+  const _RamadanLights();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width * .38;
+    canvas.save();
+    canvas.translate(size.width - width, 0);
+    canvas.clipRect(Rect.fromLTWH(0, 0, width, size.height));
+    final scale = width / 150;
+    canvas.scale(scale);
+    final grid =
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .6
+          ..color = const Color(0x27efcb80);
+    for (double y = 0; y < size.height / scale + 22; y += 42) {
+      for (double x = 0; x <= 168; x += 42) {
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset(x, y), width: 30, height: 30),
+          grid,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(x, y - 21)
+            ..lineTo(x + 21, y)
+            ..lineTo(x, y + 21)
+            ..lineTo(x - 21, y)
+            ..close(),
+          grid,
+        );
+      }
+    }
+    final gold = Paint()..color = const Color(0xfffbe3a6);
+    for (final star in const [
+      Offset(19, 38),
+      Offset(99, 95),
+      Offset(82, 17),
+      Offset(25, 98),
+      Offset(134, 84),
+    ]) {
+      canvas.drawOval(
+        Rect.fromCenter(center: star, width: 1.5, height: 8),
+        gold,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: star, width: 6, height: 1.5),
+        gold,
+      );
+    }
+    void lantern(double x, double y, double factor) {
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.scale(factor);
+      const center = Offset(0, 48);
+      canvas.drawCircle(
+        center,
+        57,
+        Paint()
+          ..shader = const RadialGradient(
+            colors: [Color(0xbaffb749), Color(0x00ffae3b)],
+          ).createShader(Rect.fromCircle(center: center, radius: 57)),
+      );
+      final metal =
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [
+                Color(0xffa06427),
+                Color(0xffffce79),
+                Color(0xfffff7cc),
+                Color(0xffd38a34),
+                Color(0xfffedb8a),
+              ],
+            ).createShader(const Rect.fromLTRB(-19, 0, 19, 85));
+      final dark = Paint()..color = const Color(0xff75420f);
+      canvas.drawLine(
+        const Offset(0, -90),
+        Offset.zero,
+        gold..strokeWidth = .8,
+      );
+      canvas.drawCircle(Offset.zero, 3, metal);
+      canvas.drawCircle(Offset.zero, 1.8, dark);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, 2)
+          ..cubicTo(-2, 11, -17, 11, -17, 24)
+          ..lineTo(17, 24)
+          ..cubicTo(17, 11, 2, 11, 0, 2)
+          ..close(),
+        metal,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(-19, 26)
+          ..lineTo(19, 26)
+          ..lineTo(15, 69)
+          ..lineTo(0, 81)
+          ..lineTo(-15, 69)
+          ..close(),
+        metal,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(-16, 29)
+          ..lineTo(16, 29)
+          ..lineTo(12, 66)
+          ..lineTo(-12, 66)
+          ..close(),
+        dark,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, 30)
+          ..lineTo(9, 37)
+          ..lineTo(7, 65)
+          ..lineTo(-7, 65)
+          ..lineTo(-9, 37)
+          ..close(),
+        Paint()
+          ..shader = const RadialGradient(
+            colors: [Color(0xffffffff), Color(0xfffff6ad), Color(0xffed9b26)],
+          ).createShader(Rect.fromCircle(center: center, radius: 20)),
+      );
+      for (final side in [-1.0, 1.0]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(15 * side, 33)
+            ..lineTo(11 * side, 38)
+            ..lineTo(9 * side, 64)
+            ..lineTo(12 * side, 60)
+            ..close(),
+          gold,
+        );
+      }
+      for (final r in const [
+        Rect.fromLTRB(-21, 23, 21, 29),
+        Rect.fromLTRB(-16, 66, 16, 71),
+      ]) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(2)),
+          metal,
+        );
+        for (double x = r.left + 2; x < r.right; x += 3) {
+          canvas.drawCircle(Offset(x, r.center.dy), .8, dark);
+        }
+      }
+      canvas.drawLine(const Offset(0, 80), const Offset(0, 86), metal);
+      canvas.drawOval(const Rect.fromLTRB(-2, 85, 2, 92), metal);
+      canvas.restore();
+    }
+
+    lantern(115, 16, .60);
+    lantern(54, 29, 1);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_RamadanLights oldDelegate) => false;
 }

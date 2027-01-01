@@ -430,7 +430,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF052C23),
+        backgroundColor: const Color(0xFF052823),
         body: citiesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error:
@@ -732,7 +732,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       4,
                     ),
                     decoration: const BoxDecoration(
-                      color: Color(0xFF052C23),
+                      color: Color(0xFF052823),
                       image: DecorationImage(
                         image: AssetImage(
                           'assets/images/noor_emerald_mosque.webp',
@@ -908,7 +908,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     children: [
                                       const Icon(
                                         Icons.place_outlined,
-                                        color: Color(0xFFFFD878),
+                                        color: Color(0xFFF5D490),
                                         size: 15,
                                       ),
                                       const SizedBox(width: 2),
@@ -968,260 +968,274 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           s,
                           prayers,
                           tomorrow,
+                          pinned: pinned,
                           clock: _liveClock,
                           timeZone: city.timeZone,
                           format: _withPeriod,
                         ),
                   ),
 
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _PrayerScheduleHeading(
-                            title:
-                                lang == 'bn'
-                                    ? 'নামাজের সময়সূচি'
-                                    : lang == 'hi'
-                                    ? 'नमाज़ का समय'
-                                    : lang == 'ar'
-                                    ? 'مواقيت الصلاة'
-                                    : lang == 'ur'
-                                    ? 'اوقات نماز'
-                                    : 'Prayer Times',
-                            label:
-                                pinned.value == tomorrow.fajr
-                                    ? '${s.t("next_prayer")} · ${uiLabel(lang, "Tomorrow")}'
-                                    : s.t('next_prayer'),
-                            upcoming:
-                                '${s.t(pinned.key)}  ${_withPeriod(pinned.value, s)}',
-                          ),
-                        ),
-                        PopupMenuButton<PrayerCalculation>(
-                          tooltip: s.t('calculation_method'),
-                          icon: const Icon(
-                            Icons.tune,
-                            color: AppColors.secondaryText,
-                          ),
-                          initialValue: options.method,
-                          onSelected: (method) => _saveMethod(method, city),
-                          itemBuilder:
-                              (context) => [
-                                for (final item in PrayerCalculation.values)
-                                  PopupMenuItem(
-                                    value: item,
-                                    child: NooriText(s.methodName(item)),
-                                  ),
-                              ],
-                        ),
-                        PopupMenuButton<NoorMadhhab>(
-                          tooltip: s.schoolTitle,
-                          icon: const Icon(
-                            Icons.access_time,
-                            color: AppColors.secondaryText,
-                          ),
-                          initialValue: effectiveMadhhab(
-                            ref.read(sharedPrefsProvider),
-                            city.countryCode,
-                          ),
-                          onSelected: (school) => _saveAsr(school, city),
-                          itemBuilder:
-                              (context) => [
-                                for (final item in NoorMadhhab.values)
-                                  PopupMenuItem(
-                                    value: item,
-                                    child: NooriText(s.school(item)),
-                                  ),
-                              ],
-                        ),
-                      ],
-                    ),
-                  ),
                   Container(
-                    key: const Key('home_prayer_times_card'),
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 0,
+                    margin: const EdgeInsets.fromLTRB(12, 9, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(9, 10, 9, 0),
+                    decoration: BoxDecoration(
+                      color: const Color(0xff0c3732),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0x385a9987)),
                     ),
-                    child: Row(
+                    child: Column(
                       children: [
-                        for (final entry in todayEntries)
-                          Expanded(
-                            child: Builder(
-                              builder: (context) {
-                                final done = prayerDoneKeys.contains(entry.key);
-                                final next = countdownPlan.items.any(
-                                  (item) =>
-                                      item.nameKey == entry.key &&
-                                      item.statusKey == 'starts_in',
-                                );
-                                final icon = switch (entry.key) {
-                                  'fajr' => Icons.wb_twilight,
-                                  'dhuhr' => Icons.wb_sunny,
-                                  'asr' => Icons.wb_sunny_outlined,
-                                  'maghrib' => Icons.wb_twilight,
-                                  _ => Icons.nightlight_round,
-                                };
-                                return Container(
-                                  decoration: next ? _highlightPrayer() : null,
-                                  child: Column(
-                                    children: [
-                                      IconButton(
-                                        key: Key(
-                                          'home_prayer_toggle_${entry.key}',
-                                        ),
-                                        constraints: const BoxConstraints(
-                                          minWidth: 48,
-                                          minHeight: 48,
-                                        ),
-                                        padding: EdgeInsets.zero,
-                                        tooltip:
-                                            done
-                                                ? (lang == 'bn'
-                                                    ? 'আদায় করা হয়েছে'
-                                                    : lang == 'hi'
-                                                    ? 'अदा की गई'
-                                                    : lang == 'ar'
-                                                    ? 'تمت الصلاة'
-                                                    : lang == 'ur'
-                                                    ? 'ادا ہو گئی'
-                                                    : 'Marked complete')
-                                                : (lang == 'bn'
-                                                    ? 'নামাজ আদায় হয়েছে চিহ্নিত করুন'
-                                                    : lang == 'hi'
-                                                    ? 'नमाज़ अदा की गई दर्ज करें'
-                                                    : lang == 'ar'
-                                                    ? 'تسجيل أداء الصلاة'
-                                                    : lang == 'ur'
-                                                    ? 'نماز ادا ہونے کا نشان لگائیں'
-                                                    : 'Mark prayer complete'),
-                                        icon: DecoratedBox(
-                                          decoration: const BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            gradient: RadialGradient(
-                                              center: Alignment(-.2, -.4),
-                                              colors: [
-                                                Color(0xFF247653),
-                                                Color(0xFF074532),
-                                              ],
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Color(0x50000000),
-                                                blurRadius: 3,
-                                                offset: Offset(0, 2),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 6,
+                              child: _PrayerChoice<PrayerCalculation>(
+                                key: const Key('home_method_picker'),
+                                label: s.t('calculation_method'),
+                                value: options.method,
+                                values: PrayerCalculation.values,
+                                name: s.methodName,
+                                onChanged:
+                                    (method) => _saveMethod(method, city),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 5,
+                              child: _PrayerChoice<NoorMadhhab>(
+                                key: const Key('home_school_picker'),
+                                label: s.schoolTitle,
+                                value:
+                                    effectiveMadhhab(
+                                      ref.read(sharedPrefsProvider),
+                                      city.countryCode,
+                                    ) ??
+                                    (options.hanafi
+                                        ? NoorMadhhab.hanafi
+                                        : NoorMadhhab.shafii),
+                                values: NoorMadhhab.values,
+                                name: s.school,
+                                onChanged: (school) => _saveAsr(school, city),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          key: const Key('home_prayer_times_card'),
+                          padding: const EdgeInsets.only(bottom: 5),
+                          child: Row(
+                            children: [
+                              for (final entry in todayEntries)
+                                Expanded(
+                                  child: Builder(
+                                    builder: (context) {
+                                      final done = prayerDoneKeys.contains(
+                                        entry.key,
+                                      );
+                                      final next = countdownPlan.items.any(
+                                        (item) =>
+                                            item.nameKey == entry.key &&
+                                            item.statusKey == 'starts_in',
+                                      );
+                                      final icon = switch (entry.key) {
+                                        'fajr' => Icons.wb_twilight,
+                                        'dhuhr' => Icons.wb_sunny,
+                                        'asr' => Icons.wb_sunny_outlined,
+                                        'maghrib' => Icons.wb_twilight,
+                                        _ => Icons.nightlight_round,
+                                      };
+                                      return Container(
+                                        decoration:
+                                            next ? _highlightPrayer() : null,
+                                        child: Column(
+                                          children: [
+                                            IconButton(
+                                              key: Key(
+                                                'home_prayer_toggle_${entry.key}',
                                               ),
-                                            ],
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(5),
-                                            child: Icon(
-                                              done ? Icons.check_circle : icon,
-                                              size: 21,
-                                              color:
+                                              constraints: const BoxConstraints(
+                                                minWidth: 48,
+                                                minHeight: 48,
+                                              ),
+                                              padding: EdgeInsets.zero,
+                                              tooltip:
                                                   done
-                                                      ? AppColors.primaryAccent
-                                                      : const Color(0xFFFFD878),
+                                                      ? (lang == 'bn'
+                                                          ? 'আদায় করা হয়েছে'
+                                                          : lang == 'hi'
+                                                          ? 'अदा की गई'
+                                                          : lang == 'ar'
+                                                          ? 'تمت الصلاة'
+                                                          : lang == 'ur'
+                                                          ? 'ادا ہو گئی'
+                                                          : 'Marked complete')
+                                                      : (lang == 'bn'
+                                                          ? 'নামাজ আদায় হয়েছে চিহ্নিত করুন'
+                                                          : lang == 'hi'
+                                                          ? 'नमाज़ अदा की गई दर्ज करें'
+                                                          : lang == 'ar'
+                                                          ? 'تسجيل أداء الصلاة'
+                                                          : lang == 'ur'
+                                                          ? 'نماز ادا ہونے کا نشان لگائیں'
+                                                          : 'Mark prayer complete'),
+                                              icon: DecoratedBox(
+                                                decoration: const BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  gradient: RadialGradient(
+                                                    center: Alignment(-.2, -.4),
+                                                    colors: [
+                                                      Color(0xFF145046),
+                                                      Color(0xFF0E4139),
+                                                    ],
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Color(0x50000000),
+                                                      blurRadius: 3,
+                                                      offset: Offset(0, 2),
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    5,
+                                                  ),
+                                                  child: Icon(
+                                                    done
+                                                        ? Icons.check_circle
+                                                        : icon,
+                                                    size: 21,
+                                                    color:
+                                                        done
+                                                            ? AppColors
+                                                                .primaryAccent
+                                                            : const Color(
+                                                              0xFFF5D490,
+                                                            ),
+                                                  ),
+                                                ),
+                                              ),
+                                              onPressed:
+                                                  () => _togglePrayerFromHome(
+                                                    entry.key,
+                                                    prayerDoneKeys,
+                                                    todayKey,
+                                                  ),
                                             ),
-                                          ),
-                                        ),
-                                        onPressed:
-                                            () => _togglePrayerFromHome(
-                                              entry.key,
-                                              prayerDoneKeys,
-                                              todayKey,
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 2,
+                                                  ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: NooriText(
+                                                  s.t(entry.key),
+                                                  style: _dateStyle,
+                                                ),
+                                              ),
                                             ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 2,
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 3,
+                                                  ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: NooriText(
+                                                  lang == 'bn'
+                                                      ? _clockTime(
+                                                        entry.value,
+                                                        s,
+                                                      )
+                                                      : _withPeriod(
+                                                        entry.value,
+                                                        s,
+                                                      ),
+                                                  style: _dateStyle.copyWith(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                          ],
                                         ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: NooriText(
-                                            s.t(entry.key),
-                                            style: _dateStyle,
-                                          ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 3,
-                                        ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: NooriText(
-                                            _withPeriod(entry.value, s),
-                                            style: _dateStyle,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                    ],
+                                      );
+                                    },
                                   ),
-                                );
-                              },
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (orderedCountdowns.length > 1)
+                          ValueListenableBuilder<int>(
+                            valueListenable: _prayerSlideIndex,
+                            builder:
+                                (_, slide, _) => _HomePrayerPagination(
+                                  page: slide % orderedCountdowns.length,
+                                  pageCount: orderedCountdowns.length,
+                                  lang: lang,
+                                ),
+                          ),
+                        Container(
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              top: BorderSide(color: Color(0x40a6c9bc)),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  if (orderedCountdowns.length > 1)
-                    ValueListenableBuilder<int>(
-                      valueListenable: _prayerSlideIndex,
-                      builder:
-                          (_, slide, _) => _HomePrayerPagination(
-                            page: slide % orderedCountdowns.length,
-                            pageCount: orderedCountdowns.length,
-                            lang: lang,
-                          ),
-                    ),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: _goldFrame(radius: 20),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _HomeInfoChip(
-                            key: const Key('home_sunrise_chip'),
-                            icon: Icons.wb_sunny,
-                            label:
-                                lang == 'bn'
-                                    ? 'সূর্যোদয়'
-                                    : lang == 'hi'
-                                    ? 'सूर्योदय'
-                                    : lang == 'ar'
-                                    ? 'الشروق'
-                                    : lang == 'ur'
-                                    ? 'طلوع آفتاب'
-                                    : 'Sunrise',
-                            value: _withPeriod(prayers.sunrise, s),
-                          ),
-                        ),
-                        const SizedBox(
-                          height: 22,
-                          child: VerticalDivider(
-                            width: 1,
-                            color: Color(0xFFAF8A43),
-                          ),
-                        ),
-                        Expanded(
-                          child: _HomeInfoChip(
-                            key: const Key('home_sunset_chip'),
-                            icon: Icons.wb_twilight,
-                            label:
-                                lang == 'bn'
-                                    ? 'সূর্যাস্ত'
-                                    : lang == 'hi'
-                                    ? 'सूर्यास्त'
-                                    : lang == 'ar'
-                                    ? 'الغروب'
-                                    : lang == 'ur'
-                                    ? 'غروب آفتاب'
-                                    : 'Sunset',
-                            value: _withPeriod(prayers.maghrib, s),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _HomeInfoChip(
+                                  key: const Key('home_sunrise_chip'),
+                                  icon: Icons.wb_sunny,
+                                  label:
+                                      lang == 'bn'
+                                          ? 'সূর্যোদয়'
+                                          : lang == 'hi'
+                                          ? 'सूर्योदय'
+                                          : lang == 'ar'
+                                          ? 'الشروق'
+                                          : lang == 'ur'
+                                          ? 'طلوع آفتاب'
+                                          : 'Sunrise',
+                                  value:
+                                      lang == 'bn'
+                                          ? _clockTime(prayers.sunrise, s)
+                                          : _withPeriod(prayers.sunrise, s),
+                                ),
+                              ),
+                              const SizedBox(
+                                height: 22,
+                                child: VerticalDivider(
+                                  width: 1,
+                                  color: Color(0x556DA994),
+                                ),
+                              ),
+                              Expanded(
+                                child: _HomeInfoChip(
+                                  key: const Key('home_sunset_chip'),
+                                  icon: Icons.wb_twilight,
+                                  label:
+                                      lang == 'bn'
+                                          ? 'সূর্যাস্ত'
+                                          : lang == 'hi'
+                                          ? 'सूर्यास्त'
+                                          : lang == 'ar'
+                                          ? 'الغروب'
+                                          : lang == 'ur'
+                                          ? 'غروب آفتاب'
+                                          : 'Sunset',
+                                  value:
+                                      lang == 'bn'
+                                          ? _clockTime(prayers.maghrib, s)
+                                          : _withPeriod(prayers.maghrib, s),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -1420,7 +1434,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       children: [
                                         const Expanded(
                                           child: Divider(
-                                            color: Color(0xFFAF8A43),
+                                            color: Color(0x556DA994),
                                           ),
                                         ),
                                         ConstrainedBox(
@@ -1457,7 +1471,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                         ),
                                         const Expanded(
                                           child: Divider(
-                                            color: Color(0xFFAF8A43),
+                                            color: Color(0x556DA994),
                                           ),
                                         ),
                                       ],
@@ -1764,7 +1778,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   key: const Key('home_restore_shortcuts'),
                                   icon: const Icon(
                                     Icons.add_circle_outline,
-                                    color: Color(0xFFFFD878),
+                                    color: Color(0xFFF5D490),
                                   ),
                                   label: NooriText(
                                     layoutTitle(context),
@@ -1915,7 +1929,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             children: [
                               const Icon(
                                 Icons.insights_rounded,
-                                color: Color(0xFFFFD878),
+                                color: Color(0xFFF5D490),
                                 size: 21,
                               ),
                               const SizedBox(width: 7),
@@ -1956,7 +1970,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   done: prayerDone,
                                   total: 5,
                                   icon: Icons.mosque_rounded,
-                                  accent: const Color(0xFFFFD878),
+                                  accent: const Color(0xFFF5D490),
                                   onTap:
                                       () => _openTool(
                                         context,
