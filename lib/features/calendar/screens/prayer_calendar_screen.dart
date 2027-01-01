@@ -1,3 +1,5 @@
+import '../../home/models/prayer_labels.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/noori_labels.dart';
 import '../../home/models/home_city.dart';
 import '../../home/models/prayer_location_preferences.dart';
@@ -152,6 +154,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
   PrayerCalculation _method = PrayerCalculation.karachi;
   int _hijriOffset = 0;
   bool _hanafi = true;
+  NoorMadhhab? _school;
   bool _preferencesLoaded = false;
 
   static Future<List<HomeCity>> _loadDistricts() async =>
@@ -185,6 +188,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
       orElse: () => districts.first,
     );
     final options = prayerSettingsFor(prefs, city);
+    final school = effectiveMadhhab(prefs, city.countryCode);
     setState(() {
       _language = prefs.getString('lang') ?? 'bn';
       _bn = _language == 'bn';
@@ -194,6 +198,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
       _method = options.method;
       _hijriOffset = (prefs.getInt('hijri_offset') ?? 0).clamp(-1, 1).toInt();
       _hanafi = options.hanafi;
+      _school = school;
       _preferencesLoaded = true;
     });
   }
@@ -240,7 +245,11 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
           );
 
   String get _asrMethodLabel =>
-      _hanafi ? _s('হানাফি', 'Hanafi') : _s('শাফেয়ি', 'Shafi');
+      _school == NoorMadhhab.maliki || _school == NoorMadhhab.hanbali
+          ? AppStrings(_language).school(_school!)
+          : _hanafi
+          ? _s('হানাফি', 'Hanafi')
+          : _s('শাফেয়ি', 'Shafi');
 
   DailyPrayerTimes _calculate(HomeCity district, DateTime date) {
     return DailyPrayerTimes.calculate(
@@ -265,6 +274,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
   Future<void> _setDistrict(HomeCity district) async {
     final prefs = await SharedPreferences.getInstance();
     final options = prayerSettingsFor(prefs, district);
+    final school = effectiveMadhhab(prefs, district.countryCode);
     if (!await prefs.setString('home_city', district.id) || !mounted) return;
     setState(() {
       _districtId = district.id;
@@ -272,6 +282,7 @@ class _PrayerCalendarScreenState extends State<PrayerCalendarScreen> {
       _selectedDate = _today;
       _method = options.method;
       _hanafi = options.hanafi;
+      _school = school;
     });
     await NoorNotificationService.instance.syncFromPreferences(prefs);
   }

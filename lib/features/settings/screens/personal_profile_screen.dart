@@ -1,3 +1,4 @@
+import '../../home/models/prayer_labels.dart';
 import '../../../core/localization/noori_labels.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,16 +82,8 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
       ).save(prefs);
       if (!ok) throw StateError('Profile was not saved');
       if (_changedMadhhab) {
-        final selected = _madhhab;
-        final asrKey = prayerPreferenceKey('home_hanafi', city.countryCode);
-        final success =
-            selected == null
-                ? await prefs.remove(noorMadhhabPreference)
-                : await prefs.setString(noorMadhhabPreference, selected.name);
-        if (!success) throw StateError('Madhhab was not saved');
-        // The profile selection replaces this location's older Asr override.
-        if (!await prefs.remove(asrKey)) {
-          throw StateError('Asr preference was not saved');
+        if (!await saveMadhhab(prefs, city.countryCode, _madhhab)) {
+          throw StateError('Madhhab was not saved');
         }
       }
       if (_changedMethod) {
@@ -132,22 +125,6 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
       );
     }
   }
-
-  String _calculationName(
-    PrayerCalculation method,
-    AppStrings strings,
-    bool bn,
-  ) => switch (method) {
-    PrayerCalculation.karachi => strings.t('karachi'),
-    PrayerCalculation.muslimWorldLeague => strings.t('mwl'),
-    PrayerCalculation.egyptian => strings.t('egypt'),
-    PrayerCalculation.dubai => strings.t('dubai'),
-    PrayerCalculation.ummAlQura => bn ? 'উম্মুল কুরা' : 'Umm al-Qura',
-    PrayerCalculation.northAmerica =>
-      bn ? 'উত্তর আমেরিকা (ISNA)' : 'North America (ISNA)',
-    PrayerCalculation.singapore => bn ? 'সিঙ্গাপুর' : 'Singapore',
-    PrayerCalculation.qatar => bn ? 'কাতার' : 'Qatar',
-  };
 
   Widget _panel(String title, IconData icon, List<Widget> children) =>
       Container(
@@ -385,7 +362,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                       _setting(
                         'madhhab',
                         bn ? 'মাজহাব' : 'Madhhab',
-                        '${local(_madhhab?.label(bn) ?? (bn ? 'নির্বাচিত নয়' : 'Not selected'))} · ${bn ? 'আসর' : local('Asr')}: ${hanafi ? (bn ? 'হানাফি' : local('Hanafi')) : (bn ? 'স্ট্যান্ডার্ড' : local('Standard'))}',
+                        '${_madhhab == null ? strings.localDefault : strings.school(_madhhab!)} · ${bn ? 'আসর' : local('Asr')}: ${hanafi ? (bn ? 'হানাফি' : local('Hanafi')) : (bn ? 'স্ট্যান্ডার্ড' : local('Standard'))}',
                         Icons.account_balance_outlined,
                         () async {
                           final result = await _pickOption<(NoorMadhhab?,)>(
@@ -398,7 +375,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                                     : 'Not selected / local default',
                               ),
                               for (final item in NoorMadhhab.values)
-                                ((item,), item.label(bn)),
+                                ((item,), strings.school(item)),
                             ],
                           );
                           if (!mounted || result == null) return;
@@ -414,7 +391,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                         bn
                             ? 'নামাজের সময় গণনার পদ্ধতি'
                             : 'Prayer time calculation',
-                        _calculationName(choice, strings, bn),
+                        strings.methodName(choice),
                         Icons.schedule_rounded,
                         () async {
                           final result =
@@ -430,10 +407,7 @@ class _PersonalProfileScreenState extends ConsumerState<PersonalProfileScreen> {
                                         : 'Country default',
                                   ),
                                   for (final method in PrayerCalculation.values)
-                                    (
-                                      (method,),
-                                      _calculationName(method, strings, bn),
-                                    ),
+                                    ((method,), strings.methodName(method)),
                                 ],
                               );
                           if (!mounted || result == null) return;

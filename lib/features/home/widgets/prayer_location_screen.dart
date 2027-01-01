@@ -10,6 +10,7 @@ Future<HomeCity?> pickPrayerLocation(
   BuildContext context, {
   required String language,
   String? selectedCityId,
+  Future<bool> Function(BuildContext, HomeCity, String)? beforeConfirm,
 }) => Navigator.of(context).push<HomeCity>(
   MaterialPageRoute(
     builder:
@@ -18,6 +19,7 @@ Future<HomeCity?> pickPrayerLocation(
           child: PrayerLocationScreen(
             language: language,
             selectedCityId: selectedCityId,
+            beforeConfirm: beforeConfirm,
           ),
         ),
   ),
@@ -26,10 +28,12 @@ Future<HomeCity?> pickPrayerLocation(
 class PrayerLocationScreen extends ConsumerStatefulWidget {
   final String language;
   final String? selectedCityId;
+  final Future<bool> Function(BuildContext, HomeCity, String)? beforeConfirm;
   const PrayerLocationScreen({
     super.key,
     required this.language,
     this.selectedCityId,
+    this.beforeConfirm,
   });
 
   @override
@@ -340,7 +344,20 @@ class _PrayerLocationScreenState extends ConsumerState<PrayerLocationScreen> {
                       onPressed:
                           city == null
                               ? null
-                              : () => Navigator.pop(context, city),
+                              : () async {
+                                final confirm = widget.beforeConfirm;
+                                if (confirm != null &&
+                                    !await confirm(
+                                      context,
+                                      city,
+                                      _s('চালিয়ে যান', 'Continue'),
+                                    )) {
+                                  return;
+                                }
+                                if (context.mounted) {
+                                  Navigator.pop(context, city);
+                                }
+                              },
                       child: NooriText(_s('চালিয়ে যান', 'Continue')),
                     ),
                   ],

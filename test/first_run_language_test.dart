@@ -51,9 +51,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
       final more = find.text(label);
       expect(Directionality.of(tester.element(more)), TextDirection.ltr);
-      expect(tester.renderObject<RenderParagraph>(find.descendant(of: more, matching: find.byType(RichText))).textDirection, direction);
-      expect(tester.getCenter(find.byKey(const Key('noor-nav-0'))).dx,
-          lessThan(tester.getCenter(find.byKey(const Key('noor-nav-4'))).dx));
+      expect(
+        tester
+            .renderObject<RenderParagraph>(
+              find.descendant(of: more, matching: find.byType(RichText)),
+            )
+            .textDirection,
+        direction,
+      );
+      expect(
+        tester.getCenter(find.byKey(const Key('noor-nav-0'))).dx,
+        lessThan(tester.getCenter(find.byKey(const Key('noor-nav-4'))).dx),
+      );
       await tester.tap(find.byKey(const Key('noor-nav-4')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
@@ -106,6 +115,23 @@ void main() {
     },
   );
 
+  test('Interrupted setup restores prayer preferences with the city', () async {
+    final data = await prefs({
+      'noor_first_run_pending_setup': <Object>[
+        'bn',
+        'dhaka',
+        'BD',
+        'muslimWorldLeague',
+        'hanbali',
+      ],
+      'home_hanafi': true,
+    });
+    expect(await needsFirstRunLanguagePicker(data), isFalse);
+    expect(data.getInt('home_calc_method'), 1);
+    expect(data.getString('profile_prayer_madhhab'), 'hanbali');
+    expect(data.containsKey('home_hanafi'), isFalse);
+    expect(data.getString('home_city'), 'dhaka');
+  });
   test('Android update with no prefs skips language picker', () async {
     mockInstall(fresh: false);
     expect(await needsFirstRunLanguagePicker(await prefs({})), isFalse);
@@ -189,15 +215,41 @@ void main() {
           findsOneWidget,
         );
         await tester.tap(find.byKey(const Key('prayer_location_confirm')));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(
-          find.text('Choose your language', skipOffstage: false),
-          findsNothing,
-        );
         await tester.pumpAndSettle();
       } else {
         await _finishLocation(tester);
+      }
+      expect(data.getString('home_city'), isNull);
+      expect(data.getString('lang'), isNull);
+      for (final key in ['hanafi', 'shafii', 'maliki', 'hanbali']) {
+        expect(find.byKey(Key('setup_school_$key')), findsOneWidget);
+      }
+      if (language == 'en') {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(data.getString('home_city'), isNull);
+        await tester.tap(find.byKey(const Key('prayer_location_confirm')));
+        await tester.pumpAndSettle();
+        expect(find.text('Umm al-Qura'), findsWidgets);
+        await tester.tap(find.byKey(const Key('setup_method')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Muslim World League').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('setup_school_maliki')));
+        await tester.pumpAndSettle();
+      }
+      await _finishPrayer(tester);
+      if (language == 'en') {
+        expect(data.getString('profile_prayer_madhhab'), 'maliki');
+        expect(data.getInt('home_calc_method_SA'), 1);
+      } else {
+        expect(data.getString('profile_prayer_madhhab'), 'hanafi');
+        expect(
+          data.getInt(
+            language == 'ur' ? 'home_calc_method_PK' : 'home_calc_method',
+          ),
+          0,
+        );
       }
       expect(
         data.getString('home_city'),
@@ -249,6 +301,7 @@ void main() {
     await tester.tap(choice);
     await tester.pumpAndSettle();
     await _finishLocation(tester);
+    await _finishPrayer(tester);
     expect(find.text('actual-home-en'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -271,5 +324,12 @@ Future<void> _finishLocation(WidgetTester tester) async {
   await tester.tap(dhaka);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('prayer_location_confirm')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _finishPrayer(WidgetTester tester) async {
+  final confirm = find.byKey(const Key('setup_prayer_confirm'));
+  await tester.ensureVisible(confirm);
+  await tester.tap(confirm);
   await tester.pumpAndSettle();
 }

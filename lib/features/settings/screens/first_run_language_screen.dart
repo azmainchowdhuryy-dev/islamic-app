@@ -1,3 +1,8 @@
+import '../../../core/services/first_run_language.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../home/models/prayer_labels.dart';
+import '../../home/models/prayer_location_preferences.dart';
+import '../../home/services/prayer_calculator.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,7 +39,118 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
       _saving = true;
       _showError = false;
     });
-    final location = await pickPrayerLocation(context, language: lang);
+    InitialPrayerOptions? selected;
+    final location = await pickPrayerLocation(
+      context,
+      language: lang,
+      beforeConfirm: (ctx, city, next) async {
+        final country = city.countryCode;
+        final strings = AppStrings(lang);
+        var method = suggestedPrayerCalculation(country);
+        NoorMadhhab? school =
+            suggestedHanafi(country) ? NoorMadhhab.hanafi : null;
+        final accepted = await Navigator.of(ctx).push<bool>(
+          MaterialPageRoute(
+            builder:
+                (page) => Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: StatefulBuilder(
+                    builder:
+                        (context, update) => Scaffold(
+                          appBar: AppBar(
+                            title: NooriText(strings.t('prayer_times')),
+                          ),
+                          body: SafeArea(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  NooriText(
+                                    city.name(lang),
+                                    style:
+                                        Theme.of(context).textTheme.titleLarge,
+                                  ),
+                                  const SizedBox(height: 24),
+                                  NooriText(
+                                    strings.t('calculation_method'),
+                                    style:
+                                        Theme.of(context).textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  DropdownButton<PrayerCalculation>(
+                                    key: const Key('setup_method'),
+                                    isExpanded: true,
+                                    itemHeight: null,
+                                    value: method,
+                                    items: [
+                                      for (final item
+                                          in PrayerCalculation.values)
+                                        DropdownMenuItem(
+                                          value: item,
+                                          child: NooriText(
+                                            strings.methodName(item),
+                                          ),
+                                        ),
+                                    ],
+                                    onChanged: (item) {
+                                      if (item != null) {
+                                        update(() => method = item);
+                                      }
+                                    },
+                                  ),
+                                  const SizedBox(height: 24),
+                                  NooriText(
+                                    strings.schoolTitle,
+                                    style:
+                                        Theme.of(context).textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: [
+                                      for (final item in NoorMadhhab.values)
+                                        ChoiceChip(
+                                          key: Key('setup_school_${item.name}'),
+                                          label: NooriText(
+                                            strings.school(item),
+                                          ),
+                                          selected: school == item,
+                                          onSelected:
+                                              (_) =>
+                                                  update(() => school = item),
+                                        ),
+                                      ChoiceChip(
+                                        label: NooriText(strings.localDefault),
+                                        selected: school == null,
+                                        onSelected:
+                                            (_) => update(() => school = null),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  NooriText(strings.laterHint),
+                                  const SizedBox(height: 24),
+                                  FilledButton(
+                                    key: const Key('setup_prayer_confirm'),
+                                    onPressed: () => Navigator.pop(page, true),
+                                    child: NooriText(next),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                  ),
+                ),
+          ),
+        );
+        if (accepted != true) return false;
+        selected = (country: country, method: method, school: school);
+        return true;
+      },
+    );
     if (!mounted) return;
     if (location == null) {
       setState(() => _saving = false);
@@ -45,7 +161,7 @@ class _FirstRunLanguageGateState extends ConsumerState<FirstRunLanguageGate> {
     try {
       saved = await ref
           .read(settingsProvider.notifier)
-          .finishFirstRun(lang, location.id);
+          .finishFirstRun(lang, location.id, options: selected);
     } on Exception {
       // Still allow choosing again if local storage is temporarily unavailable.
     }
