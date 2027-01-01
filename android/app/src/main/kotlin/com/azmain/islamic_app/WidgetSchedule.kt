@@ -14,6 +14,7 @@ internal data class WidgetSchedule(
     val language: String = if (bengali) "bn" else "en",
     val congregation: String? = null,
     val mealTitle: String? = null,
+    val quran: String? = null,
 ) {
     val next get() = prayers[nextIndex]
 
@@ -85,6 +86,7 @@ internal data class WidgetSchedule(
                 if (index >= 0) return WidgetSchedule(
                     bn, data.optString("city"), prayers, index, i > today,
                     minOf(midnight, prayers[nextPrayer].at, groupTime), lang, group, title,
+                    if (row.has("suhoor") && !data.isNull("quran")) data.optString("quran").takeIf { it.isNotBlank() } else null,
                 )
             }
             return null

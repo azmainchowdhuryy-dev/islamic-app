@@ -1,3 +1,5 @@
+import '../models/prayer_labels.dart';
+import '../widgets/ramadan_countdown.dart';
 import '../../../shared/widgets/noor_season_panel.dart';
 import '../../../core/localization/season.dart';
 import '../../ramadan/screens/season_tools.dart';
@@ -314,12 +316,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (mounted && confirmed == true) await _saveCity(selected.id);
   }
 
-  Future<void> _saveAsr(bool value, HomeCity city) async {
+  Future<void> _saveAsr(NoorMadhhab value, HomeCity city) async {
     final prefs = ref.read(sharedPrefsProvider);
-    await prefs.setBool(
-      prayerPreferenceKey('home_hanafi', city.countryCode),
-      value,
-    );
+    if (!await saveMadhhab(prefs, city.countryCode, value)) return;
     if (mounted) setState(() {});
     await NoorNotificationService.instance.syncFromPreferences(prefs);
   }
@@ -612,36 +611,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             final tomorrowHijriDate = HijriDateTime.fromGregorian(
               bangladeshDate.add(const Duration(days: 1)),
             ).add(Duration(days: _hijriOffset));
-            final showRamadanHome =
-                hijriDate.month == 9 ||
-                (tomorrowHijriDate.month == 9 && tomorrowHijriDate.day == 1);
-            final upcoming =
-                hijriDate.month == 8 ||
-                        hijriDate.month == 7 && hijriDate.day >= 29
-                    ? ramadanStart(
-                      bangladeshDate,
-                      _hijriOffset,
-                    )?.difference(prayerDate(bangladeshDate)).inDays
-                    : null;
+            final showRamadanHome = hijriDate.month == 9;
+            final upcoming = upcomingRamadan(now, _hijriOffset);
             final eidAlFitr = hijriDate.month == 10 && hijriDate.day == 1;
             final eidAlAdha = hijriDate.month == 12 && hijriDate.day == 10;
             final isEid = eidAlFitr || eidAlAdha;
             if (isEid) _scheduleEidGreeting(lang, bangladeshDate);
-            Future<void> openRamadanCorner() => _openTool(
-              context,
-              RamadanCornerScreen(
-                cityName: city.name(lang),
-                latitude: city.lat,
-                longitude: city.lng,
-                calculation: options.method,
-                hanafi: options.hanafi,
-                hijriOffset: _hijriOffset,
-                cities: cities,
-                selectedCity: city,
-                onCityChanged:
-                    (selected) => _confirmPrayerLocation(selected, lang),
-              ),
-            );
+            Future<void> openRamadanCorner([RamadanSection? section]) =>
+                _openTool(
+                  context,
+                  RamadanCornerScreen(
+                    initialSection: section,
+                    cityName: city.name(lang),
+                    latitude: city.lat,
+                    longitude: city.lng,
+                    calculation: options.method,
+                    hanafi: options.hanafi,
+                    hijriOffset: _hijriOffset,
+                    cities: cities,
+                    selectedCity: city,
+                    onCityChanged:
+                        (selected) => _confirmPrayerLocation(selected, lang),
+                  ),
+                );
             final beforeSuhoor = now.isBefore(prayers.fajr);
             final beforeIftar = now.isBefore(prayers.maghrib);
             final specialReading = specialDayReading(
@@ -1016,60 +1008,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           onSelected: (method) => _saveMethod(method, city),
                           itemBuilder:
                               (context) => [
-                                PopupMenuItem(
-                                  value: PrayerCalculation.karachi,
-                                  child: NooriText(s.t('karachi')),
-                                ),
-                                PopupMenuItem(
-                                  value: PrayerCalculation.muslimWorldLeague,
-                                  child: NooriText(s.t('mwl')),
-                                ),
-                                PopupMenuItem(
-                                  value: PrayerCalculation.egyptian,
-                                  child: NooriText(s.t('egypt')),
-                                ),
-                                PopupMenuItem(
-                                  value: PrayerCalculation.dubai,
-                                  child: NooriText(s.t('dubai')),
-                                ),
-                                if (city.countryCode != 'BD') ...[
-                                  const PopupMenuItem(
-                                    value: PrayerCalculation.ummAlQura,
-                                    child: NooriText('Umm al-Qura'),
+                                for (final item in PrayerCalculation.values)
+                                  PopupMenuItem(
+                                    value: item,
+                                    child: NooriText(s.methodName(item)),
                                   ),
-                                  const PopupMenuItem(
-                                    value: PrayerCalculation.northAmerica,
-                                    child: NooriText('North America'),
-                                  ),
-                                  const PopupMenuItem(
-                                    value: PrayerCalculation.singapore,
-                                    child: NooriText('Singapore'),
-                                  ),
-                                  const PopupMenuItem(
-                                    value: PrayerCalculation.qatar,
-                                    child: NooriText('Qatar'),
-                                  ),
-                                ],
                               ],
                         ),
-                        PopupMenuButton<bool>(
-                          tooltip: s.t('asr_method'),
+                        PopupMenuButton<NoorMadhhab>(
+                          tooltip: s.schoolTitle,
                           icon: const Icon(
                             Icons.access_time,
                             color: AppColors.secondaryText,
                           ),
-                          initialValue: options.hanafi,
-                          onSelected: (hanafi) => _saveAsr(hanafi, city),
+                          initialValue: effectiveMadhhab(
+                            ref.read(sharedPrefsProvider),
+                            city.countryCode,
+                          ),
+                          onSelected: (school) => _saveAsr(school, city),
                           itemBuilder:
                               (context) => [
-                                PopupMenuItem(
-                                  value: true,
-                                  child: NooriText(s.t('hanafi')),
-                                ),
-                                PopupMenuItem(
-                                  value: false,
-                                  child: NooriText(s.t('shafi')),
-                                ),
+                                for (final item in NoorMadhhab.values)
+                                  PopupMenuItem(
+                                    value: item,
+                                    child: NooriText(s.school(item)),
+                                  ),
                               ],
                         ),
                       ],
@@ -1301,38 +1264,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             ),
                       ),
                     ),
-                  if (upcoming != null && upcoming > 1 && upcoming <= 30)
-                    NoorSeasonPanel(
-                      featured: true,
-                      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-
-                      child: ListTile(
-                        key: const Key('prepare_ramadan'),
-                        onTap: openRamadanCorner,
-                        leading: const Icon(
-                          Icons.nightlight_round,
-                          color: Color(0xfff1d594),
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                          color: Colors.white,
-                        ),
-                        title: UiCaption(
-                          lang == 'bn'
-                              ? 'রমজান আসতে প্রায় ${s.digits(upcoming)} দিন'
-                              : "${season(lang, 'Ramadan')} ≈ ${s.digits(upcoming)} ${season(lang, 'days')}",
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        subtitle: UiCaption(
-                          lang == 'bn'
-                              ? 'ক্যালেন্ডার, শেয়ার ও রিমাইন্ডার'
-                              : season(lang, 'Calendar, sharing and reminders'),
-                          style: const TextStyle(color: Color(0xffceecdf)),
-                        ),
-                      ),
+                  if (upcoming != null)
+                    RamadanCountdownCard(
+                      key: const Key('prepare_ramadan'),
+                      date: upcoming,
+                      lang: lang,
+                      city: city.name(lang),
+                      onLocation: () => _choosePrayerLocation(lang),
+                      onCalendar:
+                          () => openRamadanCorner(RamadanSection.calendar),
+                      onReminders:
+                          () => openRamadanCorner(RamadanSection.reminders),
                     ),
                   if (hijriDate.month == 10)
                     ShawwalCard(

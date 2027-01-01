@@ -1,4 +1,6 @@
 import 'ramadan_schedule.dart';
+import '../../features/settings/services/quran_activity_tracker.dart'
+    show widgetQuran;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'dart:convert';
 import '../localization/bn_digits.dart';
@@ -291,6 +293,7 @@ class NoorNotificationService {
     await const MethodChannel('noori/widget').invokeMethod<void>(
       'update',
       jsonEncode({
+        'quran': widgetQuran(prefs),
         'bn': bn,
         'lang': lang,
         'city': city.name(lang),

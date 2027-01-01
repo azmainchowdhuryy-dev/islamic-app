@@ -1,3 +1,5 @@
+import '../../../core/services/noor_notification_service.dart';
+import '../../../core/services/ramadan_schedule.dart';
 import '../../../shared/widgets/noor_season_panel.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,12 +30,7 @@ class _ShawwalState extends State<ShawwalCard> {
   @override
   Widget build(BuildContext context) {
     final key = 'shawwal_six_${widget.year}';
-    final saved =
-        (widget.prefs.getStringList(key) ?? [])
-            .map(int.tryParse)
-            .whereType<int>()
-            .where((n) => n > 1 && n <= 30)
-            .toSet();
+    final saved = shawwalDays(widget.prefs, widget.year);
     final count = saved.where((n) => n <= widget.day).length;
     final d = AppStrings(widget.lang).digits;
     return NoorSeasonPanel(
@@ -113,12 +110,22 @@ class _ShawwalState extends State<ShawwalCard> {
                                   key,
                                   next.map((n) => '$n').toList(),
                                 );
+                                if (widget.prefs.getBool('shawwal_alert') ==
+                                    true) {
+                                  await NoorNotificationService.instance
+                                      .syncFromPreferences(widget.prefs);
+                                }
                               } finally {
                                 if (mounted) setState(() => busy = false);
                               }
                             },
                   ),
               ],
+            ),
+            SeasonalSwitch(
+              prefs: widget.prefs,
+              bn: widget.lang == 'bn',
+              shawwal: true,
             ),
             NooriText(
               widget.lang == 'bn' ? 'সহিহ মুসলিম ১১৬৪ক' : 'Sahih Muslim 1164a',
@@ -215,6 +222,76 @@ class NightPanel extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class SeasonalSwitch extends StatefulWidget {
+  const SeasonalSwitch({
+    super.key,
+    required this.prefs,
+    required this.bn,
+    this.shawwal = false,
+  });
+  final SharedPreferences prefs;
+  final bool bn, shawwal;
+  @override
+  State<SeasonalSwitch> createState() => _SeasonalSwitchState();
+}
+
+class _SeasonalSwitchState extends State<SeasonalSwitch> {
+  bool busy = false;
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.prefs, bn = widget.bn, shawwal = widget.shawwal;
+    final key = shawwal ? 'shawwal_alert' : 'odd_nights';
+    final old = p.getBool(key) ?? false;
+    return SwitchListTile(
+      key: Key(key),
+      value: old,
+      title: NooriText(
+        shawwal
+            ? (bn ? 'শাওয়ালের সেহরি' : 'Shawwal suhoor')
+            : (bn ? 'বিজোড় রাতের স্মরণিকা' : 'Odd nights'),
+      ),
+      subtitle: NooriText(
+        shawwal
+            ? (bn
+                ? '২ শাওয়াল থেকে প্রতিদিন ফজরের ৪৫ মিনিট আগে। ৬টি রোজা চিহ্নিত করলে বন্ধ হবে।'
+                : 'Daily from 2 Shawwal, 45 min before Fajr. Stops at six logged fasts.')
+            : (bn
+                ? '২১, ২৩, ২৫, ২৭ ও ২৯তম রাতের শুরুতে মাগরিবের ৩০ মিনিট পর'
+                : '30 min after sunset as nights 21, 23, 25, 27 and 29 begin'),
+      ),
+      onChanged:
+          busy
+              ? null
+              : (v) async {
+                setState(() => busy = true);
+                final service = NoorNotificationService.instance;
+                try {
+                  if (v && !await service.requestPermission()) {
+                    throw StateError('permission');
+                  }
+                  await p.setBool(key, v);
+                  await service.syncFromPreferences(p);
+                } catch (_) {
+                  await p.setBool(key, old);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: NooriText(
+                          bn
+                              ? 'নোটিফিকেশনের অনুমতি ও সেটিংস দেখুন'
+                              : 'Check notification permissions and settings',
+                        ),
+                      ),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => busy = false);
+                }
+              },
     );
   }
 }

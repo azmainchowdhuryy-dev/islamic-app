@@ -59,11 +59,16 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(lang: safeLang);
   }
 
-  Future<bool> finishFirstRun(String lang, String city) async {
+  Future<bool> finishFirstRun(
+    String lang,
+    String city, {
+    InitialPrayerOptions? options,
+  }) async {
     final saved = await saveFirstRunSetup(
       ref.read(sharedPrefsProvider),
       lang,
       city,
+      options: options,
     );
     if (saved) state = state.copyWith(lang: lang);
     return saved;

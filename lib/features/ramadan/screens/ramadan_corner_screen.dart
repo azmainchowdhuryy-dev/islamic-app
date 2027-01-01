@@ -32,7 +32,10 @@ import '../../home/services/prayer_calculator.dart';
 import '../../home/models/home_city.dart';
 import '../../worship_guide/worship_guide_screen.dart';
 
+enum RamadanSection { calendar, reminders }
+
 class RamadanCornerScreen extends ConsumerStatefulWidget {
+  final RamadanSection? initialSection;
   final String cityName;
   final HomeCity? selectedCity;
   final double latitude;
@@ -47,6 +50,7 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
     super.key,
     required this.cityName,
     this.selectedCity,
+    this.initialSection,
     required this.latitude,
     required this.longitude,
     required this.calculation,
@@ -63,6 +67,7 @@ class RamadanCornerScreen extends ConsumerStatefulWidget {
 
 class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late DateTime _now;
+  CardStyle? _design;
   bool _busy = false;
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -93,9 +98,78 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     final bn = s.lang == 'bn', p = ref.read(sharedPrefsProvider);
     void open(Widget page) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    final style = _design ?? CardStyle.values[(day > 0 ? day - 1 : 0) % 3];
+    String invite(String source) =>
+        '${bn ? "পরিবারের সবাই মিলে রমজানের প্রস্তুতি নিই। Noori-তে নিজের এলাকা বেছে সময় মিলিয়ে নিন।" : "Join our family on Noori this Ramadan. Choose your own location to check local times."}\n${ramadanLink(source)}';
+    Future<void> send(RamadanFormat f, {bool family = false}) async {
+      final source =
+          'RAMADAN_${_hijri(_ramadanCalendar.first.date).year}_${family ? 'family_' : ''}${f.name}';
+      final bytes = await renderRamadan(
+        rows: [
+          for (final v in _ramadanCalendar)
+            (date: v.date, fajr: v.fajr, maghrib: v.maghrib),
+        ],
+        place: [
+          if (_upazila != null) _upazila!.name(s.lang),
+          _district?.name(s.lang) ?? widget.cityName,
+        ].join(', '),
+        method: _options.method.name,
+        strings: s,
+        format: f,
+        design: style,
+        year: _hijri(_ramadanCalendar.first.date).year,
+        day: day,
+        source: source,
+      );
+      if (!mounted) return;
+      final pdf = f == RamadanFormat.pdf;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              mimeType: pdf ? 'application/pdf' : 'image/png',
+            ),
+          ],
+          fileNameOverrides: ['Noori-${f.name}.${pdf ? "pdf" : "png"}'],
+          text: family ? invite(source) : ramadanLink(source),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (day > 0) ...[
+          NooriText(bn ? 'আজকের কার্ডের ডিজাইন' : 'Daily card design'),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final v in CardStyle.values)
+                ChoiceChip(
+                  key: Key('design_${v.name}'),
+                  selected: v == style,
+                  label: NooriText(
+                    (bn
+                        ? ['সবুজ', 'রাতের নীল', 'বেগুনি']
+                        : ['Emerald', 'Midnight', 'Plum'])[v.index],
+                  ),
+                  avatar: CircleAvatar(
+                    backgroundColor:
+                        const [
+                          Color(0xff125349),
+                          Color(0xff213459),
+                          Color(0xff582743),
+                        ][v.index],
+                  ),
+                  onSelected: _busy ? null : (_) => setState(() => _design = v),
+                  side: seasonLine,
+                  shape: seasonPill,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
         LayoutBuilder(
           builder: (context, box) {
             final wide =
@@ -150,52 +224,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                             _busy
                                 ? null
                                 : () => _run(() async {
-                                  final source =
-                                      'RAMADAN_${_hijri(_ramadanCalendar.first.date).year}_${f.name}';
-                                  final bytes = await renderRamadan(
-                                    rows: [
-                                      for (final v in _ramadanCalendar)
-                                        (
-                                          date: v.date,
-                                          fajr: v.fajr,
-                                          maghrib: v.maghrib,
-                                        ),
-                                    ],
-                                    place: [
-                                      if (_upazila != null)
-                                        _upazila!.name(s.lang),
-                                      _district?.name(s.lang) ??
-                                          widget.cityName,
-                                    ].join(', '),
-                                    method: _options.method.name,
-                                    strings: s,
-                                    format: f,
-                                    year:
-                                        _hijri(
-                                          _ramadanCalendar.first.date,
-                                        ).year,
-                                    day: day,
-                                    source: source,
-                                  );
-                                  if (!mounted) return;
-                                  final pdf = f == RamadanFormat.pdf;
-                                  await SharePlus.instance.share(
-                                    ShareParams(
-                                      files: [
-                                        XFile.fromData(
-                                          bytes,
-                                          mimeType:
-                                              pdf
-                                                  ? 'application/pdf'
-                                                  : 'image/png',
-                                        ),
-                                      ],
-                                      fileNameOverrides: [
-                                        'Noori-${f.name}.${pdf ? "pdf" : "png"}',
-                                      ],
-                                      text: ramadanLink(source),
-                                    ),
-                                  );
+                                  await send(f);
                                 }),
                       ),
                     ),
@@ -204,9 +233,67 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           },
         ),
         const SizedBox(height: 6),
-        if (_busy) const LinearProgressIndicator(),
         NoorSeasonPanel(
           child: ExpansionTile(
+            key: const Key('family_sharing'),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            leading: const Icon(Icons.family_restroom),
+            title: NooriText(bn ? 'পরিবারের সঙ্গে শেয়ার' : 'Family sharing'),
+            subtitle: NooriText(
+              bn
+                  ? 'ব্যক্তিগত আমলের তথ্য যাবে না'
+                  : 'No personal worship records included',
+            ),
+            children: [
+              ListTile(
+                leading: const Icon(Icons.link),
+                title: NooriText(
+                  bn ? 'Noori-তে আমন্ত্রণ' : 'Invite family to Noori',
+                ),
+                onTap:
+                    _busy
+                        ? null
+                        : () => _run(() async {
+                          await SharePlus.instance.share(
+                            ShareParams(
+                              text: invite(
+                                'RAMADAN_${_hijri(_ramadanCalendar.first.date).year}_family_invite',
+                              ),
+                            ),
+                          );
+                        }),
+              ),
+              for (final f in [
+                if (day > 0) RamadanFormat.today,
+                RamadanFormat.month,
+              ])
+                ListTile(
+                  leading: Icon(
+                    f == RamadanFormat.today
+                        ? Icons.image_outlined
+                        : Icons.calendar_month,
+                  ),
+                  title: NooriText(
+                    f == RamadanFormat.today
+                        ? (bn
+                            ? 'আজকের সময়সহ আমন্ত্রণ'
+                            : "Invite with today’s times")
+                        : (bn
+                            ? 'ক্যালেন্ডারসহ আমন্ত্রণ'
+                            : 'Invite with calendar'),
+                  ),
+                  onTap: _busy ? null : () => _run(() => send(f, family: true)),
+                ),
+            ],
+          ),
+        ),
+        if (_busy) const LinearProgressIndicator(),
+        NoorSeasonPanel(
+          key: _reminderKey,
+          child: ExpansionTile(
+            initiallyExpanded:
+                widget.initialSection == RamadanSection.reminders,
             key: const Key('meal_options'),
             collapsedIconColor: seasonInk(context),
             iconColor: seasonInk(context),
@@ -223,6 +310,8 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
                       : season(s.lang, 'Alerts follow the home city'),
                 ),
               ),
+              SeasonalSwitch(prefs: p, bn: bn),
+              SeasonalSwitch(prefs: p, bn: bn, shawwal: true),
               for (final e in mealLeads.entries)
                 ListTile(
                   title: NooriText(mealName(e.key, s.lang)),
@@ -365,6 +454,21 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
   late double _latitude;
   late double _longitude;
   final _timetableKey = GlobalKey();
+  final _reminderKey = GlobalKey();
+
+  // Both destinations must be mounted before the first scroll, even at large text sizes.
+  Widget _dashboard({
+    required Key key,
+    required EdgeInsets padding,
+    required List<Widget> children,
+  }) => SingleChildScrollView(
+    key: key,
+    padding: padding,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
 
   @override
   void initState() {
@@ -382,6 +486,17 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
     _latitude = widget.latitude;
     _longitude = widget.longitude;
     _ramadanCalendar = _calendar();
+    if (widget.initialSection != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final target =
+            widget.initialSection == RamadanSection.calendar
+                ? _timetableKey
+                : _reminderKey;
+        final anchor = target.currentContext;
+        if (anchor != null) Scrollable.ensureVisible(anchor);
+      });
+    }
     unawaited(_loadUpazilas());
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -910,7 +1025,7 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
       backgroundColor:
           light ? Theme.of(context).scaffoldBackgroundColor : noorEmerald,
       appBar: noorMasthead(title: bn ? 'রমজান কর্নার' : 'Ramadan Corner'),
-      body: ListView(
+      body: _dashboard(
         key: const Key('ramadan_corner_dashboard'),
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
         children: [
@@ -1068,41 +1183,48 @@ class _RamadanCornerScreenState extends ConsumerState<RamadanCornerScreen> {
           const SizedBox(height: 16),
           NoorWorshipGuideCards.ramadan(language: bn ? 'bn' : 'en'),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            key: const Key('ramadan_jump_to_calendar'),
-            onPressed:
-                calendar.isEmpty
-                    ? null
-                    : () {
-                      final target = _timetableKey.currentContext;
-                      if (target != null)
-                        Scrollable.ensureVisible(
-                          target,
-                          duration:
-                              MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                        );
-                    },
-            icon: const Icon(Icons.calendar_month_rounded),
-            label: UiCaption(bn ? 'পুরো মাসের সময়সূচি' : 'View full month'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: noorGold,
-              minimumSize: const Size(0, 46),
-              side: const BorderSide(color: Color(0xB0E3BF71)),
-              backgroundColor: const Color(0xFF114635),
-            ),
-          ),
-          if (calendar.isNotEmpty)
-            _tools(strings, isRamadan ? todayHijri.day : 0),
-          const SizedBox(height: 18),
-          KeyedSubtree(
-            key: _timetableKey,
-            child: _sectionTitle(
-              icon: Icons.calendar_today_outlined,
-              title: bn ? 'রমজানের সময়সূচি' : 'Ramadan timetable',
-            ),
+          // Mount the timetable anchor with its jump button even on small screens.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('ramadan_jump_to_calendar'),
+                onPressed:
+                    calendar.isEmpty
+                        ? null
+                        : () {
+                          final target = _timetableKey.currentContext;
+                          if (target != null) {
+                            Scrollable.ensureVisible(
+                              target,
+                              duration:
+                                  MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            );
+                          }
+                        },
+                icon: const Icon(Icons.calendar_month_rounded),
+                label: UiCaption(bn ? 'পুরো মাসের সময়সূচি' : 'View full month'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: noorGold,
+                  minimumSize: const Size(0, 46),
+                  side: const BorderSide(color: Color(0xB0E3BF71)),
+                  backgroundColor: const Color(0xFF114635),
+                ),
+              ),
+              if (calendar.isNotEmpty)
+                _tools(strings, isRamadan ? todayHijri.day : 0),
+              const SizedBox(height: 18),
+              KeyedSubtree(
+                key: _timetableKey,
+                child: _sectionTitle(
+                  icon: Icons.calendar_today_outlined,
+                  title: bn ? 'রমজানের সময়সূচি' : 'Ramadan timetable',
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 7),
           if (calendar.isEmpty)

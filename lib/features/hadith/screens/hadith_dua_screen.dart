@@ -1,3 +1,4 @@
+import 'dua_labels.dart';
 import 'related_reading.dart';
 import '../../../core/localization/noori_labels.dart';
 import 'dart:convert';
@@ -67,11 +68,9 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if ((dua['title_bn'] as String? ?? '').isNotEmpty) ...[
+            if (extensionLocales.contains(lang) || (dua['title_bn'] as String? ?? '').isNotEmpty) ...[
               UiCaption(
-                lang == 'bn'
-                    ? dua['title_bn'] as String
-                    : dua['category_en'] as String,
+                duaLabel(dua, lang),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: noorGold,
@@ -91,7 +90,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                 ),
               ),
             ),
-            if ((dua['transliteration_bn'] as String? ?? '').isNotEmpty) ...[
+            if (!extensionLocales.contains(lang) && (dua['transliteration_bn'] as String? ?? '').isNotEmpty) ...[
               const SizedBox(height: 12),
               NooriText(
                 lang == 'bn' ? 'বাংলা উচ্চারণ' : 'Bengali pronunciation guide',
@@ -143,6 +142,8 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
               ],
             ],
             const SizedBox(height: 14),
+            if (extensionLocales.contains(lang))
+              UiCaption((dua['english_translation'] ?? '').isEmpty ? 'বাংলা' : 'English',style: theme.textTheme.labelMedium?.copyWith(color: noorGold)),
             NooriText(
               lang == 'bn' ||
                       (dua['english_translation'] as String? ?? '').isEmpty
@@ -749,10 +750,6 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
         label: NooriText(label),
       );
 
-  String _duaTitle(Map<String, dynamic> dua, String lang) =>
-      (lang == 'bn' ? dua['title_bn'] : dua['title_en']) as String? ??
-      dua[lang == 'bn' ? 'category_bn' : 'category_en'] as String;
-
   void _openDua(Map<String, dynamic> dua, String lang) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -821,7 +818,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                       ),
                       const SizedBox(height: 3),
                       UiCaption(
-                        _duaTitle(dua, lang),
+                        duaLabel(dua, lang),
                         style: const TextStyle(
                           color: noorIvory,
                           fontSize: 19,
@@ -875,6 +872,8 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
             return false;
           }
           return [
+            duaLabel(item, lang),
+            uiLabel(lang, item['category_en'] as String),
             item['title_bn'],
             item['title_en'],
             item['category_bn'],
@@ -970,7 +969,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                     color: noorGold,
                   ),
                   title: UiCaption(
-                    _duaTitle(item, lang),
+                    duaLabel(item, lang),
                     style: const TextStyle(
                       color: noorIvory,
                       fontWeight: FontWeight.w700,
@@ -1326,7 +1325,7 @@ class _HadithDuaScreenState extends ConsumerState<HadithDuaScreen> {
                             (item) =>
                                 (_duaCategory == null ||
                                     item['category_bn'] == _duaCategory) &&
-                                ('${item['title_bn']} ${item['category_en']} ${item['bangla_translation']} ${item['english_translation']} ${item['arabic_text']}'
+                                ('${duaLabel(item, lang)} ${uiLabel(lang, item['category_en'] as String)} ${item['reference']} ${item['title_bn']} ${item['category_en']} ${item['bangla_translation']} ${item['english_translation']} ${item['arabic_text']}'
                                     .toLowerCase()
                                     .contains(query)),
                           )

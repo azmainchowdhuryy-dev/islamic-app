@@ -84,3 +84,65 @@ function enableDailyNoori() {
     ScriptApp.newTrigger('refreshNoori').timeBased().everyDays(1).atHour(9).create();
   }
 }
+
+// One Play Console date range, one row per UTM campaign. Never sum daily
+// visitor counts as unique visitors across a longer reporting period.
+const playHeaders = ['Start (YYYY-MM-DD)','End (YYYY-MM-DD)','UTM campaign','Store listing visitors','Store listing acquisitions'];
+
+function prepareNooriPlay() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = book.getSheetByName('Play input') || book.insertSheet('Play input');
+  if (sheet.getLastRow()) throw Error('Play input already exists. Existing rows preserved.');
+  sheet.getRange('A:C').setNumberFormat('@');
+  sheet.getRange(1,1,1,5).setValues([playHeaders]).setBackground('#073e32').setFontColor('#ffe4a1');
+  sheet.setFrozenRows(1);
+  sheet.autoResizeColumns(1,5);
+}
+
+function nooriPlayRows(input) {
+  if (input.length < 2 || JSON.stringify(input[0]) !== JSON.stringify(playHeaders)) {
+    throw Error('Check Play input headers and add campaign data.');
+  }
+  const seen = new Set();
+  const rows = [];
+  const validDate = s => typeof s==='string' && /^\d{4}-\d\d-\d\d$/.test(s) &&
+    Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
+  for (const [start,end,name,visitors,acquired] of input.slice(1)) {
+    if ([start,end,name,visitors,acquired].every(v=>v==='')) continue;
+    if (!validDate(start) || !validDate(end) || start>end ||
+        (rows.length && (rows[0][0]!==start || rows[0][1]!==end))) {
+      throw Error('Use one valid reporting period for all campaigns.');
+    }
+    if (typeof name!=='string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(name) || seen.has(name)) {
+      throw Error('Use unique campaign codes only. Exclude totals and unknown sources.');
+    }
+    if (![visitors,acquired].every(n=>Number.isSafeInteger(n) && n>=0) || acquired>visitors) {
+      throw Error('Check Play counts. Missing values cannot be treated as zero.');
+    }
+    seen.add(name);
+    rows.push([start,end,name,visitors,acquired,visitors ? acquired/visitors : '']);
+  }
+  if (!rows.length) throw Error('No Play data.');
+  return rows.sort((a,b)=>b[4]-a[4] || b[3]-a[3] || a[2].localeCompare(b[2]));
+}
+
+function refreshNooriPlay() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const source = book.getSheetByName('Play input');
+  if (!source || source.getLastRow()<2) throw Error('Run prepareNooriPlay and paste values first.');
+  const range = source.getRange(1,1,source.getLastRow(),5);
+  if (range.getFormulas().some(row=>row.some(Boolean))) throw Error('Paste values only.');
+  const rows = nooriPlayRows(range.getValues());
+  const sheet = book.getSheetByName('Noori Play campaigns') || book.insertSheet('Noori Play campaigns');
+  const last = sheet.getLastRow();
+  const size = rows.length+1;
+  if (size>sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(),size-sheet.getMaxRows());
+  sheet.getRange('A:C').setNumberFormat('@');
+  sheet.getRange(1,1,size,6).setValues([playHeaders.concat('Conversion rate'),...rows]);
+  if (last>size) sheet.getRange(size+1,1,last-size,6).clearContent();
+  sheet.getRange(2,6,rows.length,1).setNumberFormat('0.0%');
+  sheet.getRange('A1:F1').setBackground('#073e32').setFontColor('#ffe4a1').setFontWeight('bold');
+  sheet.getRange('H1:H2').setValues([['Last successful refresh'],[new Date()]]);
+  sheet.setFrozenRows(1);
+  sheet.autoResizeColumns(1,8);
+}

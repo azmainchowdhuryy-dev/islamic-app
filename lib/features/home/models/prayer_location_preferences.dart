@@ -47,3 +47,22 @@ NoorMadhhab? savedNoorMadhhab(SharedPreferences prefs) {
   }
   return null;
 }
+
+NoorMadhhab? effectiveMadhhab(SharedPreferences prefs, String country) {
+  final saved = savedNoorMadhhab(prefs);
+  final old = prefs.getBool(prayerPreferenceKey('home_hanafi', country));
+  if (old == null || saved?.hanafiAsr == old) return saved;
+  return old ? NoorMadhhab.hanafi : NoorMadhhab.shafii;
+}
+
+Future<bool> saveMadhhab(
+  SharedPreferences prefs,
+  String country,
+  NoorMadhhab? choice,
+) async {
+  final ok =
+      choice == null
+          ? await prefs.remove(noorMadhhabPreference)
+          : await prefs.setString(noorMadhhabPreference, choice.name);
+  return ok && await prefs.remove(prayerPreferenceKey('home_hanafi', country));
+}

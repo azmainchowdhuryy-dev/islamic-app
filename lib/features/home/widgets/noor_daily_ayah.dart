@@ -10,6 +10,19 @@ import '../../quran/screens/short_surahs_screen.dart';
 import '../../../shared/widgets/noor_emerald_style.dart';
 import '../services/special_day_reading.dart';
 
+// UI labels only; the verse text stays exactly as in the Quran corpus.
+String _ramadanReadFull(String language) => switch (language) {
+  'bn' => 'পুরোটা দেখুন',
+  'hi' => 'पूरी आयत पढ़ें',
+  'ur' => 'پوری آیت پڑھیں',
+  'ar' => 'اقرأ الآية كاملة',
+  'id' => 'Baca lengkap',
+  'ms' => 'Baca penuh',
+  'tr' => 'Tamamını oku',
+  'fr' => 'Lire en entier',
+  _ => 'Read full verse',
+};
+
 const _rotation = <(int, int, String)>[
   (94, 6, 'Indeed, with hardship comes ease.'),
   (93, 5, 'Your Lord will surely give you, and you will be pleased.'),
@@ -82,9 +95,15 @@ class NoorDailyAyah extends ConsumerWidget {
         title:
             '${bn ? 'আজকের আয়াত' : extraLabel(language, 'Daily Ayah')} · $heading',
         text:
-            bn ? specialVerse.summaryBn : translated ?? specialVerse.summaryEn,
+            campaign != null
+                ? (bn ? specialVerse.meaningBn : translated ?? specialVerse.meaningEn)
+                : (bn ? specialVerse.summaryBn : translated ?? specialVerse.summaryEn),
+        arabic: campaign != null ? specialVerse.arabic : null,
+        previewMaxLines: campaign != null ? 2 : null,
         source: source,
-        action: bn ? 'দেখুন' : 'View',
+        action: campaign != null
+            ? _ramadanReadFull(language)
+            : (bn ? 'দেখুন' : 'View'),
         onOpen:
             () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
@@ -245,8 +264,10 @@ class NoorDailyCard extends StatelessWidget {
     required this.onOpen,
     this.arabic,
     this.illustration,
+    this.previewMaxLines,
   });
   final String title, text, source, action;
+  final int? previewMaxLines;
   final String? arabic;
   final String? illustration;
   final VoidCallback onOpen;
@@ -423,6 +444,10 @@ class NoorDailyCard extends StatelessWidget {
                             if (arabic case final String line)
                               NooriText(
                                 line,
+                                maxLines: previewMaxLines,
+                                overflow: previewMaxLines == null
+                                    ? null
+                                    : TextOverflow.ellipsis,
                                 textDirection: TextDirection.rtl,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
@@ -439,6 +464,10 @@ class NoorDailyCard extends StatelessWidget {
                               ),
                             NooriText(
                               text,
+                              maxLines: previewMaxLines,
+                              overflow: previewMaxLines == null
+                                  ? null
+                                  : TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: ivory,

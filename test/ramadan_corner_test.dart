@@ -1,4 +1,5 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart' show AndroidFlutterLocalNotificationsPlugin;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidFlutterLocalNotificationsPlugin;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -240,6 +241,29 @@ void main() {
       expect(find.byKey(const Key('ramadan_fast_tracker')), findsNothing);
       expect(prefs.containsKey('ramadan_fast_completed_$iso'), isFalse);
 
+      final plum = find.byKey(const Key('design_plum'));
+      await tester.scrollUntilVisible(
+        plum,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(plum);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(plum).selected, isTrue);
+      final family = find.byKey(const Key('family_sharing'));
+      await tester.ensureVisible(family);
+      await tester.pumpAndSettle();
+      await tester.tap(family);
+      await tester.pumpAndSettle();
+      expect(find.text('ক্যালেন্ডারসহ আমন্ত্রণ'), findsOneWidget);
+      expect(find.text('আজকের সময়সহ আমন্ত্রণ'), findsOneWidget);
+      await tester.tap(find.text('পরিবারের সঙ্গে শেয়ার'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const Key('ramadan_jump_to_calendar')),
+      );
+      await tester.pumpAndSettle();
       final calendar = find.byKey(const Key('ramadan_jump_to_calendar'));
       await tester.scrollUntilVisible(
         calendar,
