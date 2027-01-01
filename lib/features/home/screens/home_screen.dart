@@ -1783,6 +1783,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 15, 12, 0),
                         child: NoorDailyAyah(
+                          ramadanDay:
+                              hijriDate.month == 9 ? hijriDate.day : null,
                           date: bangladeshDate,
                           language: lang,
                           specialDay: specialReading,
