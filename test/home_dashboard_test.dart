@@ -661,7 +661,7 @@ void main() {
     await tester.ensureVisible(entry);
     await tester.pump();
     await tester.tap(
-      find.descendant(of: entry, matching: find.text('দেখুন →')),
+      find.descendant(of: entry, matching: find.text('পুরোটা দেখুন →')),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
@@ -726,7 +726,16 @@ void main() {
                         )
                         as Map<String, dynamic>)['surahs']
                     as List<dynamic>)
-                .map((x) => ShortSurah.fromJson(x as Map<String, dynamic>))
+                .map((x) {
+                  final data = x as Map<String, dynamic>;
+                  if (data['number'] == 94) {
+                    final full = jsonDecode(utf8.decode(gzip.decode(
+                      File('assets/data/mushaf_114.json.gz').readAsBytesSync(),
+                    ))) as Map<String, dynamic>;
+                    return ShortSurah.fromJson(full['94'] as Map<String, dynamic>);
+                  }
+                  return ShortSurah.fromJson(data);
+                })
                 .toList(),
       );
       final home = find.byKey(const Key('home_main_scroll_view'));
@@ -755,8 +764,10 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.byKey(const Key('quran_reader_arabic'))).data,
-        card.arabic,
+        detail.surah.verses[detail.initialAyah - 1].arabic,
       );
+      expect(card.arabic, isNull);
+      expect(card.previewMaxLines, 2);
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));

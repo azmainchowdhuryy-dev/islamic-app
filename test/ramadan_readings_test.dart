@@ -42,18 +42,35 @@ void main() {
       }
     },
   );
-  for (final day in [2, 3]) {
-    testWidgets('Ramadan day $day previews actual verse and opens full text', (
+  for (final (day, lang) in [
+    (2, 'bn'), (3, 'bn'), (3, 'ar'), (3, 'en'), (3, 'hi'),
+    (3, 'ur'), (3, 'id'), (3, 'ms'), (3, 'tr'), (3, 'fr'),
+  ]) {
+    testWidgets('Ramadan $day preview uses only $lang and opens the full verse', (
       tester,
     ) async {
       final ayah = ramadanAyah(day)!;
+      final extra = !['ar', 'bn', 'en'].contains(lang);
+      final meaning = switch (lang) {
+        'ar' => ayah.arabic,
+        'bn' => ayah.meaningBn,
+        'en' => ayah.meaningEn,
+        _ => ((jsonDecode(utf8.decode(gzip.decode(
+          File('assets/data/${lang}_3.json.gz').readAsBytesSync(),
+        ))) as Map<String, dynamic>)['text']['2'][ayah.verse - 1][0] as String),
+      };
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            if (extra)
+              dailyAyahTranslationProvider((lang, ayah.surah, ayah.verse))
+                  .overrideWith((ref) async => meaning),
+          ],
           child: MaterialApp(
             home: Scaffold(
               body: NoorDailyAyah(
                 date: DateTime(2027, 2, 10),
-                language: 'bn',
+                language: lang,
                 ramadanDay: day,
               ),
             ),
@@ -63,15 +80,17 @@ void main() {
       await tester.pump();
       final entry = find.byKey(const Key('home_daily_ayah'));
       final card = tester.widget<NoorDailyCard>(entry);
-      expect(card.arabic, ayah.arabic);
-      expect(card.text, ayah.meaningBn);
-      expect(card.action, 'পুরোটা দেখুন');
-      for (final value in [ayah.arabic, ayah.meaningBn]) {
-        final preview = tester.widget<Text>(
-          find.descendant(of: entry, matching: find.text(value)),
-        );
-        expect(preview.maxLines, 2);
-        expect(preview.overflow, TextOverflow.ellipsis);
+      expect(card.arabic, lang == 'ar' ? ayah.arabic : null);
+      expect(card.text, lang == 'ar' ? '' : meaning);
+      if (lang == 'bn') expect(card.action, 'পুরোটা দেখুন');
+      final preview = tester.widget<Text>(
+        find.descendant(of: entry, matching: find.text(meaning)),
+      );
+      expect(preview.maxLines, 2);
+      expect(preview.overflow, TextOverflow.ellipsis);
+      if (lang != 'ar') {
+        expect(find.descendant(of: entry, matching: find.text(ayah.arabic)),
+            findsNothing);
       }
       if (day == 2) {
         await tester.tap(find.text('পুরোটা দেখুন →'));
@@ -82,7 +101,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
       final detail = find.byKey(const Key('home_special_ayah_detail'));
       expect(detail, findsOneWidget);
-      for (final value in [ayah.arabic, ayah.meaningBn]) {
+      for (final value in {ayah.arabic, meaning}) {
         final full = tester.widget<Text>(
           find.descendant(of: detail, matching: find.text(value)),
         );

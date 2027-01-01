@@ -11,7 +11,7 @@ import '../../../shared/widgets/noor_emerald_style.dart';
 import '../services/special_day_reading.dart';
 
 // UI labels only; the verse text stays exactly as in the Quran corpus.
-String _ramadanReadFull(String language) => switch (language) {
+String _readFullAyah(String language) => switch (language) {
   'bn' => 'পুরোটা দেখুন',
   'hi' => 'पूरी आयत पढ़ें',
   'ur' => 'پوری آیت پڑھیں',
@@ -46,9 +46,19 @@ final dailyAyahChaptersProvider = FutureProvider<List<ShortSurah>>(
   (ref) => loadShortSurahs(),
 );
 
-final _dailyTranslation = FutureProvider.autoDispose
+final dailyAyahTranslationProvider = FutureProvider.autoDispose
     .family<String, (String, int, int)>((ref, key) async {
       final (language, chapter, verse) = key;
+      if (language == 'en') {
+        final surah = await loadEnglishTranslationForSurah(
+          await loadSurahByNumber(chapter),
+        );
+        final meaning = surah.verses[verse - 1].translationEn;
+        if (meaning == null || meaning.isEmpty) {
+          throw const FormatException('English translation unavailable');
+        }
+        return meaning;
+      }
       final meanings = await loadExtraMeanings(language, [chapter]);
       return meanings[chapter]![verse - 1].$1;
     });
@@ -71,8 +81,9 @@ class NoorDailyAyah extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     String? meaningFor(int surah, int ayah) =>
         translationSources.containsKey(language)
-            ? ref.watch(_dailyTranslation((language, surah, ayah))).valueOrNull
+            ? ref.watch(dailyAyahTranslationProvider((language, surah, ayah))).valueOrNull
             : null;
+    final showArabic = language == 'ar';
     final campaign = ramadanAyah(ramadanDay ?? 0);
     final day = campaign == null ? specialDay : SpecialDayReading.ramadan;
     final specialVerse = campaign ?? day?.ayah;
@@ -94,16 +105,17 @@ class NoorDailyAyah extends ConsumerWidget {
         illustration: 'assets/images/noor_home_ayah_lantern.webp',
         title:
             '${bn ? 'আজকের আয়াত' : extraLabel(language, 'Daily Ayah')} · $heading',
-        text:
-            campaign != null
-                ? (bn ? specialVerse.meaningBn : translated ?? specialVerse.meaningEn)
-                : (bn ? specialVerse.summaryBn : translated ?? specialVerse.summaryEn),
-        arabic: campaign != null ? specialVerse.arabic : null,
-        previewMaxLines: campaign != null ? 2 : null,
+        text: showArabic
+            ? ''
+            : bn
+                ? specialVerse.meaningBn
+                : language == 'en'
+                    ? specialVerse.meaningEn
+                    : translated ?? '',
+        arabic: showArabic ? specialVerse.arabic : null,
+        previewMaxLines: 2,
         source: source,
-        action: campaign != null
-            ? _ramadanReadFull(language)
-            : (bn ? 'দেখুন' : 'View'),
+        action: _readFullAyah(language),
         onOpen:
             () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
@@ -126,14 +138,25 @@ class NoorDailyAyah extends ConsumerWidget {
     final chapter = chapters.firstWhere((item) => item.number == surah);
     final verse = chapter.verses.firstWhere((item) => item.number == ayah);
     final citation = localizeDigits('$surah:$ayah', language);
+    final english = language == 'en'
+        ? verse.translationEn ??
+            ref.watch(dailyAyahTranslationProvider((language, surah, ayah))).valueOrNull
+        : null;
     return NoorDailyCard(
       key: const Key('home_daily_ayah'),
       illustration: 'assets/images/noor_home_ayah_lantern.webp',
       title: bn ? 'আজকের আয়াত' : extraLabel(language, 'Daily Ayah'),
-      text: bn ? verse.translation : meaningFor(surah, ayah) ?? meaning,
-      arabic: verse.arabic,
+      text: showArabic
+          ? ''
+          : bn
+              ? verse.translation
+              : language == 'en'
+                  ? english ?? ''
+                  : meaningFor(surah, ayah) ?? '',
+      arabic: showArabic ? verse.arabic : null,
+      previewMaxLines: 2,
       source: bn ? '${chapter.nameBn} · $citation' : 'Quran · $citation',
-      action: bn ? 'দেখুন' : 'View',
+      action: _readFullAyah(language),
       onOpen: () {
         Navigator.of(context).push<void>(
           MaterialPageRoute<void>(
@@ -150,7 +173,7 @@ class NoorDailyAyah extends ConsumerWidget {
   }
 }
 
-class _SpecialAyahScreen extends StatelessWidget {
+class _SpecialAyahScreen extends ConsumerWidget {
   const _SpecialAyahScreen({
     required this.ayah,
     required this.translated,
@@ -164,8 +187,11 @@ class _SpecialAyahScreen extends StatelessWidget {
   final String language, source;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final bn = language == 'bn';
+    final selectedMeaning = translationSources.containsKey(language)
+        ? ref.watch(dailyAyahTranslationProvider((language, ayah.surah, ayah.verse))).valueOrNull ?? translated
+        : null;
     return Scaffold(
       key: const Key('home_special_ayah_detail'),
       appBar: noorAppBar(
@@ -204,30 +230,32 @@ class _SpecialAyahScreen extends StatelessWidget {
                       height: 1.8,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  NooriText(
-                    bn ? 'অর্থ' : extraLabel(language, 'Meaning'),
-                    style: const TextStyle(color: noorGold, fontSize: 15),
-                  ),
-                  const SizedBox(height: 7),
-                  if (translationSources.containsKey(language))
-                    TextButton.icon(
-                      onPressed:
-                          () => openAyahN(context, ayah.surah, ayah.verse),
-                      icon: const Icon(Icons.menu_book, color: noorGold),
-                      label: NooriText(
-                        translationCredit(language),
-                        style: const TextStyle(color: noorGold),
+                  if (language != 'ar') ...[
+                    const SizedBox(height: 16),
+                    NooriText(
+                      bn ? 'অর্থ' : extraLabel(language, 'Meaning'),
+                      style: const TextStyle(color: noorGold, fontSize: 15),
+                    ),
+                    const SizedBox(height: 7),
+                    if (translationSources.containsKey(language))
+                      TextButton.icon(
+                        onPressed:
+                            () => openAyahN(context, ayah.surah, ayah.verse),
+                        icon: const Icon(Icons.menu_book, color: noorGold),
+                        label: NooriText(
+                          translationCredit(language),
+                          style: const TextStyle(color: noorGold),
+                        ),
+                      ),
+                    NooriText(
+                      bn ? ayah.meaningBn : language == 'en' ? ayah.meaningEn : selectedMeaning ?? '',
+                      style: const TextStyle(
+                        color: noorIvory,
+                        fontSize: 17,
+                        height: 1.6,
                       ),
                     ),
-                  NooriText(
-                    bn ? ayah.meaningBn : translated ?? ayah.meaningEn,
-                    style: const TextStyle(
-                      color: noorIvory,
-                      fontSize: 17,
-                      height: 1.6,
-                    ),
-                  ),
+                  ],
                   if (day == SpecialDayReading.ramadan) ...[
                     const Divider(height: 28),
                     NooriText(
@@ -462,25 +490,26 @@ class NoorDailyCard extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                            NooriText(
-                              text,
-                              maxLines: previewMaxLines,
-                              overflow: previewMaxLines == null
-                                  ? null
-                                  : TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: ivory,
-                                fontSize: 14,
-                                height: 1.36,
-                                shadows: [
-                                  Shadow(
-                                    blurRadius: 7,
-                                    color: Color(0xFF052217),
-                                  ),
-                                ],
+                            if (text.isNotEmpty)
+                              NooriText(
+                                text,
+                                maxLines: previewMaxLines,
+                                overflow: previewMaxLines == null
+                                    ? null
+                                    : TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: ivory,
+                                  fontSize: 14,
+                                  height: 1.36,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 7,
+                                      color: Color(0xFF052217),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
                             const SizedBox(height: 5),
                             DecoratedBox(
                               decoration: BoxDecoration(
