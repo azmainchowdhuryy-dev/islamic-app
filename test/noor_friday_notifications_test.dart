@@ -30,10 +30,13 @@ void main() {
           FridayReminder.values
               .map((r) => r.nextAfter(thursday, dhaka))
               .toList();
-      expect(slots.map((d) => (d.weekday, d.hour)), [
-        (DateTime.thursday, 20),
-        (DateTime.friday, 8),
-        (DateTime.friday, 15),
+      expect(slots.map((d) => (d.weekday, d.hour, d.minute)), [
+        (DateTime.thursday, 20, 0),
+        (DateTime.thursday, 21, 0),
+        (DateTime.friday, 10, 0),
+        (DateTime.friday, 10, 0),
+        (DateTime.friday, 15, 0),
+        (DateTime.friday, 15, 30),
       ]);
       expect(
         FridayReminder.thursdayKahf
@@ -41,8 +44,10 @@ void main() {
             .day,
         17,
       );
+      final nextWeek = FridayReminder.fridayDarud.nextAfter(slots.last, dhaka);
+      expect((nextWeek.day, nextWeek.hour, nextWeek.minute), (18, 15, 30));
       final afterSpringClockChange = FridayReminder.fridayKahf.nextAfter(
-        DateTime.utc(2026, 3, 27, 9),
+        DateTime.utc(2026, 3, 27, 11),
         london,
       );
       expect(
@@ -51,7 +56,7 @@ void main() {
           afterSpringClockChange.hour,
           afterSpringClockChange.timeZoneOffset,
         ),
-        (3, 8, const Duration(hours: 1)),
+        (3, 10, const Duration(hours: 1)),
       );
     },
   );
@@ -121,9 +126,19 @@ void main() {
               alarm['matchDateTimeComponents'] ==
               DateTimeComponents.dayOfWeekAndTime.index,
         );
-        expect(weekly.map((alarm) => alarm['id']), [30011, 30012, 30013]);
+        expect(weekly.map((alarm) => alarm['id']), [
+          30011,
+          30014,
+          30012,
+          30015,
+          30016,
+          30013,
+        ]);
         expect(weekly.map((alarm) => alarm['payload']), [
           fridayKahfPayload,
+          fridayDarudPayload,
+          fridayKahfPayload,
+          fridayDarudPayload,
           fridayKahfPayload,
           fridayDarudPayload,
         ]);
@@ -135,7 +150,14 @@ void main() {
 
         await prefs.setString('home_city', 'dhaka');
         await service.syncFromPreferences(prefs);
-        expect(weekly.map((alarm) => alarm['id']), [30011, 30012, 30013]);
+        expect(weekly.map((alarm) => alarm['id']), [
+          30011,
+          30014,
+          30012,
+          30015,
+          30016,
+          30013,
+        ]);
         expect(
           weekly.every((alarm) => alarm['timeZoneName'] == 'Asia/Dhaka'),
           isTrue,

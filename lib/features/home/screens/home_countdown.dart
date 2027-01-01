@@ -8,6 +8,7 @@ Widget _buildCountdown(
   AppStrings s,
   DailyPrayerTimes prayers,
   DailyPrayerTimes tomorrow, {
+  required MapEntry<String, DateTime> pinned,
   required ValueListenable<DateTime> clock,
   required String? timeZone,
   required String Function(DateTime, AppStrings) format,
@@ -38,6 +39,14 @@ Widget _buildCountdown(
     'ur' => ('آغاز', 'طلوعِ آفتاب پر ختم'),
     _ => ('Starts', 'Ends at sunrise'),
   };
+  String nextTime() {
+    final result = format(pinned.value, s);
+    if (lang == 'bn' && pinned.key == 'fajr' && pinned.value.hour < 12) {
+      return 'ভোর ${result.replaceFirst(' AM', '')}';
+    }
+    return result;
+  }
+
   final String shownTime;
   String? fajrEndTime;
   if (displayedCountdown.nameKey == 'fajr') {
@@ -46,7 +55,14 @@ Widget _buildCountdown(
     shownTime = '$startLabel ${format(scheduleDay.fajr, s)}';
     fajrEndTime = '$sunriseLabel ${format(scheduleDay.sunrise, s)}';
   } else {
-    shownTime = format(displayedCountdown.target, s);
+    final target = displayedCountdown.target;
+    final value = format(target, s);
+    shownTime =
+        lang == 'bn' &&
+                displayedCountdown.nameKey == 'tahajjud' &&
+                displayedCountdown.statusKey == 'starts_in'
+            ? "রাত ${value.split(' ').first} থেকে"
+            : value;
   }
   final sceneDuration =
       MediaQuery.disableAnimationsOf(context)
@@ -62,7 +78,7 @@ Widget _buildCountdown(
       ),
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFAF8A43)),
+        border: Border.all(color: const Color(0x6683a494)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -104,6 +120,11 @@ Widget _buildCountdown(
               Expanded(
                 flex: 53,
                 child: _HomePrayerHeroText(
+                  upcoming:
+                      isNextObligatory
+                          ? null
+                          : '${s.t(pinned.key)}  ${nextTime()}',
+                  tomorrow: pinned.value == tomorrow.fajr,
                   status:
                       isNextObligatory
                           ? (lang == 'bn'

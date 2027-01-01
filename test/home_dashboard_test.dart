@@ -96,9 +96,7 @@ Future<SharedPreferences> _pumpMainShell(
     ),
   );
 
-  final schedule = find.text(
-    initialPreferences['lang'] == 'en' ? 'Prayer Times' : 'নামাজের সময়সূচি',
-  );
+  final schedule = find.byKey(const Key('home_method_picker'));
   // Home has a live countdown timer, so never use pumpAndSettle here.
   for (var i = 0; i < 20 && schedule.evaluate().isEmpty; i++) {
     await tester.pump(const Duration(milliseconds: 50));
@@ -884,7 +882,7 @@ void main() {
     (tester) async {
       await _pumpMainShell(tester);
 
-      expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
+      expect(find.byKey(const Key('home_school_picker')), findsOneWidget);
       expect(
         tester.widget<NoorNavigationBar>(find.byType(NoorNavigationBar)).labels,
         hasLength(5),
@@ -1320,10 +1318,10 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
+    expect(find.byKey(const Key('home_school_picker')), findsOneWidget);
   });
 
-  testWidgets('Secondary slide keeps the next prayer below the mosque', (
+  testWidgets('Only secondary slides show the next prayer inside the hero', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -1338,23 +1336,22 @@ void main() {
     final card = find.byKey(const Key('next_prayer_arc'));
     final pinned = find.byKey(const Key('home_pinned_next'));
     final next = find.byKey(const Key('home_upcoming_prayer_time'));
-    final bounds = tester.getRect(pinned);
-    final eta = tester.widget<Text>(next).data;
-    expect(eta, startsWith('Isha'));
-    expect(eta, contains('PM'));
-    for (final name in ['Isha', 'Maghrib']) {
-      expect(
-        tester.widget<Text>(find.byKey(const Key('next_prayer_name'))).data,
-        name,
-      );
-      expect(find.descendant(of: card, matching: pinned), findsNothing);
-      expect(tester.getRect(pinned), bounds);
-      expect(bounds.top, greaterThanOrEqualTo(tester.getRect(card).bottom));
-      expect(tester.widget<Text>(next).data, eta);
-      expect(tester.takeException(), isNull);
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pump(const Duration(milliseconds: 500));
-    }
+    expect(pinned, findsNothing);
+    final bounds = tester.getRect(card);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      tester.widget<Text>(find.byKey(const Key('next_prayer_name'))).data,
+      'Maghrib',
+    );
+    expect(find.descendant(of: card, matching: pinned), findsOneWidget);
+    expect(tester.widget<Text>(next).data, startsWith('Isha'));
+    expect(tester.getRect(card), bounds);
+    expect(
+      tester.getRect(next).right,
+      lessThan(bounds.left + bounds.width * .54),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('After Isha the fixed schedule names tomorrow’s Fajr', (
@@ -1515,7 +1512,7 @@ void main() {
 
     await tester.tap(find.text('হোম'));
     await tester.pump();
-    expect(find.text('নামাজের সময়সূচি'), findsOneWidget);
+    expect(find.byKey(const Key('home_school_picker')), findsOneWidget);
   });
 
   testWidgets('Home bell opens the More notification controls', (tester) async {

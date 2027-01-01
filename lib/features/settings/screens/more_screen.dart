@@ -1143,8 +1143,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen>
                                 ),
                                 subtitle: NooriText(
                                   bn
-                                      ? 'আল-কাহফ: বৃহস্পতিবার রাত ৮টা ও শুক্রবার সকাল ৮টা। দরুদ: শুক্রবার বিকেল ৩টা। নির্বাচিত লোকেশনের সময়।'
-                                      : 'Al-Kahf: Thursday 8 PM and Friday 8 AM. Salawat: Friday 3 PM. Uses your selected location’s time.',
+                                      ? 'আল-কাহফ: বৃহস্পতিবার রাত ৮টা ও শুক্রবার সকাল ১০টা ও বিকেল ৩টা।\nদরুদ: বৃহস্পতিবার রাত ৯টা ও শুক্রবার সকাল ১০টা ও বিকেল ৩টা ৩০ মিনিট।\nনির্বাচিত লোকেশনের সময়।'
+                                      : 'Al-Kahf: Thursday 8 PM and Friday 10 AM and 3 PM.\nSalawat: Thursday 9 PM and Friday 10 AM and 3:30 PM.\nUses your selected location’s time.',
                                 ),
                                 value: fridayRemindersEnabled(prefs),
                                 onChanged:
