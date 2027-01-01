@@ -664,7 +664,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.byKey(const Key('home_special_ayah_detail')), findsOneWidget);
-    expect(find.textContaining('হে মুমিনরা'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('home_special_ayah_detail')),
+        matching: find.textContaining('হে মুমিনরা'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
