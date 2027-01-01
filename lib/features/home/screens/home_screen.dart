@@ -977,7 +977,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
                   Container(
                     margin: const EdgeInsets.fromLTRB(12, 9, 12, 0),
-                    padding: const EdgeInsets.fromLTRB(9, 10, 9, 0),
+                    padding: const EdgeInsets.fromLTRB(8, 7, 8, 0),
                     decoration: BoxDecoration(
                       color: const Color(0xff0c3732),
                       borderRadius: BorderRadius.circular(20),
@@ -1020,10 +1020,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 2),
                         Container(
                           key: const Key('home_prayer_times_card'),
-                          padding: const EdgeInsets.only(bottom: 5),
+                          padding: const EdgeInsets.only(bottom: 3),
                           child: Row(
                             children: [
                               for (final entry in todayEntries)

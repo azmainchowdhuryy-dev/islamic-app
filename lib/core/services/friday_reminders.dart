@@ -11,12 +11,21 @@ bool fridayRemindersEnabled(SharedPreferences prefs) =>
         (prefs.getBool('notifications_adhkar_enabled') ?? false));
 
 enum FridayReminder {
-  thursdayKahf(30011, DateTime.thursday, 20, fridayKahfPayload),
-  fridayKahf(30012, DateTime.friday, 8, fridayKahfPayload),
-  fridayDarud(30013, DateTime.friday, 15, fridayDarudPayload);
+  thursdayKahf(30011, DateTime.thursday, 20, 0, fridayKahfPayload),
+  thursdayDarud(30014, DateTime.thursday, 21, 0, fridayDarudPayload),
+  fridayKahf(30012, DateTime.friday, 10, 0, fridayKahfPayload),
+  fridayMorningDarud(30015, DateTime.friday, 10, 0, fridayDarudPayload),
+  fridayAfternoonKahf(30016, DateTime.friday, 15, 0, fridayKahfPayload),
+  fridayDarud(30013, DateTime.friday, 15, 30, fridayDarudPayload);
 
-  const FridayReminder(this.id, this.weekday, this.hour, this.payload);
-  final int id, weekday, hour;
+  const FridayReminder(
+    this.id,
+    this.weekday,
+    this.hour,
+    this.minute,
+    this.payload,
+  );
+  final int id, weekday, hour, minute;
   final String payload;
 
   tz.TZDateTime nextAfter(DateTime instant, tz.Location zone) {
@@ -28,13 +37,24 @@ enum FridayReminder {
       now.month,
       now.day + days,
       hour,
+      minute,
     );
     return candidate.isAfter(now)
         ? candidate
-        : tz.TZDateTime(zone, now.year, now.month, now.day + days + 7, hour);
+        : tz.TZDateTime(
+          zone,
+          now.year,
+          now.month,
+          now.day + days + 7,
+          hour,
+          minute,
+        );
   }
 
   String title(bool bn) => switch (this) {
+    thursdayDarud =>
+      bn ? 'জুমার রাতে দরুদ পড়ুন' : 'Thursday evening salawat reminder',
+    fridayMorningDarud ||
     fridayDarud => bn ? 'জুমার দিনে দরুদ পড়ুন' : 'Friday salawat reminder',
     _ => bn ? 'সূরা আল-কাহফ পড়ুন' : 'Read Surah Al-Kahf',
   };
@@ -48,7 +68,11 @@ enum FridayReminder {
       bn
           ? 'জুমার সকালের স্মরণ। সূরা আল-কাহফ খুলতে চাপুন।'
           : 'A Friday morning reminder. Tap to open Surah Al-Kahf.',
-    fridayDarud =>
+    fridayAfternoonKahf =>
+      bn
+          ? 'সূরা আল-কাহফ পড়তে চাপুন।'
+          : 'Tap to read Surah Al-Kahf this afternoon.',
+    thursdayDarud || fridayMorningDarud || fridayDarud =>
       bn
           ? 'নবী ﷺ-এর প্রতি দরুদ পাঠ করুন। দরুদের গাইড খুলতে চাপুন।'
           : 'Send blessings upon the Prophet ﷺ. Tap to open the salawat guide.',
@@ -56,7 +80,7 @@ enum FridayReminder {
 }
 
 (String, String)? fridayCopy(FridayReminder reminder, String lang) {
-  final salawat = reminder == FridayReminder.fridayDarud;
+  final salawat = reminder.payload == fridayDarudPayload;
   final strings = switch (lang) {
     'hi' => (
       'सूरह अल-कहफ़',

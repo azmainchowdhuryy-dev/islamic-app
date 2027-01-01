@@ -441,18 +441,29 @@ class NoorNotificationService {
   }) async {
     final zone = prayerZone(city.timeZone ?? 'Asia/Dhaka');
     final now = DateTime.now();
+    var precise = await exactAllowed();
     for (final reminder in FridayReminder.values) {
       // Stable IDs replace existing alerts when the selected city changes.
-      await _plugin.zonedSchedule(
+      Future<void> schedule(bool exact) => _plugin.zonedSchedule(
         reminder.id,
         fridayCopy(reminder, language)?.$1 ?? reminder.title(bn),
         fridayCopy(reminder, language)?.$2 ?? reminder.body(bn),
         reminder.nextAfter(now, zone),
         _fridayNotificationDetails,
         payload: reminder.payload,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode:
+            exact
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                : AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       );
+      try {
+        await schedule(precise);
+      } on PlatformException catch (err) {
+        if (!precise || err.code != 'exact_alarms_not_permitted') rethrow;
+        precise = false;
+        await schedule(false);
+      }
     }
   }
 

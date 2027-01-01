@@ -305,13 +305,13 @@ class _PrayerChoice<T> extends StatelessWidget {
             ),
         ],
     child: Container(
-      constraints: const BoxConstraints(minHeight: 58),
+      constraints: const BoxConstraints(minHeight: 48),
       decoration: BoxDecoration(
         color: const Color(0xff052d29),
         borderRadius: BorderRadius.circular(13),
         border: Border.all(color: const Color(0xff477067)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -319,7 +319,7 @@ class _PrayerChoice<T> extends StatelessWidget {
             label,
             style: const TextStyle(color: Color(0xffc3d8d1), fontSize: 12),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 1),
           Row(
             children: [
               Expanded(
@@ -327,14 +327,14 @@ class _PrayerChoice<T> extends StatelessWidget {
                   name(value),
                   style: const TextStyle(
                     color: Color(0xfffaf9ef),
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               const Icon(
                 Icons.keyboard_arrow_down,
-                size: 19,
+                size: 17,
                 color: Color(0xfff5d490),
               ),
             ],
